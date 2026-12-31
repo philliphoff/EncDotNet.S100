@@ -20923,4 +20923,202 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   <data name="Tooltip_RouteSources_Close" xml:space="preserve">
     <value>Close Route sources</value>
   </data>
+  <!-- Own-ship live UKC & look-ahead (#2317) -->
+  <data name="OwnShipLookAhead_Header" xml:space="preserve">
+    <value>CLEARANCE</value>
+  </data>
+  <data name="Label_OwnShipLookAhead_Toggle" xml:space="preserve">
+    <value>Chart look-ahead</value>
+  </data>
+  <data name="Tooltip_OwnShipLookAhead_Toggle" xml:space="preserve">
+    <value>Monitor under-keel clearance and chart hazards ahead of own ship</value>
+  </data>
+  <data name="OwnShipLookAhead_UkcFormat" xml:space="preserve">
+    <value>UKC {0}</value>
+    <comment>Safety: Own-ship live under-keel clearance readout. {0} is the formatted clearance depth in the user's depth unit, e.g. "3.2 m".</comment>
+  </data>
+  <data name="OwnShipLookAhead_UkcUnknown" xml:space="preserve">
+    <value>UKC —</value>
+    <comment>Safety: Own-ship under-keel clearance when no charted depth or draught is available.</comment>
+  </data>
+  <data name="OwnShipLookAhead_Off" xml:space="preserve">
+    <value>Look-ahead off</value>
+  </data>
+  <data name="OwnShipLookAhead_NoDraft" xml:space="preserve">
+    <value>Set vessel draught to check UKC</value>
+  </data>
+  <data name="OwnShipLookAhead_NoPosition" xml:space="preserve">
+    <value>Waiting for position</value>
+  </data>
+  <data name="OwnShipLookAhead_Stationary" xml:space="preserve">
+    <value>Stationary · under-hull only</value>
+  </data>
+  <data name="OwnShipLookAhead_Clear" xml:space="preserve">
+    <value>Clear</value>
+    <comment>Safety: Own-ship look-ahead status when no under-hull or corridor hazards are detected.</comment>
+  </data>
+  <data name="OwnShipLookAhead_Basis_Adjusted" xml:space="preserve">
+    <value>Adjusted</value>
+    <comment>Safety: Depth basis badge meaning a datum-verified water level was applied to charted depth.</comment>
+  </data>
+  <data name="OwnShipLookAhead_Basis_ChartedOnly" xml:space="preserve">
+    <value>Charted only</value>
+    <comment>Safety: Depth basis badge meaning static charted depth was used because no water level is available.</comment>
+  </data>
+  <data name="OwnShipLookAhead_Basis_DatumUnverified" xml:space="preserve">
+    <value>Datum unverified</value>
+    <comment>Safety: Depth basis badge meaning water level was withheld conservatively because vertical datum agreement could not be verified.</comment>
+  </data>
+  <data name="OwnShipLookAhead_Basis_NoChartData" xml:space="preserve">
+    <value>No chart data</value>
+    <comment>Safety: Depth basis badge meaning no charted depth source covers own ship's current position.</comment>
+  </data>
+  <data name="OwnShipLookAhead_ShowOnChart" xml:space="preserve">
+    <value>Show on chart</value>
+  </data>
+  <data name="Tooltip_OwnShipLookAhead_ShowOnChart" xml:space="preserve">
+    <value>Centre the chart on the look-ahead hazard</value>
+  </data>
+  <data name="OwnShipLookAhead_Status_UnderHullBreach" xml:space="preserve">
+    <value>Under-hull UKC breach</value>
+    <comment>Safety: Own-ship live UKC status when clearance directly beneath the hull is below required UKC.</comment>
+  </data>
+  <data name="OwnShipLookAhead_Status_UnderHullTight" xml:space="preserve">
+    <value>Tight UKC under hull</value>
+    <comment>Safety: Own-ship live UKC status when clearance directly beneath the hull is within the tight margin.</comment>
+  </data>
+  <data name="OwnShipLookAhead_Status_LandAheadFormat" xml:space="preserve">
+    <value>Land ahead in {0}</value>
+    <comment>Safety: Own-ship look-ahead status when charted land, coastline, or drying ground lies ahead. {0} is the estimated time to reach, e.g. "1m 30s".</comment>
+  </data>
+  <data name="OwnShipLookAhead_Status_HazardAheadFormat" xml:space="preserve">
+    <value>Hazard in {0}</value>
+    <comment>Safety: Own-ship look-ahead status when a charted underwater danger (wreck, rock, or obstruction) lies ahead. {0} is the estimated time to reach.</comment>
+  </data>
+  <data name="OwnShipLookAhead_Status_UkcBreachAheadFormat" xml:space="preserve">
+    <value>UKC breach in {0}</value>
+    <comment>Safety: Own-ship look-ahead status when insufficient under-keel clearance lies ahead in the corridor. {0} is the estimated time to reach.</comment>
+  </data>
+  <data name="OwnShipLookAhead_Status_SafetyContourAheadFormat" xml:space="preserve">
+    <value>Safety contour in {0}</value>
+    <comment>Safety: Own-ship look-ahead status when water shallower than the safety contour lies ahead. {0} is the estimated time to reach.</comment>
+  </data>
+  <data name="OwnShipLookAhead_Status_UkcTightAhead" xml:space="preserve">
+    <value>Tight UKC ahead</value>
+    <comment>Safety: Own-ship look-ahead status when tight under-keel clearance lies ahead in the corridor.</comment>
+  </data>
+  <data name="OwnShipLookAhead_Status_LandAhead" xml:space="preserve">
+    <value>Land ahead</value>
+    <comment>Safety: Own-ship look-ahead status when charted land or drying ground lies ahead without a time estimate.</comment>
+  </data>
+  <data name="OwnShipLookAhead_Status_HazardAhead" xml:space="preserve">
+    <value>Hazard ahead</value>
+    <comment>Safety: Own-ship look-ahead status when a charted underwater danger lies ahead without a time estimate.</comment>
+  </data>
+  <data name="OwnShipLookAhead_Status_UkcBreachAhead" xml:space="preserve">
+    <value>UKC breach ahead</value>
+    <comment>Safety: Own-ship look-ahead status when insufficient under-keel clearance lies ahead without a time estimate.</comment>
+  </data>
+  <data name="OwnShipLookAhead_Status_SafetyContourAhead" xml:space="preserve">
+    <value>Safety contour ahead</value>
+    <comment>Safety: Own-ship look-ahead status when water shallower than the safety contour lies ahead without a time estimate.</comment>
+  </data>
+  <data name="OwnShipLookAhead_TimeSecondsFormat" xml:space="preserve">
+    <value>{0}s</value>
+  </data>
+  <data name="OwnShipLookAhead_TimeMinutesSecondsFormat" xml:space="preserve">
+    <value>{0}m {1}s</value>
+  </data>
+  <data name="OwnShipLookAhead_TimeMinutesFormat" xml:space="preserve">
+    <value>{0}m</value>
+  </data>
+  <data name="OwnShipLookAhead_DistanceMetresFormat" xml:space="preserve">
+    <value>{0} m</value>
+  </data>
+  <data name="OwnShipLookAhead_Alert_Title_Land" xml:space="preserve">
+    <value>Own ship: land ahead</value>
+    <comment>Safety: Persistent grounding alert title when charted land, coastline, or drying ground intersects own ship's look-ahead corridor.</comment>
+  </data>
+  <data name="OwnShipLookAhead_Alert_Title_UnderHullBreach" xml:space="preserve">
+    <value>Own ship: under-hull UKC breach</value>
+    <comment>Safety: Persistent grounding alert title when under-keel clearance directly beneath own ship's hull is below required UKC.</comment>
+  </data>
+  <data name="OwnShipLookAhead_Alert_Title_Hazard" xml:space="preserve">
+    <value>Own ship: chart hazard ahead</value>
+    <comment>Safety: Persistent grounding alert title when a charted wreck, rock, or obstruction intersects own ship's look-ahead corridor.</comment>
+  </data>
+  <data name="OwnShipLookAhead_Alert_Title_UkcBreach" xml:space="preserve">
+    <value>Own ship: too little water ahead</value>
+    <comment>Safety: Persistent grounding alert title when charted depth ahead gives less than required under-keel clearance.</comment>
+  </data>
+  <data name="OwnShipLookAhead_Alert_Title_SafetyContour" xml:space="preserve">
+    <value>Own ship: safety contour ahead</value>
+    <comment>Safety: Persistent grounding alert title when water shallower than the mariner's safety contour lies ahead.</comment>
+  </data>
+  <data name="OwnShipLookAhead_Alert_UnderHullDetailFormat" xml:space="preserve">
+    <value>UKC {0} (required {1}).</value>
+    <comment>Safety: Detail text for an under-hull UKC breach alert. {0} is current clearance; {1} is required UKC.</comment>
+  </data>
+  <data name="OwnShipLookAhead_Alert_LookAheadUkcDetailFormat" xml:space="preserve">
+    <value>Bearing {0}, {1} ({2}). UKC {3} (required {4}).</value>
+    <comment>Safety: Detail text for a look-ahead UKC breach alert. {0} is true bearing, {1} is range, {2} is time to reach, {3} is clearance, {4} is required UKC.</comment>
+  </data>
+  <data name="OwnShipLookAhead_Alert_LookAheadFeatureDetailFormat" xml:space="preserve">
+    <value>{0} at bearing {1}, {2} ({3}).</value>
+    <comment>Safety: Detail text for a look-ahead land, hazard, or safety contour alert. {0} is the feature label, {1} is true bearing, {2} is range, {3} is time to reach.</comment>
+  </data>
+  <data name="OwnShipLookAhead_Alert_LookAheadFeatureDepthDetailFormat" xml:space="preserve">
+    <value>{0} ({1}) at bearing {2}, {3} ({4}).</value>
+    <comment>Safety: Detail text for a look-ahead hazard or safety contour alert with a known depth. {0} is the feature label, {1} is depth, {2} is true bearing, {3} is range, {4} is time to reach.</comment>
+  </data>
+  <data name="OwnShipLookAhead_Alert_BasisNoteFormat" xml:space="preserve">
+    <value>{0} ({1})</value>
+    <comment>Safety: Appends the depth basis note (such as Charted only or Datum unverified) to a live UKC alert message.</comment>
+  </data>
+  <data name="OwnShipLookAhead_Alert_SimulatedFormat" xml:space="preserve">
+    <value>Simulated. {0}</value>
+    <comment>Safety: Prefixes an own-ship grounding alert when own ship is driven by the simulator rather than a live position source.</comment>
+  </data>
+  <data name="OwnShipLookAhead_Alert_ReplayedFormat" xml:space="preserve">
+    <value>Replayed. {0}</value>
+    <comment>Safety: Prefixes an own-ship grounding alert when own ship is driven by a replayed recording.</comment>
+  </data>
+  <data name="OwnShipLookAhead_Alert_Show" xml:space="preserve">
+    <value>Show on chart</value>
+  </data>
+  <data name="OwnShipLookAhead_Alert_Acknowledge" xml:space="preserve">
+    <value>Acknowledge</value>
+  </data>
+  <data name="OwnShipLookAhead_Map_UkcFormat" xml:space="preserve">
+    <value>UKC {0}</value>
+    <comment>Safety: Compact map pill label for an own-ship UKC finding. {0} is clearance in the user's depth unit.</comment>
+  </data>
+  <data name="OwnShipLookAhead_Map_Land" xml:space="preserve">
+    <value>Land</value>
+    <comment>Safety: Compact map pill label for land or coastline ahead of own ship.</comment>
+  </data>
+  <data name="OwnShipLookAhead_Map_Hazard" xml:space="preserve">
+    <value>Hazard</value>
+    <comment>Safety: Compact map pill label for a charted underwater danger ahead of own ship.</comment>
+  </data>
+  <data name="OwnShipLookAhead_Map_HazardDepthFormat" xml:space="preserve">
+    <value>Hazard {0}</value>
+    <comment>Safety: Compact map pill label for a charted underwater danger with known depth ahead of own ship. {0} is depth.</comment>
+  </data>
+  <data name="OwnShipLookAhead_Map_SafetyContourFormat" xml:space="preserve">
+    <value>SC {0}</value>
+    <comment>Safety: Compact map pill label for a safety contour crossing ahead of own ship. {0} is charted depth.</comment>
+  </data>
+  <data name="OwnShipLookAhead_Feature_Land" xml:space="preserve">
+    <value>Land</value>
+  </data>
+  <data name="OwnShipLookAhead_Feature_Hazard" xml:space="preserve">
+    <value>Charted hazard</value>
+  </data>
+  <data name="OwnShipLookAhead_Feature_SafetyContour" xml:space="preserve">
+    <value>Safety contour</value>
+  </data>
+  <data name="OwnShipStatus_TooltipUkcFormat" xml:space="preserve">
+    <value>{0} · {1}</value>
+  </data>
 </root>

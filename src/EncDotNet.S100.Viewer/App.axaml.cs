@@ -174,6 +174,8 @@ public partial class App : Application
         _services = ConfigureServices();
         // The sonar's alerts (#2139) show with its panel closed, so they start with the app.
         _services.GetRequiredService<EncDotNet.S100.Viewer.Services.Sonar.SonarAlertService>();
+        // Own-ship live UKC and look-ahead grounding alerts (#2317) run with the Own ship panel closed.
+        _services.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipLookAheadAlertService>();
         // Add-ins' alerts (#2178) show whatever is open.
         _services.GetRequiredService<EncDotNet.S100.Viewer.Services.Addins.AddinAlertService>();
         _services.GetRequiredService<AmlDisplayService>().Attach(
@@ -710,6 +712,8 @@ public partial class App : Application
                 // Flush any pending debounced route save so the last edit is
                 // not lost to the debounce window.
                 // Before anything closes a route, so the assignments stay saved.
+                _services.GetService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipLookAheadAlertService>()?.Dispose();
+                _services.GetService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipLookAheadService>()?.Dispose();
                 _services.GetService<EncDotNet.S100.Viewer.Services.Voyages.FleetAlertToast>()?.Dispose();
                 (_services.GetService<EncDotNet.S100.Viewer.Services.Voyages.IFleetAlertService>() as IDisposable)?.Dispose();
                 voyageRisks.Dispose();
@@ -2088,6 +2092,7 @@ public partial class App : Application
         // Shore watch (#2043): watch areas, their drawing and the Watch panel.
         EncDotNet.S100.Viewer.Services.Watch.WatchServiceCollectionExtensions.AddWatch(services);
         EncDotNet.S100.Viewer.Services.Sonar.SonarServiceCollectionExtensions.AddSonar(services);
+        EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipLookAheadServiceCollectionExtensions.AddOwnShipLookAhead(services);
         EncDotNet.S100.Viewer.Services.InputSets.InputSetsServiceCollectionExtensions.AddInputSets(services);
         EncDotNet.S100.Viewer.Services.RouteTraffic.RouteTrafficServiceCollectionExtensions
             .AddVesselPortrayalAndRouteTraffic(services);
@@ -3395,6 +3400,9 @@ public partial class App : Application
                 PositionInputs = sp.GetRequiredService<PositionInputService>(),
                 Notifications = sp.GetService<EncDotNet.S100.Viewer.Services.Notifications.INotificationService>(),
                 Time = sp.GetOperationalTime(),
+                LookAhead = sp.GetService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipLookAhead>(),
+                Mariner = sp.GetService<IMarinerSettingsProvider>(),
+                CentreOn = pos => sp.GetRequiredService<ICapabilityAccessor<IMapViewportController>>().Current?.CenterOn(pos.Latitude, pos.Longitude),
             }));
         services.AddSingleton(sp => new OwnShipStatusViewModel(
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipPositionProvider>(),
@@ -3403,7 +3411,9 @@ public partial class App : Application
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.IOwnShipVesselLink>(),
             () => sp.GetRequiredService<ShellLayoutViewModel>().SelectTab(OwnShipTabId),
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipSourceController>(),
-            sp.GetOperationalTime()));
+            sp.GetOperationalTime(),
+            sp.GetService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipLookAhead>(),
+            sp.GetService<IMarinerSettingsProvider>()));
 
         static EncDotNet.S100.DataModel.GeoPosition ToGeo((double Latitude, double Longitude) p) => new(p.Latitude, p.Longitude);
     }

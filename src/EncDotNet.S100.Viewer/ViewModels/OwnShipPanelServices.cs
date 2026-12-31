@@ -56,4 +56,13 @@ internal sealed record OwnShipPanelServices
 
     /// <summary>Timeout for one-shot "My location" queries.</summary>
     public TimeSpan OneShotLocationTimeout { get; init; } = TimeSpan.FromSeconds(10);
+
+    /// <summary>Own-ship live UKC and chart look-ahead monitor (#2317).</summary>
+    public IOwnShipLookAhead? LookAhead { get; init; }
+
+    /// <summary>Mariner depth unit settings for formatting live UKC values.</summary>
+    public Services.IMarinerSettingsProvider? Mariner { get; init; }
+
+    /// <summary>Centres the active map on a look-ahead finding position.</summary>
+    public Action<GeoPosition>? CentreOn { get; init; }
 }
