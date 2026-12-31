@@ -141,7 +141,7 @@ public sealed class HeadlessCompositeRenderer
             int surfaceSave = surface.Canvas.Save();
             if (deviceScale != 1f)
                 surface.Canvas.Scale(deviceScale);
-            layer.DrawRotating(surface.Canvas, cover);
+            layer.DrawRotating(surface.Canvas, cover, rotation, screenCull);
             surface.Canvas.RestoreToCount(surfaceSave);
             using (var image = surface.Snapshot())
             {

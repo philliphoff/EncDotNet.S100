@@ -177,17 +177,37 @@ internal sealed class BaseSpatialIndex
     /// ascending original op order. A fresh list is allocated per call so the
     /// query is safe to run concurrently from worker threads.
     /// </summary>
-    public List<PaintOp> Query(double minX, double minY, double maxX, double maxY)
-    {
-        if (maxX < minX || maxY < minY)
-            return [];
+    public List<PaintOp> Query(double minX, double minY, double maxX, double maxY) =>
+        QueryAny([(minX, minY, maxX, maxY)]);
 
-        bool hitsGrid = !(maxX < _minX || minX > _maxX || maxY < _minY || minY > _maxY);
-        if (!hitsGrid && _alwaysCandidates.Count == 0)
+    /// <summary>
+    /// Returns the deduplicated ops intersecting any of <paramref name="boxes"/>,
+    /// in ascending original draw order. Used to redraw the local base patch
+    /// behind multiple contour labels without drawing any shared area polygon
+    /// more than once.
+    /// </summary>
+    public List<PaintOp> QueryAny(ReadOnlySpan<(double MinX, double MinY, double MaxX, double MaxY)> boxes)
+    {
+        if (boxes.IsEmpty)
             return [];
 
         int opCount = _ops.Count;
         if (opCount == 0)
+            return [];
+
+        bool anyValid = false;
+        bool anyHitsGrid = false;
+        for (int i = 0; i < boxes.Length; i++)
+        {
+            var box = boxes[i];
+            if (box.MaxX < box.MinX || box.MaxY < box.MinY)
+                continue;
+            anyValid = true;
+            if (!(box.MaxX < _minX || box.MinX > _maxX || box.MaxY < _minY || box.MinY > _maxY))
+                anyHitsGrid = true;
+        }
+
+        if (!anyValid || (!anyHitsGrid && _alwaysCandidates.Count == 0))
             return [];
 
         int wordCount = (opCount + 63) >> 6;
@@ -198,27 +218,40 @@ internal sealed class BaseSpatialIndex
             foreach (var idx in _alwaysCandidates)
                 bits[idx >> 6] |= 1UL << (idx & 63);
 
-            if (hitsGrid)
+            if (anyHitsGrid)
             {
-                int c0 = ColOf(minX), c1 = ColOf(maxX);
-                int r0 = RowOf(minY), r1 = RowOf(maxY);
-                for (int r = r0; r <= r1; r++)
+                for (int i = 0; i < boxes.Length; i++)
                 {
-                    int rowBase = r * _cols;
-                    for (int c = c0; c <= c1; c++)
+                    var (minX, minY, maxX, maxY) = boxes[i];
+                    if (maxX < minX || maxY < minY ||
+                        maxX < _minX || minX > _maxX || maxY < _minY || minY > _maxY)
                     {
-                        var bucket = _cells[rowBase + c];
-                        if (bucket is null)
-                            continue;
-                        // An op straddles multiple cells, so re-test its precise bbox to
-                        // keep the candidate set tight (and naturally de-duplicate via the bitset).
-                        for (int b = 0; b < bucket.Count; b++)
+                        continue;
+                    }
+
+                    int c0 = ColOf(minX), c1 = ColOf(maxX);
+                    int r0 = RowOf(minY), r1 = RowOf(maxY);
+                    for (int r = r0; r <= r1; r++)
+                    {
+                        int rowBase = r * _cols;
+                        for (int c = c0; c <= c1; c++)
                         {
-                            int idx = bucket[b];
-                            if (_maxXs[idx] < minX || _minXs[idx] > maxX ||
-                                _maxYs[idx] < minY || _minYs[idx] > maxY)
+                            var bucket = _cells[rowBase + c];
+                            if (bucket is null)
                                 continue;
-                            bits[idx >> 6] |= 1UL << (idx & 63);
+                            // An op straddles multiple cells, so re-test its precise bbox to
+                            // keep the candidate set tight (and naturally de-duplicate via the bitset).
+                            for (int b = 0; b < bucket.Count; b++)
+                            {
+                                int idx = bucket[b];
+                                if (_maxXs[idx] < minX || _minXs[idx] > maxX ||
+                                    _maxYs[idx] < minY || _minYs[idx] > maxY)
+                                {
+                                    continue;
+                                }
+
+                                bits[idx >> 6] |= 1UL << (idx & 63);
+                            }
                         }
                     }
                 }
@@ -249,6 +282,7 @@ internal sealed class BaseSpatialIndex
                     word &= word - 1;
                 }
             }
+
             return results;
         }
         finally

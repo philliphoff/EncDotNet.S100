@@ -774,65 +774,315 @@ public static partial class S100VectorTileRenderer
         double centerX, double centerY, double widthDip, double heightDip,
         double resolution, double rotationDeg, float deviceScale, double liveDenominator)
     {
+        var anyKnockouts = false;
         foreach (var layer in chart.Layers)
         {
-            if (layer.Overlay is not { } overlay || overlay.Scene.Ops.Count == 0)
+            if (layer.Overlay is { HasKnockoutLabels: true }
+                && layer.Opacity >= 1.0
+                && resolution >= layer.MinResolution && resolution <= layer.MaxResolution
+                && !(layer.Cap is double cap && liveDenominator > cap)
+                && unrevealed?.Contains(layer) != true)
             {
-                continue;
+                anyKnockouts = true;
+                break;
             }
+        }
 
-            if (resolution < layer.MinResolution || resolution > layer.MaxResolution
-                || (layer.Cap is double cap && liveDenominator > cap)
-                || unrevealed?.Contains(layer) == true)
+        if (!anyKnockouts)
+        {
+            foreach (var layer in chart.Layers)
             {
-                continue;
-            }
-
-            if (CoverageClip.HiddenFor(layer.Finer, resolution) is { } hidden
-                && AreAllCopiesHidden(hidden, viewport, resolution, copies))
-            {
-                continue;
-            }
-
-            var paths = new List<SKPath>();
-            if (layer.Finer.Length > 0)
-            {
-                foreach (var offset in WorldCopies.OffsetsX)
+                if (layer.Overlay is not { } overlay || overlay.Scene.Ops.Count == 0)
                 {
-                    paths.AddRange(CoverageClip.BuildActiveDifferencePaths(
-                        layer.Finer, viewport with { CenterX = viewport.CenterX - offset }, resolution));
+                    continue;
+                }
+
+                if (resolution < layer.MinResolution || resolution > layer.MaxResolution
+                    || (layer.Cap is double cap && liveDenominator > cap)
+                    || unrevealed?.Contains(layer) == true)
+                {
+                    continue;
+                }
+
+                if (CoverageClip.HiddenFor(layer.Finer, resolution) is { } hidden
+                    && AreAllCopiesHidden(hidden, viewport, resolution, copies))
+                {
+                    continue;
+                }
+
+                var paths = BuildChartLayerClipPaths(layer, viewport, resolution);
+                var saves = canvas.Save();
+                try
+                {
+                    foreach (var path in paths)
+                    {
+                        canvas.ClipPath(path, SKClipOperation.Difference, antialias: true);
+                    }
+
+                    if (layer.Opacity < 1.0)
+                    {
+                        using var paint = new SKPaint { Color = SKColors.White.WithAlpha((byte)Math.Round(layer.Opacity * 255)) };
+                        canvas.SaveLayer(paint);
+                    }
+
+                    foreach (var offset in copies)
+                    {
+                        DrawOverlay(canvas, overlay, baseScene: null, baseIndex: null, centerX - offset, centerY, widthDip, heightDip, resolution, rotationDeg, deviceScale);
+                    }
+                }
+                finally
+                {
+                    canvas.RestoreToCount(saves);
+                    foreach (var path in paths)
+                    {
+                        path.Dispose();
+                    }
                 }
             }
 
-            var saves = canvas.Save();
-            try
+            return;
+        }
+
+        // At least one visible opaque layer has inline contour labels that
+        // knock out their own contour strokes. Run in three steps so that:
+        //   1. Each layer's declutter set is resolved once (suppressing a label
+        //      avoids punching an empty gap in the contour underneath).
+        //   2. Knockout base patches run before any overlay points/text,
+        //      redrawing the owning layer (excluding its contour stroke) and
+        //      any higher visible stack layer on top of it so cross-layer lines
+        //      stay intact.
+        //   3. All layers' point symbols and labels draw in stack order above
+        //      the patches.
+        var preparedLayers = new List<PreparedChartLayer>(chart.Layers.Length);
+        try
+        {
+            foreach (var layer in chart.Layers)
             {
-                foreach (var path in paths)
+                if (resolution < layer.MinResolution || resolution > layer.MaxResolution
+                    || (layer.Cap is double cap && liveDenominator > cap)
+                    || unrevealed?.Contains(layer) == true)
                 {
-                    canvas.ClipPath(path, SKClipOperation.Difference, antialias: true);
+                    continue;
                 }
 
-                if (layer.Opacity < 1.0)
+                if (CoverageClip.HiddenFor(layer.Finer, resolution) is { } hidden
+                    && AreAllCopiesHidden(hidden, viewport, resolution, copies))
                 {
-                    using var paint = new SKPaint { Color = SKColors.White.WithAlpha((byte)Math.Round(layer.Opacity * 255)) };
-                    canvas.SaveLayer(paint);
+                    continue;
                 }
 
-                foreach (var offset in copies)
+                var paths = BuildChartLayerClipPaths(layer, viewport, resolution);
+                var copyPasses = new List<PreparedChartCopy>(copies.Count);
+                if (layer.Overlay is { } overlay && overlay.Scene.Ops.Count > 0)
                 {
-                    DrawOverlay(canvas, overlay, centerX - offset, centerY, widthDip, heightDip, resolution, rotationDeg, deviceScale);
+                    for (var c = 0; c < copies.Count; c++)
+                    {
+                        var offset = copies[c];
+                        var pass = PrepareOverlayPass(
+                            overlay, centerX - offset, centerY, widthDip, heightDip,
+                            resolution, rotationDeg, copySuppressed: true);
+                        KnockoutPatch? patch = null;
+                        if (overlay.HasKnockoutLabels && layer.Opacity >= 1.0)
+                        {
+                            patch = BuildKnockoutPatch(
+                                pass.ScopedScene, pass.Viewport, pass.ScreenCull,
+                                pass.Suppressed, rotationDeg, pass.CenterX, pass.CenterY,
+                                centerX - offset, centerY, widthDip, heightDip, resolution);
+                        }
+
+                        copyPasses.Add(new PreparedChartCopy(offset, pass, patch));
+                    }
+                }
+
+                preparedLayers.Add(new PreparedChartLayer(layer, paths, copyPasses));
+            }
+
+            // Pass 2: knockout base patches (before any overlay points/text).
+            for (var i = 0; i < preparedLayers.Count; i++)
+            {
+                var owner = preparedLayers[i];
+                for (var c = 0; c < owner.Copies.Count; c++)
+                {
+                    var copy = owner.Copies[c];
+                    if (copy.Patch is not { } patch)
+                    {
+                        continue;
+                    }
+
+                    var patchSaves = canvas.Save();
+                    try
+                    {
+                        canvas.ClipPath(patch.ClipPath, SKClipOperation.Intersect, antialias: false);
+
+                        // Redraw owner layer (excluding matching contour strokes).
+                        var ownerSaves = canvas.Save();
+                        try
+                        {
+                            foreach (var path in owner.FinerPaths)
+                                canvas.ClipPath(path, SKClipOperation.Difference, antialias: true);
+                            DrawKnockoutPatch(
+                                canvas, patch, owner.Layer.Index, copy.Pass.Viewport,
+                                rotationDeg, copy.Pass.CenterX, copy.Pass.CenterY);
+                        }
+                        finally
+                        {
+                            canvas.RestoreToCount(ownerSaves);
+                        }
+
+                        // Keep any higher visible stack layer's base strokes/fills
+                        // intact over the patch area.
+                        for (var j = i + 1; j < preparedLayers.Count; j++)
+                        {
+                            var later = preparedLayers[j];
+                            var laterOps = later.Layer.Index.QueryAny(
+                                System.Runtime.InteropServices.CollectionsMarshal.AsSpan(patch.WorldBoxes));
+                            if (laterOps.Count == 0)
+                            {
+                                continue;
+                            }
+
+                            List<SkiaDisplayListRenderer.LineKnockout>? laterKnockouts = null;
+                            if (c < later.Copies.Count && later.Copies[c].Patch is { } laterPatch)
+                            {
+                                laterKnockouts = laterPatch.LineKnockouts;
+                            }
+
+                            var laterSaves = canvas.Save();
+                            try
+                            {
+                                foreach (var path in later.FinerPaths)
+                                    canvas.ClipPath(path, SKClipOperation.Difference, antialias: true);
+                                if (later.Layer.Opacity < 1.0)
+                                {
+                                    using var paint = new SKPaint { Color = SKColors.White.WithAlpha((byte)Math.Round(later.Layer.Opacity * 255)) };
+                                    canvas.SaveLayer(paint);
+                                }
+
+                                if (rotationDeg != 0)
+                                    canvas.RotateDegrees((float)rotationDeg, copy.Pass.CenterX, copy.Pass.CenterY);
+                                OverlayRenderer.RenderOnto(canvas, new VectorScene(laterOps), copy.Pass.Viewport, new OverlayDrawOptions
+                                {
+                                    PointCullBounds = patch.NorthUpCullBounds,
+                                    DrawPoints = false,
+                                    DrawText = false,
+                                    LineKnockouts = laterKnockouts,
+                                });
+                            }
+                            finally
+                            {
+                                canvas.RestoreToCount(laterSaves);
+                            }
+                        }
+                    }
+                    finally
+                    {
+                        canvas.RestoreToCount(patchSaves);
+                    }
                 }
             }
-            finally
+
+            // Pass 3: draw all overlay point symbols and labels in stack order.
+            foreach (var entry in preparedLayers)
             {
-                canvas.RestoreToCount(saves);
-                foreach (var path in paths)
+                if (entry.Layer.Overlay is not { } overlay || entry.Copies.Count == 0)
+                {
+                    continue;
+                }
+
+                var saves = canvas.Save();
+                try
+                {
+                    foreach (var path in entry.FinerPaths)
+                    {
+                        canvas.ClipPath(path, SKClipOperation.Difference, antialias: true);
+                    }
+
+                    if (entry.Layer.Opacity < 1.0)
+                    {
+                        using var paint = new SKPaint { Color = SKColors.White.WithAlpha((byte)Math.Round(entry.Layer.Opacity * 255)) };
+                        canvas.SaveLayer(paint);
+                    }
+
+                    foreach (var copy in entry.Copies)
+                    {
+                        var rotate = rotationDeg != 0;
+                        var queryCull = rotate
+                            ? RotatedQueryCull(widthDip, heightDip, copy.Pass.CenterX, copy.Pass.CenterY, rotationDeg)
+                            : copy.Pass.ScreenCull;
+                        var scoped = ScopeOverlay(
+                            overlay, overlay.Scene, queryCull,
+                            centerX - copy.Offset, centerY, widthDip, heightDip, resolution);
+                        OverlayRenderer.RenderOnto(canvas, scoped, copy.Pass.Viewport, new OverlayDrawOptions
+                        {
+                            PointCullBounds = copy.Pass.ScreenCull,
+                            SuppressedText = copy.Pass.Suppressed,
+                            DeviceScale = deviceScale,
+                            AnchorRotationDegrees = rotationDeg,
+                            ScreenCenterX = copy.Pass.CenterX,
+                            ScreenCenterY = copy.Pass.CenterY,
+                        });
+                    }
+                }
+                finally
+                {
+                    canvas.RestoreToCount(saves);
+                }
+            }
+        }
+        finally
+        {
+            foreach (var entry in preparedLayers)
+            {
+                foreach (var copy in entry.Copies)
+                {
+                    copy.Patch?.Dispose();
+                }
+
+                foreach (var path in entry.FinerPaths)
                 {
                     path.Dispose();
                 }
             }
         }
     }
+
+    private static List<SKPath> BuildChartLayerClipPaths(ChartLayerState layer, ViewState viewport, double resolution)
+    {
+        var paths = new List<SKPath>();
+        if (layer.Finer.Length > 0)
+        {
+            foreach (var offset in WorldCopies.OffsetsX)
+            {
+                paths.AddRange(CoverageClip.BuildActiveDifferencePaths(
+                    layer.Finer, viewport with { CenterX = viewport.CenterX - offset }, resolution));
+            }
+        }
+
+        return paths;
+    }
+
+    private static SKRect RotatedQueryCull(double widthDip, double heightDip, float cx, float cy, double rotationDeg)
+    {
+        const float margin = SkiaDisplayListRenderer.PointCullMarginPx;
+        var rad = rotationDeg * Math.PI / 180.0;
+        var cosR = Math.Abs(Math.Cos(rad));
+        var sinR = Math.Abs(Math.Sin(rad));
+        var extentX = (float)(widthDip * 0.5 * cosR + heightDip * 0.5 * sinR);
+        var extentY = (float)(widthDip * 0.5 * sinR + heightDip * 0.5 * cosR);
+        return new SKRect(
+            cx - extentX - margin, cy - extentY - margin,
+            cx + extentX + margin, cy + extentY + margin);
+    }
+
+    private readonly record struct PreparedChartCopy(
+        double Offset,
+        PreparedOverlayPass Pass,
+        KnockoutPatch? Patch);
+
+    private readonly record struct PreparedChartLayer(
+        ChartLayerState Layer,
+        List<SKPath> FinerPaths,
+        List<PreparedChartCopy> Copies);
 
     // ---------------------------------------------------------------------
     // Raster.
@@ -1160,11 +1410,14 @@ public static partial class S100VectorTileRenderer
             Scene = scene;
             Index = index ?? new OverlaySpatialIndex(scene);
             ScopedScene = new VectorScene(Candidates);
+            HasKnockoutLabels = SkiaDisplayListRenderer.HasKnockoutLabels(scene);
         }
 
         public VectorScene Scene { get; }
 
         public OverlaySpatialIndex Index { get; }
+
+        public bool HasKnockoutLabels { get; }
 
         public List<int> QueryScratch { get; } = [];
 

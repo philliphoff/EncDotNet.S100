@@ -72,7 +72,7 @@ Point "71" vg=32220 priority=12 symbol="TNKCON02"
 Line "80" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.5387101,62.4611636;-32.5387101,62.4611636;-32.545242,62.4611639;-32.545242,62.4611639"
 Point "15" vg=21010 priority=15 symbol="QUESMRK1"
 Point "100" vg=12410 priority=15 alert="NavHazard",, symbol="PILPNT02"
-Text "80" vg=33020 vgMore="90031" priority=15 text="5" color="DEPCN" linePosition=0.5
+Text "80" vg=33020 vgMore="90031" priority=15 text="5" color="DEPCN" linePosition=0.5 knockoutLine="true"
 Line "16" vg=32240 priority=18 style="_simple_" width=0.96 color="LANDF"
 Line "37" vg=12210 priority=18 alert="NavHazard",, style="_simple_" width=0.64 color="CSTLN"
 Line "78" vg=12210 priority=18 alert="NavHazard",, style="_simple_" width=0.64 color="CSTLN"

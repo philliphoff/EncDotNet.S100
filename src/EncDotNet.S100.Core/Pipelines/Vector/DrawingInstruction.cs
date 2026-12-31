@@ -402,6 +402,19 @@ public sealed class TextInstruction : DrawingInstruction
     /// </summary>
     public double HaloWidth { get; init; }
 
+    /// <summary>
+    /// Whether to break (knock out) line strokes belonging to the same feature
+    /// (<see cref="DrawingInstruction.FeatureReference"/>) behind this label's
+    /// footprint while leaving area fills and other features' lines intact.
+    /// </summary>
+    /// <remarks>
+    /// Used for inline depth contour labels (e.g. S-101 <c>DEPCNT03</c> values
+    /// merged by <c>S101SafconLabelMerger</c>), which sit on the boundary
+    /// between two differently shaded depth areas where a solid single-colour
+    /// halo would mismatch one side. Defaults to <see langword="false"/>.
+    /// </remarks>
+    public bool KnockoutLine { get; init; }
+
     internal override int TypeSortOrder => 3;
 }
 

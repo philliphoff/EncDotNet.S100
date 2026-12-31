@@ -104,6 +104,7 @@ public class DrawingInstructionSerializerTests
         HaloColor = "S104HALO",
         HaloWidth = 0.96,
         AreaPlacement = AreaPlacementMode.Geographic,
+        KnockoutLine = true,
     };
 
     // Minimal variants: every optional / nullable left at its default so the
@@ -249,6 +250,7 @@ public class DrawingInstructionSerializerTests
                 Assert.Equal(e.HaloWidth, at.HaloWidth);
                 Assert.Equal(e.AreaPlacement, at.AreaPlacement);
                 Assert.Equal(e.FontSlant, at.FontSlant);
+                Assert.Equal(e.KnockoutLine, at.KnockoutLine);
                 break;
 
             default:

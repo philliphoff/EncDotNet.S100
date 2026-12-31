@@ -38,9 +38,10 @@ public static class VectorSceneSerializer
     /// </summary>
     /// <remarks>
     /// Version 2 stores each text op's <see cref="TextPaintOp.FontSlant"/>;
-    /// version 3 each point and text op's <see cref="AnchorPlacement"/>.
+    /// version 3 each point and text op's <see cref="AnchorPlacement"/>;
+    /// version 4 each text op's <see cref="TextPaintOp.KnockoutLine"/>.
     /// </remarks>
-    public const int FormatVersion = 3;
+    public const int FormatVersion = 4;
 
     private const uint Magic = 0x4E435353; // "SSCN" little-endian
 
@@ -276,6 +277,7 @@ public static class VectorSceneSerializer
                 WriteNullable(w, text.HaloColor);
                 w.Write(text.HaloWidthPx);
                 w.Write7BitEncodedInt((int)text.FontSlant);
+                w.Write(text.KnockoutLine);
                 break;
 
             default:
@@ -508,6 +510,7 @@ public static class VectorSceneSerializer
                     HaloColor = ReadNullableColor(r),
                     HaloWidthPx = r.ReadDouble(),
                     FontSlant = (TextFontSlant)r.Read7BitEncodedInt(),
+                    KnockoutLine = r.ReadBoolean(),
                 };
 
             default:

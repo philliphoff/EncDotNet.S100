@@ -33,6 +33,8 @@ public static class S101SafconLabelMerger
     /// Returns a new list in which runs of <see cref="PointInstruction"/>
     /// entries with <c>SAFCON*</c> symbol references that share a feature
     /// reference are replaced by a single <see cref="TextInstruction"/>.
+    /// Labels placed along a curve set <see cref="TextInstruction.KnockoutLine"/>
+    /// so the contour stroke breaks cleanly behind the digits.
     /// Other instructions are passed through unchanged.
     /// </summary>
     public static List<DrawingInstruction> Merge(IReadOnlyList<DrawingInstruction> instructions)
@@ -71,6 +73,7 @@ public static class S101SafconLabelMerger
                     FontSize = 10,
                     FontColor = "DEPCN",
                     LinePlacementPosition = p.LinePlacementPosition,
+                    KnockoutLine = p.LinePlacementPosition.HasValue,
                     ScaleMinimum = p.ScaleMinimum,
                     ScaleMaximum = p.ScaleMaximum,
                 });

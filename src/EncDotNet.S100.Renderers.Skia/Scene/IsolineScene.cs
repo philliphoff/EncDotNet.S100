@@ -448,7 +448,7 @@ public sealed class IsolineCompositeLayer : CompositeLayer
             _scene.Draw(canvas, project);
     }
 
-    internal override void DrawRotating(SKCanvas canvas, Viewport viewport)
+    internal override void DrawRotating(SKCanvas canvas, Viewport viewport, double rotationDegrees, SKRect cullBounds)
     {
         if (Project(viewport) is { } project)
             _scene.Draw(canvas, project, drawLabels: false);

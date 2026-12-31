@@ -997,6 +997,7 @@ public static partial class S100VectorTileRenderer
         var compositeOverlayEnd = compositeStart;
 
         ResolvedChartStack? chart;
+        BaseSpatialIndex? baseIndex;
         VectorScene? scene;
         OverlaySource? overlay;
         long generation;
@@ -1009,6 +1010,7 @@ public static partial class S100VectorTileRenderer
             compositeLockAcquired = Stopwatch.GetTimestamp();
             chart = state.Chart;
             scene = state.Scene;
+            baseIndex = state.BaseIndex;
             if (scene is null && chart is null)
             {
                 return;
@@ -1419,7 +1421,7 @@ public static partial class S100VectorTileRenderer
                     {
                         foreach (var offset in copies)
                         {
-                            DrawOverlay(canvas, overlay, centerX - offset, centerY, widthDip, heightDip, resolution, rotationDeg, deviceScale);
+                            DrawOverlay(canvas, overlay, scene, baseIndex, centerX - offset, centerY, widthDip, heightDip, resolution, rotationDeg, deviceScale);
                         }
                     }
 
@@ -1651,7 +1653,7 @@ public static partial class S100VectorTileRenderer
 
                     foreach (var offset in copies)
                     {
-                        DrawOverlay(canvas, state.Overlay, centerX - offset, centerY, widthDip, heightDip, resolution, rotationDeg, deviceScale);
+                        DrawOverlay(canvas, state.Overlay, scene, state.BaseIndex, centerX - offset, centerY, widthDip, heightDip, resolution, rotationDeg, deviceScale);
                     }
                 }
                 finally
@@ -3866,7 +3868,7 @@ public static partial class S100VectorTileRenderer
     /// </para>
     /// </summary>
     private static void DrawOverlay(
-        SKCanvas canvas, OverlaySource? source,
+        SKCanvas canvas, OverlaySource? source, VectorScene? baseScene, BaseSpatialIndex? baseIndex,
         double centerX, double centerY, double widthDip, double heightDip,
         double resolution, double rotationDeg, float deviceScale)
     {
@@ -3876,6 +3878,43 @@ public static partial class S100VectorTileRenderer
             return;
         }
 
+        var prepared = PrepareOverlayPass(source, centerX, centerY, widthDip, heightDip, resolution, rotationDeg, copySuppressed: false);
+        if (source.HasKnockoutLabels && baseScene is not null && baseIndex is not null)
+        {
+            using var patch = BuildKnockoutPatch(
+                prepared.ScopedScene, prepared.Viewport, prepared.ScreenCull,
+                prepared.Suppressed, rotationDeg, prepared.CenterX, prepared.CenterY,
+                centerX, centerY, widthDip, heightDip, resolution);
+            if (patch is not null)
+            {
+                DrawKnockoutPatch(canvas, patch, baseIndex, prepared.Viewport, rotationDeg, prepared.CenterX, prepared.CenterY);
+            }
+        }
+
+        OverlayRenderer.RenderOnto(canvas, prepared.ScopedScene, prepared.Viewport, new OverlayDrawOptions
+        {
+            PointCullBounds = prepared.ScreenCull,
+            SuppressedText = prepared.Suppressed,
+            DeviceScale = deviceScale,
+            AnchorRotationDegrees = rotationDeg,
+            ScreenCenterX = prepared.CenterX,
+            ScreenCenterY = prepared.CenterY,
+        });
+    }
+
+    private readonly record struct PreparedOverlayPass(
+        VectorScene ScopedScene,
+        CoreViewport Viewport,
+        SKRect ScreenCull,
+        float CenterX,
+        float CenterY,
+        IReadOnlySet<TextPaintOp> Suppressed);
+
+    private static PreparedOverlayPass PrepareOverlayPass(
+        OverlaySource source,
+        double centerX, double centerY, double widthDip, double heightDip,
+        double resolution, double rotationDeg, bool copySuppressed)
+    {
         // Live full-screen viewport in DIP space: symbol/text sizes are in
         // logical display px, so projecting onto a DIP-sized viewport draws
         // them at their intended on-screen size (the foreground canvas's
@@ -3917,18 +3956,9 @@ public static partial class S100VectorTileRenderer
         // The rotated viewport footprint, larger than the axis-aligned screen
         // rect: its world preimage bounds the viewport scoping below, since the
         // declutter and draw passes rotate anchors from it onto the screen.
-        SKRect rotatedCull = default;
-        if (rotate)
-        {
-            var rad = rotationDeg * Math.PI / 180.0;
-            var cosR = Math.Abs(Math.Cos(rad));
-            var sinR = Math.Abs(Math.Sin(rad));
-            var extentX = (float)(widthDip * 0.5 * cosR + heightDip * 0.5 * sinR);
-            var extentY = (float)(widthDip * 0.5 * sinR + heightDip * 0.5 * cosR);
-            rotatedCull = new SKRect(
-                cx - extentX - margin, cy - extentY - margin,
-                cx + extentX + margin, cy + extentY + margin);
-        }
+        var queryCull = rotate
+            ? RotatedQueryCull(widthDip, heightDip, cx, cy, rotationDeg)
+            : screenCull;
 
         // #332 lever b — scope the per-frame walk to the ops near the viewport.
         // The query bounds are the world preimage of the (rotated) cull rect, so
@@ -3937,7 +3967,7 @@ public static partial class S100VectorTileRenderer
         // visible feature is dropped (fidelity neutral). Falls back to the whole
         // overlay if the index is somehow absent.
         var scene = ScopeOverlay(
-            source, overlay, rotate ? rotatedCull : screenCull,
+            source, source.Scene, queryCull,
             centerX, centerY, widthDip, heightDip, resolution);
 
         // Declutter labels deterministically: footprints are computed in final
@@ -3948,19 +3978,166 @@ public static partial class S100VectorTileRenderer
             scene, viewport, screenCull, OverlayRenderer.HonorScaleVisibility,
             rotationDeg, cx, cy);
 
-        // One pass for symbols and labels, in op order as north-up. Under
-        // rotation each anchor is turned about the screen centre in code, so
-        // labels and screen-relative symbols stay upright and only north-relative
-        // (GeographicCRS) symbols turn with the chart (issue #652).
-        OverlayRenderer.RenderOnto(canvas, scene, viewport, new OverlayDrawOptions
+        if (copySuppressed && suppressed.Count > 0)
+            suppressed = new HashSet<TextPaintOp>(suppressed);
+
+        return new PreparedOverlayPass(scene, viewport, screenCull, cx, cy, suppressed);
+    }
+
+    private const float KnockoutQueryPadPx = 16f;
+
+    private sealed class KnockoutPatch(
+        SKPath clipPath,
+        SKRect northUpCullBounds,
+        List<(double MinX, double MinY, double MaxX, double MaxY)> worldBoxes,
+        List<SkiaDisplayListRenderer.LineKnockout> lineKnockouts) : IDisposable
+    {
+        public SKPath ClipPath { get; } = clipPath;
+
+        public SKRect NorthUpCullBounds { get; } = northUpCullBounds;
+
+        public List<(double MinX, double MinY, double MaxX, double MaxY)> WorldBoxes { get; } = worldBoxes;
+
+        public List<SkiaDisplayListRenderer.LineKnockout> LineKnockouts { get; } = lineKnockouts;
+
+        public void Dispose()
         {
-            PointCullBounds = screenCull,
-            SuppressedText = suppressed,
-            DeviceScale = deviceScale,
-            AnchorRotationDegrees = rotationDeg,
-            ScreenCenterX = cx,
-            ScreenCenterY = cy,
-        });
+            ClipPath.Dispose();
+            foreach (var knockout in LineKnockouts)
+                knockout.Quad?.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// Builds the upright screen-space knockout clip and north-up line-knockout
+    /// entries for all visible, non-suppressed contour labels in
+    /// <paramref name="overlayScene"/>. Returns <see langword="null"/> when no
+    /// active knockout label intersects the viewport.
+    /// </summary>
+    private static KnockoutPatch? BuildKnockoutPatch(
+        VectorScene overlayScene,
+        CoreViewport viewport,
+        SKRect screenCull,
+        IReadOnlySet<TextPaintOp> suppressed,
+        double rotationDeg,
+        float cx,
+        float cy,
+        double centerX,
+        double centerY,
+        double widthDip,
+        double heightDip,
+        double resolution)
+    {
+        var upright = SkiaDisplayListRenderer.CollectLineKnockouts(
+            overlayScene,
+            viewport,
+            screenCull,
+            OverlayRenderer.HonorScaleVisibility,
+            OverlayRenderer.EnableSeamWrap,
+            OverlayRenderer.KeepAreaSymbolsInView,
+            suppressed,
+            rotationDeg,
+            cx,
+            cy,
+            inverseRotateToNorthUp: false);
+
+        if (upright is null || upright.Count == 0)
+            return null;
+
+        var screenBounds = new SKRect(0f, 0f, (float)widthDip, (float)heightDip);
+        SKPath? clipPath = null;
+        var northUpCull = SKRect.Empty;
+        var worldBoxes = new List<(double MinX, double MinY, double MaxX, double MaxY)>(upright.Count);
+        var lineKnockouts = new List<SkiaDisplayListRenderer.LineKnockout>(upright.Count);
+
+        try
+        {
+            foreach (var item in upright)
+            {
+                var rect = item.Bounds;
+                rect.Intersect(screenBounds);
+                if (rect.Width <= 0 || rect.Height <= 0)
+                    continue;
+
+                clipPath ??= new SKPath();
+                clipPath.AddRect(rect);
+
+                var northUpRect = SkiaDisplayListRenderer.RotateRectBounds(rect, cx, cy, -rotationDeg);
+                var padded = SKRect.Inflate(northUpRect, KnockoutQueryPadPx, KnockoutQueryPadPx);
+                northUpCull = northUpCull.IsEmpty ? padded : SKRect.Union(northUpCull, padded);
+
+                double wxA = centerX + (padded.Left - widthDip * 0.5) * resolution;
+                double wxB = centerX + (padded.Right - widthDip * 0.5) * resolution;
+                double wyA = centerY - (padded.Top - heightDip * 0.5) * resolution;
+                double wyB = centerY - (padded.Bottom - heightDip * 0.5) * resolution;
+                worldBoxes.Add((Math.Min(wxA, wxB), Math.Min(wyA, wyB), Math.Max(wxA, wxB), Math.Max(wyA, wyB)));
+
+                if (rotationDeg != 0)
+                {
+                    var quad = SkiaDisplayListRenderer.CreateRotatedQuad(rect, cx, cy, -rotationDeg);
+                    lineKnockouts.Add(new SkiaDisplayListRenderer.LineKnockout(item.FeatureReference, quad.Bounds, quad));
+                }
+                else
+                {
+                    lineKnockouts.Add(new SkiaDisplayListRenderer.LineKnockout(item.FeatureReference, rect, Quad: null));
+                }
+            }
+
+            if (clipPath is null || lineKnockouts.Count == 0)
+            {
+                clipPath?.Dispose();
+                foreach (var k in lineKnockouts)
+                    k.Quad?.Dispose();
+                return null;
+            }
+
+            return new KnockoutPatch(clipPath, northUpCull, worldBoxes, lineKnockouts);
+        }
+        catch
+        {
+            clipPath?.Dispose();
+            foreach (var k in lineKnockouts)
+                k.Quad?.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Redraws the local base-plane ops behind <paramref name="patch"/>'s
+    /// upright contour-label rectangles, excluding only the matching contour
+    /// strokes so adjacent depth-area fills and non-contour lines remain intact.
+    /// </summary>
+    private static void DrawKnockoutPatch(
+        SKCanvas canvas,
+        KnockoutPatch patch,
+        BaseSpatialIndex baseIndex,
+        CoreViewport viewport,
+        double rotationDeg,
+        float cx,
+        float cy)
+    {
+        var ops = baseIndex.QueryAny(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(patch.WorldBoxes));
+        if (ops.Count == 0)
+            return;
+
+        canvas.Save();
+        try
+        {
+            canvas.ClipPath(patch.ClipPath, SKClipOperation.Intersect, antialias: false);
+            if (rotationDeg != 0)
+                canvas.RotateDegrees((float)rotationDeg, cx, cy);
+            OverlayRenderer.RenderOnto(canvas, new VectorScene(ops), viewport, new OverlayDrawOptions
+            {
+                PointCullBounds = patch.NorthUpCullBounds,
+                DrawPoints = false,
+                DrawText = false,
+                LineKnockouts = patch.LineKnockouts,
+            });
+        }
+        finally
+        {
+            canvas.Restore();
+        }
     }
 
     /// <summary>

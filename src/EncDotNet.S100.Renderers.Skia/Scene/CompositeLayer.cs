@@ -38,7 +38,7 @@ public abstract class CompositeLayer
     /// <paramref name="viewport"/>; the compositor then rotates the result onto
     /// the output (issue #578).
     /// </summary>
-    internal virtual void DrawRotating(SKCanvas canvas, Viewport viewport) => Draw(canvas, viewport);
+    internal virtual void DrawRotating(SKCanvas canvas, Viewport viewport, double rotationDegrees, SKRect cullBounds) => Draw(canvas, viewport);
 
     /// <summary>
     /// Paints the point symbols and text placed in screen space on a rotated
@@ -221,22 +221,47 @@ public sealed class VectorCompositeLayer : CompositeLayer
         return save;
     }
 
-    internal override void DrawRotating(SKCanvas canvas, Viewport viewport)
+    internal override void DrawRotating(SKCanvas canvas, Viewport viewport, double rotationDegrees, SKRect cullBounds)
     {
         if (IsPastMinimumDisplayScale(viewport))
             return;
 
         int save = ClipOutFinerCoverages(canvas, viewport, rotationDegrees: 0);
+        List<SkiaDisplayListRenderer.LineKnockout>? knockouts = null;
         try
         {
-            CreateRenderer().RenderOnto(canvas, ScopeTo(viewport), viewport, new OverlayDrawOptions
+            var scoped = ScopeTo(viewport);
+            if (rotationDegrees != 0 && SkiaDisplayListRenderer.HasKnockoutLabels(scoped))
+            {
+                knockouts = SkiaDisplayListRenderer.CollectLineKnockouts(
+                    scoped,
+                    viewport,
+                    cullBounds,
+                    _honorScaleVisibility,
+                    EnableSeamWrap,
+                    KeepAreaSymbolsInView,
+                    suppressed: null,
+                    rotationDegrees,
+                    viewport.WidthPixels / 2f,
+                    viewport.HeightPixels / 2f,
+                    inverseRotateToNorthUp: true);
+            }
+
+            CreateRenderer().RenderOnto(canvas, scoped, viewport, new OverlayDrawOptions
             {
                 DrawPoints = false,
                 DrawText = false,
+                LineKnockouts = knockouts,
             });
         }
         finally
         {
+            if (knockouts is not null)
+            {
+                foreach (var knockout in knockouts)
+                    knockout.Quad?.Dispose();
+            }
+
             canvas.RestoreToCount(save);
         }
     }

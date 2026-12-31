@@ -306,7 +306,9 @@ rules load, in order. The current workarounds are:
   H3): see [Feature names from earlier editions](#feature-names-from-earlier-editions).
 - **`SAFCON` contour labels** (`s101.safcon-label-merge`, instruction transform,
   H5): `S101SafconTransform` merges the per-digit `SAFCON` label symbols into
-  one text label. This is a presentation choice rather than a catalogue defect.
+  one text label, setting `TextInstruction.KnockoutLine` on line-placed contour
+  labels so the contour stroke breaks cleanly behind the digits without a solid
+  halo. This is a presentation choice rather than a catalogue defect.
 - **S-401 only** (`s401.waterway-profile-entry-point` and
   `s401.communication-area-viewing-group`, H2): the `S401PortrayalPatches`
   scripts, scoped to the S-401 catalogue.

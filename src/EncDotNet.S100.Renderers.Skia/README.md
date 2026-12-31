@@ -234,3 +234,10 @@ as the Mapsui tiled renderer does for its symbol overlay.
   oblique (`SKFont.SkewX`) on the matching upright face otherwise. Upright
   fallback runs paired with an italic primary font receive the same synthetic
   oblique skew.
+- **Line knockout.** A `TextPaintOp` with `KnockoutLine` set (inline depth
+  contour labels from `S101SafconLabelMerger`) breaks `LinePaintOp` strokes
+  sharing its `FeatureReference` behind its label footprint via
+  `SKClipOperation.Difference`, leaving area fills and other features' lines
+  intact. Suppressed labels punch no gap. Callers that split lines and text
+  (rotated composites and the tiled engine's live overlay) pass inverse-rotated
+  knockout regions so upright labels stay aligned with the break.

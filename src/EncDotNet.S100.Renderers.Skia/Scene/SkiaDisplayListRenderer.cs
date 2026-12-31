@@ -399,8 +399,32 @@ public sealed class SkiaDisplayListRenderer : IVectorSceneRenderer<SKCanvas>
         // created because text/point-only overlay passes draw no lines.
         LineDrawScratch? lineScratch = null;
 
+        // Regions punched out of matching feature line strokes behind inline
+        // contour labels (TextPaintOp.KnockoutLine). Supplied explicitly when
+        // lines and text are drawn in separate passes (rotated composites and
+        // tiled live overlays), or collected directly from scene.Ops for a
+        // single-pass render.
+        Dictionary<string, List<LineKnockout>>? lineKnockouts = null;
+
         try
         {
+            if (options.DrawAreasAndLines)
+            {
+                if (options.LineKnockouts is { Count: > 0 } suppliedKnockouts)
+                {
+                    lineKnockouts = IndexLineKnockouts(suppliedKnockouts);
+                }
+                else if (options.DrawText)
+                {
+                    var collected = CollectLineKnockouts(
+                        scene, transform, view, denom, cullBounds, suppressed,
+                        anchorRotationDeg, centerX, centerY,
+                        inverseRotateToNorthUp: false, ref textScratch);
+                    if (collected is { Count: > 0 })
+                        lineKnockouts = IndexLineKnockouts(collected);
+                }
+            }
+
             foreach (var op in scene.Ops)
             {
                 if (HonorScaleVisibility && !ScaleVisibility.IsVisibleAtScale(op, denom))
@@ -418,7 +442,7 @@ public sealed class SkiaDisplayListRenderer : IVectorSceneRenderer<SKCanvas>
                         break;
                     case LinePaintOp line when options.DrawAreasAndLines:
                         lineScratch ??= new LineDrawScratch();
-                        DrawLine(canvas, line, transform, cullBounds, lineScratch);
+                        DrawLine(canvas, line, transform, cullBounds, lineScratch, lineKnockouts);
                         break;
                     case PointPaintOp point when options.DrawPoints:
                         DrawPoint(canvas, point, view?.Anchor(point) ?? point.World, transform, cullBounds,
@@ -544,8 +568,189 @@ public sealed class SkiaDisplayListRenderer : IVectorSceneRenderer<SKCanvas>
         canvas.Restore();
     }
 
+    /// <summary>
+    /// A screen-space footprint punched out of <see cref="LinePaintOp"/>
+    /// strokes matching <paramref name="FeatureReference"/>. When
+    /// <paramref name="Quad"/> is <see langword="null"/>, the knockout is the
+    /// axis-aligned rectangle <paramref name="Bounds"/>; otherwise
+    /// <paramref name="Quad"/> holds the inverse-rotated shape in north-up
+    /// pixel space and <paramref name="Bounds"/> is its bounding box.
+    /// </summary>
+    internal readonly record struct LineKnockout(string FeatureReference, SKRect Bounds, SKPath? Quad);
+
+    /// <summary>
+    /// Whether <paramref name="scene"/> contains any text op that opts into
+    /// line knockout (<see cref="TextPaintOp.KnockoutLine"/>).
+    /// </summary>
+    internal static bool HasKnockoutLabels(VectorScene scene)
+    {
+        foreach (var op in scene.Ops)
+        {
+            if (op is TextPaintOp { KnockoutLine: true } text && !string.IsNullOrEmpty(text.Text))
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Collects knockout regions for visible, non-suppressed
+    /// <see cref="TextPaintOp"/>s with <see cref="TextPaintOp.KnockoutLine"/>
+    /// set. Returns <see langword="null"/> when none apply. When
+    /// <paramref name="inverseRotateToNorthUp"/> is <see langword="true"/> and
+    /// <paramref name="anchorRotationDegrees"/> is non-zero, each upright label
+    /// rectangle is inverse-rotated back into north-up space as a closed
+    /// <see cref="SKPath"/> quad owned by the caller.
+    /// </summary>
+    internal static List<LineKnockout>? CollectLineKnockouts(
+        VectorScene scene,
+        Viewport viewport,
+        SKRect cullBounds,
+        bool honorScaleVisibility,
+        bool enableSeamWrap,
+        bool keepAreaSymbolsInView,
+        IReadOnlySet<TextPaintOp>? suppressed,
+        double anchorRotationDegrees,
+        float centerX,
+        float centerY,
+        bool inverseRotateToNorthUp)
+    {
+        var transform = WorldToScreen.Create(viewport, enableSeamWrap);
+        ViewExtent? view = keepAreaSymbolsInView ? ViewExtent.Of(viewport) : null;
+        using var textScratch = new TextDrawScratch();
+        var scratch = textScratch;
+        return CollectLineKnockoutsCore(
+            scene, transform, view, honorScaleVisibility, viewport.ScaleDenominator,
+            cullBounds, suppressed, anchorRotationDegrees, centerX, centerY,
+            inverseRotateToNorthUp, ref scratch);
+    }
+
+    private List<LineKnockout>? CollectLineKnockouts(
+        VectorScene scene,
+        WorldToScreen transform,
+        ViewExtent? view,
+        double denom,
+        SKRect cullBounds,
+        IReadOnlySet<TextPaintOp>? suppressed,
+        double anchorRotationDeg,
+        float centerX,
+        float centerY,
+        bool inverseRotateToNorthUp,
+        ref TextDrawScratch? textScratch) =>
+        CollectLineKnockoutsCore(
+            scene, transform, view, HonorScaleVisibility, denom,
+            cullBounds, suppressed, anchorRotationDeg, centerX, centerY,
+            inverseRotateToNorthUp, ref textScratch);
+
+    private static List<LineKnockout>? CollectLineKnockoutsCore(
+        VectorScene scene,
+        WorldToScreen transform,
+        ViewExtent? view,
+        bool honorScaleVisibility,
+        double denom,
+        SKRect cullBounds,
+        IReadOnlySet<TextPaintOp>? suppressed,
+        double anchorRotationDeg,
+        float centerX,
+        float centerY,
+        bool inverseRotateToNorthUp,
+        ref TextDrawScratch? textScratch)
+    {
+        List<LineKnockout>? result = null;
+        foreach (var op in scene.Ops)
+        {
+            if (op is not TextPaintOp { KnockoutLine: true } text || string.IsNullOrEmpty(text.Text))
+                continue;
+            if (honorScaleVisibility && !ScaleVisibility.IsVisibleAtScale(text, denom))
+                continue;
+            if (suppressed is not null && suppressed.Contains(text))
+                continue;
+
+            var (ax, ay) = transform.Project(view?.Anchor(text) ?? text.World);
+            (ax, ay) = RotateAbout(ax, ay, centerX, centerY, anchorRotationDeg);
+            if (!cullBounds.Contains(ax + (float)text.OffsetXpx, ay + (float)text.OffsetYpx))
+                continue;
+
+            textScratch ??= new TextDrawScratch();
+            var rect = LayoutText(text, ax, ay, textScratch).Background;
+            if (rect.Width <= 0 || rect.Height <= 0)
+                continue;
+
+            if (inverseRotateToNorthUp && anchorRotationDeg != 0)
+            {
+                var quad = CreateRotatedQuad(rect, centerX, centerY, -anchorRotationDeg);
+                (result ??= []).Add(new LineKnockout(text.FeatureReference, quad.Bounds, quad));
+            }
+            else
+            {
+                (result ??= []).Add(new LineKnockout(text.FeatureReference, rect, Quad: null));
+            }
+        }
+
+        return result;
+    }
+
+    private static Dictionary<string, List<LineKnockout>> IndexLineKnockouts(IReadOnlyList<LineKnockout> knockouts)
+    {
+        var map = new Dictionary<string, List<LineKnockout>>(StringComparer.Ordinal);
+        foreach (var knockout in knockouts)
+        {
+            if (!map.TryGetValue(knockout.FeatureReference, out var list))
+                map[knockout.FeatureReference] = list = new List<LineKnockout>(1);
+            list.Add(knockout);
+        }
+
+        return map;
+    }
+
+    /// <summary>
+    /// Returns the closed 4-corner polygon of <paramref name="rect"/> rotated
+    /// about (<paramref name="cx"/>, <paramref name="cy"/>) by
+    /// <paramref name="degrees"/> (same convention as <see cref="RotateAbout"/>).
+    /// </summary>
+    internal static SKPath CreateRotatedQuad(SKRect rect, float cx, float cy, double degrees)
+    {
+        var (x0, y0) = RotateAbout(rect.Left, rect.Top, cx, cy, degrees);
+        var (x1, y1) = RotateAbout(rect.Right, rect.Top, cx, cy, degrees);
+        var (x2, y2) = RotateAbout(rect.Right, rect.Bottom, cx, cy, degrees);
+        var (x3, y3) = RotateAbout(rect.Left, rect.Bottom, cx, cy, degrees);
+        var path = new SKPath();
+        path.MoveTo(x0, y0);
+        path.LineTo(x1, y1);
+        path.LineTo(x2, y2);
+        path.LineTo(x3, y3);
+        path.Close();
+        return path;
+    }
+
+    /// <summary>
+    /// Returns the axis-aligned bounding box of <paramref name="rect"/> rotated
+    /// about (<paramref name="cx"/>, <paramref name="cy"/>) by
+    /// <paramref name="degrees"/>.
+    /// </summary>
+    internal static SKRect RotateRectBounds(SKRect rect, float cx, float cy, double degrees)
+    {
+        if (degrees == 0)
+            return rect;
+
+        var (x0, y0) = RotateAbout(rect.Left, rect.Top, cx, cy, degrees);
+        var (x1, y1) = RotateAbout(rect.Right, rect.Top, cx, cy, degrees);
+        var (x2, y2) = RotateAbout(rect.Right, rect.Bottom, cx, cy, degrees);
+        var (x3, y3) = RotateAbout(rect.Left, rect.Bottom, cx, cy, degrees);
+        return new SKRect(
+            Math.Min(Math.Min(x0, x1), Math.Min(x2, x3)),
+            Math.Min(Math.Min(y0, y1), Math.Min(y2, y3)),
+            Math.Max(Math.Max(x0, x1), Math.Max(x2, x3)),
+            Math.Max(Math.Max(y0, y1), Math.Max(y2, y3)));
+    }
+
     private static void DrawLine(
-        SKCanvas canvas, LinePaintOp op, WorldToScreen t, SKRect cullBounds, LineDrawScratch scratch)
+        SKCanvas canvas,
+        LinePaintOp op,
+        WorldToScreen t,
+        SKRect cullBounds,
+        LineDrawScratch scratch,
+        Dictionary<string, List<LineKnockout>>? lineKnockouts)
     {
         int count = op.World.Count;
         if (count < 2)
@@ -571,59 +776,91 @@ public sealed class SkiaDisplayListRenderer : IVectorSceneRenderer<SKCanvas>
             return;
         }
 
-        if (!op.Stroke)
+        List<LineKnockout>? matchingKnockouts = null;
+        if (lineKnockouts is not null && lineKnockouts.TryGetValue(op.FeatureReference, out var candidates))
         {
-            DrawLineSymbols(canvas, op, points.AsSpan(0, count), cullBounds);
-            return;
+            var lineBounds = new SKRect(minX - pad, minY - pad, maxX + pad, maxY + pad);
+            foreach (var knockout in candidates)
+            {
+                if (knockout.Bounds.IntersectsWith(lineBounds))
+                    (matchingKnockouts ??= []).Add(knockout);
+            }
         }
 
-        var paint = scratch.Paint;
-        paint.Color = op.Color.ToSkia();
-        paint.StrokeWidth = width;
-
-        float[]? dashPattern = null;
-        if (op.DashArrayPx is { Count: > 0 } dashArray)
+        bool clipped = matchingKnockouts is not null;
+        if (clipped)
         {
-            if (dashArray is float[] arr)
+            canvas.Save();
+            foreach (var knockout in matchingKnockouts!)
             {
-                dashPattern = arr;
+                if (knockout.Quad is { } quad)
+                    canvas.ClipPath(quad, SKClipOperation.Difference, antialias: true);
+                else
+                    canvas.ClipRect(knockout.Bounds, SKClipOperation.Difference, antialias: true);
+            }
+        }
+
+        try
+        {
+            if (!op.Stroke)
+            {
+                DrawLineSymbols(canvas, op, points.AsSpan(0, count), cullBounds);
+                return;
+            }
+
+            var paint = scratch.Paint;
+            paint.Color = op.Color.ToSkia();
+            paint.StrokeWidth = width;
+
+            float[]? dashPattern = null;
+            if (op.DashArrayPx is { Count: > 0 } dashArray)
+            {
+                if (dashArray is float[] arr)
+                {
+                    dashPattern = arr;
+                }
+                else
+                {
+                    dashPattern = scratch.CopyDashPattern(dashArray);
+                }
+            }
+            else if (op.DefaultDash)
+            {
+                float d = (float)Math.Max(op.WidthPx * 3.0, 3.0);
+                dashPattern = scratch.DefaultDashPattern(d);
+            }
+
+            var path = scratch.Path;
+
+            // A line that stays near the cull rectangle is stroked whole. One that
+            // reaches far past it (a long route leg when zoomed in) is clipped to
+            // the rectangle first: a dash effect walks the whole path, so stroking
+            // it unclipped costs its full projected length, nearly all off screen.
+            // The clip margin keeps caps and joins at the cut off screen.
+            float margin = width + LineClipMarginPx;
+            var clip = new SKRect(
+                cullBounds.Left - margin, cullBounds.Top - margin,
+                cullBounds.Right + margin, cullBounds.Bottom + margin);
+            if (minX >= clip.Left && maxX <= clip.Right && minY >= clip.Top && maxY <= clip.Bottom)
+            {
+                path.Rewind();
+                path.AddPoly(points.AsSpan(0, count), close: false);
+                paint.PathEffect = dashPattern is null ? null : scratch.DashFor(dashPattern, (float)op.DashPhasePx);
+                canvas.DrawPath(path, paint);
             }
             else
             {
-                dashPattern = scratch.CopyDashPattern(dashArray);
+                DrawClippedLine(canvas, points.AsSpan(0, count), clip, dashPattern, paint, scratch, op.DashPhasePx);
             }
-        }
-        else if (op.DefaultDash)
-        {
-            float d = (float)Math.Max(op.WidthPx * 3.0, 3.0);
-            dashPattern = scratch.DefaultDashPattern(d);
-        }
 
-        var path = scratch.Path;
-
-        // A line that stays near the cull rectangle is stroked whole. One that
-        // reaches far past it (a long route leg when zoomed in) is clipped to
-        // the rectangle first: a dash effect walks the whole path, so stroking
-        // it unclipped costs its full projected length, nearly all off screen.
-        // The clip margin keeps caps and joins at the cut off screen.
-        float margin = width + LineClipMarginPx;
-        var clip = new SKRect(
-            cullBounds.Left - margin, cullBounds.Top - margin,
-            cullBounds.Right + margin, cullBounds.Bottom + margin);
-        if (minX >= clip.Left && maxX <= clip.Right && minY >= clip.Top && maxY <= clip.Bottom)
-        {
-            path.Rewind();
-            path.AddPoly(points.AsSpan(0, count), close: false);
-            paint.PathEffect = dashPattern is null ? null : scratch.DashFor(dashPattern, (float)op.DashPhasePx);
-            canvas.DrawPath(path, paint);
+            // Symbols sit on top of the stroke.
+            DrawLineSymbols(canvas, op, points.AsSpan(0, count), cullBounds);
         }
-        else
+        finally
         {
-            DrawClippedLine(canvas, points.AsSpan(0, count), clip, dashPattern, paint, scratch, op.DashPhasePx);
+            if (clipped)
+                canvas.Restore();
         }
-
-        // Symbols sit on top of the stroke.
-        DrawLineSymbols(canvas, op, points.AsSpan(0, count), cullBounds);
     }
 
     /// <summary>
