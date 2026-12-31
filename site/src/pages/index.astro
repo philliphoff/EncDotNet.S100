@@ -2,17 +2,12 @@
 import Base from '../layouts/Base.astro';
 import Nav from '../components/Nav.astro';
 import Hero from '../components/Hero.astro';
-import Products from '../components/Products.astro';
-import Features from '../components/Features.astro';
-import Reference from '../components/Reference.astro';
-import Passage from '../components/Passage.astro';
-import Traffic from '../components/Traffic.astro';
-import Weather from '../components/Weather.astro';
-import Library from '../components/Library.astro';
-import Palettes from '../components/Palettes.astro';
-import Developers from '../components/Developers.astro';
+import HomeProducts from '../components/HomeProducts.astro';
+import HomeFeatures from '../components/HomeFeatures.astro';
+import HomeRows from '../components/HomeRows.astro';
 import Footer from '../components/Footer.astro';
-import { links } from '../data/content';
+import { links, withBase } from '../data/content';
+import { sectionPages } from '../data/pages';
 import iconPng from '../../../src/EncDotNet.S100.Viewer/Branding/png/AppIcon-256.png?url';
 
 const description =
@@ -42,18 +37,22 @@ const jsonLd = {
   description={description}
   jsonLd={jsonLd}
 >
+  <script is:inline slot="head" define:vars={{ sectionPages, home: withBase('') }}>
+    // Every section used to be on this page. Send links from then, such as
+    // /#weather-cyclones, on to the section's page.
+    const forward = () => {
+      const page = Object.hasOwn(sectionPages, location.hash.slice(1)) && sectionPages[location.hash.slice(1)];
+      if (page) location.replace(home + page + location.search + location.hash);
+    };
+    forward();
+    addEventListener('hashchange', forward);
+  </script>
   <Nav />
   <main id="top">
     <Hero />
-    <Products />
-    <Features />
-    <Reference />
-    <Passage />
-    <Traffic />
-    <Weather />
-    <Library />
-    <Palettes />
-    <Developers />
+    <HomeProducts />
+    <HomeFeatures />
+    <HomeRows />
   </main>
-  <Footer />
+  <Footer notices={['weather', 'chs']} />
 </Base>

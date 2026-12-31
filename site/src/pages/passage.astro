@@ -1,0 +1,16 @@
+---
+import Passage from '../components/Passage.astro';
+import Detail from '../layouts/Detail.astro';
+---
+<Detail
+  path="passage/"
+  title="Passage planning"
+  description="Plan a route and check it against charts, depths, tides, regulated areas and navigational warnings at the time you would reach each point."
+  heading="Plan it, check it, stay warned."
+>
+  <Fragment slot="lede">
+    A route in SoundCharts is checked against everything you've loaded: charts, depths, tides, regulated areas and
+    navigational warnings. Each point is judged at the time you'd get there, not just the time you leave.
+  </Fragment>
+  <Passage />
+</Detail>

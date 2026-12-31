@@ -1,0 +1,22 @@
+---
+import Library from '../components/Library.astro';
+import Products from '../components/Products.astro';
+import Standards from '../components/Standards.astro';
+import Detail from '../layouts/Detail.astro';
+---
+<Detail
+  path="data/"
+  title="Data"
+  description="The S-100 products and marine standards SoundCharts reads, and the Library that finds charts, depths, tides and currents from online catalogues."
+  heading="One map, many layers of the sea."
+  notices={['chs']}
+>
+  <Fragment slot="lede">
+    S-100 is the IHO's framework for the next generation of marine data. A chart is the base layer. Depth surfaces,
+    water levels, currents, warnings, ice, routes and harbour data each come as their own product, and SoundCharts
+    reads and draws more than fifteen of them, along with today's S-57 charts.
+  </Fragment>
+  <Products />
+  <Standards />
+  <Library />
+</Detail>

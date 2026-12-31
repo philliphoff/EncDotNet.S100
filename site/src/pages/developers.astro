@@ -1,0 +1,17 @@
+---
+import Developers from '../components/Developers.astro';
+import Detail from '../layouts/Detail.astro';
+---
+<Detail
+  path="developers/"
+  title="Developers"
+  description="EncDotNet.S100: a .NET library, command-line tool and MCP server for reading, portraying, rendering and validating S-100 marine data."
+  heading="Built on an SDK you can use."
+>
+  <Fragment slot="lede">
+    Everything SoundCharts does is in <strong>EncDotNet.S100</strong>, a managed .NET library for reading,
+    portraying, rendering and validating S-100 data. Its readers need no native libraries, and it uses no commercial
+    S-52 assets.
+  </Fragment>
+  <Developers />
+</Detail>

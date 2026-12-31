@@ -1,0 +1,18 @@
+---
+import Weather from '../components/Weather.astro';
+import Detail from '../layouts/Detail.astro';
+---
+<Detail
+  path="weather/"
+  title="Weather"
+  description="Wind, waves, sea temperature, currents, ice, fog, tropical cyclones and fronts drawn over your charts, and checked along your route."
+  heading="The weather, on the chart you're using."
+  notices={['weather']}
+>
+  <Fragment slot="lede">
+    Forecast grids, tropical cyclone advisories and surface analyses draw over your charts, on the same timeline as
+    tides and currents, and Check route reads them at your ETA. Weather data isn't S-100 data and isn't for
+    navigation: use official forecasts and warnings to plan and make a passage.
+  </Fragment>
+  <Weather />
+</Detail>

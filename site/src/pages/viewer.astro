@@ -1,0 +1,20 @@
+---
+import Features from '../components/Features.astro';
+import Palettes from '../components/Palettes.astro';
+import Reference from '../components/Reference.astro';
+import Detail from '../layouts/Detail.astro';
+---
+<Detail
+  path="viewer/"
+  title="Viewer"
+  description="Explore S-100 data on your desktop: layers that stack by S-98 rules, one timeline for tides and currents, a live legend and a searchable symbol reference."
+  heading="Built for exploring the data."
+>
+  <Fragment slot="lede">
+    SoundCharts is a desktop app for anyone who wants to see what S-100 data actually contains: hydrographers,
+    developers, sailors and anyone curious.
+  </Fragment>
+  <Features />
+  <Reference />
+  <Palettes />
+</Detail>

@@ -3,6 +3,14 @@ import DownloadLink from './DownloadLink.astro';
 import { docs, links, withBase } from '../data/content';
 import { getRelease, hasNightly } from '../data/release';
 
+/** A notice some pages' images need: weather data, or the Canadian Hydrographic Service. */
+export type Notice = 'weather' | 'chs';
+
+interface Props {
+  notices?: Notice[];
+}
+
+const { notices = [] } = Astro.props;
 const release = await getRelease();
 const nightly = await hasNightly();
 ---
@@ -40,9 +48,9 @@ const nightly = await hasNightly();
     <p class="disclaimer">
       <strong>Not for navigation.</strong> SoundCharts is not a type-approved ECDIS and must not be used as a primary
       means of navigation. Chart imagery: NOAA Office of Coast Survey and National Weather Service (public domain),
-      USACE, Natural Earth, and the Canadian Hydrographic Service (below).
+      USACE{notices.includes('chs') ? ', Natural Earth, and the Canadian Hydrographic Service (below)' : ' and Natural Earth'}.
     </p>
-    <p class="disclaimer" id="weather-notice">
+    {notices.includes('weather') && <p class="disclaimer" id="weather-notice">
       <strong>Weather data.</strong> Weather grids, tropical cyclone advisories, surface analyses, warnings and
       observations aren't S-100 products and aren't for navigation. NOAA data (NCEP GFS and GFS-Wave, National
       Hurricane Center advisories, Weather Prediction Center surface analyses, AOML currents, National Weather Service
@@ -52,8 +60,8 @@ const nightly = await hasNightly();
       <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; E.U. Copernicus Marine Service
       Information; and open data from Deutscher Wetterdienst (Source: Deutscher Wetterdienst). The weather images
       on this page show NOAA data and NASA JPL's MUR analysis only.
-    </p>
-    <p class="disclaimer" id="chs-notice">
+    </p>}
+    {notices.includes('chs') && <p class="disclaimer" id="chs-notice">
       The S-101 chart of Quebec City was made by the EncDotNet.S100 project and contains intellectual property of
       the Canadian Hydrographic Service (CHS) of the Department of Fisheries and Oceans. This product does not meet
       the requirements of the Navigation Safety Regulations, 2020 under the Canada Shipping Act, 2001. Charts and
@@ -62,7 +70,7 @@ const nightly = await hasNightly();
       not be sold, licensed, leased, assigned or given to a third party. The incorporation of CHS data in this
       product does not constitute an endorsement or an approval of this product by the Canadian Hydrographic
       Service, the Department of Fisheries and Oceans or His Majesty the King in Right of Canada.
-    </p>
+    </p>}
   </div>
 </footer>
 

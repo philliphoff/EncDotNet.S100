@@ -6,23 +6,13 @@ import { docs, withBase } from '../data/content';
 const sizes = '(max-width: 900px) 100vw, 690px';
 const miniSizes = '(max-width: 900px) 100vw, 360px';
 ---
-<section id="weather" aria-labelledby="weather-title">
+<section>
   <div class="wrap">
-    <div class="section-head">
-      <span class="eyebrow">Weather</span>
-      <div class="anchored"><h2 id="weather-title">The weather, on the chart you're using.</h2><Permalink to="weather" label="Weather" /></div>
-      <p class="lede">
-        Forecast grids, tropical cyclone advisories and surface analyses draw over your charts, on the same timeline as
-        tides and currents, and Check route reads them at your ETA. Weather data isn't S-100 data and isn't for
-        navigation: use official forecasts and warnings to plan and make a passage.
-      </p>
-    </div>
-
     <div class="features">
       <div id="weather-wind-waves" class="feature">
         <div class="feature-copy">
           <span class="eyebrow">Wind and waves</span>
-          <div class="anchored"><h3>Wind and waves over the chart.</h3><Permalink to="weather-wind-waves" label="Wind and waves" /></div>
+          <div class="anchored"><h2>Wind and waves over the chart.</h2><Permalink to="weather-wind-waves" label="Wind and waves" /></div>
           <p>
             Open GRIB2 and NetCDF forecasts, such as NOAA's GFS and GFS-Wave, and see wave height, wind barbs and
             isobars. Step through the run on the Timeline. Marine warnings, buoy reports and your own wind instruments
@@ -47,7 +37,7 @@ const miniSizes = '(max-width: 900px) 100vw, 360px';
       <div id="weather-ocean" class="feature flip">
         <div class="feature-copy">
           <span class="eyebrow">Ocean</span>
-          <div class="anchored"><h3>Sea temperature and currents.</h3><Permalink to="weather-ocean" label="Ocean" /></div>
+          <div class="anchored"><h2>Sea temperature and currents.</h2><Permalink to="weather-ocean" label="Ocean" /></div>
           <p>
             Sea surface temperature fills in a band for each degree, so fronts such as the edge of the Gulf Stream
             show as closely spaced bands, with isotherms every 2 °C if you want them. Ocean currents draw in S-111's
@@ -72,7 +62,7 @@ const miniSizes = '(max-width: 900px) 100vw, 360px';
       <div id="weather-hazards" class="feature">
         <div class="feature-copy">
           <span class="eyebrow">Hazards</span>
-          <div class="anchored"><h3>Ice, fog, rain and thunderstorms.</h3><Permalink to="weather-hazards" label="Hazards" /></div>
+          <div class="anchored"><h2>Ice, fog, rain and thunderstorms.</h2><Permalink to="weather-hazards" label="Hazards" /></div>
           <p>
             Freezing spray is worked out from the wind, air temperature and sea temperature with the icing predictor
             NOAA's Ocean Prediction Center uses, and drawn in four classes from light to extreme. Restricted visibility
@@ -97,7 +87,7 @@ const miniSizes = '(max-width: 900px) 100vw, 360px';
       <div id="weather-cyclones" class="feature flip">
         <div class="feature-copy">
           <span class="eyebrow">Tropical cyclones</span>
-          <div class="anchored"><h3>The storm, where it will be.</h3><Permalink to="weather-cyclones" label="Tropical cyclones" /></div>
+          <div class="anchored"><h2>The storm, where it will be.</h2><Permalink to="weather-cyclones" label="Tropical cyclones" /></div>
           <p>
             Add the storms NHC is issuing advisories for from the Library, or open an advisory's files. SoundCharts draws
             the cone, forecast track, wind radii and past track, and the storm at the view time, estimated between
@@ -122,7 +112,7 @@ const miniSizes = '(max-width: 900px) 100vw, 360px';
       <div id="weather-surface-analysis" class="feature">
         <div class="feature-copy">
           <span class="eyebrow">Surface analysis</span>
-          <div class="anchored"><h3>Fronts and pressure centres.</h3><Permalink to="weather-surface-analysis" label="Surface analysis" /></div>
+          <div class="anchored"><h2>Fronts and pressure centres.</h2><Permalink to="weather-surface-analysis" label="Surface analysis" /></div>
           <p>
             The Weather Prediction Center's coded surface analysis draws like a printed weather map: cold, warm, occluded
             and stationary fronts, troughs, and highs and lows with their central pressure. The Library fetches each new
@@ -146,7 +136,7 @@ const miniSizes = '(max-width: 900px) 100vw, 360px';
       <div id="weather-route" class="feature flip">
         <div class="feature-copy">
           <span class="eyebrow">On a route</span>
-          <div class="anchored"><h3>Weather at your ETA.</h3><Permalink to="weather-route" label="Weather on a route" /></div>
+          <div class="anchored"><h2>Weather at your ETA.</h2><Permalink to="weather-route" label="Weather on a route" /></div>
           <p>
             Set a wind or wave limit and Check route reads the loaded forecast at the time you'd reach each point. It
             lists the stretches above a limit, with their time window and highest value, and the stretches the forecast
@@ -181,7 +171,7 @@ const miniSizes = '(max-width: 900px) 100vw, 360px';
           sizes={miniSizes}
         />
         <div class="body">
-          <div class="anchored"><h3>Fog</h3><Permalink to="weather-fog" label="Fog" /></div>
+          <div class="anchored"><h2>Fog</h2><Permalink to="weather-fog" label="Fog" /></div>
           <p>Visibility under 5 nautical miles in three greys, from moderate to fog.</p>
         </div>
       </div>
@@ -194,7 +184,7 @@ const miniSizes = '(max-width: 900px) 100vw, 360px';
           sizes={miniSizes}
         />
         <div class="body">
-          <div class="anchored"><h3>Rain and thunderstorms</h3><Permalink to="weather-rain" label="Rain and thunderstorms" /></div>
+          <div class="anchored"><h2>Rain and thunderstorms</h2><Permalink to="weather-rain" label="Rain and thunderstorms" /></div>
           <p>Precipitation in rain radar colours, thunderstorm risk where CAPE is high, and a light cloud veil.</p>
         </div>
       </div>
@@ -207,7 +197,7 @@ const miniSizes = '(max-width: 900px) 100vw, 360px';
           sizes={miniSizes}
         />
         <div class="body">
-          <div class="anchored"><h3>Sources in the Library</h3><Permalink to="weather-sources" label="Weather sources" /></div>
+          <div class="anchored"><h2>Sources in the Library</h2><Permalink to="weather-sources" label="Weather sources" /></div>
           <p>
             GFS runs, ERDDAP analyses, NHC storms and WPC analyses for the map view, refreshed as new ones are issued and
             tagged Stale when they're old.

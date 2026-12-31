@@ -1,0 +1,21 @@
+---
+// Links from the end of a detail page to the others.
+import { withBase } from '../data/content';
+import { pages, type Page } from '../data/pages';
+
+interface Props {
+  current: Page;
+}
+
+const { current } = Astro.props;
+---
+<nav class="more-pages" aria-labelledby="more-title">
+  <div class="wrap">
+    <h2 id="more-title">Keep exploring</h2>
+    <ul>
+      {pages.filter((page) => page !== current).map(({ path, name, blurb }) => (
+        <li><a href={withBase(path)}><b>{name}</b><span>{blurb}</span></a></li>
+      ))}
+    </ul>
+  </div>
+</nav>

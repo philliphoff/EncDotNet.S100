@@ -1,0 +1,38 @@
+---
+// The home page's short strip of products; every product is on the Data page.
+import Shot from './Shot.astro';
+import { products, standards, withBase } from '../data/content';
+
+const shown = products.filter(({ onHome }) => onHome);
+---
+<section class="home-products" aria-labelledby="products-title">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Beyond the chart</span>
+      <h2 id="products-title">One map, many layers of the sea.</h2>
+      <p class="lede">
+        S-100 is the IHO's framework for the next generation of marine data. Charts, depths, tides, currents, warnings
+        and ice each come as their own product, and SoundCharts draws them together.
+      </p>
+    </div>
+    <div class="products">
+      {
+        shown.map((p) => (
+          <div class="product">
+            <Shot
+              id={p.shot}
+              standin={p.standin}
+              alt={`${p.spec} ${p.caption.toLowerCase()} in SoundCharts`}
+              title={p.placeholder ?? p.caption}
+              sizes="(max-width: 900px) 33vw, 185px"
+            />
+            <div class="spec">{p.spec}</div>
+            <div class="cap">{p.caption}</div>
+            {p.credit && <a class="credit" href={p.credit.href}>{p.credit.text}</a>}
+          </div>
+        ))
+      }
+    </div>
+    <a class="more" href={withBase('data/')}>All {standards.length} supported standards</a>
+  </div>
+</section>

@@ -6,22 +6,13 @@ import { languages, languageShots } from '../data/languages';
 
 const sizes = '(max-width: 900px) 100vw, 690px';
 ---
-<section id="viewer" aria-labelledby="viewer-title" style="padding-top: 0">
+<section>
   <div class="wrap">
-    <div class="section-head">
-      <span class="eyebrow">The viewer</span>
-      <div class="anchored"><h2 id="viewer-title">Built for exploring the data.</h2><Permalink to="viewer" label="The viewer" /></div>
-      <p class="lede">
-        SoundCharts is a desktop app for anyone who wants to see what S-100 data actually contains: hydrographers,
-        developers, sailors and anyone curious.
-      </p>
-    </div>
-
     <div class="features">
       <div id="viewer-layers" class="feature">
         <div class="feature-copy">
           <span class="eyebrow">Layers</span>
-          <div class="anchored"><h3>Layers that know their place.</h3><Permalink to="viewer-layers" label="Layers" /></div>
+          <div class="anchored"><h2>Layers that know their place.</h2><Permalink to="viewer-layers" label="Layers" /></div>
           <p>
             Products stack by the S-98 interoperability rules (display planes, priorities and inter-product rules), not
             by the order you loaded them. Add depths and currents to a chart and they stay readable.
@@ -44,7 +35,7 @@ const sizes = '(max-width: 900px) 100vw, 690px';
       <div id="viewer-timeline" class="feature flip">
         <div class="feature-copy">
           <span class="eyebrow">Time</span>
-          <div class="anchored"><h3>Tides and currents on one timeline.</h3><Permalink to="viewer-timeline" label="Timeline" /></div>
+          <div class="anchored"><h2>Tides and currents on one timeline.</h2><Permalink to="viewer-timeline" label="Timeline" /></div>
           <p>
             Time-varying products share one clock. Follow Live, pin a moment, or step through a forecast run, and every
             layer shows which sample it's drawing.
@@ -62,7 +53,7 @@ const sizes = '(max-width: 900px) 100vw, 690px';
       <div id="viewer-inspect" class="feature">
         <div class="feature-copy">
           <span class="eyebrow">Inspect</span>
-          <div class="anchored"><h3>Click anything.</h3><Permalink to="viewer-inspect" label="Inspect" /></div>
+          <div class="anchored"><h2>Click anything.</h2><Permalink to="viewer-inspect" label="Inspect" /></div>
           <p>
             Object Information decodes every attribute into plain names and follows links between features. For tide and
             current stations it charts the time series right in the panel.
@@ -80,7 +71,7 @@ const sizes = '(max-width: 900px) 100vw, 690px';
       <div id="viewer-split" class="feature flip">
         <div class="feature-copy">
           <span class="eyebrow">Compare</span>
-          <div class="anchored"><h3>Two maps, side by side.</h3><Permalink to="viewer-split" label="Split map" /></div>
+          <div class="anchored"><h2>Two maps, side by side.</h2><Permalink to="viewer-split" label="Split map" /></div>
           <p>
             Split the map to compare two views of the same water. Each map has its own view, time and datasets, and the
             Timeline gives each one its own cursor.
@@ -103,7 +94,7 @@ const sizes = '(max-width: 900px) 100vw, 690px';
       <div id="viewer-languages" class="feature">
         <div class="feature-copy">
           <span class="eyebrow">Languages</span>
-          <div class="anchored"><h3>Speaks your language.</h3><Permalink to="viewer-languages" label="Languages" /></div>
+          <div class="anchored"><h2>Speaks your language.</h2><Permalink to="viewer-languages" label="Languages" /></div>
           <p>
             Menus, panels and settings follow your system's language, or the one you pick. SoundCharts comes
             in {languages.length} languages so far:

@@ -1,0 +1,16 @@
+---
+import Traffic from '../components/Traffic.astro';
+import Detail from '../layouts/Detail.astro';
+---
+<Detail
+  path="traffic/"
+  title="Traffic"
+  description="Draw live AIS traffic over the chart, see close approaches coming, and keep watch over an area from shore."
+  heading="Who else is out there."
+>
+  <Fragment slot="lede">
+    SoundCharts draws live AIS traffic over the chart, tracks each vessel between reports and tells you which ones
+    will pass close, to you or to your route.
+  </Fragment>
+  <Traffic />
+</Detail>

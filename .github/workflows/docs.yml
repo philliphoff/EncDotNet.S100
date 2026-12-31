@@ -1,7 +1,7 @@
 name: Docs
 
-# Builds and deploys soundcharts.app: the Astro landing page (site/) at the
-# root, with the DocFX output at its existing paths (docs/, api/, src/, ...).
+# Builds and deploys soundcharts.app: the Astro site (site/) at the root,
+# with the DocFX output at its existing paths (docs/, api/, src/, ...).
 on:
   push:
     branches: [ main ]
