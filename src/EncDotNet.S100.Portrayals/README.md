@@ -128,10 +128,16 @@ themes as an `IAssetSource` wrapper over any upstream S-101 Portrayal Catalogue
   an IHO S-4 / INT 1 paper-chart portrayal: non-destructive `colorProfile.xml`
   patching for Day, Dusk and Night palettes (preserving any unknown future
   tokens), four stable CSP overrides (`SEABED01`, `DEPARE03`, `DEPCNT03`,
-  `UDWHAZ05`), guarded surgical patches on `main.lua`, `LightAllAround.lua`
-  and `QUALIN02.lua`, an INT 1 solid-magenta teardrop light flare SVG,
-  suppression of ECDIS `[i]` pick-report flags, and automatic print-weight
-  stroke scaling (plus italic slant on sounding/contour numeral SVGs).
+  `UDWHAZ05`), guarded surgical patches on `main.lua` (IHO S-4 B-562
+  hydrographic italic typography and B-142 magenta regulatory annotations,
+  leaving land and fixed-structure names upright), `LightAllAround.lua`,
+  `QUALIN02.lua`, `SeparationZoneOrLine.lua`,
+  `TrafficSeparationSchemeBoundary.lua` and `BuiltUpArea.lua`, INT 1 SVGs for
+  solid-magenta teardrop light flares (`LITDEF11`/`LIGHTS11`–`14`), smooth
+  wavy magenta submarine cables (`EMCBLSU1`) and translucent screened-magenta
+  TSS direction arrows (`TSSLPT51`), suppression of ECDIS `[i]` pick-report
+  flags, and automatic print-weight stroke scaling across inherited SVGs and
+  `LineStyles/*.xml` pens (plus italic slant on sounding/contour numeral SVGs).
 - `ChartThemeOverlay.Apply(upstream, theme)` wraps `upstream` when `theme` is
   `ChartTheme.PaperChart` and returns `upstream` unchanged for
   `ChartTheme.Ecdis`.

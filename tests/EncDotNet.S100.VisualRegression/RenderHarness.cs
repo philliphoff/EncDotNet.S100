@@ -4,6 +4,7 @@ using EncDotNet.S100.Crs.ProjNet;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Portrayals;
+using EncDotNet.S100.Portrayals.Themes;
 using EncDotNet.S100.Renderers.Mapsui;
 using EncDotNet.S100.Rendering.Engine;
 using EncDotNet.S100.Specifications;
@@ -54,7 +55,16 @@ public sealed class RenderHarness : IDisposable
     /// Creates a new harness with all bundled portrayal catalogues registered.
     /// </summary>
     public RenderHarness()
-        : this(CreateDefaultCatalogueManager(), ownsCatalogueManager: true,
+        : this(ChartTheme.Ecdis)
+    {
+    }
+
+    /// <summary>
+    /// Creates a new harness with all bundled portrayal catalogues registered
+    /// and <paramref name="chartTheme"/> applied to supported catalogues.
+    /// </summary>
+    public RenderHarness(ChartTheme chartTheme)
+        : this(CreateDefaultCatalogueManager(chartTheme), ownsCatalogueManager: true,
                featureCatalogueResolver: Specification.TryOpenFeatureCatalogue)
     {
     }
@@ -394,14 +404,17 @@ public sealed class RenderHarness : IDisposable
         return new Mapsui.Styles.Color(r, g, b, a);
     }
 
-    private static PortrayalCatalogueManager CreateDefaultCatalogueManager()
+    private static PortrayalCatalogueManager CreateDefaultCatalogueManager(ChartTheme chartTheme)
     {
         var manager = new PortrayalCatalogueManager();
         foreach (var spec in Specification.AvailableSpecs)
         {
             if (Specification.HasPortrayalCatalogue(spec))
             {
-                manager.SetSource(spec, Specification.CreatePortrayalCatalogueSource(spec));
+                var source = Specification.CreatePortrayalCatalogueSource(spec);
+                if (ChartThemeOverlay.SupportsTheme(spec))
+                    source = ChartThemeOverlay.Apply(source, chartTheme);
+                manager.SetSource(spec, source);
             }
         }
         return manager;

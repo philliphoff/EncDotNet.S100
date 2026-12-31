@@ -608,4 +608,31 @@ public class S101DrawingInstructionParserTests
     {
         Assert.Equal(reference, PortrayalAlertReference.Parse(value)?.Reference);
     }
+
+    // ── FontSlant / FontWeight / FontProportion ───────────────────────
+
+    [Fact]
+    public void FontStyleCommands_ApplyToFollowingTextInstructionsUntilChanged()
+    {
+        const string s =
+            "FontSlant:Italics;FontWeight:Bold;FontProportion:MonoSpaced;TextInstruction:Water;" +
+            "FontSlant:Upright;FontWeight:Light;FontProportion:Proportional;TextInstruction:Land;" +
+            "FontSlant;FontWeight;FontProportion;TextInstruction:Default";
+
+        var parsed = DrawingInstructionParser.Parse("F1", s);
+        var texts = parsed.OfType<TextInstruction>().ToList();
+        Assert.Equal(3, texts.Count);
+
+        Assert.Equal(TextFontSlant.Italics, texts[0].FontSlant);
+        Assert.Equal(TextFontWeight.Bold, texts[0].FontWeight);
+        Assert.Equal(TextFontProportion.MonoSpaced, texts[0].FontProportion);
+
+        Assert.Equal(TextFontSlant.Upright, texts[1].FontSlant);
+        Assert.Equal(TextFontWeight.Light, texts[1].FontWeight);
+        Assert.Equal(TextFontProportion.Proportional, texts[1].FontProportion);
+
+        Assert.Equal(TextFontSlant.Upright, texts[2].FontSlant);
+        Assert.Equal(TextFontWeight.Medium, texts[2].FontWeight);
+        Assert.Equal(TextFontProportion.Proportional, texts[2].FontProportion);
+    }
 }
