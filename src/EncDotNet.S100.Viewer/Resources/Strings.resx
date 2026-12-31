@@ -21121,4 +21121,209 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   <data name="OwnShipStatus_TooltipUkcFormat" xml:space="preserve">
     <value>{0} · {1}</value>
   </data>
+  <!-- Multi-vessel Watch & Fleet live UKC (#2318) -->
+  <data name="Watch_Compliance_Rule_UnderKeelClearance" xml:space="preserve">
+    <value>Under-keel clearance</value>
+    <comment>Safety: Short label for the under-keel clearance compliance rule.</comment>
+  </data>
+  <data name="Watch_Compliance_Rule_GroundingAhead" xml:space="preserve">
+    <value>Grounding ahead</value>
+    <comment>Safety: Short label for the forward look-ahead grounding hazard compliance rule.</comment>
+  </data>
+  <data name="Watch_Compliance_Zone_LiveUkc" xml:space="preserve">
+    <value>Live depth check</value>
+    <comment>Zone label shown for a live under-keel clearance violation.</comment>
+  </data>
+  <data name="Watch_Compliance_Zone_LookAhead" xml:space="preserve">
+    <value>Look-ahead corridor</value>
+    <comment>Zone label shown for a forward look-ahead grounding hazard violation.</comment>
+  </data>
+  <data name="Watch_Compliance_EmptyLiveUkcBody" xml:space="preserve">
+    <value>Monitoring live under-keel clearance and grounding hazards on loaded charts. Active violations appear here.</value>
+  </data>
+  <data name="Watch_Compliance_UkcDetailFormat" xml:space="preserve">
+    <value>UKC {0:0.0} m / {1:0.0} m</value>
+    <comment>Safety: Concise observed vs. required under-keel clearance metric. {0}: observed UKC in metres; {1}: required UKC in metres.</comment>
+  </data>
+  <data name="Watch_Compliance_UkcAheadDetailFormat" xml:space="preserve">
+    <value>UKC {0:0.0} m / {1:0.0} m in {2}</value>
+    <comment>Safety: Concise look-ahead observed vs. required under-keel clearance metric with time to reach. {0}: observed UKC in metres; {1}: required UKC in metres; {2}: time to reach, e.g. "2m 10s".</comment>
+  </data>
+  <data name="Watch_Compliance_UkcOnlyFormat" xml:space="preserve">
+    <value>UKC {0:0.0} m</value>
+    <comment>Safety: Concise under-keel clearance readout on vessel rows and map callouts. {0}: clearance in metres.</comment>
+  </data>
+  <data name="Watch_Compliance_GroundingAheadInFormat" xml:space="preserve">
+    <value>{0} in {1}</value>
+    <comment>Safety: Look-ahead grounding hazard with time to reach. {0}: hazard label; {1}: time to reach, e.g. "2m 10s".</comment>
+  </data>
+  <data name="Watch_Compliance_GroundingAheadLabel" xml:space="preserve">
+    <value>Grounding ahead</value>
+    <comment>Safety: Concise fallback label when charted land or a danger lies in the look-ahead corridor.</comment>
+  </data>
+  <data name="Watch_Compliance_EtaMinutesSecondsFormat" xml:space="preserve">
+    <value>{0}m {1:00}s</value>
+    <comment>Compact time to reach a look-ahead hazard in minutes and seconds, e.g. "2m 10s". {0}: whole minutes; {1}: remaining seconds.</comment>
+  </data>
+  <data name="Watch_Compliance_EtaSecondsFormat" xml:space="preserve">
+    <value>{0}s</value>
+    <comment>Compact time to reach a look-ahead hazard under one minute, e.g. "45s". {0}: whole seconds.</comment>
+  </data>
+  <data name="Watch_Compliance_Basis_Adjusted" xml:space="preserve">
+    <value>Water-level adjusted</value>
+    <comment>Safety: Depth basis indicator when water level with matching vertical datum is applied to charted depth.</comment>
+  </data>
+  <data name="Watch_Compliance_Basis_ChartedOnly" xml:space="preserve">
+    <value>Charted only</value>
+    <comment>Safety: Depth basis indicator when static charted depth is used without a water-level adjustment.</comment>
+  </data>
+  <data name="Watch_Compliance_Basis_DatumUnverified" xml:space="preserve">
+    <value>Datum unverified</value>
+    <comment>Safety: Depth basis indicator when water level was withheld because its vertical datum could not be verified against charted depth.</comment>
+  </data>
+  <data name="Settings_Compliance_UnderKeelClearance" xml:space="preserve">
+    <value>Under-keel clearance</value>
+    <comment>Safety: Check box under Chart compliance alerts to enable live UKC monitoring.</comment>
+  </data>
+  <data name="Settings_Compliance_UnderKeelClearance_Help" xml:space="preserve">
+    <value>Alert when a vessel's under-hull or look-ahead under-keel clearance falls below its required margin</value>
+    <comment>Safety: Tooltip for the under-keel clearance compliance rule toggle.</comment>
+  </data>
+  <data name="Settings_Compliance_GroundingAhead" xml:space="preserve">
+    <value>Grounding hazards ahead</value>
+    <comment>Safety: Check box under Chart compliance alerts to enable look-ahead land and chart danger monitoring.</comment>
+  </data>
+  <data name="Settings_Compliance_GroundingAhead_Help" xml:space="preserve">
+    <value>Alert when charted land, drying areas, wrecks, rocks, or obstructions lie inside a vessel's look-ahead corridor</value>
+    <comment>Safety: Tooltip for the grounding hazards ahead compliance rule toggle.</comment>
+  </data>
+  <data name="Settings_Compliance_RequiredUkc" xml:space="preserve">
+    <value>Required UKC</value>
+    <comment>Safety: Label for the minimum fixed required under-keel clearance setting in metres.</comment>
+  </data>
+  <data name="Settings_Compliance_RequiredUkc_Help" xml:space="preserve">
+    <value>Minimum required under-keel clearance in metres for vessels without a fleet profile override</value>
+    <comment>Safety: Tooltip for the minimum fixed required under-keel clearance setting.</comment>
+  </data>
+  <data name="Settings_Compliance_RequiredUkcPercent" xml:space="preserve">
+    <value>Required UKC of draught</value>
+    <comment>Safety: Label for the required under-keel clearance percentage-of-draught setting.</comment>
+  </data>
+  <data name="Settings_Compliance_RequiredUkcPercent_Help" xml:space="preserve">
+    <value>Minimum required under-keel clearance as a percentage of the vessel's draught; the larger of the fixed and percentage limits applies</value>
+    <comment>Safety: Tooltip for the required under-keel clearance percentage-of-draught setting.</comment>
+  </data>
+  <data name="Settings_Compliance_LookAheadMinutes" xml:space="preserve">
+    <value>Look-ahead time</value>
+    <comment>Safety: Label for the look-ahead corridor duration in minutes.</comment>
+  </data>
+  <data name="Settings_Compliance_LookAheadMinutes_Help" xml:space="preserve">
+    <value>How many minutes ahead of each moving vessel to project the depth and hazard corridor</value>
+    <comment>Safety: Tooltip for the look-ahead corridor duration setting.</comment>
+  </data>
+  <data name="Settings_Compliance_UseSquatEstimate" xml:space="preserve">
+    <value>Estimate speed squat</value>
+    <comment>Safety: Check box enabling Barrass speed-based squat estimation for vessels without fixed squat.</comment>
+  </data>
+  <data name="Settings_Compliance_UseSquatEstimate_Help" xml:space="preserve">
+    <value>Apply Barrass simplified squat estimation from speed over ground when a vessel has no fixed squat allowance</value>
+    <comment>Safety: Tooltip for the speed-based squat estimation toggle.</comment>
+  </data>
+  <data name="Settings_Compliance_SquatBlockCoefficient" xml:space="preserve">
+    <value>Block coefficient</value>
+    <comment>Safety: Label for the Barrass hull block coefficient Cb setting.</comment>
+  </data>
+  <data name="Settings_Compliance_SquatBlockCoefficient_Help" xml:space="preserve">
+    <value>Vessel hull fullness factor Cb (typically 0.55 to 0.85) used by the Barrass squat estimate</value>
+    <comment>Safety: Tooltip for the Barrass hull block coefficient Cb setting.</comment>
+  </data>
+  <data name="Settings_Compliance_SquatConfined" xml:space="preserve">
+    <value>Confined waterway</value>
+    <comment>Safety: Check box selecting confined-channel Barrass squat (double open-water squat).</comment>
+  </data>
+  <data name="Settings_Compliance_SquatConfined_Help" xml:space="preserve">
+    <value>Double the estimated squat for narrow canals and confined channels</value>
+    <comment>Safety: Tooltip for the confined-channel squat option.</comment>
+  </data>
+  <data name="Settings_Compliance_MetresUnit" xml:space="preserve">
+    <value>m</value>
+  </data>
+  <data name="Settings_Compliance_PercentUnit" xml:space="preserve">
+    <value>%</value>
+  </data>
+  <data name="Settings_Compliance_MinutesUnit" xml:space="preserve">
+    <value>min</value>
+  </data>
+  <data name="FleetAlert_Kind_UkcBreach" xml:space="preserve">
+    <value>UKC breach</value>
+    <comment>Safety: Kind of fleet alert, a card title before the vessel's name: live under-keel clearance is below the required margin.</comment>
+  </data>
+  <data name="FleetAlert_Kind_GroundingAhead" xml:space="preserve">
+    <value>Grounding ahead</value>
+    <comment>Safety: Kind of fleet alert, a card title before the vessel's name: charted land, drying ground, or a danger lies ahead.</comment>
+  </data>
+  <data name="FleetAlert_UkcBreachFormat" xml:space="preserve">
+    <value>{0}: UKC {1:0.0} m (req {2:0.0} m)</value>
+    <comment>Safety: Sentence in a fleet alert's message when under-keel clearance is below required margin. {0}: vessel name; {1}: observed UKC in metres; {2}: required UKC in metres.</comment>
+  </data>
+  <data name="FleetAlert_UkcBreachInFormat" xml:space="preserve">
+    <value>{0}: UKC {1:0.0} m (req {2:0.0} m) in {3}</value>
+    <comment>Safety: Sentence in a fleet alert's message when look-ahead under-keel clearance is below required margin. {0}: vessel name; {1}: observed UKC in metres; {2}: required UKC in metres; {3}: time to reach, e.g. "2m 10s".</comment>
+  </data>
+  <data name="FleetAlert_UkcBreachSimpleFormat" xml:space="preserve">
+    <value>{0}: under-keel clearance below required margin</value>
+    <comment>Safety: Fallback sentence in a fleet alert's message when under-keel clearance is below required margin. {0}: vessel name.</comment>
+  </data>
+  <data name="FleetAlert_GroundingAheadFormat" xml:space="preserve">
+    <value>{0}: grounding hazard ahead</value>
+    <comment>Safety: Sentence in a fleet alert's message when charted land or a danger lies ahead. {0}: vessel name.</comment>
+  </data>
+  <data name="FleetAlert_GroundingAheadInFormat" xml:space="preserve">
+    <value>{0}: grounding hazard ahead in {1}</value>
+    <comment>Safety: Sentence in a fleet alert's message when charted land or a danger lies ahead with time to reach. {0}: vessel name; {1}: time to reach, e.g. "2m 10s".</comment>
+  </data>
+  <data name="Settings_FleetAlerts_UkcBreach" xml:space="preserve">
+    <value>UKC breach</value>
+    <comment>Safety: Check box under Fleet alerts: live under-hull or look-ahead under-keel clearance falls below the required margin.</comment>
+  </data>
+  <data name="Settings_FleetAlerts_UkcBreach_Help" xml:space="preserve">
+    <value>Alert when a managed fleet vessel's live under-keel clearance falls below its required margin, even off route or without a voyage.</value>
+    <comment>Safety: Tooltip for the fleet UKC breach alert toggle.</comment>
+  </data>
+  <data name="Settings_FleetAlerts_GroundingAhead" xml:space="preserve">
+    <value>Grounding ahead</value>
+    <comment>Safety: Check box under Fleet alerts: charted land, drying ground, or a danger lies in the vessel's look-ahead corridor.</comment>
+  </data>
+  <data name="Settings_FleetAlerts_GroundingAhead_Help" xml:space="preserve">
+    <value>Alert when charted land, drying ground, or a danger lies ahead of a managed fleet vessel.</value>
+    <comment>Safety: Tooltip for the fleet grounding-ahead alert toggle.</comment>
+  </data>
+  <data name="Vessels_LiveUkc_DetailSection" xml:space="preserve">
+    <value>Under-keel clearance</value>
+    <comment>Safety: Heading of the live UKC section in a vessel detail card.</comment>
+  </data>
+  <data name="Vessels_LiveUkc_Label_UnderHull" xml:space="preserve">
+    <value>Under hull</value>
+    <comment>Safety: Label for instantaneous under-hull UKC row in a vessel detail card.</comment>
+  </data>
+  <data name="Vessels_LiveUkc_Label_LookAhead" xml:space="preserve">
+    <value>Look-ahead min</value>
+    <comment>Safety: Label for minimum UKC along the vessel's look-ahead corridor in a vessel detail card.</comment>
+  </data>
+  <data name="Vessels_LiveUkc_Label_WaterDepth" xml:space="preserve">
+    <value>Water depth</value>
+    <comment>Safety: Label for controlling water depth row in a vessel detail card.</comment>
+  </data>
+  <data name="Vessels_LiveUkc_Label_DepthBasis" xml:space="preserve">
+    <value>Depth basis</value>
+    <comment>Safety: Label for the water-level and vertical-datum basis row in a vessel detail card.</comment>
+  </data>
+  <data name="Vessels_LiveUkc_TooltipFormat" xml:space="preserve">
+    <value>Under-hull UKC {0:0.0} m · Required {1:0.0} m</value>
+    <comment>Safety: Tooltip on a vessel's live UKC readout. {0}: under-hull UKC in metres; {1}: required UKC in metres.</comment>
+  </data>
+  <data name="Vessels_LiveUkc_TooltipCorridorFormat" xml:space="preserve">
+    <value>Look-ahead min {0:0.0} m</value>
+    <comment>Safety: Extra clause in a vessel's live UKC tooltip when the look-ahead corridor is shallower. {0}: minimum corridor UKC in metres.</comment>
+  </data>
 </root>

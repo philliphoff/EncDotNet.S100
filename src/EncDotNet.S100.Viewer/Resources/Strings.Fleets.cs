@@ -250,4 +250,24 @@ internal static partial class Strings
     public static string Tooltip_FleetSources_SyncNow => Get(nameof(Tooltip_FleetSources_SyncNow));
     public static string Tooltip_FleetSources_Test => Get(nameof(Tooltip_FleetSources_Test));
     public static string Tooltip_FleetSources_Toggle => Get(nameof(Tooltip_FleetSources_Toggle));
+
+    // Multi-vessel Watch & Fleet live UKC (#2318)
+    public static string FleetAlert_Kind_UkcBreach => Get(nameof(FleetAlert_Kind_UkcBreach));
+    public static string FleetAlert_Kind_GroundingAhead => Get(nameof(FleetAlert_Kind_GroundingAhead));
+    public static string FleetAlert_UkcBreachFormat => Get(nameof(FleetAlert_UkcBreachFormat));
+    public static string FleetAlert_UkcBreachInFormat => Get(nameof(FleetAlert_UkcBreachInFormat));
+    public static string FleetAlert_UkcBreachSimpleFormat => Get(nameof(FleetAlert_UkcBreachSimpleFormat));
+    public static string FleetAlert_GroundingAheadFormat => Get(nameof(FleetAlert_GroundingAheadFormat));
+    public static string FleetAlert_GroundingAheadInFormat => Get(nameof(FleetAlert_GroundingAheadInFormat));
+    public static string Settings_FleetAlerts_UkcBreach => Get(nameof(Settings_FleetAlerts_UkcBreach));
+    public static string Settings_FleetAlerts_UkcBreach_Help => Get(nameof(Settings_FleetAlerts_UkcBreach_Help));
+    public static string Settings_FleetAlerts_GroundingAhead => Get(nameof(Settings_FleetAlerts_GroundingAhead));
+    public static string Settings_FleetAlerts_GroundingAhead_Help => Get(nameof(Settings_FleetAlerts_GroundingAhead_Help));
+    public static string Vessels_LiveUkc_DetailSection => Get(nameof(Vessels_LiveUkc_DetailSection));
+    public static string Vessels_LiveUkc_Label_UnderHull => Get(nameof(Vessels_LiveUkc_Label_UnderHull));
+    public static string Vessels_LiveUkc_Label_LookAhead => Get(nameof(Vessels_LiveUkc_Label_LookAhead));
+    public static string Vessels_LiveUkc_Label_WaterDepth => Get(nameof(Vessels_LiveUkc_Label_WaterDepth));
+    public static string Vessels_LiveUkc_Label_DepthBasis => Get(nameof(Vessels_LiveUkc_Label_DepthBasis));
+    public static string Vessels_LiveUkc_TooltipFormat => Get(nameof(Vessels_LiveUkc_TooltipFormat));
+    public static string Vessels_LiveUkc_TooltipCorridorFormat => Get(nameof(Vessels_LiveUkc_TooltipCorridorFormat));
 }

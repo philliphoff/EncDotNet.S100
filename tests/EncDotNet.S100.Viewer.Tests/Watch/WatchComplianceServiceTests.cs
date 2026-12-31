@@ -7,6 +7,8 @@ using EncDotNet.S100.Datasets.Pipelines.Watch;
 using EncDotNet.S100.Datasets.S101;
 using EncDotNet.S100.Datasets.S122;
 using EncDotNet.S100.Datasets.S124;
+using EncDotNet.S100.Features;
+using EncDotNet.S100.Navigation;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Quantities;
 using EncDotNet.S100.Testing.Scenarios.Writers;
@@ -92,7 +94,9 @@ public sealed class WatchComplianceServiceTests : IAsyncDisposable
 
     private (WatchComplianceService Compliance, TrafficAlertService Alerts) BuildServices(
         ComplianceOptions? options = null,
-        Action<Action>? background = null)
+        Action<Action>? background = null,
+        Func<RouteCheckSources>? ukcSources = null,
+        Func<bool>? applyUndeclaredDatum = null)
     {
         _compliance = new WatchComplianceService(
             _fixture.Session,
@@ -104,7 +108,9 @@ public sealed class WatchComplianceServiceTests : IAsyncDisposable
             _fleets,
             _reporting.Log,
             options is null ? _settingsService : null,
-            options);
+            options,
+            ukcSources,
+            applyUndeclaredDatum);
         _alerts = new TrafficAlertService(
             _fixture.Session,
             _fixture.Traffic,
@@ -579,6 +585,324 @@ public sealed class WatchComplianceServiceTests : IAsyncDisposable
         Assert.False(disabled.Enabled);
         Assert.False(compliance.IsEnabled);
         Assert.Empty((await host.ReadAsync(ct)).Violations);
+    }
+
+    [Fact]
+    public void Multi_vessel_live_ukc_and_grounding_ahead_integrate_with_watch_alerts_log_and_corridor_drawing()
+    {
+        var shallowSpot = new GeoPosition(47.62, -122.42);
+        var deepSpot = new GeoPosition(47.70, -122.42);
+        var approachSpot = new GeoPosition(47.64, -122.42);
+        var landBox = Box(47.643, -122.425, 47.648, -122.415);
+
+        // Synthetic depth: shallow 9.5 m around shallowSpot, deep 25 m elsewhere; S-104 +0.0 m with matching datum (LAT = 10).
+        var depthSource = new SyntheticDepthSource(pos =>
+            Math.Abs(pos.Latitude - shallowSpot.Latitude) < 0.001
+                ? new ChartedDepth(9.5, ChartedDepthKind.Bathymetry, VerticalDatum: 10, DatasetId: "102SHOAL")
+                : new ChartedDepth(25.0, ChartedDepthKind.Bathymetry, VerticalDatum: 10, DatasetId: "102DEEP"));
+        var waterSource = new SyntheticWaterLevelSource(0.0, verticalDatum: 10);
+        var chartSource = new SyntheticChartSource(landBox, "101LAND");
+        var sources = new RouteCheckSources
+        {
+            Depth = depthSource,
+            WaterLevel = waterSource,
+            Charts = chartSource,
+        };
+
+        var fleet = _fleets.CreateFleet("Sound Tankers", "STK");
+        _fleets.AddOrUpdateVessel(fleet.Id, new VesselProfile
+        {
+            Key = VesselKey.ForMmsi(VesselFleet),
+            BoundMmsi = VesselFleet,
+            Name = "SHOAL TANKER",
+            Draft = Quantities.Depth.FromMetres(9.0),
+            RequiredUkc = Quantities.Depth.FromMetres(1.0),
+        });
+
+        _areas.Put(new WatchArea("channel", "Channel", Box(47.60, -122.45, 47.66, -122.39)), WatchAreaColour.Indigo);
+
+        var (compliance, alerts) = BuildServices(
+            new ComplianceOptions { DwellToRaise = TimeSpan.Zero, DwellToClear = TimeSpan.Zero },
+            ukcSources: () => sources);
+
+        // VesselFleet: shallow water under-hull UKC 0.5 m < 1.0 m required -> UnderKeelClearance breach.
+        // VesselAlpha: deep water heading north at 10 kn toward landBox -> GroundingAhead with corridor!
+        // VesselBravo: deep water heading south -> Clear (no violation, live assessment present).
+        _fixture.Report(VesselFleet, shallowSpot, 0, 4, "SHOAL TANKER");
+        _fixture.Report(VesselAlpha, approachSpot, 0, 10, "HEADING NORTH", draughtMetres: 6.0);
+        _fixture.Report(VesselBravo, deepSpot, 180, 8, "DEEP RUNNER", draughtMetres: 8.0);
+        compliance.EvaluateNow();
+
+        Assert.True(compliance.HasLiveUkcSources);
+        Assert.Equal(3, compliance.LiveUkcAssessments.Count);
+
+        var fleetAssessment = compliance.GetLiveUkc(TargetId.ForMmsi(VesselFleet));
+        Assert.NotNull(fleetAssessment);
+        Assert.Equal(ClearanceBand.Below, fleetAssessment.UnderHull.Band);
+        Assert.Equal(LiveUkcBasis.Adjusted, fleetAssessment.UnderHull.Basis);
+
+        var bravoAssessment = compliance.GetLiveUkc(TargetId.ForMmsi(VesselBravo));
+        Assert.NotNull(bravoAssessment);
+        Assert.Equal(ClearanceBand.Meets, bravoAssessment.UnderHull.Band);
+
+        var ukcViolation = Assert.Single(compliance.Current, v => v.Rule == ComplianceRuleKind.UnderKeelClearance);
+        Assert.Equal(TargetId.ForMmsi(VesselFleet), ukcViolation.VesselId);
+        Assert.Equal(ComplianceSeverity.Critical, ukcViolation.Severity);
+        Assert.Equal(0.5, ukcViolation.ObservedUkc!.Value.TotalMetres, 2);
+        Assert.Equal(1.0, ukcViolation.RequiredUkc!.Value.TotalMetres, 2);
+        Assert.Equal(9.5, ukcViolation.ObservedWaterDepth!.Value.TotalMetres, 2);
+        Assert.Equal("adjusted", ukcViolation.DepthBasis);
+        Assert.Contains(fleet.Id, ukcViolation.FleetIds);
+        Assert.NotNull(ukcViolation.Location);
+        Assert.Contains("0.5", WatchComplianceText.Metric(ukcViolation), StringComparison.Ordinal);
+
+        var groundingViolation = Assert.Single(compliance.Current, v => v.Rule == ComplianceRuleKind.GroundingAhead);
+        Assert.Equal(TargetId.ForMmsi(VesselAlpha), groundingViolation.VesselId);
+        Assert.Equal(ComplianceSeverity.Critical, groundingViolation.Severity);
+        Assert.NotNull(groundingViolation.TimeToReach);
+        Assert.NotNull(groundingViolation.DistanceAhead);
+
+        // WatchComplianceViewModel scope filtering works on UKC and grounding violations!
+        var selected = new SelectedComplianceViolation();
+        var vm = BuildComplianceViewModel(compliance, alerts, selected, out _);
+        Assert.Equal(2, vm.Violations.Count);
+        vm.Scope = WatchComplianceScope.Fleets;
+        Assert.Equal(TargetId.ForMmsi(VesselFleet), Assert.Single(vm.Violations).Violation.VesselId);
+        vm.Scope = WatchComplianceScope.All;
+
+        // Selecting the grounding violation draws its look-ahead corridor and hazard point on the map overlay!
+        using var drawing = new WatchComplianceDrawing(compliance, alerts, selected);
+        selected.Select(groundingViolation.ViolationKey);
+        var drawnCorridor = Assert.Single(drawing.Drawn.Corridors!);
+        Assert.Equal(groundingViolation.ViolationKey, drawnCorridor.Key);
+        Assert.True(drawnCorridor.Outline.Count >= 3);
+        Assert.NotNull(drawnCorridor.HazardPosition);
+
+        var scene = WatchAreaOverlayScene.Build(
+            _areas.Current, null, new Dictionary<(string, string), WatchLineStatus>(), [], PaletteType.Day, drawing.Drawn);
+        var sceneCorridor = Assert.Single(scene.ComplianceCorridors!);
+        Assert.NotNull(sceneCorridor.HazardPosition);
+
+        // Acknowledge UKC violation -> logged in TrafficLog CSV with under_keel_clearance.
+        var ukcAlert = alerts.ComplianceAlerts.Single(a => a.Violation.Rule == ComplianceRuleKind.UnderKeelClearance);
+        alerts.Acknowledge(ukcAlert.Subject);
+
+        // Move VesselFleet smoothly into deep water -> UKC violation clears and logs compliance_cleared.
+        Advance(30);
+        _fixture.Report(VesselFleet, new GeoPosition(47.622, -122.42), 0, 8, "SHOAL TANKER");
+        compliance.EvaluateNow();
+        Assert.DoesNotContain(compliance.Current, v => v.Rule == ComplianceRuleKind.UnderKeelClearance);
+
+        var csv = _reporting.Log.ToCsv();
+        Assert.Contains("under_keel_clearance", csv, StringComparison.Ordinal);
+        Assert.Contains("grounding_ahead", csv, StringComparison.Ordinal);
+        Assert.Contains("compliance_entered", csv, StringComparison.Ordinal);
+        Assert.Contains("compliance_acknowledged", csv, StringComparison.Ordinal);
+        Assert.Contains("compliance_cleared", csv, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Live_ukc_prefers_profile_draft_over_ais_draught_and_skips_vessels_without_explicit_draught()
+    {
+        var spot = new GeoPosition(47.62, -122.42);
+        var sources = new RouteCheckSources
+        {
+            Depth = new SyntheticDepthSource(_ => new ChartedDepth(12.5, ChartedDepthKind.Bathymetry, VerticalDatum: 10)),
+        };
+
+        var fleet = _fleets.CreateFleet("Draft Priority", "DPR");
+        // VesselFleet has Profile.Draft = 12.0 m (breach over 12.5 m) AND AIS Type 5 draught = 5.0 m (would be clear).
+        _fleets.AddOrUpdateVessel(fleet.Id, new VesselProfile
+        {
+            Key = VesselKey.ForMmsi(VesselFleet),
+            BoundMmsi = VesselFleet,
+            Name = "PROFILE WINS",
+            Draft = Quantities.Depth.FromMetres(12.0),
+        });
+
+        var (compliance, _) = BuildServices(
+            new ComplianceOptions { DwellToRaise = TimeSpan.Zero },
+            ukcSources: () => sources);
+
+        // VesselFleet: profile draft 12.0 m > AIS draught 5.0 m -> uses 12.0 m -> UKC 0.5 m < 1.2 m (10% of 12 m) -> breach!
+        _fixture.Report(VesselFleet, spot, 0, 2, "PROFILE WINS", draughtMetres: 5.0);
+        // VesselAlpha: no profile, AIS draught 11.8 m -> UKC 0.7 m < 1.18 m -> breach!
+        _fixture.Report(VesselAlpha, spot, 0, 2, "AIS DRAUGHT", draughtMetres: 11.8);
+        // VesselBravo: no profile draft and no AIS draught -> MUST be skipped!
+        _fixture.Report(VesselBravo, spot, 0, 2, "NO DRAUGHT");
+        compliance.EvaluateNow();
+
+        var fleetUkc = compliance.GetLiveUkc(TargetId.ForMmsi(VesselFleet));
+        Assert.NotNull(fleetUkc);
+        Assert.Equal(12.0, fleetUkc.Draft.TotalMetres, 2);
+
+        var alphaUkc = compliance.GetLiveUkc(TargetId.ForMmsi(VesselAlpha));
+        Assert.NotNull(alphaUkc);
+        Assert.Equal(11.8, alphaUkc.Draft.TotalMetres, 2);
+
+        Assert.Null(compliance.GetLiveUkc(TargetId.ForMmsi(VesselBravo)));
+        Assert.DoesNotContain(compliance.Current, v => v.VesselId == TargetId.ForMmsi(VesselBravo));
+        Assert.Equal(2, compliance.Current.Count(v => v.Rule == ComplianceRuleKind.UnderKeelClearance));
+    }
+
+    [Fact]
+    public void Live_ukc_settings_persist_and_drive_vessels_panel_readouts()
+    {
+        var page = new VesselsSettingsPageViewModel(_settingsService, _fixture.Traffic);
+        Assert.True(page.ComplianceUnderKeelClearance);
+        Assert.True(page.ComplianceGroundingAhead);
+        Assert.Equal(1.0m, page.ComplianceRequiredUkcMetres);
+        Assert.Equal(10m, page.ComplianceRequiredUkcDraftPercent);
+        Assert.Equal(5.0m, page.ComplianceLookAheadMinutes);
+        Assert.False(page.ComplianceUseSquatEstimate);
+        Assert.Equal(0.70m, page.ComplianceSquatBlockCoefficient);
+        Assert.False(page.ComplianceSquatConfinedWaterway);
+
+        var shallowSpot = new GeoPosition(47.62, -122.42);
+        var tightSpot = new GeoPosition(47.65, -122.42);
+        var deepSpot = new GeoPosition(47.68, -122.42);
+        var sources = new RouteCheckSources
+        {
+            Depth = new SyntheticDepthSource(pos =>
+                Math.Abs(pos.Latitude - shallowSpot.Latitude) < 0.005
+                    ? new ChartedDepth(10.5, ChartedDepthKind.Bathymetry, VerticalDatum: 10)
+                    : Math.Abs(pos.Latitude - tightSpot.Latitude) < 0.005
+                        ? new ChartedDepth(11.3, ChartedDepthKind.Bathymetry, VerticalDatum: 10)
+                        : new ChartedDepth(18.0, ChartedDepthKind.Bathymetry, VerticalDatum: 10)),
+        };
+
+        var (compliance, alerts) = BuildServices(ukcSources: () => sources);
+
+        // Update UKC & squat settings and verify persistence round-trip.
+        page.ComplianceRequiredUkcMetres = 1.5m;
+        page.ComplianceRequiredUkcDraftPercent = 15m;
+        page.ComplianceLookAheadMinutes = 8.0m;
+        page.ComplianceUseSquatEstimate = true;
+        page.ComplianceSquatBlockCoefficient = 0.75m;
+        page.ComplianceSquatConfinedWaterway = true;
+
+        var reloaded = ViewerSettings.Load(_settingsPath);
+        Assert.NotNull(reloaded.WatchCompliance);
+        Assert.Equal(1.5, reloaded.WatchCompliance.RequiredUkcMetres, 2);
+        Assert.Equal(15.0, reloaded.WatchCompliance.RequiredUkcDraftPercent, 2);
+        Assert.Equal(8.0, reloaded.WatchCompliance.LookAheadMinutes, 2);
+        Assert.True(reloaded.WatchCompliance.UseSquatEstimate);
+        Assert.Equal(0.75, reloaded.WatchCompliance.SquatBlockCoefficient, 2);
+        Assert.True(reloaded.WatchCompliance.SquatConfinedWaterway);
+
+        // Reset to simple 1.0 m / 10% no-squat for clear Vessels panel band check (Below, Tight, Meets).
+        page.ComplianceRequiredUkcMetres = 1.0m;
+        page.ComplianceRequiredUkcDraftPercent = 10m;
+        page.ComplianceUseSquatEstimate = false;
+
+        _fixture.Report(VesselAlpha, shallowSpot, 0, 0, "BREACH VESSEL", draughtMetres: 10.0); // UKC 0.5 m < 1.0 m -> Below
+        _fixture.Report(VesselBravo, tightSpot, 0, 0, "TIGHT VESSEL", draughtMetres: 10.0); // UKC 1.3 m in [1.0, 1.5) -> Tight
+        _fixture.Report(VesselFleet, deepSpot, 0, 0, "CLEAR VESSEL", draughtMetres: 10.0); // UKC 8.0 m -> Meets
+        compliance.EvaluateNow();
+
+        var panel = new VesselListViewModel(
+            [_fixture.Layer],
+            new StaticCapabilityAccessor<IMapViewportController>(new RouteFindingsTests.RecordingViewport()),
+            new VesselListServices
+            {
+                Alerts = alerts,
+                Traffic = _fixture.Traffic,
+                Compliance = compliance,
+                Time = _fixture.Clock,
+                TimeFormat = new RouteTrafficFixture.Utc(),
+            });
+        panel.IsShown = true;
+        panel.Refresh();
+
+        var breachRow = Assert.Single(panel.Vessels, v => v.Vessel.Mmsi == VesselAlpha);
+        Assert.NotNull(breachRow.UkcText);
+        Assert.Contains("0.5", breachRow.UkcText, StringComparison.Ordinal);
+        Assert.True(breachRow.IsUkcWarning);
+        Assert.False(breachRow.IsUkcCaution);
+        Assert.Contains("Charted only", breachRow.UkcTooltip, StringComparison.Ordinal);
+
+        var tightRow = Assert.Single(panel.Vessels, v => v.Vessel.Mmsi == VesselBravo);
+        Assert.NotNull(tightRow.UkcText);
+        Assert.Contains("1.3", tightRow.UkcText, StringComparison.Ordinal);
+        Assert.True(tightRow.IsUkcCaution);
+        Assert.False(tightRow.IsUkcWarning);
+
+        var clearRow = Assert.Single(panel.Vessels, v => v.Vessel.Mmsi == VesselFleet);
+        Assert.NotNull(clearRow.UkcText);
+        Assert.False(clearRow.IsUkcCaution);
+        Assert.False(clearRow.IsUkcWarning);
+
+        // Selecting a row populates live UKC pill and detail rows on VesselDetailViewModel.
+        panel.SelectedRow = breachRow;
+        Assert.Equal(breachRow.UkcText, panel.Detail.UkcText);
+        Assert.True(panel.Detail.IsUkcWarning);
+        Assert.Contains(panel.Detail.Sections, s => s.Heading == Resources.Strings.Vessels_LiveUkc_DetailSection);
+    }
+
+    private sealed class SyntheticDepthSource(Func<GeoPosition, ChartedDepth?> sample) : IChartedDepthSource
+    {
+        public ChartedDepth? Sample(GeoPosition position) => sample(position);
+
+        public ChartedDepth? SampleBathymetry(GeoPosition position) => sample(position);
+
+        public IReadOnlyList<ChartedDepth> SampleAll(GeoPosition position) =>
+            sample(position) is { } depth ? [depth] : [];
+
+        public void Sample(WaterMaskGrid grid, Span<float> depthMeters) => depthMeters.Fill(float.NaN);
+
+        public double? FinestGridSpacingMeters(BoundingBox extent) => null;
+    }
+
+    private sealed class SyntheticWaterLevelSource(double heightMetres, int? verticalDatum) : IWaterLevelSource
+    {
+        private readonly WaterLevelSourceInfo _info = new("104TEST", WaterLevelSourceKind.Grid, verticalDatum);
+
+        public IReadOnlyList<WaterLevelSourceInfo> Datasets => [_info];
+
+        public IReadOnlyList<CoverageArea> Footprint => [];
+
+        public IReadOnlyList<IWaterLevelSeries> Locate(GeoPosition position) => [new SyntheticWaterLevelSeries(_info, heightMetres)];
+
+        private sealed class SyntheticWaterLevelSeries(WaterLevelSourceInfo source, double heightMetres) : IWaterLevelSeries
+        {
+            public WaterLevelSourceInfo Source => source;
+
+            public DateTime Start => RouteTrafficFixture.T0.AddHours(-1).UtcDateTime;
+
+            public DateTime End => RouteTrafficFixture.T0.AddHours(6).UtcDateTime;
+
+            public IReadOnlyList<DateTime> StepsWithin(DateTime start, DateTime end) => [Start, End];
+
+            public WaterLevelReading? ValueAt(DateTime utc) => new WaterLevelReading(heightMetres, utc);
+        }
+    }
+
+    private sealed class SyntheticChartSource(GeoPosition[] landOutline, string datasetId) : IRouteChartSource
+    {
+        private readonly SyntheticCell _cell = new(datasetId);
+
+        public IReadOnlyList<RouteChartCell> CellsNear(BoundingBox extent) => [_cell];
+
+        public IReadOnlyList<RouteChartFeature> FeaturesInCorridor(
+            IReadOnlyList<GeoPosition> corridor,
+            BoundingBox extent,
+            RouteChartQuery query) =>
+        [
+            new RouteChartFeature(
+                RouteChartFeatureKind.Land,
+                _cell,
+                "LAND-1",
+                "LandArea",
+                [new SurfacePart(landOutline, [])],
+                []),
+        ];
+
+        private sealed class SyntheticCell(string id) : RouteChartCell(id)
+        {
+            public override CellRank? Rank => null;
+
+            public override bool Covers(GeoPosition position) => true;
+        }
     }
 
     private sealed class TestCatalog(IReadOnlyList<LoadedDataset> datasets) : IDatasetCatalog

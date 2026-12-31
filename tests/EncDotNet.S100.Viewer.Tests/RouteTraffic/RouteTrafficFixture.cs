@@ -97,7 +97,8 @@ internal sealed class RouteTrafficFixture : IAsyncDisposable
         string? name = null,
         bool isOwnVessel = false,
         AisNavigationStatus? status = null,
-        AisShipType shipType = AisShipType.NotAvailable)
+        AisShipType shipType = AisShipType.NotAvailable,
+        double? draughtMetres = null)
     {
         _input.Subscription.Emit(new AisPositionReport
         {
@@ -110,13 +111,14 @@ internal sealed class RouteTrafficFixture : IAsyncDisposable
             NavigationStatus = status,
             IsOwnVessel = isOwnVessel,
         });
-        if (name is not null)
+        if (name is not null || draughtMetres is not null)
         {
             _input.Subscription.Emit(new AisStaticVoyageData
             {
                 Mmsi = mmsi,
                 Timestamp = Clock.GetUtcNow(),
                 VesselName = name,
+                DraughtMetres = draughtMetres,
                 ShipType = shipType,
                 ShipTypeClass = AisShipTypeClass.Cargo,
             });

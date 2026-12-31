@@ -201,7 +201,7 @@ internal sealed class WatchComplianceViewModel : ViewModelBase
     /// <summary>Empty state heading.</summary>
     public string EmptyTitle => !IsEnabled
         ? Strings.Watch_Compliance_EmptyDisabledTitle
-        : !HasZones
+        : !HasZones && !_compliance.HasLiveUkcSources
             ? Strings.Watch_Compliance_EmptyNoZonesTitle
             : Strings.Watch_Compliance_EmptyTitle;
 
@@ -212,10 +212,12 @@ internal sealed class WatchComplianceViewModel : ViewModelBase
         {
             if (!IsEnabled)
                 return Strings.Watch_Compliance_EmptyDisabledBody;
-            if (!HasZones)
+            if (!HasZones && !_compliance.HasLiveUkcSources)
                 return Strings.Watch_Compliance_EmptyNoZonesBody;
             if (_totalAlerts > 0 && Violations.Count == 0)
                 return VesselText.Format(Strings.Watch_Compliance_EmptyScopeFilteredFormat, _totalAlerts);
+            if (!HasZones)
+                return Strings.Watch_Compliance_EmptyLiveUkcBody;
             return Strings.Watch_Compliance_EmptyZones.Format(ZoneCount);
         }
     }

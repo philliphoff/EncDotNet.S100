@@ -3,6 +3,7 @@ using EncDotNet.S100.Viewer.Services.DynamicSources;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 using EncDotNet.S100.Viewer.Services.Notifications;
 using EncDotNet.S100.Viewer.Services.Voyages;
+using EncDotNet.S100.Viewer.Services.Watch;
 
 namespace EncDotNet.S100.Viewer.ViewModels;
 
@@ -29,6 +30,9 @@ internal sealed record VesselListServices
 
     /// <summary>What lies ahead of the fleet vessels on their routes (#2152).</summary>
     public VoyageRiskService? VoyageRisks { get; init; }
+
+    /// <summary>Live chart compliance and multi-vessel UKC monitor (#2318).</summary>
+    public IWatchCompliance? Compliance { get; init; }
 
     /// <summary>Makes a route the active route and zooms to it.</summary>
     public Action<Routing.Route>? ShowRoute { get; init; }

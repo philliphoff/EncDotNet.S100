@@ -415,7 +415,7 @@ internal sealed class ViewerComplianceHost : IComplianceHost
 
         if (_compliance is not null)
         {
-            var nextSettings = ToSettings(enabled, options);
+            var nextSettings = ToSettings(enabled, options, _settings?.WatchCompliance);
             void Apply()
             {
                 if (_settings is not null)
@@ -454,24 +454,27 @@ internal sealed class ViewerComplianceHost : IComplianceHost
         }
     }
 
-    private static ComplianceSettings ToSettings(bool enabled, ComplianceOptions options) => new()
-    {
-        Enabled = enabled,
-        TssWrongWay = (options.EnabledRules & ComplianceRuleKind.TssWrongWay) != 0,
-        TssObliqueCrossing = (options.EnabledRules & ComplianceRuleKind.TssObliqueCrossing) != 0,
-        SeparationZoneIncursion = (options.EnabledRules & ComplianceRuleKind.SeparationZoneIncursion) != 0,
-        SpeedLimit = (options.EnabledRules & ComplianceRuleKind.SpeedLimit) != 0,
-        EntryProhibited = (options.EnabledRules & ComplianceRuleKind.EntryProhibited) != 0,
-        AnchoringOrStoppingProhibited = (options.EnabledRules & ComplianceRuleKind.AnchoringOrStoppingProhibited) != 0,
-        FishingProhibited = (options.EnabledRules & ComplianceRuleKind.FishingProhibited) != 0,
-        NavigationalWarning = (options.EnabledRules & ComplianceRuleKind.NavigationalWarning) != 0,
-        DimensionLimit = (options.EnabledRules & ComplianceRuleKind.DimensionLimit) != 0,
-        EntryRestricted = (options.EnabledRules & ComplianceRuleKind.EntryRestricted) != 0,
-        SpeedLimitMarginKnots = options.SpeedLimitMargin.TotalKnots,
-        DefaultMpaSpeedLimitKnots = options.DefaultMpaSpeedLimit?.TotalKnots,
-        AlertCautionWarnings = options.AlertCautionWarnings,
-        ExemptServiceCraft = options.ExemptServiceCraft,
-    };
+    private static ComplianceSettings ToSettings(bool enabled, ComplianceOptions options, ComplianceSettings? existing = null) =>
+        (existing ?? new ComplianceSettings()) with
+        {
+            Enabled = enabled,
+            TssWrongWay = (options.EnabledRules & ComplianceRuleKind.TssWrongWay) != 0,
+            TssObliqueCrossing = (options.EnabledRules & ComplianceRuleKind.TssObliqueCrossing) != 0,
+            SeparationZoneIncursion = (options.EnabledRules & ComplianceRuleKind.SeparationZoneIncursion) != 0,
+            SpeedLimit = (options.EnabledRules & ComplianceRuleKind.SpeedLimit) != 0,
+            EntryProhibited = (options.EnabledRules & ComplianceRuleKind.EntryProhibited) != 0,
+            AnchoringOrStoppingProhibited = (options.EnabledRules & ComplianceRuleKind.AnchoringOrStoppingProhibited) != 0,
+            FishingProhibited = (options.EnabledRules & ComplianceRuleKind.FishingProhibited) != 0,
+            NavigationalWarning = (options.EnabledRules & ComplianceRuleKind.NavigationalWarning) != 0,
+            DimensionLimit = (options.EnabledRules & ComplianceRuleKind.DimensionLimit) != 0,
+            EntryRestricted = (options.EnabledRules & ComplianceRuleKind.EntryRestricted) != 0,
+            UnderKeelClearance = (options.EnabledRules & ComplianceRuleKind.UnderKeelClearance) != 0,
+            GroundingAhead = (options.EnabledRules & ComplianceRuleKind.GroundingAhead) != 0,
+            SpeedLimitMarginKnots = options.SpeedLimitMargin.TotalKnots,
+            DefaultMpaSpeedLimitKnots = options.DefaultMpaSpeedLimit?.TotalKnots,
+            AlertCautionWarnings = options.AlertCautionWarnings,
+            ExemptServiceCraft = options.ExemptServiceCraft,
+        };
 
     private ChartComplianceZoneSource GetZoneSource()
     {

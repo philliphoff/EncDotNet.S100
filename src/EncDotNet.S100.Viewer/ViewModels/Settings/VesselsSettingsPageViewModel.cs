@@ -472,6 +472,20 @@ internal sealed class VesselsSettingsPageViewModel : SettingsPageViewModel
         set => Settings.UpdateFleetAlerts(s => s with { VoyageArrived = value });
     }
 
+    /// <inheritdoc cref="FleetAlertSettings.UkcBreach" />
+    public bool FleetAlertUkcBreach
+    {
+        get => Settings.FleetAlerts.UkcBreach;
+        set => Settings.UpdateFleetAlerts(s => s with { UkcBreach = value });
+    }
+
+    /// <inheritdoc cref="FleetAlertSettings.GroundingAhead" />
+    public bool FleetAlertGroundingAhead
+    {
+        get => Settings.FleetAlerts.GroundingAhead;
+        set => Settings.UpdateFleetAlerts(s => s with { GroundingAhead = value });
+    }
+
     private void OnTagsChanged()
     {
         OnPropertyChanged(nameof(AutomaticDangerousCargo));
@@ -494,7 +508,33 @@ internal sealed class VesselsSettingsPageViewModel : SettingsPageViewModel
         OnPropertyChanged(nameof(FleetAlertDraftDiscrepancy));
         OnPropertyChanged(nameof(FleetAlertVesselSilent));
         OnPropertyChanged(nameof(FleetAlertVoyageArrived));
+        OnPropertyChanged(nameof(FleetAlertUkcBreach));
+        OnPropertyChanged(nameof(FleetAlertGroundingAhead));
     }
+
+    /// <summary>Smallest required UKC the page takes, in metres.</summary>
+    public static decimal MinComplianceRequiredUkc => (decimal)ComplianceSettings.MinRequiredUkcMetres;
+
+    /// <summary>Largest required UKC the page takes, in metres.</summary>
+    public static decimal MaxComplianceRequiredUkc => (decimal)ComplianceSettings.MaxRequiredUkcMetres;
+
+    /// <summary>Smallest required UKC percentage of draught the page takes.</summary>
+    public static decimal MinComplianceRequiredUkcPercent => (decimal)ComplianceSettings.MinRequiredUkcDraftPercent;
+
+    /// <summary>Largest required UKC percentage of draught the page takes.</summary>
+    public static decimal MaxComplianceRequiredUkcPercent => (decimal)ComplianceSettings.MaxRequiredUkcDraftPercent;
+
+    /// <summary>Smallest Barrass block coefficient (Cb) the page takes.</summary>
+    public static decimal MinComplianceSquatCb => (decimal)ComplianceSettings.MinSquatBlockCoefficient;
+
+    /// <summary>Largest Barrass block coefficient (Cb) the page takes.</summary>
+    public static decimal MaxComplianceSquatCb => (decimal)ComplianceSettings.MaxSquatBlockCoefficient;
+
+    /// <summary>Shortest live UKC look-ahead time the page takes, in minutes.</summary>
+    public static decimal MinComplianceLookAheadMinutes => (decimal)ComplianceSettings.MinLookAheadMinutes;
+
+    /// <summary>Longest live UKC look-ahead time the page takes, in minutes.</summary>
+    public static decimal MaxComplianceLookAheadMinutes => (decimal)ComplianceSettings.MaxLookAheadMinutes;
 
     /// <summary>Smallest speed limit margin the page takes, in knots.</summary>
     public static decimal MinComplianceSpeedMargin => (decimal)ComplianceSettings.MinSpeedLimitMarginKnots;
@@ -634,6 +674,93 @@ internal sealed class VesselsSettingsPageViewModel : SettingsPageViewModel
         set => Settings.UpdateWatchCompliance(s => s with { ExemptServiceCraft = value });
     }
 
+    /// <inheritdoc cref="ComplianceSettings.UnderKeelClearance" />
+    public bool ComplianceUnderKeelClearance
+    {
+        get => Settings.WatchCompliance.UnderKeelClearance;
+        set => Settings.UpdateWatchCompliance(s => s with { UnderKeelClearance = value });
+    }
+
+    /// <inheritdoc cref="ComplianceSettings.GroundingAhead" />
+    public bool ComplianceGroundingAhead
+    {
+        get => Settings.WatchCompliance.GroundingAhead;
+        set => Settings.UpdateWatchCompliance(s => s with { GroundingAhead = value });
+    }
+
+    /// <summary>Whether either UKC or grounding-ahead compliance monitoring is enabled.</summary>
+    public bool ComplianceHasLiveUkcRule => ComplianceUnderKeelClearance || ComplianceGroundingAhead;
+
+    /// <summary>Minimum fixed required under-keel clearance, in metres.</summary>
+    public decimal? ComplianceRequiredUkcMetres
+    {
+        get => Math.Round((decimal)Settings.WatchCompliance.RequiredUkcMetres, 1);
+        set
+        {
+            if (value is { } metres)
+            {
+                var clamped = Math.Clamp((double)metres, ComplianceSettings.MinRequiredUkcMetres, ComplianceSettings.MaxRequiredUkcMetres);
+                Settings.UpdateWatchCompliance(s => s with { RequiredUkcMetres = Math.Round(clamped, 1) });
+            }
+        }
+    }
+
+    /// <summary>Minimum required under-keel clearance as a percentage of vessel draught.</summary>
+    public decimal? ComplianceRequiredUkcDraftPercent
+    {
+        get => Math.Round((decimal)Settings.WatchCompliance.RequiredUkcDraftPercent, 0);
+        set
+        {
+            if (value is { } pct)
+            {
+                var clamped = Math.Clamp((double)pct, ComplianceSettings.MinRequiredUkcDraftPercent, ComplianceSettings.MaxRequiredUkcDraftPercent);
+                Settings.UpdateWatchCompliance(s => s with { RequiredUkcDraftPercent = Math.Round(clamped, 0) });
+            }
+        }
+    }
+
+    /// <summary>Look-ahead corridor duration for moving vessels, in minutes.</summary>
+    public decimal? ComplianceLookAheadMinutes
+    {
+        get => Math.Round((decimal)Settings.WatchCompliance.LookAheadMinutes, 1);
+        set
+        {
+            if (value is { } minutes)
+            {
+                var clamped = Math.Clamp((double)minutes, ComplianceSettings.MinLookAheadMinutes, ComplianceSettings.MaxLookAheadMinutes);
+                Settings.UpdateWatchCompliance(s => s with { LookAheadMinutes = Math.Round(clamped, 1) });
+            }
+        }
+    }
+
+    /// <inheritdoc cref="ComplianceSettings.UseSquatEstimate" />
+    public bool ComplianceUseSquatEstimate
+    {
+        get => Settings.WatchCompliance.UseSquatEstimate;
+        set => Settings.UpdateWatchCompliance(s => s with { UseSquatEstimate = value });
+    }
+
+    /// <summary>Hull block coefficient (Cb) for Barrass speed-based squat estimation.</summary>
+    public decimal? ComplianceSquatBlockCoefficient
+    {
+        get => Math.Round((decimal)Settings.WatchCompliance.SquatBlockCoefficient, 2);
+        set
+        {
+            if (value is { } cb)
+            {
+                var clamped = Math.Clamp((double)cb, ComplianceSettings.MinSquatBlockCoefficient, ComplianceSettings.MaxSquatBlockCoefficient);
+                Settings.UpdateWatchCompliance(s => s with { SquatBlockCoefficient = Math.Round(clamped, 2) });
+            }
+        }
+    }
+
+    /// <inheritdoc cref="ComplianceSettings.SquatConfinedWaterway" />
+    public bool ComplianceSquatConfinedWaterway
+    {
+        get => Settings.WatchCompliance.SquatConfinedWaterway;
+        set => Settings.UpdateWatchCompliance(s => s with { SquatConfinedWaterway = value });
+    }
+
     private void OnWatchComplianceChanged()
     {
         OnPropertyChanged(nameof(ComplianceEnabled));
@@ -652,5 +779,14 @@ internal sealed class VesselsSettingsPageViewModel : SettingsPageViewModel
         OnPropertyChanged(nameof(ComplianceDefaultMpaSpeedKnots));
         OnPropertyChanged(nameof(ComplianceAlertCautionWarnings));
         OnPropertyChanged(nameof(ComplianceExemptServiceCraft));
+        OnPropertyChanged(nameof(ComplianceUnderKeelClearance));
+        OnPropertyChanged(nameof(ComplianceGroundingAhead));
+        OnPropertyChanged(nameof(ComplianceHasLiveUkcRule));
+        OnPropertyChanged(nameof(ComplianceRequiredUkcMetres));
+        OnPropertyChanged(nameof(ComplianceRequiredUkcDraftPercent));
+        OnPropertyChanged(nameof(ComplianceLookAheadMinutes));
+        OnPropertyChanged(nameof(ComplianceUseSquatEstimate));
+        OnPropertyChanged(nameof(ComplianceSquatBlockCoefficient));
+        OnPropertyChanged(nameof(ComplianceSquatConfinedWaterway));
     }
 }

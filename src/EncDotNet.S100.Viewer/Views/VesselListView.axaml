@@ -667,6 +667,14 @@
                                                        Text="{Binding RiskText}"
                                                        ToolTip.Tip="{Binding RiskText}"
                                                        IsVisible="{Binding RiskText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                            <!-- Live under-keel clearance readout (#2318). -->
+                                            <TextBlock Classes="rowDetail voyage"
+                                                       Classes.caution="{Binding IsUkcCaution}"
+                                                       Classes.warning="{Binding IsUkcWarning}"
+                                                       AutomationProperties.AutomationId="Vessels.Row.Ukc"
+                                                       Text="{Binding UkcText}"
+                                                       ToolTip.Tip="{Binding UkcTooltip}"
+                                                       IsVisible="{Binding UkcText, Converter={x:Static ObjectConverters.IsNotNull}}" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="3" Margin="8,0,12,0" Spacing="1" VerticalAlignment="Center">
                                             <StackPanel Orientation="Horizontal" Spacing="3" Height="17" HorizontalAlignment="Right">

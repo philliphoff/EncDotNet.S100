@@ -2,6 +2,7 @@ using System.Globalization;
 using EncDotNet.S100.Tracking.Fleet;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Routing;
+using EncDotNet.S100.Viewer.Services.Watch;
 using EncDotNet.S100.Viewer.ViewModels;
 
 namespace EncDotNet.S100.Viewer.Services.Voyages;
@@ -44,9 +45,36 @@ internal static class FleetAlertText
             FleetAlertKind.VoyageDelayed => alert.ScheduleVariance is { } late && late > TimeSpan.Zero
                 ? Format(Strings.FleetAlert_DelayedByFormat, vessel, RouteLabel(alert), PassageFormatting.FormatDuration(late))
                 : Format(Strings.FleetAlert_DelayedFormat, vessel, RouteLabel(alert)),
+            FleetAlertKind.UkcBreach => FormatUkcBreach(vessel, alert),
+            FleetAlertKind.GroundingAhead => FormatGroundingAhead(vessel, alert),
             // The voyage risks' summary is the viewer's own text (VoyageRiskSummary).
             _ => alert.Summary,
         };
+    }
+
+    private static string FormatUkcBreach(string vessel, FleetAlert alert)
+    {
+        string core;
+        if (alert.ObservedUkc is { } observed && alert.RequiredUkc is { } required)
+        {
+            core = alert.TimeToReach is { } ttr && ttr > TimeSpan.Zero
+                ? Format(Strings.FleetAlert_UkcBreachInFormat, vessel, observed.TotalMetres, required.TotalMetres, WatchComplianceText.FormatEta(ttr))
+                : Format(Strings.FleetAlert_UkcBreachFormat, vessel, observed.TotalMetres, required.TotalMetres);
+        }
+        else
+        {
+            core = Format(Strings.FleetAlert_UkcBreachSimpleFormat, vessel);
+        }
+
+        return VesselText.Join(core, WatchComplianceText.CautionBasisLabel(alert.DepthBasis));
+    }
+
+    private static string FormatGroundingAhead(string vessel, FleetAlert alert)
+    {
+        var core = alert.TimeToReach is { } ttr && ttr > TimeSpan.Zero
+            ? Format(Strings.FleetAlert_GroundingAheadInFormat, vessel, WatchComplianceText.FormatEta(ttr))
+            : Format(Strings.FleetAlert_GroundingAheadFormat, vessel);
+        return VesselText.Join(core, WatchComplianceText.CautionBasisLabel(alert.DepthBasis));
     }
 
     private static string RouteLabel(FleetAlert alert) =>

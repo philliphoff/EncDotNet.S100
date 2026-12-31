@@ -8,6 +8,7 @@ using EncDotNet.S100.Tracking.Fleet;
 using EncDotNet.S100.Tracking.Voyage;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 using EncDotNet.S100.Viewer.Services.Voyages;
+using EncDotNet.S100.Viewer.Services.Watch;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace EncDotNet.S100.Viewer.Services.Addins;
@@ -42,6 +43,7 @@ internal sealed class ViewerFleetHostSource : IHostFleetSource
             var voyages = services.GetService<VoyageBindingService>();
             var risks = services.GetService<VoyageRiskService>();
             var aisSession = services.GetService<AisLayerSession>();
+            var compliance = services.GetService<IWatchCompliance>();
             var alertService = services.GetService<IFleetAlertService>();
             var alertMonitor = alertService is null ? services.GetService<FleetAlertMonitor>() : null;
             Func<IReadOnlyList<FleetAlert>>? alerts = alertService is not null
@@ -61,7 +63,8 @@ internal sealed class ViewerFleetHostSource : IHostFleetSource
                 aisSession,
                 () => aisSession?.Current?.Tracker,
                 alerts,
-                subscribeAlerts);
+                subscribeAlerts,
+                compliance);
         });
         _invoke = static action =>
         {
@@ -84,6 +87,7 @@ internal sealed class ViewerFleetHostSource : IHostFleetSource
     /// <param name="alerts">Optional callback returning active proactive fleet alerts.</param>
     /// <param name="subscribeAlerts">Optional callback to subscribe to alert changes.</param>
     /// <param name="invoke">Optional dispatcher onto the UI thread; defaults to synchronous execution for tests.</param>
+    /// <param name="compliance">Optional watch compliance service providing live UKC assessments.</param>
     internal ViewerFleetHostSource(
         FleetState fleets,
         VoyageBindingService? voyages,
@@ -91,11 +95,12 @@ internal sealed class ViewerFleetHostSource : IHostFleetSource
         Func<TargetTracker?> tracker,
         Func<IReadOnlyList<FleetAlert>>? alerts = null,
         Action<EventHandler>? subscribeAlerts = null,
-        Action<Action>? invoke = null)
+        Action<Action>? invoke = null,
+        IWatchCompliance? compliance = null)
     {
         ArgumentNullException.ThrowIfNull(fleets);
         ArgumentNullException.ThrowIfNull(tracker);
-        _parts = new Lazy<Parts>(new Parts(fleets, voyages, risks, null, tracker, alerts, subscribeAlerts));
+        _parts = new Lazy<Parts>(new Parts(fleets, voyages, risks, null, tracker, alerts, subscribeAlerts, compliance));
         _invoke = invoke ?? (static action => action());
     }
 
@@ -152,7 +157,8 @@ internal sealed class ViewerFleetHostSource : IHostFleetSource
         VoyageBindingService? voyages,
         VoyageRiskService? risks,
         IReadOnlyList<FleetAlert> alerts,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        IWatchCompliance? compliance = null)
     {
         var fleets = new List<HostFleetSummaryInfo>(fleetSnapshots.Count);
         var membersByKey = new Dictionary<string, (HostFleetMemberInfo Info, List<string> FleetIds)>(StringComparer.Ordinal);
@@ -188,7 +194,7 @@ internal sealed class ViewerFleetHostSource : IHostFleetSource
                 }
 
                 var fleetIds = new List<string> { snapshot.Fleet.Id };
-                membersByKey[key] = (MapMember(member, fleetIds), fleetIds);
+                membersByKey[key] = (MapMember(member, fleetIds, compliance), fleetIds);
                 memberOrder.Add(key);
             }
         }
@@ -230,10 +236,13 @@ internal sealed class ViewerFleetHostSource : IHostFleetSource
         var now = parts.Fleets.Time.GetUtcNow();
         var snapshots = parts.Fleets.GetSnapshots(parts.Tracker(), now);
         var alerts = parts.Alerts?.Invoke() ?? [];
-        return Compute(snapshots, parts.Voyages, parts.Risks, alerts, now);
+        return Compute(snapshots, parts.Voyages, parts.Risks, alerts, now, parts.Compliance);
     }
 
-    private static HostFleetMemberInfo MapMember(FleetMemberSnapshot member, IReadOnlyList<string> fleetIds)
+    private static HostFleetMemberInfo MapMember(
+        FleetMemberSnapshot member,
+        IReadOnlyList<string> fleetIds,
+        IWatchCompliance? compliance)
     {
         double? latitude = null;
         double? longitude = null;
@@ -258,12 +267,19 @@ internal sealed class ViewerFleetHostSource : IHostFleetSource
             heading = lastKnown.Heading?.TotalDegrees;
         }
 
+        var boundMmsi = member.BoundMmsi ?? member.Profile.BoundMmsi ?? member.Profile.Key.Mmsi;
+        HostFleetLiveUkcInfo? liveUkc = null;
+        if (boundMmsi is { } mmsi && compliance?.GetLiveUkc(TargetId.ForMmsi(mmsi)) is { } assessment)
+        {
+            liveUkc = MapLiveUkc(assessment);
+        }
+
         return new HostFleetMemberInfo
         {
             VesselKey = member.Profile.Key.Value,
             FleetIds = fleetIds,
             Imo = member.Profile.Imo?.Value,
-            Mmsi = member.BoundMmsi ?? member.Profile.BoundMmsi ?? member.Profile.Key.Mmsi,
+            Mmsi = boundMmsi,
             Name = member.Profile.Name,
             CallSign = member.Profile.CallSign,
             Presence = member.Presence switch
@@ -285,6 +301,46 @@ internal sealed class ViewerFleetHostSource : IHostFleetSource
             ReportedDraughtMetres = member.ReportedDraught?.TotalMetres,
             HasDraftDiscrepancy = member.HasDraftDiscrepancy,
             DraftDiscrepancyMetres = member.DraftDiscrepancy?.TotalMetres,
+            LiveUkc = liveUkc,
+        };
+    }
+
+    private static HostFleetLiveUkcInfo MapLiveUkc(LiveUkcAssessment assessment)
+    {
+        LiveUkcFinding? worstUkcBreach = null;
+        LiveUkcFinding? worstGrounding = null;
+        for (var i = 0; i < assessment.Findings.Count; i++)
+        {
+            var finding = assessment.Findings[i];
+            if (worstUkcBreach is null
+                && finding.Kind is LiveUkcFindingKind.UnderHullUkcBreach or LiveUkcFindingKind.LookAheadUkcBreach)
+            {
+                worstUkcBreach = finding;
+            }
+            else if (worstGrounding is null
+                && finding.Kind is LiveUkcFindingKind.LookAheadLand or LiveUkcFindingKind.LookAheadHazard or LiveUkcFindingKind.LookAheadSafetyContour)
+            {
+                worstGrounding = finding;
+            }
+        }
+
+        var controllingFinding = assessment.Findings.Count > 0 ? assessment.Findings[0] : null;
+        var basis = controllingFinding?.Basis ?? assessment.UnderHull.Basis;
+        var waterDepth = controllingFinding?.WaterDepth ?? assessment.WorstCorridorSample?.WaterDepth ?? assessment.UnderHull.WaterDepth;
+        var ttr = worstGrounding?.TimeToReach ?? worstUkcBreach?.TimeToReach ?? controllingFinding?.TimeToReach;
+
+        return new HostFleetLiveUkcInfo
+        {
+            UnderHullUkcMetres = assessment.UnderHull.Clearance?.TotalMetres,
+            MinimumLookAheadUkcMetres = assessment.MinimumCorridorClearance?.TotalMetres,
+            RequiredUkcMetres = assessment.EffectiveRequiredUkc.TotalMetres,
+            WaterDepthMetres = waterDepth?.TotalMetres,
+            DepthBasis = WatchComplianceService.FormatDepthBasis(basis),
+            IsUkcBreach = worstUkcBreach is not null,
+            IsGroundingAhead = worstGrounding is not null,
+            TimeToReach = ttr,
+            HazardSummary = controllingFinding?.Summary,
+            EvaluatedAt = assessment.EvaluatedAt,
         };
     }
 
@@ -369,6 +425,8 @@ internal sealed class ViewerFleetHostSource : IHostFleetSource
             FleetAlertKind.DraftDiscrepancy => HostFleetAlertCategory.DraftDiscrepancy,
             FleetAlertKind.VesselSilent => HostFleetAlertCategory.VesselSilent,
             FleetAlertKind.VoyageArrived => HostFleetAlertCategory.VoyageArrived,
+            FleetAlertKind.UkcBreach => HostFleetAlertCategory.UkcBreach,
+            FleetAlertKind.GroundingAhead => HostFleetAlertCategory.GroundingAhead,
             _ => HostFleetAlertCategory.Unknown,
         },
         Severity = alert.Severity switch
@@ -428,6 +486,11 @@ internal sealed class ViewerFleetHostSource : IHostFleetSource
             {
                 aisSession.CurrentChanged += OnAisSessionChanged;
                 AttachAis(aisSession.Current);
+            }
+
+            if (parts.Compliance is { } compliance)
+            {
+                compliance.Changed += OnSourceChanged;
             }
 
             parts.SubscribeAlerts?.Invoke(OnSourceChanged);
@@ -519,5 +582,6 @@ internal sealed class ViewerFleetHostSource : IHostFleetSource
         AisLayerSession? AisSession,
         Func<TargetTracker?> Tracker,
         Func<IReadOnlyList<FleetAlert>>? Alerts,
-        Action<EventHandler>? SubscribeAlerts);
+        Action<EventHandler>? SubscribeAlerts,
+        IWatchCompliance? Compliance);
 }

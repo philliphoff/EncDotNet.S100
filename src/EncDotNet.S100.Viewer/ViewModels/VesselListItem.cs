@@ -1,10 +1,13 @@
 using System.Runtime.CompilerServices;
 using EncDotNet.S100.DynamicSources.Ais;
+using EncDotNet.S100.Navigation;
+using EncDotNet.S100.Quantities;
 using EncDotNet.S100.Tracking;
 using EncDotNet.S100.Tracking.Fleet;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 using EncDotNet.S100.Viewer.Services.Voyages;
+using EncDotNet.S100.Viewer.Services.Watch;
 
 namespace EncDotNet.S100.Viewer.ViewModels;
 
@@ -49,6 +52,10 @@ internal sealed class VesselListItem(string id) : ViewModelBase
     private VoyageTone _voyageTone;
     private string? _riskText;
     private bool _isRiskUrgent;
+    private string? _ukcText;
+    private string? _ukcTooltip;
+    private bool _isUkcCaution;
+    private bool _isUkcWarning;
 
     /// <summary>The vessel's feature id, <c>ais:&lt;mmsi&gt;</c>.</summary>
     public string Id { get; } = id;
@@ -61,6 +68,9 @@ internal sealed class VesselListItem(string id) : ViewModelBase
 
     /// <summary>Evaluated fleet member snapshot when this vessel belongs to a managed fleet.</summary>
     public FleetMemberSnapshot? FleetMember { get; private set; }
+
+    /// <summary>Latest live under-keel clearance assessment for this vessel, when available (#2318).</summary>
+    public LiveUkcAssessment? LiveUkc { get; private set; }
 
     /// <summary>Whether it's no longer tracked: it leaves the list when the order next changes.</summary>
     public bool IsExpired { get; private set; }
@@ -245,6 +255,124 @@ internal sealed class VesselListItem(string id) : ViewModelBase
         IsRiskUrgent = summary?.Tone == VoyageTone.Warning;
     }
 
+    /// <summary>Concise live UKC readout for the vessel row, e.g. "UKC 2.1 m", or <see langword="null"/> when unavailable (#2318).</summary>
+    public string? UkcText
+    {
+        get => _ukcText;
+        private set => Set(ref _ukcText, value);
+    }
+
+    /// <summary>Tooltip showing under-hull UKC, required UKC, corridor minimum, and depth basis (#2318).</summary>
+    public string? UkcTooltip
+    {
+        get => _ukcTooltip;
+        private set => SetProperty(ref _ukcTooltip, value);
+    }
+
+    /// <summary>Whether live UKC is within the tight clearance margin (amber cue).</summary>
+    public bool IsUkcCaution
+    {
+        get => _isUkcCaution;
+        private set => SetProperty(ref _isUkcCaution, value);
+    }
+
+    /// <summary>Whether live UKC is below required clearance or a grounding hazard lies ahead (red cue).</summary>
+    public bool IsUkcWarning
+    {
+        get => _isUkcWarning;
+        private set => SetProperty(ref _isUkcWarning, value);
+    }
+
+    /// <summary>Updates the row's live UKC readout from <paramref name="assessment"/>.</summary>
+    /// <param name="assessment">The live UKC assessment, or <see langword="null"/> when unavailable.</param>
+    public void SetLiveUkc(LiveUkcAssessment? assessment)
+    {
+        LiveUkc = assessment;
+        if (assessment is null)
+        {
+            UkcText = null;
+            UkcTooltip = null;
+            IsUkcCaution = false;
+            IsUkcWarning = false;
+            return;
+        }
+
+        var underHull = assessment.UnderHull.Clearance;
+        var corridor = assessment.MinimumCorridorClearance;
+        Length? controlling = (underHull, corridor) switch
+        {
+            ({ } u, { } c) => u.TotalMetres <= c.TotalMetres ? u : c,
+            ({ } u, null) => u,
+            (null, { } c) => c,
+            _ => null,
+        };
+
+        LiveUkcFinding? grounding = null;
+        for (var i = 0; i < assessment.Findings.Count; i++)
+        {
+            var f = assessment.Findings[i];
+            if (f.Kind is LiveUkcFindingKind.LookAheadLand or LiveUkcFindingKind.LookAheadHazard or LiveUkcFindingKind.LookAheadSafetyContour)
+            {
+                grounding = f;
+                break;
+            }
+        }
+
+        var worstBand = WorstBand(assessment.UnderHull.Band, assessment.WorstCorridorSample?.Band);
+        var isWarning = grounding is not null || worstBand == ClearanceBand.Below;
+        var isCaution = !isWarning && worstBand == ClearanceBand.Tight;
+
+        if (controlling is { } ctrl)
+        {
+            UkcText = WatchComplianceText.ShortUkc(ctrl);
+        }
+        else if (grounding is not null)
+        {
+            UkcText = Strings.Watch_Compliance_Rule_GroundingAhead;
+        }
+        else
+        {
+            UkcText = null;
+            UkcTooltip = null;
+            IsUkcCaution = false;
+            IsUkcWarning = false;
+            return;
+        }
+
+        string? tooltip;
+        if (underHull is { } uh)
+        {
+            var primary = VesselText.Format(Strings.Vessels_LiveUkc_TooltipFormat, uh.TotalMetres, assessment.EffectiveRequiredUkc.TotalMetres);
+            var corridorClause = corridor is { } cc && cc.TotalMetres < uh.TotalMetres
+                ? VesselText.Format(Strings.Vessels_LiveUkc_TooltipCorridorFormat, cc.TotalMetres)
+                : null;
+            var basisLabel = WatchComplianceText.BasisLabel(assessment.UnderHull.Basis);
+            tooltip = VesselText.Join(primary, corridorClause, basisLabel);
+        }
+        else if (grounding is not null)
+        {
+            tooltip = grounding.Summary;
+        }
+        else
+        {
+            var corridorClause = VesselText.Format(Strings.Vessels_LiveUkc_TooltipCorridorFormat, corridor!.Value.TotalMetres);
+            var basisLabel = WatchComplianceText.BasisLabel(assessment.WorstCorridorSample?.Basis ?? LiveUkcBasis.ChartedOnly);
+            tooltip = VesselText.Join(corridorClause, basisLabel);
+        }
+
+        UkcTooltip = tooltip;
+        IsUkcCaution = isCaution;
+        IsUkcWarning = isWarning;
+    }
+
+    private static ClearanceBand? WorstBand(ClearanceBand? a, ClearanceBand? b) => (a, b) switch
+    {
+        ({ } x, { } y) => x >= y ? x : y,
+        ({ } x, null) => x,
+        (null, { } y) => y,
+        _ => null,
+    };
+
     /// <summary>Whether the crossed-out bell shows.</summary>
     public bool IsMuted => Mark == VesselAlertMark.Muted;
 
@@ -260,6 +388,7 @@ internal sealed class VesselListItem(string id) : ViewModelBase
         Summary,
         VoyageText,
         RiskText,
+        UkcText,
         Chips.Count == 0 ? null : string.Join(", ", Chips.Select(c => c.Name)),
         TagNote);
 
@@ -349,6 +478,7 @@ internal sealed class VesselListItem(string id) : ViewModelBase
         TimeText = null;
         NoteText = null;
         IsMutedRow = true;
+        SetLiveUkc(null);
     }
 
     /// <summary>Attaches fleet membership chips and optional evaluated fleet snapshot to this row.</summary>
@@ -430,6 +560,7 @@ internal sealed class VesselListItem(string id) : ViewModelBase
         ClosestText = null;
         TimeText = null;
         NoteText = null;
+        SetLiveUkc(null);
     }
 
     private string SummaryOf(VesselSnapshot vessel, DateTimeOffset now)

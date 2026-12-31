@@ -239,6 +239,8 @@ internal sealed class FleetAlertToast : IDisposable
         FleetAlertKind.DraftDiscrepancy => Strings.FleetAlert_Kind_DraftDiscrepancy,
         FleetAlertKind.VesselSilent => Strings.FleetAlert_Kind_VesselSilent,
         FleetAlertKind.VoyageArrived => Strings.FleetAlert_Kind_VoyageArrived,
+        FleetAlertKind.UkcBreach => Strings.FleetAlert_Kind_UkcBreach,
+        FleetAlertKind.GroundingAhead => Strings.FleetAlert_Kind_GroundingAhead,
         _ => Strings.Settings_FleetAlerts_Section,
     };
 

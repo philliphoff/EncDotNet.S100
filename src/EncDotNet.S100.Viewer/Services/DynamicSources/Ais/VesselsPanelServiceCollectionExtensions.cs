@@ -10,6 +10,7 @@ using EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
 using EncDotNet.S100.Viewer.Services.Notifications;
 using EncDotNet.S100.Viewer.Services.Secrets;
 using EncDotNet.S100.Viewer.Services.Voyages;
+using EncDotNet.S100.Viewer.Services.Watch;
 using EncDotNet.S100.Viewer.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -43,7 +44,9 @@ internal static class VesselsPanelServiceCollectionExtensions
                 sp.GetRequiredService<ViewerSettingsService>(),
                 () => aisSession.Current?.Tracker,
                 sp.GetOperationalTime(),
-                UiThread.Post);
+                UiThread.Post,
+                start: true,
+                compliance: sp.GetService<IWatchCompliance>());
         });
 
         services.AddSingleton(sp => new FleetAlertToast(
@@ -108,6 +111,7 @@ internal static class VesselsPanelServiceCollectionExtensions
                     Fleets = sp.GetService<FleetState>(),
                     Voyages = sp.GetService<Voyages.VoyageBindingService>(),
                     VoyageRisks = sp.GetService<Voyages.VoyageRiskService>(),
+                    Compliance = sp.GetService<IWatchCompliance>(),
                     ShowRoute = route => sp.GetRequiredService<RoutesPanelViewModel>().ShowRoute(route),
                     Selection = sp.GetService<SelectedVessel>(),
                     Helm = sp.GetService<PirateModeController>(),

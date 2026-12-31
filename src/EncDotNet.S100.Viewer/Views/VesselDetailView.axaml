@@ -78,6 +78,23 @@
                    FontWeight="SemiBold"
                    TextWrapping="Wrap" />
 
+        <!-- Live under-keel clearance readout pill (#2318). -->
+        <Border Margin="0,4,0,0"
+                Padding="8,3"
+                CornerRadius="9"
+                HorizontalAlignment="Left"
+                Classes="voyagePill"
+                Classes.good="{Binding IsUkcGood}"
+                Classes.caution="{Binding IsUkcCaution}"
+                Classes.warning="{Binding IsUkcWarning}"
+                IsVisible="{Binding UkcText, Converter={x:Static ObjectConverters.IsNotNull}}"
+                ToolTip.Tip="{Binding UkcTooltip}"
+                AutomationProperties.AutomationId="{Binding IdPrefix, StringFormat='{}{0}.LiveUkc'}">
+            <TextBlock Text="{Binding UkcText}"
+                       FontSize="11"
+                       FontWeight="SemiBold" />
+        </Border>
+
         <!-- Managed fleet cues: draught discrepancy and non-urgent MMSI re-binding notice (#2149). -->
         <Border Margin="0,4,0,0"
                 Padding="8,6"

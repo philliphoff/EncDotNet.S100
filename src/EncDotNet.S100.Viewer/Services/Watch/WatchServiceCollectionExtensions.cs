@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using EncDotNet.S100.Datasets.Pipelines.Navigation;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 using EncDotNet.S100.Viewer.Services.Notifications;
 using EncDotNet.S100.Viewer.Services.Sources;
@@ -82,7 +83,10 @@ internal static class WatchServiceCollectionExtensions
             UiThread.Post,
             sp.GetService<FleetState>(),
             sp.GetRequiredService<WatchReportingService>().Log,
-            sp.GetRequiredService<ViewerSettingsService>()));
+            sp.GetRequiredService<ViewerSettingsService>(),
+            options: null,
+            ukcSources: () => sp.GetRequiredService<RouteCheckSourceCache>().Get(sp.GetRequiredService<ViewerDatasetCatalog>().Datasets),
+            applyUndeclaredDatum: () => sp.GetRequiredService<ViewerSettingsService>().WaterLevelApplyUndeclaredDatum));
         services.AddSingleton<IWatchCompliance>(sp => sp.GetRequiredService<WatchComplianceService>());
         services.AddSingleton<SelectedComplianceViolation>();
         services.AddSingleton(sp => new WatchComplianceDrawing(

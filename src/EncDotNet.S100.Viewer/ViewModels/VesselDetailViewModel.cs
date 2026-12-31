@@ -1,6 +1,7 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.Input;
 using EncDotNet.S100.DataModel;
+using EncDotNet.S100.Navigation;
 using EncDotNet.S100.Tracking;
 using EncDotNet.S100.Tracking.Fleet;
 using EncDotNet.S100.Viewer.Resources;
@@ -8,6 +9,7 @@ using EncDotNet.S100.Viewer.Routing;
 using EncDotNet.S100.Viewer.Services.DynamicSources;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 using EncDotNet.S100.Viewer.Services.Voyages;
+using EncDotNet.S100.Viewer.Services.Watch;
 
 namespace EncDotNet.S100.Viewer.ViewModels;
 
@@ -167,6 +169,11 @@ internal sealed class VesselDetailViewModel : ViewModelBase, IDynamicPickCard
     private string? _riskText;
     private VoyageTone _riskTone;
     private IReadOnlyList<VoyageRouteChoice> _routeChoices = [];
+    private string? _ukcText;
+    private string? _ukcTooltip;
+    private bool _isUkcGood;
+    private bool _isUkcCaution;
+    private bool _isUkcWarning;
 
     /// <summary>Creates an empty detail.</summary>
     /// <param name="actions">What it can do.</param>
@@ -471,6 +478,41 @@ internal sealed class VesselDetailViewModel : ViewModelBase, IDynamicPickCard
     /// <summary>Opens the Fleet profile editor flyout.</summary>
     public RelayCommand EditFleetProfileCommand { get; }
 
+    /// <summary>Concise live UKC pill text for the vessel detail card, e.g. "UKC 2.1 m", or <see langword="null"/> (#2318).</summary>
+    public string? UkcText
+    {
+        get => _ukcText;
+        private set => SetProperty(ref _ukcText, value);
+    }
+
+    /// <summary>Tooltip describing the live UKC values and depth basis (#2318).</summary>
+    public string? UkcTooltip
+    {
+        get => _ukcTooltip;
+        private set => SetProperty(ref _ukcTooltip, value);
+    }
+
+    /// <summary>Whether live UKC meets the required margin with comfortable clearance.</summary>
+    public bool IsUkcGood
+    {
+        get => _isUkcGood;
+        private set => SetProperty(ref _isUkcGood, value);
+    }
+
+    /// <summary>Whether live UKC is within the tight clearance margin (amber cue).</summary>
+    public bool IsUkcCaution
+    {
+        get => _isUkcCaution;
+        private set => SetProperty(ref _isUkcCaution, value);
+    }
+
+    /// <summary>Whether live UKC is below required clearance or a grounding hazard lies ahead (red cue).</summary>
+    public bool IsUkcWarning
+    {
+        get => _isUkcWarning;
+        private set => SetProperty(ref _isUkcWarning, value);
+    }
+
     /// <summary>The sections. A new list only when a row comes or goes; otherwise the rows' values change.</summary>
     public IReadOnlyList<VesselDetailSection> Sections
     {
@@ -594,6 +636,7 @@ internal sealed class VesselDetailViewModel : ViewModelBase, IDynamicPickCard
         }
 
         Notice = notice;
+        ShowLiveUkc(item);
         ShowTags(item, context);
         ShowFleetCues(item);
         ShowVoyage(item, context);
@@ -618,6 +661,8 @@ internal sealed class VesselDetailViewModel : ViewModelBase, IDynamicPickCard
         var sections = new List<VesselDetailSection>();
         if (!item.IsUnheard && !(item.IsSilent && member is not null))
         {
+            if (item.LiveUkc is { } ukc)
+                sections.Add(Section(Strings.Vessels_LiveUkc_DetailSection, LiveUkcRows(ukc)));
             sections.Add(Section(Strings.Vessels_Detail_Encounter, EncounterRows(item, context)));
             sections.Add(Section(Strings.Vessels_Detail_Motion, MotionRows(vessel)));
         }
@@ -690,6 +735,11 @@ internal sealed class VesselDetailViewModel : ViewModelBase, IDynamicPickCard
         CanEditFleetProfile = false;
         DraftDiscrepancyText = null;
         BindingChangeText = null;
+        UkcText = null;
+        UkcTooltip = null;
+        IsUkcGood = false;
+        IsUkcCaution = false;
+        IsUkcWarning = false;
         ClearVoyage();
         if (_isFleetMember)
         {
@@ -707,6 +757,56 @@ internal sealed class VesselDetailViewModel : ViewModelBase, IDynamicPickCard
         CanShadow = false;
         CanReleaseHelm = _actions.ReleaseHelm is not null && isFollowing;
         SetSections(Section(Strings.Vessels_Detail_Motion, MotionRows(own)));
+    }
+
+    private void ShowLiveUkc(VesselListItem item)
+    {
+        UkcText = item.UkcText;
+        UkcTooltip = item.UkcTooltip;
+        IsUkcWarning = item.IsUkcWarning;
+        IsUkcCaution = item.IsUkcCaution;
+        IsUkcGood = item.UkcText is not null && !item.IsUkcWarning && !item.IsUkcCaution;
+    }
+
+    private static IEnumerable<VesselDetailRow?> LiveUkcRows(LiveUkcAssessment ukc)
+    {
+        if (ukc.UnderHull.Clearance is { } underHull)
+        {
+            yield return Row(
+                Strings.Vessels_LiveUkc_Label_UnderHull,
+                VesselText.Format(Strings.Fleet_MetresFormat, underHull.TotalMetres),
+                isNumeric: true,
+                isUrgent: ukc.UnderHull.Band == ClearanceBand.Below);
+        }
+
+        if (ukc.MinimumCorridorClearance is { } corridorMin)
+        {
+            yield return Row(
+                Strings.Vessels_LiveUkc_Label_LookAhead,
+                VesselText.Format(Strings.Fleet_MetresFormat, corridorMin.TotalMetres),
+                isNumeric: true,
+                isUrgent: ukc.WorstCorridorSample?.Band == ClearanceBand.Below);
+        }
+
+        yield return Row(
+            Strings.Fleet_Label_RequiredUkc,
+            VesselText.Format(Strings.Fleet_MetresFormat, ukc.EffectiveRequiredUkc.TotalMetres),
+            isNumeric: true);
+
+        var waterDepth = ukc.WorstCorridorSample?.WaterDepth ?? ukc.UnderHull.WaterDepth;
+        if (waterDepth is { } depth)
+        {
+            yield return Row(
+                Strings.Vessels_LiveUkc_Label_WaterDepth,
+                VesselText.Format(Strings.Fleet_MetresFormat, depth.TotalMetres),
+                isNumeric: true);
+        }
+
+        var basis = ukc.UnderHull.Basis != LiveUkcBasis.NoChartData
+            ? ukc.UnderHull.Basis
+            : ukc.WorstCorridorSample?.Basis ?? LiveUkcBasis.NoChartData;
+        if (WatchComplianceText.BasisLabel(basis) is { } basisText)
+            yield return Row(Strings.Vessels_LiveUkc_Label_DepthBasis, basisText);
     }
 
     private void ShowTags(VesselListItem item, VesselTextContext context)
