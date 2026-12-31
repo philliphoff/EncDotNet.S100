@@ -20609,8 +20609,8 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <comment>First choice in the language list: follow the operating system. {0} is the language that gives, in its own name.</comment>
   </data>
   <data name="Settings_Language_CommandLine" xml:space="preserve">
-    <value>Set on the command line for this session. Restart without --language or --pseudo-language to choose here.</value>
-    <comment>Keep --language and --pseudo-language as they are.</comment>
+    <value>Set on the command line for this session. Restart without --language to choose here.</value>
+    <comment>Keep --language as it is.</comment>
   </data>
   <data name="Settings_Language_RestartHint" xml:space="preserve">
     <value>The language changes when SoundCharts restarts.</value>

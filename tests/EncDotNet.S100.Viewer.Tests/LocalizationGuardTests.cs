@@ -91,7 +91,7 @@ public sealed partial class LocalizationGuardTests
     public void Code_assigns_no_literal_text()
     {
         // Only plain assignments to text properties: text passed through
-        // variables shows up with --pseudo-language instead.
+        // variables shows up with --language qps-ploc instead.
         var literals = ViewerFiles("*.cs")
             .SelectMany(f => File.ReadLines(f).Select((line, i) => (File: f, Line: line, Number: i + 1)))
             .Where(l => LiteralAssignment().IsMatch(l.Line) && !l.Line.TrimStart().StartsWith("//", StringComparison.Ordinal))

@@ -49,9 +49,13 @@ public sealed class PluralText
     {
         // The rule has to be that of the language the text is in, which is
         // English where a translation is missing: French counts 0 as "one".
-        for (var culture = _culture; culture != CultureInfo.InvariantCulture; culture = culture.Parent)
+        // Once a string was looked up in a language with no table, the resource
+        // manager gives the English table for it, so that one doesn't count.
+        var neutral = _resources.GetResourceSet(CultureInfo.InvariantCulture, createIfNotExists: true, tryParents: false);
+        for (var culture = _culture; !culture.Equals(CultureInfo.InvariantCulture); culture = culture.Parent)
         {
             if (_resources.GetResourceSet(culture, createIfNotExists: true, tryParents: false) is { } translated
+                && !ReferenceEquals(translated, neutral)
                 && (translated.GetString(Key(PluralRules.Category(count, culture))) ?? translated.GetString(Key(PluralRules.Other))) is { } text)
             {
                 return text;

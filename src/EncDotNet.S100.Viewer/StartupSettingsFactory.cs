@@ -69,7 +69,7 @@ internal static class StartupSettingsFactory
                 settings.McpToolsetsOverride = selected;
         }
 
-        settings.UiLanguageFromCommandLine = options.Language is not null || options.UsePseudoLanguage;
+        settings.UiLanguageFromCommandLine = options.Language is not null;
 
         // ── Render state ─────────────────────────────────────────────
         if (options.Palette is { } palette && !string.IsNullOrWhiteSpace(palette))
