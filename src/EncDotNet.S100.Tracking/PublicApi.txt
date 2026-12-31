@@ -338,14 +338,17 @@ namespace EncDotNet.S100.Tracking.Fleet
         public System.DateTimeOffset? AcknowledgedAt { get; init; }
         public required string AlertId { get; init; }
         public EncDotNet.S100.Quantities.Length? CrossTrackError { get; init; }
+        public string? DepthBasis { get; init; }
         public EncDotNet.S100.Quantities.Depth? DraftDiscrepancy { get; init; }
         public System.Collections.Generic.IReadOnlyList<string> FleetIds { get; init; }
         public required EncDotNet.S100.Tracking.Fleet.FleetAlertKind Kind { get; init; }
         public System.DateTimeOffset? MutedUntil { get; init; }
         public uint? NewMmsi { get; init; }
+        public EncDotNet.S100.Quantities.Length? ObservedUkc { get; init; }
         public EncDotNet.S100.DataModel.GeoPosition? Position { get; init; }
         public uint? PreviousMmsi { get; init; }
         public required System.DateTimeOffset RaisedAt { get; init; }
+        public EncDotNet.S100.Quantities.Depth? RequiredUkc { get; init; }
         public int? RiskFindingCount { get; init; }
         public string? RouteId { get; init; }
         public string? RouteName { get; init; }
@@ -355,10 +358,12 @@ namespace EncDotNet.S100.Tracking.Fleet
         public required EncDotNet.S100.Tracking.Fleet.FleetAlertState State { get; init; }
         public string SubjectKey { get; init; }
         public required string Summary { get; init; }
+        public System.TimeSpan? TimeToReach { get; init; }
         public required string Title { get; init; }
         public required System.DateTimeOffset UpdatedAt { get; init; }
         public required EncDotNet.S100.Tracking.Fleet.VesselKey VesselKey { get; init; }
         public string? VesselName { get; init; }
+        public EncDotNet.S100.Quantities.Depth? WaterDepth { get; init; }
     }
     public enum FleetAlertKind
     {
@@ -372,6 +377,8 @@ namespace EncDotNet.S100.Tracking.Fleet
         DraftDiscrepancy = 7,
         VesselSilent = 8,
         VoyageArrived = 9,
+        UkcBreach = 10,
+        GroundingAhead = 11,
     }
     public sealed class FleetAlertMonitor
     {
@@ -383,7 +390,7 @@ namespace EncDotNet.S100.Tracking.Fleet
         public int AcknowledgeAll(System.DateTimeOffset now) { }
         public void Clear() { }
         public bool Dismiss(string alertId) { }
-        public EncDotNet.S100.Tracking.Fleet.FleetAlertSnapshot Evaluate(System.DateTimeOffset now, System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Fleet.FleetSnapshot> fleets, System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Voyage.VoyageAssessment>? voyages = null, System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Fleet.FleetVoyageRiskInput>? risks = null) { }
+        public EncDotNet.S100.Tracking.Fleet.FleetAlertSnapshot Evaluate(System.DateTimeOffset now, System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Fleet.FleetSnapshot> fleets, System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Voyage.VoyageAssessment>? voyages = null, System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Fleet.FleetVoyageRiskInput>? risks = null, System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Fleet.FleetVesselUkcStatus>? ukcStatuses = null) { }
         public bool Mute(string alertId, System.DateTimeOffset now, System.TimeSpan? duration = default) { }
         public EncDotNet.S100.Tracking.Fleet.FleetAlertSnapshot RecordBindingChange(EncDotNet.S100.Tracking.Fleet.VesselBindingChangedEventArgs bindingChange, string? vesselName = null, System.Collections.Generic.IReadOnlyList<string>? fleetIds = null) { }
         public bool Unmute(string alertId) { }
@@ -491,6 +498,22 @@ namespace EncDotNet.S100.Tracking.Fleet
         Stale = 1,
         Silent = 2,
         Unheard = 3,
+    }
+    public sealed class FleetVesselUkcStatus : System.IEquatable<EncDotNet.S100.Tracking.Fleet.FleetVesselUkcStatus>
+    {
+        public FleetVesselUkcStatus() { }
+        public string? DepthBasis { get; init; }
+        public required System.DateTimeOffset EvaluatedAt { get; init; }
+        public string? HazardSummary { get; init; }
+        public bool IsGroundingAhead { get; init; }
+        public bool IsUkcBreach { get; init; }
+        public EncDotNet.S100.Quantities.Length? MinimumLookAheadUkc { get; init; }
+        public EncDotNet.S100.DataModel.GeoPosition? Position { get; init; }
+        public EncDotNet.S100.Quantities.Depth? RequiredUkc { get; init; }
+        public System.TimeSpan? TimeToReach { get; init; }
+        public EncDotNet.S100.Quantities.Length? UnderHullUkc { get; init; }
+        public required EncDotNet.S100.Tracking.Fleet.VesselKey VesselKey { get; init; }
+        public EncDotNet.S100.Quantities.Depth? WaterDepth { get; init; }
     }
     public sealed class FleetVoyageRiskInput
     {
@@ -864,7 +887,7 @@ namespace EncDotNet.S100.Tracking.Watch
     }
     public sealed class ComplianceOptions : System.IEquatable<EncDotNet.S100.Tracking.Watch.ComplianceOptions>
     {
-        public const EncDotNet.S100.Tracking.Watch.ComplianceRuleKind DefaultEnabledRules = 1407;
+        public const EncDotNet.S100.Tracking.Watch.ComplianceRuleKind DefaultEnabledRules = 7551;
         public ComplianceOptions() { }
         public bool AlertCautionWarnings { get; init; }
         public EncDotNet.S100.Quantities.Speed? DefaultMpaSpeedLimit { get; init; }
@@ -897,6 +920,8 @@ namespace EncDotNet.S100.Tracking.Watch
         NavigationalWarning = 256,
         EntryRestricted = 512,
         DimensionLimit = 1024,
+        UnderKeelClearance = 2048,
+        GroundingAhead = 4096,
     }
     public enum ComplianceSeverity
     {
@@ -938,6 +963,8 @@ namespace EncDotNet.S100.Tracking.Watch
         public ComplianceViolation() { }
         public System.DateTimeOffset? AcknowledgedAt { get; init; }
         public EncDotNet.S100.Quantities.Angle? CourseDeviation { get; init; }
+        public string? DepthBasis { get; init; }
+        public EncDotNet.S100.Quantities.Length? DistanceAhead { get; init; }
         public required System.DateTimeOffset EnteredAt { get; init; }
         public EncDotNet.S100.Quantities.Angle? ExpectedOrientation { get; init; }
         public System.Collections.Generic.IReadOnlyList<string> FleetIds { get; init; }
@@ -949,12 +976,16 @@ namespace EncDotNet.S100.Tracking.Watch
         public EncDotNet.S100.Quantities.Depth? ObservedDraught { get; init; }
         public EncDotNet.S100.Quantities.Length? ObservedLength { get; init; }
         public EncDotNet.S100.Quantities.Speed? ObservedSpeed { get; init; }
+        public EncDotNet.S100.Quantities.Length? ObservedUkc { get; init; }
+        public EncDotNet.S100.Quantities.Depth? ObservedWaterDepth { get; init; }
         public required EncDotNet.S100.DataModel.GeoPosition Position { get; init; }
         public required System.DateTimeOffset RaisedAt { get; init; }
+        public EncDotNet.S100.Quantities.Depth? RequiredUkc { get; init; }
         public required EncDotNet.S100.Tracking.Watch.ComplianceRuleKind Rule { get; init; }
         public required EncDotNet.S100.Tracking.Watch.ComplianceSeverity Severity { get; init; }
         public EncDotNet.S100.Quantities.Speed? SpeedLimit { get; init; }
         public string? Summary { get; init; }
+        public System.TimeSpan? TimeToReach { get; init; }
         public required System.DateTimeOffset UpdatedAt { get; init; }
         public required EncDotNet.S100.Tracking.TargetId VesselId { get; init; }
         public string? VesselName { get; init; }

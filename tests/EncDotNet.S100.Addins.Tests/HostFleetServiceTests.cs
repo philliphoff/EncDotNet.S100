@@ -2,8 +2,12 @@ using EncDotNet.S100.Addins.Host;
 using EncDotNet.S100.Addins.Host.HostServices;
 using EncDotNet.S100.Addins.Protocol;
 using EncDotNet.S100.Addins.Protocol.Host.V1;
+using EncDotNet.S100.Addins.Sdk;
+using EncDotNet.S100.Addins.Sdk.Testing;
 using Grpc.Core;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using HostFleetPresence = EncDotNet.S100.Addins.Host.HostServices.HostFleetPresence;
 
 namespace EncDotNet.S100.Addins.Tests;
 
@@ -164,6 +168,216 @@ public sealed class HostFleetServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Live_ukc_fields_and_ukc_grounding_alert_kinds_roundtrip_host_to_sdk_and_fake_host()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var now = new DateTimeOffset(2026, 12, 26, 21, 0, 0, TimeSpan.Zero);
+        var evaluatedAt = now.AddSeconds(-10);
+        var source = new FakeFleetSource
+        {
+            Value = new HostFleetSnapshot
+            {
+                UpdatedAt = now,
+                Members =
+                [
+                    new HostFleetMemberInfo
+                    {
+                        VesselKey = "imo:9074729",
+                        FleetIds = ["fleet:alpha"],
+                        Name = "MV Aurora",
+                        Presence = HostFleetPresence.Live,
+                        LiveUkc = new HostFleetLiveUkcInfo
+                        {
+                            UnderHullUkcMetres = 2.4,
+                            MinimumLookAheadUkcMetres = 0.6,
+                            RequiredUkcMetres = 1.5,
+                            WaterDepthMetres = 10.6,
+                            DepthBasis = "adjusted",
+                            IsUkcBreach = true,
+                            IsGroundingAhead = true,
+                            TimeToReach = TimeSpan.FromSeconds(180),
+                            HazardSummary = "Shoal patch 500 m ahead",
+                            EvaluatedAt = evaluatedAt,
+                        },
+                    },
+                    new HostFleetMemberInfo
+                    {
+                        VesselKey = "mmsi:366999111",
+                        Name = "MV NoDraft",
+                        Presence = HostFleetPresence.Live,
+                        LiveUkc = null,
+                    },
+                ],
+                Alerts =
+                [
+                    new HostFleetAlertInfo
+                    {
+                        AlertId = "imo:9074729:UkcBreach",
+                        VesselKey = "imo:9074729",
+                        VesselName = "MV Aurora",
+                        FleetIds = ["fleet:alpha"],
+                        Kind = HostFleetAlertCategory.UkcBreach,
+                        Severity = HostFleetAlertUrgency.Critical,
+                        State = HostFleetAlertLifecycle.New,
+                        Title = "UKC breach",
+                        Summary = "MV Aurora look-ahead UKC 0.6 m below 1.5 m required",
+                        RaisedAt = now.AddMinutes(-1),
+                        UpdatedAt = now,
+                    },
+                    new HostFleetAlertInfo
+                    {
+                        AlertId = "imo:9074729:GroundingAhead",
+                        VesselKey = "imo:9074729",
+                        VesselName = "MV Aurora",
+                        FleetIds = ["fleet:alpha"],
+                        Kind = HostFleetAlertCategory.GroundingAhead,
+                        Severity = HostFleetAlertUrgency.Critical,
+                        State = HostFleetAlertLifecycle.New,
+                        Title = "Grounding ahead",
+                        Summary = "Shoal patch 500 m ahead",
+                        RaisedAt = now.AddMinutes(-1),
+                        UpdatedAt = now,
+                    },
+                ],
+            },
+        };
+
+        // 1. Verify gRPC Host -> Protocol client -> SDK IHostFleetClient round-trip.
+        await using var endpoint = await StartAsync([AddinHostServiceDefinition.Fleet(source)], [AddinHostServices.FleetV1], ct);
+        var protoState = await new Protocol.Host.V1.Fleet.FleetClient(Channel(endpoint))
+            .GetAsync(new GetFleetRequest(), Token(endpoint), cancellationToken: ct);
+
+        Assert.Equal(2, protoState.Members.Count);
+        var protoUkc = Assert.IsType<LiveUkcSummary>(protoState.Members[0].LiveUkc);
+        Assert.Equal(2.4, protoUkc.UnderHullUkcMetres);
+        Assert.Equal(0.6, protoUkc.MinLookAheadUkcMetres);
+        Assert.Equal(1.5, protoUkc.RequiredUkcMetres);
+        Assert.Equal(10.6, protoUkc.WaterDepthMetres);
+        Assert.Equal("adjusted", protoUkc.DepthBasis);
+        Assert.True(protoUkc.IsUkcBreach);
+        Assert.True(protoUkc.IsGroundingAhead);
+        Assert.Equal(180.0, protoUkc.TimeToReachSeconds);
+        Assert.Equal("Shoal patch 500 m ahead", protoUkc.HazardSummary);
+        Assert.Equal(evaluatedAt.ToUnixTimeMilliseconds(), protoUkc.EvaluatedAtUnixMs);
+        Assert.Null(protoState.Members[1].LiveUkc);
+
+        Assert.Equal(FleetHostAlertKind.UkcBreach, protoState.Alerts[0].Kind);
+        Assert.Equal(FleetHostAlertKind.GroundingAhead, protoState.Alerts[1].Kind);
+
+        var sdkBuilder = AddinApplication.CreateBuilder([], new AddinIdentity("acme.ukcprobe", "1.0.0"));
+        sdkBuilder.AddCapability<DummyAlertsService>(AddinCapabilities.AlertsProviderV1);
+        sdkBuilder.UseHostServices(s => s.Fleet());
+        sdkBuilder.Services.Configure<AddinHostContextOptions>(o =>
+        {
+            o.SocketPath = endpoint.SocketPath;
+            o.Token = endpoint.Token;
+        });
+        await using (var app = sdkBuilder.Build())
+        {
+            var hostContext = app.Services.GetRequiredService<IHostContext>();
+            var sdkState = await hostContext.Fleet.GetAsync(ct);
+
+            var aurora = Assert.Single(sdkState.Members, m => m.VesselKey == "imo:9074729");
+            var liveUkc = Assert.IsType<HostFleetLiveUkc>(aurora.LiveUkc);
+            Assert.Equal(2.4, liveUkc.UnderHullUkcMetres);
+            Assert.Equal(0.6, liveUkc.MinimumLookAheadUkcMetres);
+            Assert.Equal(1.5, liveUkc.RequiredUkcMetres);
+            Assert.Equal(10.6, liveUkc.WaterDepthMetres);
+            Assert.Equal("adjusted", liveUkc.DepthBasis);
+            Assert.True(liveUkc.IsUkcBreach);
+            Assert.True(liveUkc.IsGroundingAhead);
+            Assert.Equal(TimeSpan.FromSeconds(180), liveUkc.TimeToReach);
+            Assert.Equal("Shoal patch 500 m ahead", liveUkc.HazardSummary);
+            Assert.Equal(evaluatedAt, liveUkc.EvaluatedAt);
+
+            var noDraft = Assert.Single(sdkState.Members, m => m.VesselKey == "mmsi:366999111");
+            Assert.Null(noDraft.LiveUkc);
+
+            Assert.Contains(sdkState.Alerts, a => a.Kind == HostFleetAlertKind.UkcBreach);
+            Assert.Contains(sdkState.Alerts, a => a.Kind == HostFleetAlertKind.GroundingAhead);
+        }
+
+        // 2. Verify FakeHostServices -> SDK IHostFleetClient round-trip.
+        await using var fakeServices = await FakeHostServices.StartAsync(ct);
+        fakeServices.Fleet.Set(new HostFleetState
+        {
+            UpdatedAt = now,
+            Members =
+            [
+                new Sdk.HostFleetMember
+                {
+                    VesselKey = "imo:9074729",
+                    Name = "MV Aurora",
+                    Presence = Sdk.HostFleetPresence.Live,
+                    LiveUkc = new HostFleetLiveUkc
+                    {
+                        UnderHullUkcMetres = 1.1,
+                        MinimumLookAheadUkcMetres = -0.3,
+                        RequiredUkcMetres = 1.5,
+                        WaterDepthMetres = 9.1,
+                        DepthBasis = "datum_unverified",
+                        IsUkcBreach = true,
+                        IsGroundingAhead = true,
+                        TimeToReach = TimeSpan.FromSeconds(95),
+                        HazardSummary = "Charted rock ahead",
+                        EvaluatedAt = evaluatedAt,
+                    },
+                },
+            ],
+            Alerts =
+            [
+                new Sdk.HostFleetAlert
+                {
+                    AlertId = "imo:9074729:UkcBreach",
+                    VesselKey = "imo:9074729",
+                    Kind = HostFleetAlertKind.UkcBreach,
+                    Severity = HostFleetAlertSeverity.Critical,
+                    State = HostFleetAlertState.New,
+                    Title = "UKC breach",
+                    Summary = "UKC breach",
+                    RaisedAt = now,
+                    UpdatedAt = now,
+                },
+                new Sdk.HostFleetAlert
+                {
+                    AlertId = "imo:9074729:GroundingAhead",
+                    VesselKey = "imo:9074729",
+                    Kind = HostFleetAlertKind.GroundingAhead,
+                    Severity = HostFleetAlertSeverity.Critical,
+                    State = HostFleetAlertState.New,
+                    Title = "Grounding ahead",
+                    Summary = "Charted rock ahead",
+                    RaisedAt = now,
+                    UpdatedAt = now,
+                },
+            ],
+        });
+
+        await using var testHost = await AddinTestHost.StartAsync(
+            b => b
+                .AddCapability<DummyAlertsService>(AddinCapabilities.AlertsProviderV1)
+                .UseHostServices(s => s.Fleet()),
+            hostServices: fakeServices,
+            cancellationToken: ct);
+        var fakeContext = testHost.Application!.Services.GetRequiredService<IHostContext>();
+        var fakeState = await fakeContext.Fleet.GetAsync(ct);
+
+        var fakeUkc = Assert.IsType<HostFleetLiveUkc>(Assert.Single(fakeState.Members).LiveUkc);
+        Assert.Equal(1.1, fakeUkc.UnderHullUkcMetres);
+        Assert.Equal(-0.3, fakeUkc.MinimumLookAheadUkcMetres);
+        Assert.Equal(1.5, fakeUkc.RequiredUkcMetres);
+        Assert.Equal(9.1, fakeUkc.WaterDepthMetres);
+        Assert.Equal("datum_unverified", fakeUkc.DepthBasis);
+        Assert.True(fakeUkc.IsUkcBreach);
+        Assert.True(fakeUkc.IsGroundingAhead);
+        Assert.Equal(TimeSpan.FromSeconds(95), fakeUkc.TimeToReach);
+        Assert.Equal("Charted rock ahead", fakeUkc.HazardSummary);
+        Assert.Equal(evaluatedAt, fakeUkc.EvaluatedAt);
+        Assert.Contains(fakeState.Alerts, a => a.Kind == HostFleetAlertKind.UkcBreach);
+        Assert.Contains(fakeState.Alerts, a => a.Kind == HostFleetAlertKind.GroundingAhead);
+    }
+
+    [Fact]
     public async Task Watch_sends_initial_state_then_each_change()
     {
         var ct = TestContext.Current.CancellationToken;
@@ -267,5 +481,9 @@ public sealed class HostFleetServiceTests : IDisposable
         }
 
         public HostView Read() => HostView.None;
+    }
+
+    private sealed class DummyAlertsService : Protocol.Alerts.V1.AlertsProvider.AlertsProviderBase
+    {
     }
 }

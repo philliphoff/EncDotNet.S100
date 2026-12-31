@@ -97,6 +97,21 @@ public sealed class FleetAlert
     /// <summary>Number of added or worsened risk findings for voyage-risk alerts, when applicable.</summary>
     public int? RiskFindingCount { get; init; }
 
+    /// <summary>Observed minimum under-keel clearance (under-hull or look-ahead) for UKC/grounding alerts, when available.</summary>
+    public Length? ObservedUkc { get; init; }
+
+    /// <summary>Required minimum under-keel clearance margin for UKC/grounding alerts, when available.</summary>
+    public Depth? RequiredUkc { get; init; }
+
+    /// <summary>Controlling water depth for UKC/grounding alerts, when available.</summary>
+    public Depth? WaterDepth { get; init; }
+
+    /// <summary>Estimated time until the vessel reaches a look-ahead UKC breach or grounding hazard, when available.</summary>
+    public TimeSpan? TimeToReach { get; init; }
+
+    /// <summary>Depth datum or water-level basis (e.g. <c>"adjusted"</c>, <c>"charted_only"</c>, or <c>"datum_unverified"</c>) for UKC/grounding alerts, when available.</summary>
+    public string? DepthBasis { get; init; }
+
     /// <summary>UTC timestamp when this alert was first raised.</summary>
     public required DateTimeOffset RaisedAt { get; init; }
 

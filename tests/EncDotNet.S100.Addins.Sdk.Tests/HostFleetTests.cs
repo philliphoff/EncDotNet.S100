@@ -138,6 +138,19 @@ public sealed class HostFleetTests
                     ReportedDraughtMetres = 9.2,
                     HasDraftDiscrepancy = true,
                     DraftDiscrepancyMetres = 1.2,
+                    LiveUkc = new HostFleetLiveUkc
+                    {
+                        UnderHullUkcMetres = 2.8,
+                        MinimumLookAheadUkcMetres = 0.7,
+                        RequiredUkcMetres = 1.5,
+                        WaterDepthMetres = 11.2,
+                        DepthBasis = "adjusted",
+                        IsUkcBreach = true,
+                        IsGroundingAhead = false,
+                        TimeToReach = TimeSpan.FromSeconds(240),
+                        HazardSummary = "Shoal patch ahead",
+                        EvaluatedAt = now.AddSeconds(-10),
+                    },
                 },
             ],
             Voyages =
@@ -226,6 +239,17 @@ public sealed class HostFleetTests
         Assert.Equal(9.2, member.ReportedDraughtMetres);
         Assert.True(member.HasDraftDiscrepancy);
         Assert.Equal(1.2, member.DraftDiscrepancyMetres);
+        var liveUkc = Assert.IsType<HostFleetLiveUkc>(member.LiveUkc);
+        Assert.Equal(2.8, liveUkc.UnderHullUkcMetres);
+        Assert.Equal(0.7, liveUkc.MinimumLookAheadUkcMetres);
+        Assert.Equal(1.5, liveUkc.RequiredUkcMetres);
+        Assert.Equal(11.2, liveUkc.WaterDepthMetres);
+        Assert.Equal("adjusted", liveUkc.DepthBasis);
+        Assert.True(liveUkc.IsUkcBreach);
+        Assert.False(liveUkc.IsGroundingAhead);
+        Assert.Equal(TimeSpan.FromSeconds(240), liveUkc.TimeToReach);
+        Assert.Equal("Shoal patch ahead", liveUkc.HazardSummary);
+        Assert.Equal(now.AddSeconds(-10), liveUkc.EvaluatedAt);
 
         var voyage = Assert.Single(got.Voyages);
         Assert.Equal("imo:9074729", voyage.VesselKey);

@@ -80,6 +80,24 @@ public sealed class ComplianceViolation
     /// <summary>Zone's maximum permitted length, when applicable.</summary>
     public Length? MaximumPermittedLength { get; init; }
 
+    /// <summary>Observed minimum under-keel clearance (under-hull or look-ahead), when applicable (e.g. UKC breach or grounding-ahead violation).</summary>
+    public Length? ObservedUkc { get; init; }
+
+    /// <summary>Required minimum under-keel clearance margin, when applicable.</summary>
+    public Depth? RequiredUkc { get; init; }
+
+    /// <summary>Observed controlling water depth (charted or water-level adjusted), when applicable.</summary>
+    public Depth? ObservedWaterDepth { get; init; }
+
+    /// <summary>Estimated time until the vessel reaches a look-ahead UKC breach or grounding hazard, when applicable.</summary>
+    public TimeSpan? TimeToReach { get; init; }
+
+    /// <summary>Estimated distance ahead along the projected track to a look-ahead UKC breach or grounding hazard, when applicable.</summary>
+    public Length? DistanceAhead { get; init; }
+
+    /// <summary>Depth datum or water-level basis used for UKC/grounding evaluation (for example <c>"adjusted"</c>, <c>"charted_only"</c>, or <c>"datum_unverified"</c>), when applicable.</summary>
+    public string? DepthBasis { get; init; }
+
     /// <summary>Human-readable summary describing the violation.</summary>
     public string? Summary { get; init; }
 

@@ -34,7 +34,10 @@ public sealed record ComplianceOptions
     private readonly Speed? _defaultMpaSpeedLimit;
 
     /// <summary>
-    /// High-signal compliance rules enabled by default. Excludes
+    /// High-signal compliance rules enabled by default, including
+    /// <see cref="ComplianceRuleKind.UnderKeelClearance"/> and
+    /// <see cref="ComplianceRuleKind.GroundingAhead"/> (which only evaluate
+    /// vessels with an explicit draught). Excludes
     /// <see cref="ComplianceRuleKind.EntryRestricted"/> (noisy S-101
     /// <c>restriction=8</c> / Regulated Navigation Areas) and generic
     /// <see cref="ComplianceRuleKind.RestrictedArea"/> advisories unless
@@ -49,7 +52,9 @@ public sealed record ComplianceOptions
         | ComplianceRuleKind.AnchoringOrStoppingProhibited
         | ComplianceRuleKind.FishingProhibited
         | ComplianceRuleKind.NavigationalWarning
-        | ComplianceRuleKind.DimensionLimit;
+        | ComplianceRuleKind.DimensionLimit
+        | ComplianceRuleKind.UnderKeelClearance
+        | ComplianceRuleKind.GroundingAhead;
 
     /// <summary>The default compliance monitoring options.</summary>
     public static ComplianceOptions Default { get; } = new();

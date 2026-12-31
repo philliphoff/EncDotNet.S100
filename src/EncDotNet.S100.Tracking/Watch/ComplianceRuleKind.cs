@@ -47,4 +47,16 @@ public enum ComplianceRuleKind
 
     /// <summary>Exceeding a zone's charted maximum permitted vessel draught or length.</summary>
     DimensionLimit = 1 << 10,
+
+    /// <summary>
+    /// Under-hull or look-ahead under-keel clearance (UKC) below the vessel's
+    /// required minimum clearance margin.
+    /// </summary>
+    UnderKeelClearance = 1 << 11,
+
+    /// <summary>
+    /// Charted land, drying area, shoaler depth area, or isolated wreck, rock,
+    /// or obstruction inside the vessel's look-ahead corridor.
+    /// </summary>
+    GroundingAhead = 1 << 12,
 }
