@@ -273,20 +273,17 @@ jobs:
         run: dotnet build --no-restore --configuration Release
 
       # global.json keeps the build and test commands on the .NET 10 SDK;
-      # this adds the .NET 11 runtime the tests roll forward to. Drop
-      # dotnet-quality once .NET 11 is generally available.
+      # this adds the .NET 11 runtime the tests roll forward to.
       - name: Setup .NET 11
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '11.0.x'
-          dotnet-quality: 'preview'
 
       - name: Test
         env:
-          # Run the net10.0 test hosts on the latest installed runtime, even
-          # when it's a prerelease, instead of the .NET 10 runtime.
+          # Run the net10.0 test hosts on the latest installed runtime
+          # instead of the .NET 10 runtime.
           DOTNET_ROLL_FORWARD: LatestMajor
-          DOTNET_ROLL_FORWARD_TO_PRERELEASE: '1'
         run: dotnet test --no-build --configuration Release --logger trx --results-directory TestResults
 
       - name: Upload test results
