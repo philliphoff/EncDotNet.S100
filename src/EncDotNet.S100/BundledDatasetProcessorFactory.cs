@@ -1,5 +1,6 @@
 using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
+using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Scripting;
 
 namespace EncDotNet.S100;
@@ -60,7 +61,23 @@ public sealed class BundledDatasetProcessorFactory : IDatasetProcessorFactory, I
     /// <param name="catalogueEdition">Which bundled catalogue edition draws each chart.</param>
     /// <returns>The factory.</returns>
     public static BundledDatasetProcessorFactory Create(LuaEngineKind luaEngine, CatalogueEditionPolicy catalogueEdition) =>
-        new(S100PipelineHost.Create(luaEngine: luaEngine, catalogueEdition: catalogueEdition));
+        Create(luaEngine, catalogueEdition, ChartTheme.Ecdis);
+
+    /// <summary>
+    /// Creates a factory seeded with the bundled official catalogues for every
+    /// available product specification, running Lua portrayal on the given
+    /// engine, drawing charts with <paramref name="catalogueEdition"/>, and
+    /// applying <paramref name="chartTheme"/> to S-101 / S-57 charts.
+    /// </summary>
+    /// <param name="luaEngine">The Lua engine that runs the portrayal rules.</param>
+    /// <param name="catalogueEdition">Which bundled catalogue edition draws each chart.</param>
+    /// <param name="chartTheme">The visual portrayal theme for S-101 and S-57 charts.</param>
+    /// <returns>The factory.</returns>
+    public static BundledDatasetProcessorFactory Create(
+        LuaEngineKind luaEngine,
+        CatalogueEditionPolicy catalogueEdition,
+        ChartTheme chartTheme) =>
+        new(S100PipelineHost.Create(luaEngine: luaEngine, catalogueEdition: catalogueEdition, chartTheme: chartTheme));
 
     /// <summary>
     /// Which bundled catalogue edition draws each product's charts. Set a
@@ -75,6 +92,32 @@ public sealed class BundledDatasetProcessorFactory : IDatasetProcessorFactory, I
             ObjectDisposedException.ThrowIf(_disposed, this);
             return _host.CatalogueEditions;
         }
+    }
+
+    /// <summary>
+    /// The visual portrayal theme applied to bundled S-101 and S-57 charts.
+    /// </summary>
+    /// <exception cref="ObjectDisposedException">The factory has been disposed.</exception>
+    public ChartTheme ChartTheme
+    {
+        get
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            return _host.ChartTheme;
+        }
+    }
+
+    /// <summary>
+    /// Switches the chart theme on the bundled S-101 portrayal catalogues.
+    /// Reopen existing S-101 / S-57 datasets to redraw them with the new theme.
+    /// </summary>
+    /// <param name="chartTheme">The theme to apply.</param>
+    /// <returns><see langword="true"/> when the theme changed.</returns>
+    /// <exception cref="ObjectDisposedException">The factory has been disposed.</exception>
+    public bool SetChartTheme(ChartTheme chartTheme)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        return _host.SetChartTheme(chartTheme);
     }
 
     /// <inheritdoc />

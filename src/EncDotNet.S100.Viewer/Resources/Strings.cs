@@ -978,6 +978,9 @@ internal static partial class Strings
     public static string DisplaySettings_DisplayBaseHeader => Get(nameof(DisplaySettings_DisplayBaseHeader));
     public static string DisplaySettings_TextHeader => Get(nameof(DisplaySettings_TextHeader));
     public static string DisplaySettings_PaletteHeader => Get(nameof(DisplaySettings_PaletteHeader));
+    public static string DisplaySettings_ChartThemeHeader => Get(nameof(DisplaySettings_ChartThemeHeader));
+    public static string Segment_ChartThemeEcdis => Get(nameof(Segment_ChartThemeEcdis));
+    public static string Segment_ChartThemePaperChart => Get(nameof(Segment_ChartThemePaperChart));
     public static string DisplaySettings_WarningsHeader => Get(nameof(DisplaySettings_WarningsHeader));
     public static string DisplaySettings_ShowWarningsNotYetInForce => Get(nameof(DisplaySettings_ShowWarningsNotYetInForce));
     public static string Tooltip_ShowWarningsNotYetInForce => Get(nameof(Tooltip_ShowWarningsNotYetInForce));

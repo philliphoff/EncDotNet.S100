@@ -3347,6 +3347,7 @@ lists them all.
 | `--toolsets <names>` | all | Serves only these toolsets, comma-separated: `query`, `datasets`, `presentation`, `routes`, `tides`, `library`, `watch` (chart compliance tools) and `fleet`, or a profile such as `route-planning`. See [Choose toolsets](mcp-server.md#choose-toolsets). An unknown name exits with code 2. |
 | `--lua-engine <engine>` | `luacsharp` | The Lua engine that runs the portrayal rules: `luacsharp` or `moonsharp`. See [Lua engine](#lua-engine). |
 | `--catalogue-version <version>` | `latest` | Which bundled catalogue edition draws S-101 charts at startup: `latest`, `match` or a bundled version such as `2.0.0`. The `set_catalogue_version` tool changes it. See [Catalogue version](#catalogue-version). |
+| `--chart-theme <theme>` | `ecdis` | Visual portrayal theme for S-101 and S-57 charts at startup: `ecdis` (standard S-101/ECDIS) or `paper` (IHO S-4 / INT 1 paper-chart overlay). The `set_chart_theme` tool changes it for the session. |
 | `--debug` | off | Prints a full stack trace on error, and [logs](#logs) at `debug`. |
 | `--log-level <level>` | `information` | The least severe log entries written, overall or for a category. Repeatable. See [Logs](#logs). |
 | `--verbose` | off | The same as `--log-level debug`. |
@@ -3567,6 +3568,7 @@ glyphs, 10 MB in all.
 | `-o`, `--out <directory>` | required | The folder to write the site to. It must be empty or an earlier export, which is replaced. |
 | `--spec <spec>` | `S-101` | The product. Any product with a bundled portrayal catalogue works; only S-101 has probe results. |
 | `--palette <palette>` | `day` | `day`, `dusk` or `night`: the palette glyphs are drawn in. Dusk and Night pages are dark. Symbol pages show all three palettes. |
+| `--chart-theme <theme>` | `ecdis` | Visual portrayal theme for S-101: `ecdis` (default) or `paper` (IHO S-4 / INT 1 paper-chart overlay over the active S-101 portrayal catalogue). |
 | `--catalogue <path>` | the bundled one | A portrayal catalogue folder or `.zip` holding `portrayal_catalogue.xml`, to describe instead. |
 | `--feature-catalogue <file>` | the bundled one | A feature catalogue XML file to use instead. |
 | `--probes <file>` | the committed results | Probe results from `reference probe -o`. They must be for the same catalogues. |

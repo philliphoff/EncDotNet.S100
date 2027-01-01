@@ -345,7 +345,7 @@ internal sealed class CatalogueRegistry
         return true;
     }
 
-    /// <summary>The chart theme applied to built-in S-101 portrayal catalogues.</summary>
+    /// <summary>The chart theme applied to S-101 portrayal catalogues (built-in, custom, or command-line).</summary>
     public ChartTheme ChartTheme
     {
         get
@@ -358,9 +358,10 @@ internal sealed class CatalogueRegistry
     }
 
     /// <summary>
-    /// Applies <paramref name="theme"/> live to the built-in S-101 portrayal
-    /// catalogues (latest and older bundled editions) and raises
-    /// <see cref="CataloguesChanged"/> so open S-57 and S-101 charts redraw.
+    /// Applies <paramref name="theme"/> live to the active S-101 portrayal
+    /// catalogues (built-in, custom, or command-line, and older bundled
+    /// editions) and raises <see cref="CataloguesChanged"/> so open S-57 and
+    /// S-101 charts redraw.
     /// </summary>
     public bool SetChartTheme(ChartTheme theme)
     {
@@ -516,9 +517,15 @@ internal sealed class CatalogueRegistry
         try
         {
             if (kind == CatalogueKind.Feature)
+            {
                 _features.SetSource(Ref(spec), source);
+            }
             else
+            {
+                if (ChartThemeOverlay.SupportsTheme(spec))
+                    source = ChartThemeOverlay.Apply(source, _chartTheme);
                 _portrayals.SetSource(Ref(spec), source);
+            }
             return null;
         }
         catch (Exception ex)

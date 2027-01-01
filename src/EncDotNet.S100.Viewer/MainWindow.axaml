@@ -1382,6 +1382,35 @@
                                         </StackPanel>
 
                                         <!--
+                                          S-101 / S-57 chart style — one-click switch between
+                                          standard ECDIS portrayal and the IHO S-4 / INT 1
+                                          paper-chart overlay. Mirrors Settings > Appearance.
+                                        -->
+                                        <StackPanel Spacing="6">
+                                            <TextBlock Text="{x:Static loc:Strings.DisplaySettings_ChartThemeHeader}"
+                                                       FontSize="12"
+                                                       FontWeight="Medium"
+                                                       Opacity="0.8" />
+                                            <Border Classes="segmentTrack"
+                                                    ToolTip.Tip="{x:Static loc:Strings.Settings_ChartTheme_Help}">
+                                                <UniformGrid Rows="1">
+                                                    <RadioButton Classes="segment"
+                                                                 AutomationProperties.AutomationId="DisplaySettings.ChartTheme.Ecdis"
+                                                                 GroupName="DisplaySettingsChartTheme"
+                                                                 Content="{x:Static loc:Strings.Segment_ChartThemeEcdis}"
+                                                                 IsChecked="{Binding Palette.IsChartThemeEcdis, Mode=OneWay}"
+                                                                 Command="{Binding Palette.SetChartThemeEcdisCommand}" />
+                                                    <RadioButton Classes="segment"
+                                                                 AutomationProperties.AutomationId="DisplaySettings.ChartTheme.PaperChart"
+                                                                 GroupName="DisplaySettingsChartTheme"
+                                                                 Content="{x:Static loc:Strings.Segment_ChartThemePaperChart}"
+                                                                 IsChecked="{Binding Palette.IsChartThemePaperChart, Mode=OneWay}"
+                                                                 Command="{Binding Palette.SetChartThemePaperChartCommand}" />
+                                                </UniformGrid>
+                                            </Border>
+                                        </StackPanel>
+
+                                        <!--
                                           S-124 navigational warnings (#993): the map
                                           draws only warnings in force at the view
                                           time; this also draws those not yet in

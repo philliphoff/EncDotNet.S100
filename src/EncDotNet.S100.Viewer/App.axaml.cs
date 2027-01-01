@@ -826,6 +826,11 @@ public partial class App : Application
                     sp.GetRequiredService<CatalogueRegistry>(),
                     sp.GetRequiredService<CatalogueRedrawCoordinator>(),
                     () => sp.GetRequiredService<DatasetsViewModel>().Entries,
+                    UiThread.InvokeAsync),
+                new EncDotNet.S100.Viewer.Services.McpCapabilities.ViewerChartThemeController(
+                    sp.GetRequiredService<ViewerSettingsService>(),
+                    sp.GetRequiredService<CatalogueRegistry>(),
+                    sp.GetRequiredService<CatalogueRedrawCoordinator>(),
                     UiThread.InvokeAsync)),
             new McpTools.Groups.DisplaySettingsMcpToolGroup(
                 sp.GetRequiredService<EcdisDisplayPanelViewModel>(),

@@ -55,6 +55,7 @@ public class McpToolsetsTests
         ["set_time_step"] = McpToolsets.Presentation,
         ["set_viewport"] = McpToolsets.Presentation,
         ["set_catalogue_version"] = McpToolsets.Presentation,
+        ["set_chart_theme"] = McpToolsets.Presentation,
         ["render_to_image"] = McpToolsets.Presentation,
         ["list_library_sources"] = McpToolsets.Library,
         ["query_library_items"] = McpToolsets.Library,
@@ -211,7 +212,8 @@ public class McpToolsetsTests
                 catalog: Null<IMutableDatasetCatalog>(),
                 viewport: new StaticCapabilityAccessor<IViewportController>(Null<IViewportController>()),
                 liveSources: Null<ILiveSourceHost>(),
-                catalogueEditions: new StaticCapabilityAccessor<ICatalogueEditionController>(Null<ICatalogueEditionController>())))
+                catalogueEditions: new StaticCapabilityAccessor<ICatalogueEditionController>(Null<ICatalogueEditionController>()),
+                chartTheme: new StaticCapabilityAccessor<IChartThemeController>(Null<IChartThemeController>())))
             .Concat(LibraryMcpTools.Create(
                 Null<ILibraryReader>(),
                 Null<ILibraryEditor>(),
