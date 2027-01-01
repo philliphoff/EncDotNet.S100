@@ -254,7 +254,7 @@ public sealed class OwnShipLookAheadTests : IDisposable
             WaterLevelMetres = null,
             SourceKind = DynamicSourceKind.Simulated,
         };
-        var notifications = new NotificationService(new ImmediateUiDispatcher(), rig.Time);
+        var notifications = new NotificationService(new ImmediateUiDispatcher(), rig.Time, new RecordingUrls());
         var announced = new List<string>();
         notifications.Announced += (_, text) => announced.Add(text);
         GeoPosition? centred = null;
@@ -304,7 +304,7 @@ public sealed class OwnShipLookAheadTests : IDisposable
             WaterLevelMetres = null,
             SourceKind = DynamicSourceKind.Replayed,
         };
-        var notifications = new NotificationService(new ImmediateUiDispatcher(), rig.Time);
+        var notifications = new NotificationService(new ImmediateUiDispatcher(), rig.Time, new RecordingUrls());
         using var alerts = new OwnShipLookAheadAlertService(
             rig.Service,
             sonar: null,
@@ -333,7 +333,7 @@ public sealed class OwnShipLookAheadTests : IDisposable
             f => f.Kind == LookAheadFindingKind.UkcBreach);
 
         var fakeLookAhead = new FakeOwnShipLookAhead();
-        var notifications = new NotificationService(new ImmediateUiDispatcher(), sonarRig.Time);
+        var notifications = new NotificationService(new ImmediateUiDispatcher(), sonarRig.Time, new RecordingUrls());
         using var alerts = new OwnShipLookAheadAlertService(
             fakeLookAhead,
             sonarRig.Service,
