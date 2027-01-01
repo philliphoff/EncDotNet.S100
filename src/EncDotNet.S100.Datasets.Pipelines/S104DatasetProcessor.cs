@@ -425,7 +425,7 @@ public sealed class S104DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
                     LegendLineSample.FromPixels(ink, lineWidth, dashPattern),
                     S104CoverageStyle.IsolineLegendLabel(_isolineRange!.Value.Interval)),
             ],
-            LegendCaption = S104CoverageStyle.LegendCaption,
+            LegendCaptionText = S104CoverageStyle.LegendCaption,
         };
     }
 
@@ -652,7 +652,7 @@ public sealed class S104DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
                     Product = "S-104",
                     Extent = extent,
                     Legend = S104CoverageStyle.BuildStationLegend(palette),
-                    LegendCaption = S104CoverageStyle.LegendCaption,
+                    LegendCaptionText = S104CoverageStyle.LegendCaption,
                 },
             },
             Spec = Spec,

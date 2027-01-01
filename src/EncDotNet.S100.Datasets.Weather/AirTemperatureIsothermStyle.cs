@@ -58,7 +58,7 @@ public sealed class AirTemperatureIsothermStyle : WeatherCoverageStyle
 
     /// <summary>Creates the style, with the Day palette active.</summary>
     public AirTemperatureIsothermStyle()
-        : base(Key, "Air temperature", WeatherLayerKind.Isolines, WeatherParameters.AirTemperature, null, isVisibleByDefault: false)
+        : base(Key, WeatherText.Of("Layer_AirTemperature"), WeatherLayerKind.Isolines, WeatherParameters.AirTemperature, null, isVisibleByDefault: false)
     {
     }
 

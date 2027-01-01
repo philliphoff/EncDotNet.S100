@@ -27,14 +27,14 @@ public sealed class CloudCoverStyle : WeatherCoverageStyle
     /// <summary>The bands, clearest first, in percent.</summary>
     public static IReadOnlyList<WeatherBand> Bands { get; } =
     [
-        new(25, 50, WeatherPalette.CloudToken(1), "Partly cloudy, 25 to 50 %"),
-        new(50, 75, WeatherPalette.CloudToken(2), "Mostly cloudy, 50 to 75 %"),
-        new(75, float.PositiveInfinity, WeatherPalette.CloudToken(3), "Cloudy, 75 % and more"),
+        new(25, 50, WeatherPalette.CloudToken(1), WeatherText.Of("Cloud_Partly")),
+        new(50, 75, WeatherPalette.CloudToken(2), WeatherText.Of("Cloud_Mostly")),
+        new(75, float.PositiveInfinity, WeatherPalette.CloudToken(3), WeatherText.Of("Cloud_Cloudy")),
     ];
 
     /// <summary>Creates the style, with the Day palette active.</summary>
     public CloudCoverStyle()
-        : base(Key, "Cloud cover", WeatherLayerKind.Fill, WeatherParameters.CloudCover, null,
+        : base(Key, WeatherText.Of("Layer_CloudCover"), WeatherLayerKind.Fill, WeatherParameters.CloudCover, null,
             isVisibleByDefault: false, clipToWater: true, opacity: VeilOpacity)
     {
     }

@@ -258,6 +258,7 @@ public sealed class SurfaceAnalysisDatasetProcessor :
             WithinPlanePriority = SurfaceAnalysisStyle.WithinPlanePriority,
             SourceFeatureType = SurfaceAnalysisStyle.LayerKey,
             Legend = SurfaceAnalysisStyle.BuildLegend(palette),
+            LegendTitleText = WeatherCoverageStyle.NameOfLayer(SurfaceAnalysisStyle.LayerKey),
         };
 
         return Task.FromResult(new VectorPortrayalResult
@@ -517,7 +518,7 @@ public sealed class SurfaceAnalysisDatasetProcessor :
         var index = IndexAt(context?.TimeStep);
         var age = index >= 0 ? context?.TimeStepAge : null;
         var features = index >= 0 ? _byAnalysis[index] : [];
-        return new Drawn(index, index >= 0 ? Bulletin.Analyses[index] : null, age, features, BuildInstructions(features, age));
+        return new Drawn(index, index >= 0 ? Bulletin.Analyses[index] : null, age, features, BuildInstructions(features, context.TextOf(age is { } a ? SurfaceAnalysisStyle.FormatAge(a) : null)));
     }
 
     private sealed record Drawn(
@@ -543,20 +544,6 @@ public sealed class SurfaceAnalysisDatasetProcessor :
         /// <inheritdoc />
         public S100FeatureGeometry? GetFeatureGeometryAt(int ordinal) => owner.GetFeatureGeometryAt(ordinal);
     }
-
-    /// <summary>A front kind's name, for example "Cold front" or "Trough".</summary>
-    /// <param name="type">The kind of front.</param>
-    public static string NameOf(SurfaceFrontType type) => NameTextOf(type).ToString();
-
-    internal static LocalizableText NameTextOf(SurfaceFrontType type) => PickText.Of(type switch
-    {
-        SurfaceFrontType.Cold => "Front_Cold",
-        SurfaceFrontType.Warm => "Front_Warm",
-        SurfaceFrontType.Occluded => "Front_Occluded",
-        SurfaceFrontType.Stationary => "Front_Stationary",
-        SurfaceFrontType.Trough => "Front_Trough",
-        _ => throw new ArgumentOutOfRangeException(nameof(type), type, null),
-    });
 
     private static (CodedSurfaceBulletin Bulletin, string Hash) ReadFile(string path)
     {
@@ -628,7 +615,7 @@ public sealed class SurfaceAnalysisDatasetProcessor :
         return [.. features];
     }
 
-    private static IReadOnlyList<DrawingInstruction> BuildInstructions(IEnumerable<SurfaceAnalysisFeature> features, TimeSpan? age)
+    private static IReadOnlyList<DrawingInstruction> BuildInstructions(IEnumerable<SurfaceAnalysisFeature> features, string? age)
     {
         var instructions = new List<DrawingInstruction>();
         foreach (var feature in features)
@@ -765,7 +752,7 @@ internal sealed class SurfaceAnalysisFeature : IS100Feature
     }
 
     public static SurfaceAnalysisFeature ForFront(string id, SurfaceAnalysis analysis, SurfaceFront front) =>
-        new(id, SurfaceAnalysisDatasetProcessor.FrontFeatureType, SurfaceAnalysisDatasetProcessor.NameTextOf(front.Type), analysis, front, null);
+        new(id, SurfaceAnalysisDatasetProcessor.FrontFeatureType, SurfaceAnalysisStyle.NameOf(front.Type), analysis, front, null);
 
     public static SurfaceAnalysisFeature ForCentre(string id, SurfaceAnalysis analysis, PressureCentre centre) =>
         new(

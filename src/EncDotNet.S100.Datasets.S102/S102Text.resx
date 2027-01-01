@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <data name="SafetyContourCaption" xml:space="preserve">
+    <value>Safety contour {0} m</value>
+    <comment>Safety: Line over the colours of a depth chart in the legend: the colours follow this depth, which the user sets. Ships should stay where the water is deeper. {0}: metres, e.g. "10".</comment>
+  </data>
+  <data name="AllDepths" xml:space="preserve">
+    <value>all depths</value>
+    <comment>Put after the name of a colour in the legend of a depth chart when every depth has that colour.</comment>
+  </data>
+</root>

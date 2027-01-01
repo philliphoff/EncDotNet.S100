@@ -1,4 +1,5 @@
 using System.Globalization;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Pipelines.Coverage;
 
@@ -40,7 +41,7 @@ public sealed class SeaTemperatureStyle : WeatherCoverageStyle
 
     /// <summary>Creates the style, with the Day palette active.</summary>
     public SeaTemperatureStyle()
-        : base(Key, "Sea surface temperature", WeatherLayerKind.Fill, WeatherParameters.SeaSurfaceTemperature, null,
+        : base(Key, WeatherText.Of("Layer_SeaTemperature"), WeatherLayerKind.Fill, WeatherParameters.SeaSurfaceTemperature, null,
             isVisibleByDefault: true, clipToWater: true)
     {
     }
@@ -61,11 +62,11 @@ public sealed class SeaTemperatureStyle : WeatherCoverageStyle
         {
             double minimum = i == 0 ? -5 : BoundariesCelsius[i - 1];
             double maximum = i < BoundariesCelsius.Count ? BoundariesCelsius[i] : double.PositiveInfinity;
-            string label = i == 0
-                ? $"below {Format(maximum)} °C"
+            var label = i == 0
+                ? WeatherText.Of("SeaTemperature_Below", Format(maximum))
                 : double.IsPositiveInfinity(maximum)
-                    ? $"{Format(minimum)} °C and higher"
-                    : $"{Format(minimum)}–{Format(maximum)} °C";
+                    ? WeatherText.Of("SeaTemperature_Higher", Format(minimum))
+                    : LocalizableText.Literal($"{Format(minimum)}–{Format(maximum)} °C");
             float max = double.IsPositiveInfinity(maximum) ? float.PositiveInfinity : (float)(maximum + CelsiusZero);
             bands[i] = new WeatherBand((float)(minimum + CelsiusZero), max, WeatherPalette.SeaTemperatureToken(i + 1), label);
         }

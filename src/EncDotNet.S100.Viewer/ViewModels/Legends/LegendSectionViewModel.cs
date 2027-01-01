@@ -3,6 +3,7 @@ using System.Windows.Input;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.Input;
 using EncDotNet.S100.Viewer.Resources;
+using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.Legends;
 
 namespace EncDotNet.S100.Viewer.ViewModels.Legends;
@@ -206,7 +207,7 @@ internal sealed class LegendSectionViewModel : ViewModelBase
             var rows = old is not null && old.Rows.Select(r => r.Entry).SequenceEqual(group.Rows)
                 ? old.Rows
                 : [.. group.Rows.Select(entry => new LegendRowViewModel(entry, tile, section.CatalogueSpec))];
-            return new LegendGroupViewModel(group.Key, group.Title, showTitles, rows);
+            return new LegendGroupViewModel(group.Key, LocalizedText.Of(group.TitleText), showTitles, rows);
         })];
     }
 }

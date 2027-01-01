@@ -1,4 +1,5 @@
 using System.Globalization;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Pipelines.Coverage;
 using EncDotNet.S100.Quantities;
@@ -69,7 +70,7 @@ public sealed class CurrentArrowStyle : WeatherCoverageStyle
 
     /// <summary>Creates the style, with the Day palette active.</summary>
     public CurrentArrowStyle()
-        : base(Key, "Currents", WeatherLayerKind.Symbols, WeatherParameters.CurrentSpeed,
+        : base(Key, WeatherText.Of("Layer_Currents"), WeatherLayerKind.Symbols, WeatherParameters.CurrentSpeed,
             WeatherParameters.CurrentToDirection, isVisibleByDefault: true)
     {
     }
@@ -104,15 +105,17 @@ public sealed class CurrentArrowStyle : WeatherCoverageStyle
                 SymbolRef = SymbolName(i + 1),
                 ScaleByValue = scaled,
                 ScaleFactor = scaled ? ScalePerKnot / metresPerSecondPerKnot : last ? ScaleCeiling : ScaleFloor,
-                Label = Label(lower, upper, first: i == 0, last),
+                LabelText = Label(lower, upper, first: i == 0, last),
             };
         }
 
         return bands;
     }
 
-    private static string Label(float lower, float upper, bool first, bool last) =>
-        first ? string.Create(CultureInfo.InvariantCulture, $"Under {upper:0.#} kn")
-        : last ? string.Create(CultureInfo.InvariantCulture, $"{lower:0.#} kn and faster")
-        : string.Create(CultureInfo.InvariantCulture, $"{lower:0.#}–{upper:0.#} kn");
+    private static LocalizableText Label(float lower, float upper, bool first, bool last) =>
+        first ? WeatherText.Of("Speed_Under", Format(upper))
+        : last ? WeatherText.Of("Speed_Faster", Format(lower))
+        : LocalizableText.Literal($"{Format(lower)}–{Format(upper)} kn");
+
+    private static string Format(float knots) => knots.ToString("0.#", CultureInfo.InvariantCulture);
 }

@@ -165,7 +165,7 @@ public class S111PortrayalCatalogue : ICoverageStyle, IPortrayalCatalogue
     /// The caption of the S-111 legend: the unit of the speed bands and how
     /// the arrows encode speed.
     /// </summary>
-    public const string LegendCaption = "Speed, kn \u00B7 longer arrow = faster";
+    public static LocalizableText LegendCaption { get; } = S111Text.Of("LegendCaption");
 
     /// <inheritdoc/>
     /// <remarks>Always empty: S-111 is portrayed with arrow symbols only.</remarks>

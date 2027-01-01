@@ -1,3 +1,5 @@
+using EncDotNet.S100.Core;
+
 namespace EncDotNet.S100.Pipelines.Coverage;
 
 /// <summary>
@@ -123,6 +125,9 @@ public sealed class SymbolBand
     /// <param name="value">The value that selected this band.</param>
     public double ScaleFor(float value) => ScaleByValue ? (double)ScaleFactor * value : ScaleFactor;
 
-    /// <summary>Optional legend label for the band, or <c>null</c>.</summary>
-    public string? Label { get; init; }
+    /// <summary>Optional legend label for the band, or <c>null</c>, in English: <see cref="LabelText"/>'s unless it's set itself.</summary>
+    public string? Label { get => field ?? LabelText?.ToString(); init; }
+
+    /// <summary>The label as a text that can be asked for in another language, or <c>null</c> for a band without a label of our own words.</summary>
+    public LocalizableText? LabelText { get; init; }
 }

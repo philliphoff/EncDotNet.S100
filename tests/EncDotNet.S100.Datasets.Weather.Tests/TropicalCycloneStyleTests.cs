@@ -180,7 +180,7 @@ public sealed class TropicalCycloneStyleTests
     [InlineData(TropicalCycloneClass.PostTropical, null, "Post-tropical")]
     [InlineData(TropicalCycloneClass.TropicalDepression, 1, "Tropical depression")]
     public void The_pill_names_the_category_or_the_class(TropicalCycloneClass classification, int? category, string expected) =>
-        Assert.Equal(expected, TropicalCycloneStyle.ClassName(classification, category));
+        Assert.Equal(expected, TropicalCycloneStyle.ClassName(classification, category).ToString());
 
     [Fact]
     public void The_storm_label_spells_out_the_class_and_gives_wind_pressure_advisory_and_motion()
@@ -189,12 +189,12 @@ public sealed class TropicalCycloneStyleTests
         var advisory = Advisory(point);
         var zone = TimeZoneInfo.CreateCustomTimeZone("Test-5", TimeSpan.FromHours(-5), "Test-5", "Test-5");
 
-        Assert.Equal("HURRICANE ZELDA · 115 kt · 948 hPa", TropicalCycloneStyle.StormLabel(advisory.Storm, point));
-        Assert.Equal("Adv 17 · issued Wed 15:00 · NW 9 kt", TropicalCycloneStyle.AdvisoryLabel(advisory, point, TimeZoneInfo.Utc, Invariant));
-        Assert.Equal("Adv 17 · issued Wed 10:00 · NW 9 kt", TropicalCycloneStyle.AdvisoryLabel(advisory, point, zone, Invariant));
+        Assert.Equal("HURRICANE ZELDA · 115 kt · 948 hPa", TropicalCycloneStyle.StormLabel(advisory.Storm, point).ToString());
+        Assert.Equal("Adv 17 · issued Wed 15:00 · NW 9 kt", TropicalCycloneStyle.AdvisoryLabel(advisory, point, TimeZoneInfo.Utc, Invariant).ToString());
+        Assert.Equal("Adv 17 · issued Wed 10:00 · NW 9 kt", TropicalCycloneStyle.AdvisoryLabel(advisory, point, zone, Invariant).ToString());
         // The culture's own short time (en-US writes a narrow space before PM).
-        Assert.Matches(@"^Adv 17 · issued Wed 3:00\s?PM · NW 9 kt$", TropicalCycloneStyle.AdvisoryLabel(advisory, point, TimeZoneInfo.Utc, CultureInfo.GetCultureInfo("en-US")));
-        Assert.Equal("HURRICANE ZELDA", TropicalCycloneStyle.StormLabel(advisory.Storm, point with { MaxWindKnots = null, PressureHectopascals = null }));
+        Assert.Matches(@"^Adv 17 · issued Wed 3:00\s?PM · NW 9 kt$", TropicalCycloneStyle.AdvisoryLabel(advisory, point, TimeZoneInfo.Utc, CultureInfo.GetCultureInfo("en-US")).ToString());
+        Assert.Equal("HURRICANE ZELDA", TropicalCycloneStyle.StormLabel(advisory.Storm, point with { MaxWindKnots = null, PressureHectopascals = null }).ToString());
     }
 
     [Fact]
@@ -241,7 +241,7 @@ public sealed class TropicalCycloneStyleTests
     [Fact]
     public void A_storm_under_a_knot_is_stationary_and_one_without_motion_has_none()
     {
-        Assert.Equal("stationary", TropicalCycloneStyle.Motion(Point(0, 50) with { MotionSpeedKnots = 0.5, MotionDirectionDegrees = 90 }));
+        Assert.Equal("stationary", TropicalCycloneStyle.Motion(Point(0, 50) with { MotionSpeedKnots = 0.5, MotionDirectionDegrees = 90 })?.ToString());
         Assert.Null(TropicalCycloneStyle.Motion(Point(0, 50)));
     }
 

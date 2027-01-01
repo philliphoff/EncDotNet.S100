@@ -499,7 +499,7 @@ public sealed class S111DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
                         viewport.MaxLongitude,
                         viewport.MaxLatitude),
                     Legend = legend,
-                    LegendCaption = S111PortrayalCatalogue.LegendCaption,
+                    LegendCaptionText = S111PortrayalCatalogue.LegendCaption,
                 },
             },
             Spec = Spec,
@@ -741,7 +741,7 @@ public sealed class S111DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
                     Glyphs = glyphs,
                     Legend = new CatalogueLegendBuilder(catalogue.ActivePalette, name => prewarmedSvgs.TryGetValue(name, out var svg) ? svg : null)
                         .SymbolBands(symbolScheme),
-                    LegendCaption = S111PortrayalCatalogue.LegendCaption,
+                    LegendCaptionText = S111PortrayalCatalogue.LegendCaption,
                     Extent = extent,
                     // Point-by-point thinning (S-111 §9.3.2, allowed for
                     // ungeorectified grids by §9.3.3) with the same arrow

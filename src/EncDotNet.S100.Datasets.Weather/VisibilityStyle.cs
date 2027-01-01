@@ -43,14 +43,14 @@ public sealed class VisibilityStyle : WeatherCoverageStyle
     /// <summary>The bands, shortest visibility first, in metres: very poor, poor and moderate.</summary>
     public static IReadOnlyList<WeatherBand> Bands { get; } =
     [
-        new(0, (float)VeryPoorLimit.TotalMetres, WeatherPalette.VisibilityToken(1), "Very poor (fog), under 1000 m"),
-        new((float)VeryPoorLimit.TotalMetres, (float)PoorLimit.TotalMetres, WeatherPalette.VisibilityToken(2), "Poor, 1000 m to 2 nm"),
-        new((float)PoorLimit.TotalMetres, (float)ModerateLimit.TotalMetres, WeatherPalette.VisibilityToken(3), "Moderate, 2 to 5 nm"),
+        new(0, (float)VeryPoorLimit.TotalMetres, WeatherPalette.VisibilityToken(1), WeatherText.Of("Visibility_VeryPoor")),
+        new((float)VeryPoorLimit.TotalMetres, (float)PoorLimit.TotalMetres, WeatherPalette.VisibilityToken(2), WeatherText.Of("Visibility_Poor")),
+        new((float)PoorLimit.TotalMetres, (float)ModerateLimit.TotalMetres, WeatherPalette.VisibilityToken(3), WeatherText.Of("Visibility_Moderate")),
     ];
 
     /// <summary>Creates the style, with the Day palette active.</summary>
     public VisibilityStyle()
-        : base(Key, "Visibility", WeatherLayerKind.Fill, WeatherParameters.Visibility, null, isVisibleByDefault: true, clipToWater: true)
+        : base(Key, WeatherText.Of("Layer_Visibility"), WeatherLayerKind.Fill, WeatherParameters.Visibility, null, isVisibleByDefault: true, clipToWater: true)
     {
     }
 

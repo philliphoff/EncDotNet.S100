@@ -258,7 +258,7 @@ public class S102PortrayalCatalogue : ICoverageStyle, IPortrayalCatalogue
                 MinValue = b.MinValue,
                 MaxValue = b.MaxValue,
                 Color = b.Color,
-                Label = string.IsNullOrWhiteSpace(b.Label) ? null : $"{b.Label}, {DepthRange(b.MinValue, b.MaxValue)}",
+                LabelText = string.IsNullOrWhiteSpace(b.Label) ? null : LocalizableText.Join(", ", [b.Label, DepthRange(b.MinValue, b.MaxValue)]),
             })],
         };
         return LegendEntry.FromScheme(labelled);
@@ -269,16 +269,16 @@ public class S102PortrayalCatalogue : ICoverageStyle, IPortrayalCatalogue
     /// <c>"Safety contour 10 m"</c>.
     /// </summary>
     /// <param name="settings">The mariner settings.</param>
-    public static string SafetyContourCaption(MarinerSettings settings)
+    public static LocalizableText SafetyContourCaption(MarinerSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        return $"Safety contour {FormatMetres(ClampParameters(settings).Safety)} m";
+        return S102Text.Of("SafetyContourCaption", FormatMetres(ClampParameters(settings).Safety));
     }
 
-    private static string DepthRange(float min, float max) =>
+    private static object DepthRange(float min, float max) =>
         (float.IsNegativeInfinity(min), float.IsPositiveInfinity(max)) switch
         {
-            (true, true) => "all depths",
+            (true, true) => S102Text.Of("AllDepths"),
             (true, false) => $"< {FormatMetres(max)} m",
             (false, true) => $"\u2265 {FormatMetres(min)} m",
             _ => $"{FormatMetres(min)}\u2013{FormatMetres(max)} m",

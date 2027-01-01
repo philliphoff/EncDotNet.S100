@@ -1,3 +1,4 @@
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Pipelines.Coverage;
 using EncDotNet.S100.Quantities;
@@ -66,7 +67,7 @@ public sealed class WindBarbStyle : WeatherCoverageStyle
 
     /// <summary>Creates the style, with the Day palette active.</summary>
     public WindBarbStyle()
-        : base(Key, "Wind barbs", WeatherLayerKind.Symbols, WeatherParameters.WindSpeed,
+        : base(Key, WeatherText.Of("Layer_WindBarbs"), WeatherLayerKind.Symbols, WeatherParameters.WindSpeed,
             WeatherParameters.WindFromDirection, isVisibleByDefault: true)
     {
     }
@@ -92,7 +93,7 @@ public sealed class WindBarbStyle : WeatherCoverageStyle
                     : (float)Speed.FromKnots(upperKnots).TotalMetresPerSecond,
                 SymbolRef = southern ? barb.SouthernSymbolName : barb.SymbolName,
                 ScaleFactor = 1.0f,
-                Label = barb.IsCalm ? "Calm" : $"{barb.Knots} kn",
+                LabelText = barb.IsCalm ? WeatherText.Of("Wind_Calm") : LocalizableText.Literal($"{barb.Knots} kn"),
             };
         }
 

@@ -228,66 +228,6 @@
     <value>Oklar</value>
     <comment>machine 423c677c</comment>
   </data>
-  <data name="SubLayer_Weather_WaveHeight" xml:space="preserve">
-    <value>Dalga yüksekliği</value>
-    <comment>machine b639122e</comment>
-  </data>
-  <data name="SubLayer_Weather_WindSpeed" xml:space="preserve">
-    <value>Rüzgâr hızı</value>
-    <comment>machine e74c158e</comment>
-  </data>
-  <data name="SubLayer_Weather_WindBarbs" xml:space="preserve">
-    <value>Rüzgâr okları</value>
-    <comment>machine 549e4a25</comment>
-  </data>
-  <data name="SubLayer_Weather_WaveDirection" xml:space="preserve">
-    <value>Dalga yönü</value>
-    <comment>machine 95b9fdef</comment>
-  </data>
-  <data name="SubLayer_Weather_Isobars" xml:space="preserve">
-    <value>İzobarlar</value>
-    <comment>machine 116db104</comment>
-  </data>
-  <data name="SubLayer_Weather_SeaTemperature" xml:space="preserve">
-    <value>Deniz yüzeyi sıcaklığı</value>
-    <comment>machine 019c833c</comment>
-  </data>
-  <data name="SubLayer_Weather_Isotherms" xml:space="preserve">
-    <value>İzotermler</value>
-    <comment>machine a7e28cc9</comment>
-  </data>
-  <data name="SubLayer_Weather_Currents" xml:space="preserve">
-    <value>Akıntılar</value>
-    <comment>machine 964d940b</comment>
-  </data>
-  <data name="SubLayer_Weather_Visibility" xml:space="preserve">
-    <value>Görüş mesafesi</value>
-    <comment>machine 7448611d</comment>
-  </data>
-  <data name="SubLayer_Weather_FreezingSpray" xml:space="preserve">
-    <value>Donan serpinti</value>
-    <comment>machine 36afc5d9</comment>
-  </data>
-  <data name="SubLayer_Weather_AirTemperature" xml:space="preserve">
-    <value>Hava sıcaklığı</value>
-    <comment>machine 34790148</comment>
-  </data>
-  <data name="SubLayer_Weather_Precipitation" xml:space="preserve">
-    <value>Yağış</value>
-    <comment>machine 123c1648</comment>
-  </data>
-  <data name="SubLayer_Weather_PrecipitationAmount" xml:space="preserve">
-    <value>Yağış miktarı</value>
-    <comment>machine c941cbbf</comment>
-  </data>
-  <data name="SubLayer_Weather_ThunderstormRisk" xml:space="preserve">
-    <value>Gök gürültülü fırtına riski</value>
-    <comment>machine b0849fc0</comment>
-  </data>
-  <data name="SubLayer_Weather_CloudCover" xml:space="preserve">
-    <value>Bulut örtüsü</value>
-    <comment>machine 991ec505</comment>
-  </data>
   <data name="Tooltip_ToggleSubLayerVisibility" xml:space="preserve">
     <value>Bu alt katmanı gösterir veya gizler</value>
     <comment>machine 51140283</comment>

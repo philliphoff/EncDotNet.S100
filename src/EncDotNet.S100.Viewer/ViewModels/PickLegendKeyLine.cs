@@ -28,7 +28,7 @@ internal sealed class PickLegendKeyLine
         SectionId = match.Section.Id;
         RowLabel = match.Row.Label;
         Row = new LegendRowViewModel(match.Row, tile);
-        Text = string.Format(CultureInfo.CurrentCulture, Strings.Pick_LegendKeyLineFormat, match.Product, RowLabel);
+        Text = string.Format(CultureInfo.CurrentCulture, Strings.Pick_LegendKeyLineFormat, match.Product, Row.Label);
         InLegendName = string.Format(CultureInfo.CurrentCulture, Strings.Pick_InLegendNameFormat, Text);
         ShowInLegendCommand = new RelayCommand(() => show(SectionId, RowLabel));
     }
@@ -36,7 +36,7 @@ internal sealed class PickLegendKeyLine
     /// <summary>The Legend section the row is in.</summary>
     public string SectionId { get; }
 
-    /// <summary>The row's label, which the Legend tab rings.</summary>
+    /// <summary>The row's label in English, which the Legend tab finds the row by.</summary>
     public string RowLabel { get; }
 
     /// <summary>The row's glyph, as the Legend tab draws it.</summary>

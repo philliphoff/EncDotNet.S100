@@ -1,3 +1,4 @@
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Pipelines.Coverage;
 
@@ -20,7 +21,7 @@ public static class S102Relief
         display?.IsLayerVisible(LayerKey, defaultVisible: false) ?? false;
 
     /// <summary>The label of the legend row that marks relief shading as a display aid.</summary>
-    public const string LegendLabel = "Relief shading (display aid)";
+    public static LocalizableText LegendLabel { get; } = LegendText.Of("S102_Relief");
 
     /// <summary>
     /// The S-102 legend row shown while relief shading is on: a swatch of

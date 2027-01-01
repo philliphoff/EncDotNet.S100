@@ -154,6 +154,7 @@ public static class WeatherPortrayal
             {
                 LayerKey = style.LayerKey,
                 LayerName = layerName,
+                LegendTitleText = style.NameText,
                 Plane = style.Plane,
                 WithinPlanePriority = style.WithinPlanePriority,
                 SourceFeatureType = style.LayerKey,
@@ -177,6 +178,7 @@ public static class WeatherPortrayal
             {
                 LayerKey = style.LayerKey,
                 LayerName = layerName,
+                LegendTitleText = style.NameText,
                 Plane = style.Plane,
                 WithinPlanePriority = style.WithinPlanePriority,
                 SourceFeatureType = style.LayerKey,
@@ -195,6 +197,7 @@ public static class WeatherPortrayal
         {
             LayerKey = style.LayerKey,
             LayerName = layerName,
+            LegendTitleText = style.NameText,
             Plane = style.Plane,
             WithinPlanePriority = style.WithinPlanePriority,
             SourceFeatureType = style.LayerKey,

@@ -1,4 +1,5 @@
 using System.Globalization;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.Pipelines.Portrayal;
 using EncDotNet.S100.Pipelines;
@@ -220,8 +221,9 @@ public static class SurfaceAnalysisStyle
 
     /// <summary>"9 h old": a stale analysis's age, to the nearest hour, as its <c>H</c> and <c>L</c> show it.</summary>
     /// <param name="age">The age.</param>
-    public static string FormatAge(TimeSpan age) =>
-        string.Create(CultureInfo.InvariantCulture, $"{Math.Max(0, (int)Math.Round(age.TotalHours, MidpointRounding.AwayFromZero))} h old");
+    public static LocalizableText FormatAge(TimeSpan age) => WeatherText.Of(
+        "Map_Age",
+        Math.Max(0, (int)Math.Round(age.TotalHours, MidpointRounding.AwayFromZero)).ToString(CultureInfo.InvariantCulture));
 
     /// <summary>
     /// The drawing instructions of one high or low: the letter, the <c>×</c>
@@ -231,8 +233,8 @@ public static class SurfaceAnalysisStyle
     /// </summary>
     /// <param name="featureReference">The centre's feature id.</param>
     /// <param name="centre">The high or low.</param>
-    /// <param name="staleAge">The analysis's age once stale, or null while it is current.</param>
-    public static IReadOnlyList<DrawingInstruction> BuildCentre(string featureReference, PressureCentre centre, TimeSpan? staleAge)
+    /// <param name="staleAge">The analysis's age once stale, as it's drawn (<see cref="FormatAge"/>), or null while it is current.</param>
+    public static IReadOnlyList<DrawingInstruction> BuildCentre(string featureReference, PressureCentre centre, string? staleAge)
     {
         ArgumentException.ThrowIfNullOrEmpty(featureReference);
         ArgumentNullException.ThrowIfNull(centre);
@@ -248,15 +250,27 @@ public static class SurfaceAnalysisStyle
             builder.Text(featureReference, LetterOf(centre.Kind), CentreLetterStyle),
             value.Text(featureReference, centre.PressureHectopascals.ToString(CultureInfo.InvariantCulture), PressureStyle),
         ];
-        if (staleAge is { } age)
+        if (staleAge is { Length: > 0 } age)
         {
             // Under the pressure where it is drawn; under the cross alone otherwise.
-            instructions.Add(value.Text(featureReference, FormatAge(age), AgeStyle));
-            instructions.Add(crossOnly.Text(featureReference, FormatAge(age), AgeStyle with { OffsetY = PressureStyle.OffsetY }));
+            instructions.Add(value.Text(featureReference, age, AgeStyle));
+            instructions.Add(crossOnly.Text(featureReference, age, AgeStyle with { OffsetY = PressureStyle.OffsetY }));
         }
 
         return instructions;
     }
+
+    /// <summary>A front kind's name, for example "Cold front" or "Trough".</summary>
+    /// <param name="type">The kind of front.</param>
+    public static LocalizableText NameOf(SurfaceFrontType type) => WeatherText.Of(type switch
+    {
+        SurfaceFrontType.Cold => "Front_Cold",
+        SurfaceFrontType.Warm => "Front_Warm",
+        SurfaceFrontType.Occluded => "Front_Occluded",
+        SurfaceFrontType.Stationary => "Front_Stationary",
+        SurfaceFrontType.Trough => "Front_Trough",
+        _ => throw new ArgumentOutOfRangeException(nameof(type), type, null),
+    });
 
     /// <summary>The letter of a high or a low: <c>H</c> or <c>L</c>.</summary>
     /// <param name="kind">High or low.</param>
@@ -272,12 +286,12 @@ public static class SurfaceAnalysisStyle
         var legend = new LegendBuilder(WeatherPalette.Palette, palette, WeatherCoverageStyle.Symbols.Provider);
         return
         [
-            legend.Line(Cold, "Cold front"),
-            legend.Line(Warm, "Warm front"),
-            legend.Line(Occluded, "Occluded front"),
-            legend.Line(Stationary, "Stationary front"),
-            legend.Line(Trough, "Trough"),
-            legend.Symbol(CentreLegendSymbol, "Pressure centre, hPa"),
+            legend.Line(Cold, NameOf(SurfaceFrontType.Cold)),
+            legend.Line(Warm, NameOf(SurfaceFrontType.Warm)),
+            legend.Line(Occluded, NameOf(SurfaceFrontType.Occluded)),
+            legend.Line(Stationary, NameOf(SurfaceFrontType.Stationary)),
+            legend.Line(Trough, NameOf(SurfaceFrontType.Trough)),
+            legend.Symbol(CentreLegendSymbol, WeatherText.Of("Front_PressureCentre")),
         ];
     }
 

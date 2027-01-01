@@ -310,7 +310,10 @@ internal sealed class LegendService : IDisposable
             var id = ProductLegends.SectionId(spec, sub.Key);
             if (!sections.TryGetValue(id, out var section))
             {
-                section = new SectionBuilder(id, spec, SectionTitle(spec, sub.Key, sub.Name), item.Plane);
+                section = new SectionBuilder(id, spec, SectionTitle(spec, sub), item.Plane)
+                {
+                    EnglishTitle = ProductLegends.IsWeatherGrid(spec, sub.Key) ? sub.TitleText.ToString() : null,
+                };
                 sections.Add(id, section);
                 order.Add(section);
             }
@@ -400,6 +403,7 @@ internal sealed class LegendService : IDisposable
             Id = section.Id,
             Spec = section.Spec,
             Title = section.Title,
+            EnglishTitle = section.EnglishTitle,
             Source = source,
             DatasetIds = [.. datasets.Select(d => d.Id)],
             TimeSummary = (drawing ?? timed.FirstOrDefault())?.Text,
@@ -410,6 +414,7 @@ internal sealed class LegendService : IDisposable
             IsExpanded = !_expanded.TryGetValue(section.Id, out var expanded) || expanded,
             Plane = section.Plane,
             Caption = section.Caption,
+            EnglishCaption = section.EnglishCaption,
             ChartReferenceSpec = section.ChartReferenceSpec,
             CatalogueSpec = section.CatalogueSpec,
             Groups = [.. section.Groups],
@@ -456,10 +461,11 @@ internal sealed class LegendService : IDisposable
 
     /// <summary>The section's name, localized: the product's ("Surface currents"), or a weather field's ("Wave height").</summary>
     /// <param name="spec">The spec the dataset loads under.</param>
-    /// <param name="layerKey">The sub-layer's key.</param>
-    /// <param name="layerName">The sub-layer's name, "Wave height: gfswave.grib2".</param>
-    internal static string SectionTitle(string spec, string layerKey, string layerName) =>
-        ProductLegends.SectionTitle(spec, layerKey, layerName, ProductTitle);
+    /// <param name="sub">The sub-layer's legend.</param>
+    private static string SectionTitle(string spec, SubLayerLegend sub) =>
+        ProductLegends.IsWeatherGrid(spec, sub.Key)
+            ? LocalizedText.Of(sub.TitleText)
+            : ProductTitle(spec) ?? spec;
 
     private static string? ProductTitle(string spec) => spec.ToUpperInvariant() switch
     {
@@ -940,6 +946,8 @@ internal sealed class LegendService : IDisposable
 
         public string Title { get; } = title;
 
+        public string? EnglishTitle { get; init; }
+
         public Interoperability.S98DisplayPlane Plane { get; } = plane;
 
         // A catalogue product's key (D7) replaces the sub-layer groups.
@@ -948,7 +956,10 @@ internal sealed class LegendService : IDisposable
 
         public IReadOnlyList<LegendGroup> Groups => _catalogue is { } catalogue ? [catalogue] : _groups.Groups;
 
-        public string? Caption => _catalogue is null ? _groups.Caption : _catalogueCaption;
+        public string? Caption => _catalogue is not null ? _catalogueCaption
+            : _groups.CaptionText is { } caption ? LocalizedText.Of(caption) : null;
+
+        public string? EnglishCaption => _catalogue is null ? _groups.Caption : null;
 
         public List<SectionDataset> Datasets { get; } = [];
 

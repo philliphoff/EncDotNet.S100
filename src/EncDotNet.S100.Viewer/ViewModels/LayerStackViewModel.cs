@@ -1,6 +1,8 @@
 using System.Collections.ObjectModel;
 using Avalonia.Threading;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines.Interoperability;
+using EncDotNet.S100.Datasets.Pipelines.Portrayal;
 using EncDotNet.S100.Interoperability;
 using EncDotNet.S100.Renderers.Mapsui.DynamicSources;
 using EncDotNet.S100.Viewer.Resources;
@@ -432,10 +434,14 @@ internal sealed class LayerStackEntryViewModel : ViewModelBase
         Strings.LayerStack_LegendLinkNameFormat,
         Entry.Item.Payload switch
         {
-            CoverageStackPayload coverage => coverage.SubLayer.LayerName,
-            VectorStackPayload vector => vector.SubLayer.LayerName,
+            CoverageStackPayload coverage => NameOf(coverage.SubLayer.LayerName, coverage.SubLayer.LegendTitleText),
+            VectorStackPayload vector => NameOf(vector.SubLayer.LayerName, vector.SubLayer.LegendTitleText),
             _ => DatasetLabel,
         });
+
+    // "Wave height: gfswave.grib2", with what the layer shows in the UI language.
+    private static string NameOf(string layerName, LocalizableText? title) =>
+        title is null ? layerName : LocalizedText.Of(title) + layerName[ProductLegends.GroupTitle(layerName).Length..];
 
     /// <summary>Opens the Legend tab at this entry's section.</summary>
     public CommunityToolkit.Mvvm.Input.IRelayCommand ShowLegendCommand { get; }

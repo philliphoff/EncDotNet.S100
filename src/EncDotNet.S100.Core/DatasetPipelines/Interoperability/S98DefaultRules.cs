@@ -925,7 +925,9 @@ public static class S98DefaultRules
             ApplyOutOfBandCap = subLayer.ApplyOutOfBandCap,
             Legend = subLayer.Legend,
             LegendCaption = subLayer.LegendCaption,
+            LegendCaptionText = subLayer.LegendCaptionText,
             LegendTitle = subLayer.LegendTitle,
+            LegendTitleText = subLayer.LegendTitleText,
         };
     }
 

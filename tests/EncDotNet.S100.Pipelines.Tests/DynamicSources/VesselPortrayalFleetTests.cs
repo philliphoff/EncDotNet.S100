@@ -30,6 +30,27 @@ public sealed class VesselPortrayalFleetTests
         Assert.Equal("MV AURORA (3h)", label.Text);
     }
 
+    [Theory]
+    [InlineData(20, "MV AURORA (<1 mn)")]
+    [InlineData(5 * 60, "MV AURORA (5 mn)")]
+    [InlineData(3 * 3600, "MV AURORA (3 h)")]
+    [InlineData(2 * 86400, "MV AURORA (2 j)")]
+    public void A_silent_vessels_age_is_in_the_hosts_words(int seconds, string expected)
+    {
+        var reported = new DateTimeOffset(2026, 6, 1, 12, 0, 0, TimeSpan.Zero);
+        var feature = Vessel(
+            attributes: new() { ["vesselName"] = "MV AURORA", ["lifecycleState"] = "Silent" },
+            lastUpdated: reported);
+
+        var portrayal = VesselPortrayal.Ais.With(new()
+        {
+            Time = new FixedTime(reported.AddSeconds(seconds)),
+            AlertText = new() { AgeUnderMinute = "<1 mn", AgeMinutesFormat = "{0} mn", AgeHoursFormat = "{0} h", AgeDaysFormat = "{0} j" },
+        });
+
+        Assert.Equal(expected, Assert.Single(portrayal.Portray(feature).OfType<TextInstruction>()).Text);
+    }
+
     private sealed class FixedTime(DateTimeOffset now) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => now;

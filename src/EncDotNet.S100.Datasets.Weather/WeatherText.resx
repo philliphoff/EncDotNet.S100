@@ -1,0 +1,415 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <data name="Layer_WaveHeight" xml:space="preserve">
+    <value>Wave height</value>
+    <comment>Name of a weather layer on the map, in the list of layers and as a title in the legend: colours for how high the waves are.</comment>
+  </data>
+  <data name="Layer_WindSpeed" xml:space="preserve">
+    <value>Wind speed</value>
+    <comment>Name of a weather layer on the map, in the list of layers and as a title in the legend: colours for how strong the wind is, on the Beaufort scale.</comment>
+  </data>
+  <data name="Layer_WindBarbs" xml:space="preserve">
+    <value>Wind barbs</value>
+    <comment>Name of a weather layer on the map, in the list of layers and as a title in the legend: the symbols weather maps use for the direction and speed of the wind.</comment>
+  </data>
+  <data name="Layer_WaveDirection" xml:space="preserve">
+    <value>Wave direction</value>
+    <comment>Name of a weather layer on the map, in the list of layers and as a title in the legend: arrows showing where the waves are going.</comment>
+  </data>
+  <data name="Layer_Isobars" xml:space="preserve">
+    <value>Isobars</value>
+    <comment>Name of a weather layer on the map, in the list of layers and as a title in the legend: lines of equal air pressure, every 4 hPa.</comment>
+  </data>
+  <data name="Layer_SeaTemperature" xml:space="preserve">
+    <value>Sea surface temperature</value>
+    <comment>Name of a weather layer on the map, in the list of layers and as a title in the legend: colours for the temperature at the surface of the sea.</comment>
+  </data>
+  <data name="Layer_Isotherms" xml:space="preserve">
+    <value>Isotherms</value>
+    <comment>Name of a weather layer on the map, in the list of layers and as a title in the legend: lines of equal temperature at the surface of the sea, every 2 °C.</comment>
+  </data>
+  <data name="Layer_Currents" xml:space="preserve">
+    <value>Currents</value>
+    <comment>Name of a weather layer on the map, in the list of layers and as a title in the legend: arrows for currents of water, not electricity.</comment>
+  </data>
+  <data name="Layer_Visibility" xml:space="preserve">
+    <value>Visibility</value>
+    <comment>Name of a weather layer on the map, in the list of layers and as a title in the legend: grey where fog or rain keeps you from seeing far.</comment>
+  </data>
+  <data name="Layer_FreezingSpray" xml:space="preserve">
+    <value>Freezing spray</value>
+    <comment>Name of a weather layer on the map, in the list of layers and as a title in the legend: colours for the risk of ice building up on a vessel.</comment>
+  </data>
+  <data name="Layer_AirTemperature" xml:space="preserve">
+    <value>Air temperature</value>
+    <comment>Name of a weather layer on the map, in the list of layers and as a title in the legend: dashed lines of equal air temperature, every 5 °C.</comment>
+  </data>
+  <data name="Layer_Precipitation" xml:space="preserve">
+    <value>Precipitation</value>
+    <comment>Name of a weather layer on the map, in the list of layers and as a title in the legend: colours for how hard it rains or snows.</comment>
+  </data>
+  <data name="Layer_PrecipitationAmount" xml:space="preserve">
+    <value>Precipitation amount</value>
+    <comment>Name of a weather layer on the map, in the list of layers and as a title in the legend: colours for how much rain or snow falls in a period.</comment>
+  </data>
+  <data name="Layer_ThunderstormRisk" xml:space="preserve">
+    <value>Thunderstorm risk</value>
+    <comment>Name of a weather layer on the map, in the list of layers and as a title in the legend: colours for where thunderstorms are likely.</comment>
+  </data>
+  <data name="Layer_CloudCover" xml:space="preserve">
+    <value>Cloud cover</value>
+    <comment>Name of a weather layer on the map, in the list of layers and as a title in the legend: grey for how much of the sky is covered by cloud.</comment>
+  </data>
+  <data name="Cloud_Partly" xml:space="preserve">
+    <value>Partly cloudy, 25 to 50 %</value>
+    <comment>A colour of the cloud cover layer in the legend. How much of the sky is covered.</comment>
+  </data>
+  <data name="Cloud_Mostly" xml:space="preserve">
+    <value>Mostly cloudy, 50 to 75 %</value>
+    <comment>A colour of the cloud cover layer in the legend. How much of the sky is covered.</comment>
+  </data>
+  <data name="Cloud_Cloudy" xml:space="preserve">
+    <value>Cloudy, 75 % and more</value>
+    <comment>A colour of the cloud cover layer in the legend. How much of the sky is covered.</comment>
+  </data>
+  <data name="Spray_Light" xml:space="preserve">
+    <value>Light</value>
+    <comment>Safety: A colour of the freezing spray layer in the legend. How fast ice builds up on a vessel: the least of Light, Moderate, Heavy and Extreme.</comment>
+  </data>
+  <data name="Spray_Moderate" xml:space="preserve">
+    <value>Moderate</value>
+    <comment>Safety: A colour of the freezing spray layer in the legend. How fast ice builds up on a vessel: more than Light, less than Heavy.</comment>
+  </data>
+  <data name="Spray_Heavy" xml:space="preserve">
+    <value>Heavy</value>
+    <comment>Safety: A colour of the freezing spray layer in the legend. How fast ice builds up on a vessel: more than Moderate, less than Extreme.</comment>
+  </data>
+  <data name="Spray_Extreme" xml:space="preserve">
+    <value>Extreme</value>
+    <comment>Safety: A colour of the freezing spray layer in the legend. How fast ice builds up on a vessel: the most.</comment>
+  </data>
+  <data name="PrecipitationAmount_Range" xml:space="preserve">
+    <value>{0} to {1} mm</value>
+    <comment>A colour of the precipitation amount layer in the legend. {0} and {1}: millimetres of rain, e.g. "2.5" and "10".</comment>
+  </data>
+  <data name="PrecipitationAmount_More" xml:space="preserve">
+    <value>{0} mm and more</value>
+    <comment>The last colour of the precipitation amount layer in the legend. {0}: millimetres of rain, e.g. "50".</comment>
+  </data>
+  <data name="Precipitation_Light" xml:space="preserve">
+    <value>Light, {0} to {1} mm/h</value>
+    <comment>A colour of the precipitation layer in the legend. How hard it rains; the steps are Light, Moderate, Heavy, Very heavy and Violent. {0} and {1}: millimetres an hour.</comment>
+  </data>
+  <data name="Precipitation_Moderate" xml:space="preserve">
+    <value>Moderate, {0} to {1} mm/h</value>
+    <comment>A colour of the precipitation layer in the legend. How hard it rains; the steps are Light, Moderate, Heavy, Very heavy and Violent. {0} and {1}: millimetres an hour.</comment>
+  </data>
+  <data name="Precipitation_Heavy" xml:space="preserve">
+    <value>Heavy, {0} to {1} mm/h</value>
+    <comment>A colour of the precipitation layer in the legend. How hard it rains; the steps are Light, Moderate, Heavy, Very heavy and Violent. {0} and {1}: millimetres an hour.</comment>
+  </data>
+  <data name="Precipitation_VeryHeavy" xml:space="preserve">
+    <value>Very heavy, {0} to {1} mm/h</value>
+    <comment>A colour of the precipitation layer in the legend. How hard it rains; the steps are Light, Moderate, Heavy, Very heavy and Violent. {0} and {1}: millimetres an hour.</comment>
+  </data>
+  <data name="Precipitation_Violent" xml:space="preserve">
+    <value>Violent, {0} mm/h and more</value>
+    <comment>A colour of the precipitation layer in the legend. How hard it rains; the steps are Light, Moderate, Heavy, Very heavy and Violent. {0}: millimetres an hour.</comment>
+  </data>
+  <data name="SeaTemperature_Below" xml:space="preserve">
+    <value>below {0} °C</value>
+    <comment>The first colour of the sea surface temperature layer in the legend. {0}: a temperature, e.g. "0".</comment>
+  </data>
+  <data name="SeaTemperature_Higher" xml:space="preserve">
+    <value>{0} °C and higher</value>
+    <comment>The last colour of the sea surface temperature layer in the legend. {0}: a temperature, e.g. "30".</comment>
+  </data>
+  <data name="Thunderstorm_Moderate" xml:space="preserve">
+    <value>Moderate, 1000 to 2500 J/kg</value>
+    <comment>Safety: A colour of the thunderstorm risk layer in the legend. How high the risk is; the steps are Moderate, High and Extreme. J/kg is the energy in the air.</comment>
+  </data>
+  <data name="Thunderstorm_High" xml:space="preserve">
+    <value>High, 2500 to 4000 J/kg</value>
+    <comment>Safety: A colour of the thunderstorm risk layer in the legend. How high the risk is; the steps are Moderate, High and Extreme. J/kg is the energy in the air.</comment>
+  </data>
+  <data name="Thunderstorm_Extreme" xml:space="preserve">
+    <value>Extreme, 4000 J/kg and more</value>
+    <comment>Safety: A colour of the thunderstorm risk layer in the legend. How high the risk is; the steps are Moderate, High and Extreme. J/kg is the energy in the air.</comment>
+  </data>
+  <data name="Visibility_VeryPoor" xml:space="preserve">
+    <value>Very poor (fog), under 1000 m</value>
+    <comment>Safety: A colour of the visibility layer in the legend. How far you can see; "nm" is nautical miles, "m" is metres.</comment>
+  </data>
+  <data name="Visibility_Poor" xml:space="preserve">
+    <value>Poor, 1000 m to 2 nm</value>
+    <comment>Safety: A colour of the visibility layer in the legend. How far you can see; "nm" is nautical miles, "m" is metres.</comment>
+  </data>
+  <data name="Visibility_Moderate" xml:space="preserve">
+    <value>Moderate, 2 to 5 nm</value>
+    <comment>Safety: A colour of the visibility layer in the legend. How far you can see; "nm" is nautical miles, "m" is metres.</comment>
+  </data>
+  <data name="Height_Under" xml:space="preserve">
+    <value>Under {0} m</value>
+    <comment>A size of arrow of the wave direction layer in the legend. {0}: height of the waves in metres, e.g. "1.5".</comment>
+  </data>
+  <data name="Height_Higher" xml:space="preserve">
+    <value>{0} m and higher</value>
+    <comment>The last colour or arrow of a wave layer in the legend. {0}: height of the waves in metres, e.g. "14".</comment>
+  </data>
+  <data name="Speed_Under" xml:space="preserve">
+    <value>Under {0} kn</value>
+    <comment>The first arrow of the currents layer in the legend. {0}: speed in knots, e.g. "0.5".</comment>
+  </data>
+  <data name="Speed_Faster" xml:space="preserve">
+    <value>{0} kn and faster</value>
+    <comment>The last arrow of the currents layer in the legend. {0}: speed in knots, e.g. "13".</comment>
+  </data>
+  <data name="Wind_Calm" xml:space="preserve">
+    <value>Calm</value>
+    <comment>The first symbol of the wind barbs layer in the legend. There is almost no wind.</comment>
+  </data>
+  <data name="Wind_Force" xml:space="preserve">
+    <value>Force {0}, {1}–{2} kn</value>
+    <comment>A colour of the wind speed layer in the legend. {0}: number on the Beaufort wind scale; {1} and {2}: wind speed in knots, e.g. "Force 3, 7–10 kn".</comment>
+  </data>
+  <data name="Wind_ForceUnder" xml:space="preserve">
+    <value>Force {0}, under {1} kn</value>
+    <comment>The first colour of the wind speed layer in the legend. {0}: number on the Beaufort wind scale; {1}: wind speed in knots.</comment>
+  </data>
+  <data name="Wind_ForceHigher" xml:space="preserve">
+    <value>Force {0}, {1} kn and higher</value>
+    <comment>The last colour of the wind speed layer in the legend. {0}: number on the Beaufort wind scale; {1}: wind speed in knots.</comment>
+  </data>
+  <data name="Front_Cold" xml:space="preserve">
+    <value>Cold front</value>
+    <comment>A line on a weather map: its name in Object information and in the legend.</comment>
+  </data>
+  <data name="Front_Warm" xml:space="preserve">
+    <value>Warm front</value>
+    <comment>A line on a weather map: its name in Object information and in the legend.</comment>
+  </data>
+  <data name="Front_Occluded" xml:space="preserve">
+    <value>Occluded front</value>
+    <comment>A line on a weather map: its name in Object information and in the legend.</comment>
+  </data>
+  <data name="Front_Stationary" xml:space="preserve">
+    <value>Stationary front</value>
+    <comment>A line on a weather map: its name in Object information and in the legend.</comment>
+  </data>
+  <data name="Front_Trough" xml:space="preserve">
+    <value>Trough</value>
+    <comment>A line on a weather map: its name in Object information and in the legend. A line of low air pressure.</comment>
+  </data>
+  <data name="Front_PressureCentre" xml:space="preserve">
+    <value>Pressure centre, hPa</value>
+    <comment>Row in the legend: the H or L on a weather map, where the air pressure is highest or lowest, with the pressure under it in hPa.</comment>
+  </data>
+  <data name="Map_Age" xml:space="preserve">
+    <value>{0} h old</value>
+    <comment>Safety: Drawn on the map, in little space, under an old weather map's H or L and beside a tropical cyclone with an old forecast. {0}: its age in hours.</comment>
+  </data>
+  <data name="Cyclone_Class_Category" xml:space="preserve">
+    <value>Category {0}</value>
+    <comment>Class of a tropical cyclone, as the US National Hurricane Center gives it. {0}: 1 to 5, on the Saffir–Simpson scale.</comment>
+  </data>
+  <data name="Cyclone_Class_TropicalCyclone" xml:space="preserve">
+    <value>Tropical cyclone</value>
+    <comment>Class of a tropical cyclone, as the US National Hurricane Center gives it.</comment>
+  </data>
+  <data name="Cyclone_Class_TropicalDepression" xml:space="preserve">
+    <value>Tropical depression</value>
+    <comment>Class of a tropical cyclone, as the US National Hurricane Center gives it.</comment>
+  </data>
+  <data name="Cyclone_Class_TropicalStorm" xml:space="preserve">
+    <value>Tropical storm</value>
+    <comment>Class of a tropical cyclone, as the US National Hurricane Center gives it.</comment>
+  </data>
+  <data name="Cyclone_Class_Hurricane" xml:space="preserve">
+    <value>Hurricane</value>
+    <comment>Class of a tropical cyclone, as the US National Hurricane Center gives it.</comment>
+  </data>
+  <data name="Cyclone_Class_Typhoon" xml:space="preserve">
+    <value>Typhoon</value>
+    <comment>Class of a tropical cyclone, as the US National Hurricane Center gives it.</comment>
+  </data>
+  <data name="Cyclone_Class_SuperTyphoon" xml:space="preserve">
+    <value>Super typhoon</value>
+    <comment>Class of a tropical cyclone, as the US National Hurricane Center gives it.</comment>
+  </data>
+  <data name="Cyclone_Class_SubtropicalDepression" xml:space="preserve">
+    <value>Subtropical depression</value>
+    <comment>Class of a tropical cyclone, as the US National Hurricane Center gives it.</comment>
+  </data>
+  <data name="Cyclone_Class_SubtropicalStorm" xml:space="preserve">
+    <value>Subtropical storm</value>
+    <comment>Class of a tropical cyclone, as the US National Hurricane Center gives it.</comment>
+  </data>
+  <data name="Cyclone_Class_PostTropical" xml:space="preserve">
+    <value>Post-tropical</value>
+    <comment>Class of a tropical cyclone, as the US National Hurricane Center gives it.</comment>
+  </data>
+  <data name="Cyclone_Class_Low" xml:space="preserve">
+    <value>Low</value>
+    <comment>Class of a tropical cyclone, as the US National Hurricane Center gives it. An area of low air pressure.</comment>
+  </data>
+  <data name="Cyclone_Class_Disturbance" xml:space="preserve">
+    <value>Disturbance</value>
+    <comment>Class of a tropical cyclone, as the US National Hurricane Center gives it.</comment>
+  </data>
+  <data name="Cyclone_Class_TropicalWave" xml:space="preserve">
+    <value>Tropical wave</value>
+    <comment>Class of a tropical cyclone, as the US National Hurricane Center gives it. Not waves on the sea.</comment>
+  </data>
+  <data name="Cyclone_Class_PotentialTropicalCyclone" xml:space="preserve">
+    <value>Potential tropical cyclone</value>
+    <comment>Class of a tropical cyclone, as the US National Hurricane Center gives it.</comment>
+  </data>
+  <data name="Cyclone_Class_Storm" xml:space="preserve">
+    <value>Storm</value>
+    <comment>Class of a tropical cyclone, as the US National Hurricane Center gives it.</comment>
+  </data>
+  <data name="Cyclone_Legend_HurricaneTyphoon" xml:space="preserve">
+    <value>Hurricane, typhoon</value>
+    <comment>Row in the legend of a tropical cyclone on the map. One symbol for both: a hurricane and a typhoon are the same kind of storm in different oceans.</comment>
+  </data>
+  <data name="Cyclone_Legend_Major" xml:space="preserve">
+    <value>Major (cat. 3+)</value>
+    <comment>Row in the legend of a tropical cyclone on the map. The symbol of a hurricane or typhoon of category 3, 4 or 5. "cat." is short for category.</comment>
+  </data>
+  <data name="Cyclone_Legend_PostTropicalLow" xml:space="preserve">
+    <value>Post-tropical, low</value>
+    <comment>Row in the legend of a tropical cyclone on the map. One symbol for both: a storm that is no longer tropical, and an area of low air pressure.</comment>
+  </data>
+  <data name="Cyclone_Legend_SouthernHemisphere" xml:space="preserve">
+    <value>Southern hemisphere</value>
+    <comment>Row in the legend of a tropical cyclone on the map. The symbol of a hurricane, mirrored: south of the equator storms turn the other way.</comment>
+  </data>
+  <data name="Cyclone_ForecastTrack" xml:space="preserve">
+    <value>Forecast track</value>
+    <comment>The line on the map where a tropical cyclone is expected to go: its name in Object information and in the legend.</comment>
+  </data>
+  <data name="Cyclone_PastTrack" xml:space="preserve">
+    <value>Past track</value>
+    <comment>The line on the map where a tropical cyclone has been: its name in Object information and in the legend.</comment>
+  </data>
+  <data name="Cyclone_ConeDaysOneToThree" xml:space="preserve">
+    <value>Cone, days 1–3</value>
+    <comment>The area on the map in which the centre of a tropical cyclone will probably stay in the next three days: its name in Object information and in the legend.</comment>
+  </data>
+  <data name="Cyclone_Legend_ConeDaysFourToFive" xml:space="preserve">
+    <value>Cone, days 4–5 (stippled)</value>
+    <comment>Row in the legend of a tropical cyclone on the map. The area in which its centre will probably stay on the fourth and fifth day, filled with dots.</comment>
+  </data>
+  <data name="Cyclone_Legend_Winds" xml:space="preserve">
+    <value>{0} kt winds</value>
+    <comment>Row in the legend of a tropical cyclone on the map. The area with winds of {0} knots or more. "kt" is knots.</comment>
+  </data>
+  <data name="Cyclone_Stationary" xml:space="preserve">
+    <value>stationary</value>
+    <comment>In place of a direction and speed: the tropical cyclone is not moving. Value of the row Movement in Object information, and drawn on the map.</comment>
+  </data>
+  <data name="Map_Class_TropicalDepression" xml:space="preserve">
+    <value>TROPICAL DEPRESSION</value>
+    <comment>Drawn on the map in capitals, before the name of a tropical cyclone: what kind of storm it is. Use capitals if your language has them.</comment>
+  </data>
+  <data name="Map_Class_TropicalStorm" xml:space="preserve">
+    <value>TROPICAL STORM</value>
+    <comment>Drawn on the map in capitals, before the name of a tropical cyclone: what kind of storm it is. Use capitals if your language has them.</comment>
+  </data>
+  <data name="Map_Class_Hurricane" xml:space="preserve">
+    <value>HURRICANE</value>
+    <comment>Drawn on the map in capitals, before the name of a tropical cyclone: what kind of storm it is. Use capitals if your language has them.</comment>
+  </data>
+  <data name="Map_Class_Typhoon" xml:space="preserve">
+    <value>TYPHOON</value>
+    <comment>Drawn on the map in capitals, before the name of a tropical cyclone: what kind of storm it is. Use capitals if your language has them.</comment>
+  </data>
+  <data name="Map_Class_SuperTyphoon" xml:space="preserve">
+    <value>SUPER TYPHOON</value>
+    <comment>Drawn on the map in capitals, before the name of a tropical cyclone: what kind of storm it is. Use capitals if your language has them.</comment>
+  </data>
+  <data name="Map_Class_SubtropicalDepression" xml:space="preserve">
+    <value>SUBTROPICAL DEPRESSION</value>
+    <comment>Drawn on the map in capitals, before the name of a tropical cyclone: what kind of storm it is. Use capitals if your language has them.</comment>
+  </data>
+  <data name="Map_Class_SubtropicalStorm" xml:space="preserve">
+    <value>SUBTROPICAL STORM</value>
+    <comment>Drawn on the map in capitals, before the name of a tropical cyclone: what kind of storm it is. Use capitals if your language has them.</comment>
+  </data>
+  <data name="Map_Class_PostTropical" xml:space="preserve">
+    <value>POST-TROPICAL</value>
+    <comment>Drawn on the map in capitals, before the name of a tropical cyclone: what kind of storm it is. Use capitals if your language has them.</comment>
+  </data>
+  <data name="Map_Class_Low" xml:space="preserve">
+    <value>LOW</value>
+    <comment>Drawn on the map in capitals, before the name of a tropical cyclone: what kind of storm it is. Use capitals if your language has them. An area of low air pressure.</comment>
+  </data>
+  <data name="Map_Class_Disturbance" xml:space="preserve">
+    <value>DISTURBANCE</value>
+    <comment>Drawn on the map in capitals, before the name of a tropical cyclone: what kind of storm it is. Use capitals if your language has them.</comment>
+  </data>
+  <data name="Map_Class_TropicalWave" xml:space="preserve">
+    <value>TROPICAL WAVE</value>
+    <comment>Drawn on the map in capitals, before the name of a tropical cyclone: what kind of storm it is. Use capitals if your language has them. A moving band of thunderstorms, not waves on the sea.</comment>
+  </data>
+  <data name="Map_Class_PotentialTropicalCyclone" xml:space="preserve">
+    <value>POTENTIAL TROPICAL CYCLONE</value>
+    <comment>Drawn on the map in capitals, before the name of a tropical cyclone: what kind of storm it is. Use capitals if your language has them.</comment>
+  </data>
+  <data name="Map_Class_Storm" xml:space="preserve">
+    <value>STORM</value>
+    <comment>Drawn on the map in capitals, before the name of a tropical cyclone: what kind of storm it is. Use capitals if your language has them.</comment>
+  </data>
+  <data name="Map_StormName" xml:space="preserve">
+    <value>{0} {1}</value>
+    <comment>Drawn on the map, and the name of a storm in lists: {0}: what kind of storm it is, e.g. "HURRICANE"; {1}: its name, e.g. "IAN".</comment>
+  </data>
+  <data name="Map_Advisory" xml:space="preserve">
+    <value>Adv {0}</value>
+    <comment>Drawn on the map, in little space, beside a tropical cyclone. "Adv" is short for advisory, a forecast bulletin. {0}: its number.</comment>
+  </data>
+  <data name="Map_Issued" xml:space="preserve">
+    <value>issued {0}</value>
+    <comment>Drawn on the map, in little space, beside a tropical cyclone. When the forecast bulletin was issued. {0}: weekday and time, e.g. "Tue 11:00 PM".</comment>
+  </data>
+  <data name="Map_NewerLikely" xml:space="preserve">
+    <value>newer advisory likely</value>
+    <comment>Safety: Drawn on the map, in little space, beside a tropical cyclone. The forecast is old and there is probably a newer forecast bulletin (advisory).</comment>
+  </data>
+  <data name="Map_FinalIssued" xml:space="preserve">
+    <value>Final advisory issued {0}</value>
+    <comment>Drawn on the map, in little space, beside a tropical cyclone. The last forecast bulletin about it; there will be no more. {0}: weekday and time.</comment>
+  </data>
+  <data name="Map_BestTrack" xml:space="preserve">
+    <value>best track {0}</value>
+    <comment>Drawn on the map, in little space, beside a tropical cyclone. The best track is the path it has already taken. {0}: weekday and time it was there.</comment>
+  </data>
+  <data name="Map_Estimated" xml:space="preserve">
+    <value>est. {0}</value>
+    <comment>Safety: Drawn on the map, in little space, beside a tropical cyclone. "est." is short for estimated: the position is worked out, not forecast. {0}: weekday and time.</comment>
+  </data>
+  <data name="Layer_CycloneTrack" xml:space="preserve">
+    <value>Tropical cyclone track</value>
+    <comment>Name of a layer on the map, in the list of layers: the lines, symbols and labels of a tropical cyclone forecast.</comment>
+  </data>
+  <data name="Layer_CycloneAreas" xml:space="preserve">
+    <value>Tropical cyclone areas</value>
+    <comment>Name of a layer on the map, in the list of layers: the coloured areas of a tropical cyclone forecast, such as its strong winds.</comment>
+  </data>
+  <data name="Layer_SurfaceAnalysis" xml:space="preserve">
+    <value>Surface analysis</value>
+    <comment>Name of a layer on the map, in the list of layers: a weather map of fronts, highs and lows at the surface of the earth.</comment>
+  </data>
+</root>

@@ -202,6 +202,10 @@ internal sealed class VesselPortrayalLink : ISourceHostExtension, IDisposable
                 ApproachFormat = Strings.Map_VesselApproachFormat,
                 ApproachNowFormat = Strings.Map_VesselApproachNowFormat,
                 LinkFormat = Strings.Map_VesselLinkFormat,
+                AgeUnderMinute = Strings.Map_VesselAgeUnderMinute,
+                AgeMinutesFormat = Strings.Map_VesselAgeMinutesFormat,
+                AgeHoursFormat = Strings.Map_VesselAgeHoursFormat,
+                AgeDaysFormat = Strings.Map_VesselAgeDaysFormat,
                 FormatProvider = CultureInfo.CurrentCulture,
             },
         };

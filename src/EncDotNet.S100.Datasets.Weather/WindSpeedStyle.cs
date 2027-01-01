@@ -38,7 +38,7 @@ public sealed class WindSpeedStyle : WeatherCoverageStyle
 
     /// <summary>Creates the style, with the Day palette active.</summary>
     public WindSpeedStyle()
-        : base(Key, "Wind speed", WeatherLayerKind.Fill, WeatherParameters.WindSpeed, null, isVisibleByDefault: false)
+        : base(Key, WeatherText.Of("Layer_WindSpeed"), WeatherLayerKind.Fill, WeatherParameters.WindSpeed, null, isVisibleByDefault: false)
     {
     }
 
@@ -69,19 +69,18 @@ public sealed class WindSpeedStyle : WeatherCoverageStyle
             bool top = force == bands.Length - 1;
             float minimum = force == 0 ? 0f : (float)Speed.FromKnots(lower).TotalMetresPerSecond;
             float maximum = top ? float.PositiveInfinity : (float)Speed.FromKnots(BeaufortLowerKnots[force + 1]).TotalMetresPerSecond;
-            string range = force switch
-            {
-                0 => "under 1 kn",
-                _ when top => string.Create(CultureInfo.InvariantCulture, $"{lower} kn and higher"),
-                _ => string.Create(CultureInfo.InvariantCulture, $"{lower}–{BeaufortLowerKnots[force + 1] - 1} kn"),
-            };
+            var label = force == 0 ? WeatherText.Of("Wind_ForceUnder", Number(0), Number(BeaufortLowerKnots[1]))
+                : top ? WeatherText.Of("Wind_ForceHigher", Number(force), Number(lower))
+                : WeatherText.Of("Wind_Force", Number(force), Number(lower), Number(BeaufortLowerKnots[force + 1] - 1));
             bands[force] = new WeatherBand(
                 minimum,
                 maximum,
                 WeatherPalette.WindSpeedToken(force),
-                string.Create(CultureInfo.InvariantCulture, $"Force {force}, {range}"));
+                label);
         }
 
         return bands;
     }
+
+    private static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);
 }

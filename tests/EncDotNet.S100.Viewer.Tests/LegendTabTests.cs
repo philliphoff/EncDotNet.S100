@@ -46,7 +46,7 @@ public sealed class LegendTabTests : IDisposable
         catch { /* best effort */ }
     }
 
-    private sealed class FixedFormat(TimeFormat format) : ITimeFormatProvider
+    internal sealed class FixedFormat(TimeFormat format) : ITimeFormatProvider
     {
         public TimeFormat Current { get; set; } = format;
 
@@ -444,7 +444,7 @@ public sealed class LegendTabTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void A_long_row_label_trims_to_the_dock_and_shows_in_full_on_hover()
+    public void A_long_row_label_wraps_to_the_dock_instead_of_being_cut_off()
     {
         var (_, service) = TwoProducts();
         using var _service = service;
@@ -459,7 +459,8 @@ public sealed class LegendTabTests : IDisposable
             Assert.Equal(l.Text, ToolTip.GetTip(l));
             Assert.True(l.Bounds.Width < 140, $"'{l.Text}' is {l.Bounds.Width} wide");
         });
-        Assert.Contains(labels, l => l.TextLayout.TextLines.Any(line => line.HasCollapsed));
+        Assert.DoesNotContain(labels, l => l.TextLayout.TextLines.Any(line => line.HasCollapsed));
+        Assert.Contains(labels, l => l.TextLayout.TextLines.Count > 1);
     }
 
     [AvaloniaFact]

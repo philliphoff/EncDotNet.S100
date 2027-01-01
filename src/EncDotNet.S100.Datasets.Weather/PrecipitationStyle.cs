@@ -1,3 +1,4 @@
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Pipelines.Coverage;
 
@@ -38,17 +39,17 @@ public sealed class PrecipitationStyle : WeatherCoverageStyle
     /// <summary>The bands, lightest rain first, in kg m⁻² s⁻¹.</summary>
     public static IReadOnlyList<WeatherBand> Bands { get; } =
     [
-        Band(LightestMillimetresPerHour, 0.5, 1, "Light, 0.1 to 0.5 mm/h"),
-        Band(0.5, 2.5, 2, "Light, 0.5 to 2.5 mm/h"),
-        Band(2.5, 7.5, 3, "Moderate, 2.5 to 7.5 mm/h"),
-        Band(7.5, 15, 4, "Heavy, 7.5 to 15 mm/h"),
-        Band(15, 50, 5, "Very heavy, 15 to 50 mm/h"),
-        Band(50, double.PositiveInfinity, 6, "Violent, 50 mm/h and more"),
+        Band(LightestMillimetresPerHour, 0.5, 1, WeatherText.Of("Precipitation_Light", "0.1", "0.5")),
+        Band(0.5, 2.5, 2, WeatherText.Of("Precipitation_Light", "0.5", "2.5")),
+        Band(2.5, 7.5, 3, WeatherText.Of("Precipitation_Moderate", "2.5", "7.5")),
+        Band(7.5, 15, 4, WeatherText.Of("Precipitation_Heavy", "7.5", "15")),
+        Band(15, 50, 5, WeatherText.Of("Precipitation_VeryHeavy", "15", "50")),
+        Band(50, double.PositiveInfinity, 6, WeatherText.Of("Precipitation_Violent", "50")),
     ];
 
     /// <summary>Creates the style, with the Day palette active.</summary>
     public PrecipitationStyle()
-        : base(Key, "Precipitation", WeatherLayerKind.Fill, WeatherParameters.PrecipitationRate, null,
+        : base(Key, WeatherText.Of("Layer_Precipitation"), WeatherLayerKind.Fill, WeatherParameters.PrecipitationRate, null,
             isVisibleByDefault: false, clipToWater: true)
     {
     }
@@ -60,6 +61,6 @@ public sealed class PrecipitationStyle : WeatherCoverageStyle
     /// <inheritdoc/>
     public override CoverageColorScheme ResolveColorScheme(MarinerSettings settings) => BuildColorScheme(Bands);
 
-    private static WeatherBand Band(double fromMillimetresPerHour, double toMillimetresPerHour, int band, string label) =>
+    private static WeatherBand Band(double fromMillimetresPerHour, double toMillimetresPerHour, int band, LocalizableText label) =>
         new((float)(fromMillimetresPerHour / 3600), (float)(toMillimetresPerHour / 3600), WeatherPalette.PrecipitationToken(band), label);
 }

@@ -657,12 +657,12 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
         if (age < TimeSpan.Zero || age >= TimeSpan.FromDays(365))
             return then.UtcDateTime.ToString("HH:mm'Z'", CultureInfo.InvariantCulture);
         if (age.TotalMinutes < 1)
-            return "<1m";
+            return Options.AlertText.AgeUnderMinute;
         if (age.TotalHours < 1)
-            return string.Create(CultureInfo.InvariantCulture, $"{(int)Math.Floor(age.TotalMinutes)}m");
+            return string.Format(Options.AlertText.FormatProvider, Options.AlertText.AgeMinutesFormat, (int)Math.Floor(age.TotalMinutes));
         if (age.TotalDays < 1)
-            return string.Create(CultureInfo.InvariantCulture, $"{(int)Math.Floor(age.TotalHours)}h");
-        return string.Create(CultureInfo.InvariantCulture, $"{(int)Math.Floor(age.TotalDays)}d");
+            return string.Format(Options.AlertText.FormatProvider, Options.AlertText.AgeHoursFormat, (int)Math.Floor(age.TotalHours));
+        return string.Format(Options.AlertText.FormatProvider, Options.AlertText.AgeDaysFormat, (int)Math.Floor(age.TotalDays));
     }
 
     private static bool IsSilent(DynamicFeature feature) =>

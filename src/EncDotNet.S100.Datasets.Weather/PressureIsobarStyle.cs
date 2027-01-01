@@ -58,7 +58,7 @@ public sealed class PressureIsobarStyle : WeatherCoverageStyle
 
     /// <summary>Creates the style, with the Day palette active.</summary>
     public PressureIsobarStyle()
-        : base(Key, "Isobars", WeatherLayerKind.Isolines, WeatherParameters.PressureMsl, null, isVisibleByDefault: true)
+        : base(Key, WeatherText.Of("Layer_Isobars"), WeatherLayerKind.Isolines, WeatherParameters.PressureMsl, null, isVisibleByDefault: true)
     {
     }
 

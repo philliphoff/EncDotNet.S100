@@ -362,7 +362,7 @@ public sealed class S102DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
                             Coverage = styledLayer,
                             Viewport = viewport,
                             Legend = depthLegend,
-                            LegendCaption = S102PortrayalCatalogue.SafetyContourCaption(mariner),
+                            LegendCaptionText = S102PortrayalCatalogue.SafetyContourCaption(mariner),
                         },
                         depthLines.SafetyContour,
                         depthLines.CoverageLimit,
@@ -451,7 +451,7 @@ public sealed class S102DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
                 LabelHalo = halo,
                 LineWidth = safety.LineWidth,
                 DashPattern = [],
-                Legend = [new LineLegendEntry(LegendLineSample.FromPixels(RgbaColor.FromHex(safety.Color), safety.LineWidth, []), "Safety contour")],
+                Legend = [new LineLegendEntry(LegendLineSample.FromPixels(RgbaColor.FromHex(safety.Color), safety.LineWidth, []), LegendText.Of("S102_SafetyContour"))],
             },
             new IsolineCoverageSubLayer
             {
@@ -466,7 +466,7 @@ public sealed class S102DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
                 LabelHalo = halo,
                 LineWidth = limit.LineWidth,
                 DashPattern = limitDashes,
-                Legend = [new LineLegendEntry(LegendLineSample.FromPixels(RgbaColor.FromHex(limit.Color), limit.LineWidth, limitDashes), "Limit of S-102 data")],
+                Legend = [new LineLegendEntry(LegendLineSample.FromPixels(RgbaColor.FromHex(limit.Color), limit.LineWidth, limitDashes), LegendText.Of("S102_CoverageLimit"))],
             });
     }
 

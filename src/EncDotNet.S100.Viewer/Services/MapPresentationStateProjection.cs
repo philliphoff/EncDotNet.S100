@@ -38,7 +38,8 @@ internal sealed class MapPresentationStateProjection
     /// Captures the current Viewer inputs as one immutable presentation state,
     /// with the zone chart times are written in: UTC, or the machine's zone
     /// when the Local/UTC preference is Local, and the safety contour's halo
-    /// while AML CLB is drawn (AML design handoff decision 22).
+    /// while AML CLB is drawn (AML design handoff decision 22). Words the
+    /// libraries draw on the chart are in the UI language.
     /// </summary>
     public MapPresentationState CreateSnapshot() => new MapPresentationState(
         _settings.SelectedPalette,
@@ -47,5 +48,6 @@ internal sealed class MapPresentationStateProjection
         _ecdisDisplay.Snapshot(),
         _marinerSettings.Current)
         .WithDisplayTimeZone(_settings.SelectedTimeFormat == TimeFormat.Utc ? TimeZoneInfo.Utc : _time.LocalTimeZone)
+        .WithLocalize(LocalizedText.Of)
         .WithSafetyContourHalo(_amlClb.IsClbDrawn);
 }

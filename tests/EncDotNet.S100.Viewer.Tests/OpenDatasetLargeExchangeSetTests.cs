@@ -41,7 +41,15 @@ public sealed class OpenDatasetLargeExchangeSetTests : IDisposable
     {
         _service.Dispose();
         _coordinator.Dispose();
-        Directory.Delete(_root, recursive: true);
+        try
+        {
+            Directory.Delete(_root, recursive: true);
+        }
+        catch (IOException)
+        {
+            // The set's signatures are checked in the background, and Windows
+            // doesn't delete a file that's still being read.
+        }
     }
 
     [Fact]

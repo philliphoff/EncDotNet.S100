@@ -23,7 +23,7 @@ public sealed class LegendMcpToolTests
         return value!;
     }
 
-    private static GetLegendTool Tool(LegendServiceTests.Fixture f, LegendService service) =>
+    internal static GetLegendTool Tool(LegendServiceTests.Fixture f, LegendService service) =>
         new(service, f.Position(service), f.DepthBasis(), f.Maps, new InlineInvoker());
 
     private static LegendServiceTests.Fixture TwoProducts()

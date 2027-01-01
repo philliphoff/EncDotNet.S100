@@ -220,66 +220,6 @@
     <value>箭头</value>
     <comment>machine 423c677c</comment>
   </data>
-  <data name="SubLayer_Weather_WaveHeight" xml:space="preserve">
-    <value>波高</value>
-    <comment>machine b639122e</comment>
-  </data>
-  <data name="SubLayer_Weather_WindSpeed" xml:space="preserve">
-    <value>风速</value>
-    <comment>machine e74c158e</comment>
-  </data>
-  <data name="SubLayer_Weather_WindBarbs" xml:space="preserve">
-    <value>风羽</value>
-    <comment>machine 549e4a25</comment>
-  </data>
-  <data name="SubLayer_Weather_WaveDirection" xml:space="preserve">
-    <value>波向</value>
-    <comment>machine 95b9fdef</comment>
-  </data>
-  <data name="SubLayer_Weather_Isobars" xml:space="preserve">
-    <value>等压线</value>
-    <comment>machine 116db104</comment>
-  </data>
-  <data name="SubLayer_Weather_SeaTemperature" xml:space="preserve">
-    <value>海面温度</value>
-    <comment>machine 019c833c</comment>
-  </data>
-  <data name="SubLayer_Weather_Isotherms" xml:space="preserve">
-    <value>等温线</value>
-    <comment>machine a7e28cc9</comment>
-  </data>
-  <data name="SubLayer_Weather_Currents" xml:space="preserve">
-    <value>水流</value>
-    <comment>machine 964d940b</comment>
-  </data>
-  <data name="SubLayer_Weather_Visibility" xml:space="preserve">
-    <value>能见度</value>
-    <comment>machine 7448611d</comment>
-  </data>
-  <data name="SubLayer_Weather_FreezingSpray" xml:space="preserve">
-    <value>冻结飞沫</value>
-    <comment>machine 36afc5d9</comment>
-  </data>
-  <data name="SubLayer_Weather_AirTemperature" xml:space="preserve">
-    <value>气温</value>
-    <comment>machine 34790148</comment>
-  </data>
-  <data name="SubLayer_Weather_Precipitation" xml:space="preserve">
-    <value>降水</value>
-    <comment>machine 123c1648</comment>
-  </data>
-  <data name="SubLayer_Weather_PrecipitationAmount" xml:space="preserve">
-    <value>降水量</value>
-    <comment>machine c941cbbf</comment>
-  </data>
-  <data name="SubLayer_Weather_ThunderstormRisk" xml:space="preserve">
-    <value>雷暴风险</value>
-    <comment>machine b0849fc0</comment>
-  </data>
-  <data name="SubLayer_Weather_CloudCover" xml:space="preserve">
-    <value>云量</value>
-    <comment>machine 991ec505</comment>
-  </data>
   <data name="Tooltip_ToggleSubLayerVisibility" xml:space="preserve">
     <value>显示或隐藏此子图层</value>
     <comment>machine 51140283</comment>

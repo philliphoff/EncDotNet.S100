@@ -188,7 +188,7 @@ internal sealed class GetLegendTool
     private static LegendSectionDto Section(LegendSection section) => new(
         section.Id,
         section.Spec,
-        section.Title,
+        section.EnglishTitle ?? section.Title,
         section.Source,
         section.DatasetIds,
         section.TimeState switch
@@ -198,7 +198,7 @@ internal sealed class GetLegendTool
             _ => "none",
         },
         section.TimeSummary,
-        section.Caption,
+        section.EnglishCaption ?? section.Caption,
         section.MarinerSettings,
         section.IsInView,
         section.IsExpanded,

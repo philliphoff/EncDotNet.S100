@@ -1,3 +1,5 @@
+using EncDotNet.S100.Core;
+
 namespace EncDotNet.S100.Pipelines.Coverage;
 
 /// <summary>
@@ -64,6 +66,9 @@ public sealed class ColorBand
     /// <summary>Fill colour for values in the band, as a hex string (e.g. <c>"#C9EDFF"</c>) already resolved from the active palette.</summary>
     public required string Color { get; init; }
 
-    /// <summary>Optional legend label for the band, or <c>null</c>.</summary>
-    public string? Label { get; init; }
+    /// <summary>Optional legend label for the band, or <c>null</c>, in English: <see cref="LabelText"/>'s unless it's set itself.</summary>
+    public string? Label { get => field ?? LabelText?.ToString(); init; }
+
+    /// <summary>The label as a text that can be asked for in another language, or <c>null</c> for a band without a label of our own words.</summary>
+    public LocalizableText? LabelText { get; init; }
 }

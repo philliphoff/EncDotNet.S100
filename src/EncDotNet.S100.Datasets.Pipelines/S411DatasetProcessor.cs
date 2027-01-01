@@ -215,7 +215,7 @@ public sealed class S411DatasetProcessor :
         BuildIceLegend(Catalogue.DisplayModes.ActiveDisplayModeId, Decoder, legend);
 
     /// <inheritdoc />
-    protected override string? LegendCaption => IceLegendCaption(Catalogue.DisplayModes.ActiveDisplayModeId);
+    protected override LocalizableText? LegendCaption => IceLegendCaption(Catalogue.DisplayModes.ActiveDisplayModeId);
 
     /// <summary>
     /// The S-411 key for <paramref name="modeId"/> (see <see cref="BuildLegend"/>),
@@ -239,9 +239,9 @@ public sealed class S411DatasetProcessor :
 
     /// <summary>The caption naming the ice key's WMO table, or <see langword="null"/> for the navigational mode.</summary>
     /// <param name="modeId">The active display mode id, or <see langword="null"/> for the default.</param>
-    internal static string? IceLegendCaption(string? modeId) =>
+    internal static LocalizableText? IceLegendCaption(string? modeId) =>
         Table(modeId) is { Attribute: var attribute }
-            ? attribute == StageOfDevelopmentAttribute ? "Stage of development (WMO colour code)" : "Total concentration (WMO colour code)"
+            ? attribute == StageOfDevelopmentAttribute ? LegendText.Of("S411_StageOfDevelopment") : LegendText.Of("S411_TotalConcentration")
             : null;
 
     private const string ConcentrationAttribute = "totalConcentration";

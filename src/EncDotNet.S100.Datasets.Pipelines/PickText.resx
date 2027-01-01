@@ -524,26 +524,6 @@
     <value>Draft</value>
     <comment>Safety: Whether a weather warning is real: Actual (act on it), or Exercise, System, Test or Draft (do not).</comment>
   </data>
-  <data name="Front_Cold" xml:space="preserve">
-    <value>Cold front</value>
-    <comment>Name of an object in Object information, from a weather map.</comment>
-  </data>
-  <data name="Front_Warm" xml:space="preserve">
-    <value>Warm front</value>
-    <comment>Name of an object in Object information, from a weather map.</comment>
-  </data>
-  <data name="Front_Occluded" xml:space="preserve">
-    <value>Occluded front</value>
-    <comment>Name of an object in Object information, from a weather map.</comment>
-  </data>
-  <data name="Front_Stationary" xml:space="preserve">
-    <value>Stationary front</value>
-    <comment>Name of an object in Object information, from a weather map.</comment>
-  </data>
-  <data name="Front_Trough" xml:space="preserve">
-    <value>Trough</value>
-    <comment>Name of an object in Object information, from a weather map. A line of low air pressure.</comment>
-  </data>
   <data name="Front_HighPressureCentre" xml:space="preserve">
     <value>High {0} hPa</value>
     <comment>Name of an object in Object information, from a weather map. An area of high air pressure. {0}: the pressure.</comment>
@@ -676,10 +656,6 @@
     <value>Forecast point +{0} h.</value>
     <comment>Value of the row Basis. {0}: hours after the forecast was made.</comment>
   </data>
-  <data name="Cyclone_Stationary" xml:space="preserve">
-    <value>stationary</value>
-    <comment>Value of the row Movement: the tropical cyclone is not moving.</comment>
-  </data>
   <data name="Cyclone_WindAndGusts" xml:space="preserve">
     <value>{0} kn, gusts {1} kn</value>
     <comment>Value of the row Max wind.</comment>
@@ -687,66 +663,6 @@
   <data name="Cyclone_Stale" xml:space="preserve">
     <value>Advisory {0} is {1} h old. NHC has probably issued a newer one.</value>
     <comment>Safety: Warning about an old tropical cyclone forecast. {0}: number of the bulletin; {1}: its age in hours. NHC is the US National Hurricane Center.</comment>
-  </data>
-  <data name="Cyclone_Class_Category" xml:space="preserve">
-    <value>Category {0}</value>
-    <comment>Class of a tropical cyclone, as the US National Hurricane Center gives it. {0}: 1 to 5, on the Saffir–Simpson scale.</comment>
-  </data>
-  <data name="Cyclone_Class_TropicalCyclone" xml:space="preserve">
-    <value>Tropical cyclone</value>
-    <comment>Class of a tropical cyclone, as the US National Hurricane Center gives it.</comment>
-  </data>
-  <data name="Cyclone_Class_TropicalDepression" xml:space="preserve">
-    <value>Tropical depression</value>
-    <comment>Class of a tropical cyclone, as the US National Hurricane Center gives it.</comment>
-  </data>
-  <data name="Cyclone_Class_TropicalStorm" xml:space="preserve">
-    <value>Tropical storm</value>
-    <comment>Class of a tropical cyclone, as the US National Hurricane Center gives it.</comment>
-  </data>
-  <data name="Cyclone_Class_Hurricane" xml:space="preserve">
-    <value>Hurricane</value>
-    <comment>Class of a tropical cyclone, as the US National Hurricane Center gives it.</comment>
-  </data>
-  <data name="Cyclone_Class_Typhoon" xml:space="preserve">
-    <value>Typhoon</value>
-    <comment>Class of a tropical cyclone, as the US National Hurricane Center gives it.</comment>
-  </data>
-  <data name="Cyclone_Class_SuperTyphoon" xml:space="preserve">
-    <value>Super typhoon</value>
-    <comment>Class of a tropical cyclone, as the US National Hurricane Center gives it.</comment>
-  </data>
-  <data name="Cyclone_Class_SubtropicalDepression" xml:space="preserve">
-    <value>Subtropical depression</value>
-    <comment>Class of a tropical cyclone, as the US National Hurricane Center gives it.</comment>
-  </data>
-  <data name="Cyclone_Class_SubtropicalStorm" xml:space="preserve">
-    <value>Subtropical storm</value>
-    <comment>Class of a tropical cyclone, as the US National Hurricane Center gives it.</comment>
-  </data>
-  <data name="Cyclone_Class_PostTropical" xml:space="preserve">
-    <value>Post-tropical</value>
-    <comment>Class of a tropical cyclone, as the US National Hurricane Center gives it.</comment>
-  </data>
-  <data name="Cyclone_Class_Low" xml:space="preserve">
-    <value>Low</value>
-    <comment>Class of a tropical cyclone, as the US National Hurricane Center gives it. An area of low air pressure.</comment>
-  </data>
-  <data name="Cyclone_Class_Disturbance" xml:space="preserve">
-    <value>Disturbance</value>
-    <comment>Class of a tropical cyclone, as the US National Hurricane Center gives it.</comment>
-  </data>
-  <data name="Cyclone_Class_TropicalWave" xml:space="preserve">
-    <value>Tropical wave</value>
-    <comment>Class of a tropical cyclone, as the US National Hurricane Center gives it. Not waves on the sea.</comment>
-  </data>
-  <data name="Cyclone_Class_PotentialTropicalCyclone" xml:space="preserve">
-    <value>Potential tropical cyclone</value>
-    <comment>Class of a tropical cyclone, as the US National Hurricane Center gives it.</comment>
-  </data>
-  <data name="Cyclone_Class_Storm" xml:space="preserve">
-    <value>Storm</value>
-    <comment>Class of a tropical cyclone, as the US National Hurricane Center gives it.</comment>
   </data>
   <data name="Cyclone_Part_StormEstimated" xml:space="preserve">
     <value>Storm, estimated between forecast points</value>
@@ -783,18 +699,6 @@
   <data name="Cyclone_Part_BestTrackPointWind" xml:space="preserve">
     <value>Best-track point −{0} h, {1} kn</value>
     <comment>Part of a tropical cyclone forecast that was clicked on the map. A position it has already passed. {0}: hours before the forecast was made; {1}: wind speed.</comment>
-  </data>
-  <data name="Cyclone_Part_ForecastTrack" xml:space="preserve">
-    <value>Forecast track</value>
-    <comment>Part of a tropical cyclone forecast that was clicked on the map.</comment>
-  </data>
-  <data name="Cyclone_Part_PastTrack" xml:space="preserve">
-    <value>Past track</value>
-    <comment>Part of a tropical cyclone forecast that was clicked on the map.</comment>
-  </data>
-  <data name="Cyclone_Part_ConeDaysOneToThree" xml:space="preserve">
-    <value>Cone, days 1–3</value>
-    <comment>Part of a tropical cyclone forecast that was clicked on the map. The area in which its centre will probably stay.</comment>
   </data>
   <data name="Cyclone_Part_ConeDaysFourToFive" xml:space="preserve">
     <value>Cone, days 4–5</value>

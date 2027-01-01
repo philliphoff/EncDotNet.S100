@@ -615,6 +615,8 @@ there's no translation. A value in the text can be a `LocalizableText` too.
 | `FeatureInfo.FeatureTypeNameText`, `FeatureSummary.FeatureTypeNameText` | The name of a feature type that isn't in a catalogue. |
 | `DynamicFeatureProperty.LocalizableLabel` and `LocalizableValue`, `DynamicFeatureDescription.LocalizableTitle` | A live source's pick rows. |
 | `VerticalDatums.GetText(code)` | The name of a vertical datum (S-100 `verticalDatum`). |
+| `LegendEntry.LabelText` | A legend row. `Label` is its English, and names the row. |
+| `LegendCaptionText` and `LegendTitleText` of `CoverageSubLayerBase` and `VectorSubLayer` | The caption and the name of a sub-layer's legend. |
 
 They are `null` for names and values from a dataset or an official catalogue,
 which stay as they are:
@@ -622,6 +624,13 @@ which stay as they are:
 ```csharp
 var name = row.NameText?.GetText(language) ?? row.DisplayName;
 var value = row.ValueText?.GetText(language) ?? row.DisplayText;
+```
+
+Words drawn on the chart, such as a storm's label, are in English unless you set
+`RenderContext.Localize`, or `MapPresentationState.WithLocalize` for a map:
+
+```csharp
+var context = new RenderContext { Localize = text => text.GetText(language) };
 ```
 
 To add a text, add the English to the library's `.resx` file, such as
