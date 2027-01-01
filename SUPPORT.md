@@ -5,18 +5,16 @@ what you need.
 
 ## Questions & general discussion
 
-For "how do I…?" questions, usage help, ideas, and general discussion, please
-use [GitHub Discussions](https://github.com/philliphoff/EncDotNet.S100/discussions).
-This keeps the issue tracker focused on actionable bugs and feature work and
-makes answers discoverable for others.
+For "how do I…?" questions, usage help, ideas, and general discussion, use the
+[feedback form](https://github.com/philliphoff/EncDotNet.S100/issues/new?template=feedback.yml).
+It opens a public GitHub issue, so others can find the answer.
 
 Before asking, it can help to check:
 
 - The [README](README.md) and the per-library `README.md` files under
   `src/<project>/`.
 - The [project documentation](https://soundcharts.app/docs/).
-- Existing [issues](https://github.com/philliphoff/EncDotNet.S100/issues) and
-  [discussions](https://github.com/philliphoff/EncDotNet.S100/discussions) in
+- Existing [issues](https://github.com/philliphoff/EncDotNet.S100/issues), in
   case your question has already been answered.
 
 ## Bug reports & feature requests

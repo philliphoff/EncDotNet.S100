@@ -596,10 +596,6 @@
     <value>Αποστολή σχολίων</value>
     <comment>machine 6a1e36cb</comment>
   </data>
-  <data name="Feedback_DataDescription" xml:space="preserve">
-    <value>Αυτή η αναφορά περιλαμβάνει τα παρακάτω τεχνικά στοιχεία, τα πρόσφατα μηνύματα καταγραφής του προγράμματος προβολής και, προαιρετικά, το στιγμιότυπο οθόνης και τα σχόλιά σας. Δεν συλλέγονται περιεχόμενα αρχείων και ο προσωπικός σας φάκελος εμφανίζεται ως ~ στις διαδρομές αρχείων. Αναπτύξτε το «Εμφάνιση δεδομένων που θα σταλούν» για να τα ελέγξετε όλα πρώτα.</value>
-    <comment>machine 2e5042da</comment>
-  </data>
   <data name="Feedback_YourFeedbackLabel" xml:space="preserve">
     <value>Τα σχόλιά σας</value>
     <comment>machine cdb1c0a5</comment>
@@ -615,10 +611,6 @@
   <data name="Feedback_ScreenshotPreviewTooltip" xml:space="preserve">
     <value>Αυτό ακριβώς είναι το στιγμιότυπο οθόνης που θα συμπεριληφθεί.</value>
     <comment>machine 49b50ea9</comment>
-  </data>
-  <data name="Feedback_RawDataHeader" xml:space="preserve">
-    <value>Εμφάνιση δεδομένων που θα σταλούν</value>
-    <comment>machine 81d4ebf9</comment>
   </data>
   <data name="Feedback_Cancel" xml:space="preserve">
     <value>Άκυρο</value>

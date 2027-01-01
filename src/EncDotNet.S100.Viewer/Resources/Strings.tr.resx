@@ -596,10 +596,6 @@
     <value>Geri Bildirimde Bulun</value>
     <comment>machine 6a1e36cb</comment>
   </data>
-  <data name="Feedback_DataDescription" xml:space="preserve">
-    <value>Bu rapor aşağıdaki teknik ayrıntıları, görüntüleyicinin son günlük iletilerini ve isteğe bağlı ekran görüntünüz ile geri bildiriminizi içerir. Dosya içerikleri toplanmaz; ana klasörünüz yollarda ~ olarak görünür. Önce her şeyi gözden geçirmek için “Gönderilecek verileri göster” bölümünü genişletin.</value>
-    <comment>machine 2e5042da</comment>
-  </data>
   <data name="Feedback_YourFeedbackLabel" xml:space="preserve">
     <value>Geri bildiriminiz</value>
     <comment>machine cdb1c0a5</comment>
@@ -615,10 +611,6 @@
   <data name="Feedback_ScreenshotPreviewTooltip" xml:space="preserve">
     <value>Eklenecek ekran görüntüsü tam olarak budur.</value>
     <comment>machine 49b50ea9</comment>
-  </data>
-  <data name="Feedback_RawDataHeader" xml:space="preserve">
-    <value>Gönderilecek verileri göster</value>
-    <comment>machine 81d4ebf9</comment>
   </data>
   <data name="Feedback_Cancel" xml:space="preserve">
     <value>İptal</value>
