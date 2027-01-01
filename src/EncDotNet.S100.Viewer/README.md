@@ -3135,37 +3135,54 @@ To report a problem, choose **Help** > **Report Feedback…** or the feedback
 button in the title bar, next to the theme toggle. The **Report Feedback**
 dialog:
 
-- Explains what's collected.
+- Says that your feedback becomes a public GitHub issue, what's sent to GitHub
+  and what stays on your computer.
 - Has a box for **Your feedback**.
-- Previews a screenshot of the application window (or, if that fails, of the
-  map). Clear **Include this screenshot of the application** to leave it out.
-- Shows the full JSON payload and the recent log messages under **Show data
-  that will be sent**.
-
-The diagnostics include the app version, build and runtime; the map view
-(center, zoom, coordinate reference system and rotation); each dataset's
-product, visibility and validation error and warning counts; the most recent
-error caught by the global exception handlers (type, message and stack trace);
-any [crashes](#crash-recovery) detected at start-up; and the messages in the
-[Logs](#logs) tab. Paths show your home folder as `~`.
+- Has **Include this screenshot of the application**, which is off until you
+  select it. It then previews the application window (or, if that fails, the
+  map). A screenshot can show your position, routes, vessel names and licensed
+  charts.
+- Shows everything in the report under **Show what the report contains**.
 
 When you choose **Submit Feedback**, SoundCharts:
 
-1. Writes a ZIP bundle to your temp folder containing `diagnostics.json`, your
-   `feedback.txt`, the recent logs as `logs.txt` and, if included,
-   `screenshot.png`. The logs aren't put in the GitHub issue; attach the
-   bundle if they help.
-2. If you included a screenshot, saves it next to the bundle as
-   `…-screenshot.png`, shows that file in your file manager, and copies the
-   screenshot to the clipboard.
-3. Opens a prefilled GitHub new-issue page in your browser.
+1. Saves a ZIP file to your temp folder. It contains your message as
+   `feedback.txt`, `diagnostics.json`, the messages in the [Logs](#logs) tab as
+   `logs.txt` and, if included, `screenshot.png`.
+2. If you included a screenshot, also saves it next to the ZIP file as
+   `…-screenshot.png` and copies it to the clipboard.
+3. Opens a prefilled GitHub new-issue page in your browser, and shows the saved
+   file in your file manager.
 
-Paste the screenshot into the issue with Cmd+V or Ctrl+V. If GitHub reports
-"failed to upload image.png", drag the `…-screenshot.png` file into the form's
-Screenshot field instead; file uploads work when pasting fails.
+| | Sent to GitHub when the page opens | Saved in the ZIP file |
+|---|---|---|
+| Your message | Yes | Yes |
+| App version, theme, palette, operating system, .NET version and language | Yes | Yes |
+| Products loaded, with the number of datasets of each | Yes | Yes |
+| Most recent error, and the versions and last crash-log entry of [crashes](#crash-recovery) found at start-up | Yes | Yes, with more of the logs |
+| Bounds of the map view | No | Yes |
+| Each dataset's name, visibility and validation counts | No | Yes |
+| Catalogues in use | No | Yes |
+| Recent log messages | No | Yes |
+| Screenshot | No | If you include it |
 
-Nothing leaves your computer until you create the GitHub issue, and
-SoundCharts uploads nothing itself.
+GitHub receives the first column as part of the page's address, before you post
+the issue, and the address stays in your browser's history. Paths show your
+home folder as `~`, but the text of an error can still name a file or server.
+Change or delete anything you don't want to publish before you post. After you
+post the issue, anyone can read it.
+
+The address is kept under 3,500 characters, because GitHub refuses longer ones.
+A long error is shortened. If your message is too long, SoundCharts copies all
+of it to the clipboard, in place of the screenshot, so that you can paste it
+over the text in the form.
+
+SoundCharts uploads no files. The logs, the map view and the dataset names are
+published only if you attach the ZIP file. Look through it first.
+
+To add the screenshot to the issue, paste it with Cmd+V or Ctrl+V. If GitHub
+reports "failed to upload image.png", drag the `…-screenshot.png` file into the
+form's **Screenshot** field instead.
 
 ## About and updates
 

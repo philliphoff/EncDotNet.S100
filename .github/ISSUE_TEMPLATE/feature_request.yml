@@ -10,8 +10,8 @@ body:
         trying to solve before jumping to a specific design — that helps us
         consider alternatives.
 
-        For questions or open-ended discussion, use
-        [Discussions](https://github.com/philliphoff/EncDotNet.S100/discussions)
+        For questions or open-ended discussion, use the
+        [feedback form](https://github.com/philliphoff/EncDotNet.S100/issues/new?template=feedback.yml)
         instead.
 
   - type: textarea

@@ -55,8 +55,14 @@ internal sealed record FeedbackSubmitRequest(
 /// <c>screenshot.png</c> written alongside the bundle and revealed in the
 /// file manager for drag-and-drop, or <see langword="null"/> when no
 /// screenshot was included.</param>
+/// <param name="MessageShortened">Whether the user's message was too long for
+/// the issue URL, so that the page shows only its start.</param>
+/// <param name="MessageOnClipboard">Whether the whole message was placed on
+/// the clipboard because it was shortened.</param>
 internal sealed record FeedbackSubmitResult(
     string BundlePath,
     string IssueUrl,
     bool ScreenshotOnClipboard,
-    string? ScreenshotPath);
+    string? ScreenshotPath,
+    bool MessageShortened,
+    bool MessageOnClipboard);

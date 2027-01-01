@@ -1,7 +1,14 @@
 using System.IO.Compression;
 using System.Text;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using EncDotNet.S100.Viewer.Diagnostics;
 using EncDotNet.S100.Viewer.Services;
+using EncDotNet.S100.Viewer.Services.Notifications;
+using EncDotNet.S100.Viewer.Tests.Headless;
+using EncDotNet.S100.Viewer.Tests.Notifications;
+using EncDotNet.S100.Viewer.ViewModels;
+using EncDotNet.S100.Viewer.Views;
 using Microsoft.Extensions.Logging;
 
 namespace EncDotNet.S100.Viewer.Tests;
@@ -9,7 +16,7 @@ namespace EncDotNet.S100.Viewer.Tests;
 /// <summary>
 /// Covers the feedback reporter's pure logic: the diagnostic report
 /// serialisation, the GitHub issue-URL builder, and the on-disk bundle
-/// writer. UI presentation (the dialog) is exercised manually.
+/// writer, and the dialog.
 /// </summary>
 public class FeedbackReportingTests
 {
@@ -88,70 +95,169 @@ public class FeedbackReportingTests
         Assert.DoesNotContain("LastError", json);
     }
 
+    private static string Field(string url, string name) => Uri.UnescapeDataString(
+        url[(url.IndexOf('?', StringComparison.Ordinal) + 1)..].Split('&')
+            .Select(p => p.Split('=', 2))
+            .Single(p => p[0] == name)[1]);
+
     [Fact]
     public void BuildIssueUrl_TargetsFeedbackFormAndPrefillsFields()
     {
-        var report = SampleReport();
-        var json = report.ToJson();
         var url = FeedbackService.BuildIssueUrl(
-            report, "Depth labels overlap", json,
-            "/tmp/S100ViewerFeedback/feedback-x-screenshot.png",
-            hasScreenshot: true, screenshotOnClipboard: true);
+            SampleReport(), "Depth labels overlap", screenshotPath: null, screenshotOnClipboard: false);
 
-        Assert.StartsWith("https://github.com/philliphoff/EncDotNet.S100/issues/new?", url);
-        // Targets the slim, user-friendly feedback form (blank issues are disabled).
-        Assert.Contains("template=feedback.yml", url);
-        // The user's words land in the feedback field, URL-encoded.
-        Assert.Contains("feedback=", url);
-        Assert.Contains(Uri.EscapeDataString("Depth labels overlap"), url);
-        // Diagnostics JSON rides in the auto-collected field.
-        Assert.Contains("diagnostics=", url);
-        Assert.Contains(Uri.EscapeDataString("US5MA1BO"), url);
-        // Title uses the feedback prefix.
-        Assert.Contains(Uri.EscapeDataString("[Feedback]: Depth labels overlap"), url);
+        Assert.StartsWith("https://github.com/philliphoff/EncDotNet.S100/issues/new?template=feedback.yml&", url);
+        Assert.Equal("Depth labels overlap", Field(url, "feedback"));
+        Assert.Equal("[Feedback]: Depth labels overlap", Field(url, "title"));
+        var diagnostics = Field(url, "diagnostics");
+        Assert.Contains("SoundCharts 1.2.3", diagnostics);
+        Assert.Contains("Loaded: S-101 x1", diagnostics);
+        Assert.Contains("System.InvalidOperationException: boom", diagnostics);
+        Assert.DoesNotContain("&screenshot=", url);
     }
 
     [Fact]
-    public void BuildIssueUrl_OffersClipboardPasteAndDragFallback()
+    public void BuildIssueUrl_LeavesOutTheMapViewDatasetNamesAndLocalPaths()
     {
-        var report = SampleReport();
-        var json = report.ToJson();
         var url = FeedbackService.BuildIssueUrl(
-            report, "hi", json, "/tmp/S100ViewerFeedback/feedback-y-screenshot.png",
-            hasScreenshot: true, screenshotOnClipboard: true);
+            SampleReport(), "hi", "/Volumes/Secret/feedback-x-screenshot.png", screenshotOnClipboard: false);
 
-        Assert.Contains("screenshot=", url);
-        // Mentions paste (clipboard succeeded) and the drag-drop fallback file.
-        Assert.Contains(Uri.EscapeDataString("pasting"), url);
-        Assert.Contains(Uri.EscapeDataString("feedback-y-screenshot.png"), url);
+        Assert.DoesNotContain("US5MA1BO", url);
+        Assert.DoesNotContain("Latitude", url);
+        Assert.DoesNotContain("Secret", url);
+    }
+
+    [Theory]
+    [InlineData(true, "(Paste the screenshot here, or drag in feedback-y-screenshot.png)")]
+    [InlineData(false, "(Drag feedback-y-screenshot.png here)")]
+    public void BuildIssueUrl_SaysHowToAddTheScreenshot(bool onClipboard, string expected)
+    {
+        var url = FeedbackService.BuildIssueUrl(
+            SampleReport(), "hi", "/tmp/S100ViewerFeedback/feedback-y-screenshot.png", onClipboard);
+
+        Assert.Equal(expected, Field(url, "screenshot"));
+    }
+
+    [Theory]
+    [InlineData("a")]
+    [InlineData("\n")]
+    [InlineData("海")]
+    [InlineData("🚢")]
+    public void BuildIssueUrl_NeverExceedsTheLimit_AndKeepsTheStartOfTheError(string unit)
+    {
+        var text = string.Concat(Enumerable.Repeat(unit, 20_000));
+        var report = SampleReport() with
+        {
+            LastError = new FeedbackErrorInfo(default, "UI", "T", "m", "FirstLine " + text),
+            PreviousCrashes = [new FeedbackCrashInfo(default, 1, "1.2.2")],
+            CrashLogTail = text,
+        };
+
+        var url = FeedbackService.BuildIssueUrl(
+            report, "Start" + text, "/tmp/feedback-z-screenshot.png", screenshotOnClipboard: true);
+
+        Assert.True(url.Length <= FeedbackService.MaxIssueUrlLength, $"URL too long: {url.Length}");
+        Assert.StartsWith("Start", Field(url, "feedback"));
+        Assert.Contains("shortened", Field(url, "feedback"));
+        Assert.Contains("FirstLine", Field(url, "diagnostics"));
+        Assert.EndsWith("\n```", Field(url, "diagnostics"));
+        // Cut between characters, never inside one.
+        Assert.DoesNotContain('\uFFFD', Uri.UnescapeDataString(url));
     }
 
     [Fact]
-    public void BuildIssueUrl_PointsToFileWhenScreenshotNotOnClipboard()
+    public void The_error_survives_in_the_issue_with_many_catalogues_and_datasets()
     {
-        var report = SampleReport();
-        var json = report.ToJson();
-        var url = FeedbackService.BuildIssueUrl(
-            report, "hi", json, "/tmp/S100ViewerFeedback/feedback-z-screenshot.png",
-            hasScreenshot: true, screenshotOnClipboard: false);
+        var report = SampleReport() with
+        {
+            Catalogues = [.. Enumerable.Range(0, 30).Select(i =>
+                new FeedbackCatalogueInfo($"S-{i}", "2.0.0", "BuiltIn", "InUse", "2.0.0", "BuiltIn", "InUse"))],
+            Datasets = [.. Enumerable.Range(0, 200).Select(i =>
+                new FeedbackDatasetInfo($"US5MA{i}", "S-101", true, 0, 0, 0))],
+        };
 
-        Assert.Contains("screenshot=", url);
-        Assert.Contains(Uri.EscapeDataString("feedback-z-screenshot.png"), url);
-        // Always steers the user to the reliable drag-and-drop path.
-        Assert.Contains(Uri.EscapeDataString("drag"), url);
+        var diagnostics = Field(
+            FeedbackService.BuildIssueUrl(report, "hi", screenshotPath: null, screenshotOnClipboard: false), "diagnostics");
+
+        Assert.Contains("Loaded: S-101 x200", diagnostics);
+        Assert.Contains("InvalidOperationException: boom\n   at X()", diagnostics);
     }
 
     [Fact]
-    public void BuildIssueUrl_TruncatesLongDiagnostics()
+    public void ToIssueText_HasOnlyTheNewestCrashLogEntry()
     {
-        var report = SampleReport();
-        var bigJson = new string('x', 20_000);
-        var url = FeedbackService.BuildIssueUrl(
-            report, "hi", bigJson, "/tmp/b.zip", hasScreenshot: false, screenshotOnClipboard: false);
+        var report = SampleReport(withError: false) with
+        {
+            PreviousCrashes = [new FeedbackCrashInfo(default, 4242, "1.2.2")],
+            CrashLogTail = "2026-06-01T10:00:00.0000000Z [UI] older\n\n2026-06-14T10:00:00.0000000Z [UI] newest\n   at Y()\n\n",
+        };
 
-        Assert.Contains(Uri.EscapeDataString("truncated"), url);
-        // Even with a huge report, the URL stays within a sane bound.
-        Assert.True(url.Length < 16_000, $"URL unexpectedly long: {url.Length}");
+        var text = report.ToIssueText();
+
+        Assert.Contains("Crashed before: 1.2.2", text);
+        Assert.Contains("newest\n   at Y()", text);
+        Assert.DoesNotContain("older", text);
+        Assert.DoesNotContain("4242", text);
+    }
+
+    [Theory]
+    [InlineData(null, false, false, false, "bundle.zip")]
+    [InlineData("/t/s.png", true, false, false, "/t/s.png")]
+    [InlineData(null, false, true, true, "clipboard")]
+    [InlineData(null, false, true, false, "feedback.txt")]
+    public void The_confirmation_names_what_was_saved_and_copied(
+        string? screenshot, bool screenshotCopied, bool shortened, bool messageCopied, string expected)
+    {
+        var text = FeedbackDialogViewModel.SubmittedText(
+            new FeedbackSubmitResult("/t/bundle.zip", "u", screenshotCopied, screenshot, shortened, messageCopied));
+
+        Assert.Contains(expected, text);
+        if (screenshot is null)
+            Assert.DoesNotContain("screenshot", text, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [AvaloniaFact]
+    public async Task The_dialog_warns_that_feedback_is_public_and_sends_no_screenshot_unless_chosen()
+    {
+        var service = new FakeFeedbackService();
+        var dialog = new FeedbackDialogViewModel(
+            new ShadUI.DialogManager(), service,
+            new NotificationService(new ImmediateUiDispatcher(), TimeProvider.System, new RecordingUrls()));
+        await dialog.InitializeAsync();
+        using var host = ViewHost.Show(new FeedbackDialogView { DataContext = dialog }, 560, 600);
+
+        Assert.Contains("public", host.Find<TextBlock>("Feedback.PublicNotice").Text);
+        var include = host.Find<CheckBox>("Feedback.IncludeScreenshot");
+        Assert.False(include.IsChecked);
+
+        host.Click(host.Find<ToggleButton>("Feedback.ShowRawData"));
+        Assert.Equal(SampleReport().ToIssueText(), host.Find<SelectableTextBlock>("Feedback.IssueDetails").Text);
+
+        host.Click(host.Find<Button>("Feedback.Submit"));
+        Assert.NotNull(service.Submitted);
+        Assert.Null(service.Submitted.ScreenshotPng);
+
+        host.Click(include);
+        host.Click(host.Find<Button>("Feedback.Submit"));
+        Assert.NotNull(service.Submitted.ScreenshotPng);
+    }
+
+    private sealed class FakeFeedbackService : IFeedbackService
+    {
+        private static readonly byte[] Png = Convert.FromBase64String(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==");
+
+        public FeedbackSubmitRequest? Submitted { get; private set; }
+
+        public Task<FeedbackCollectResult> CollectAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult(new FeedbackCollectResult(SampleReport(), Png));
+
+        public Task<FeedbackSubmitResult> SubmitAsync(
+            FeedbackSubmitRequest request, CancellationToken cancellationToken = default)
+        {
+            Submitted = request;
+            return Task.FromResult(new FeedbackSubmitResult("/t/b.zip", "u", false, null, false, false));
+        }
     }
 
     [Fact]
@@ -277,7 +383,7 @@ public class FeedbackReportingTests
         Assert.DoesNotContain("RecentLogs", json);
         Assert.DoesNotContain("SECOM fetch failed", json);
 
-        var url = FeedbackService.BuildIssueUrl(report, "Broken", json, screenshotPath: null, hasScreenshot: false, screenshotOnClipboard: false);
+        var url = FeedbackService.BuildIssueUrl(report, "Broken", screenshotPath: null, screenshotOnClipboard: false);
         Assert.DoesNotContain(Uri.EscapeDataString("SECOM fetch failed"), url);
         Assert.DoesNotContain("SECOM%20fetch%20failed", url);
     }

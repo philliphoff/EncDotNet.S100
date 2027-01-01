@@ -4,6 +4,9 @@ using System.IO.Compression;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
+using Avalonia.Controls;
+using Avalonia.Input.Platform;
+using Avalonia.Threading;
 using EncDotNet.S100.Viewer.Diagnostics;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.ViewModels;
@@ -24,11 +27,21 @@ internal sealed class FeedbackService : IFeedbackService
     private const string GitHubRepository = "philliphoff/EncDotNet.S100";
 
     /// <summary>
-    /// Soft cap on the diagnostics JSON embedded in the issue body. URLs
-    /// over ~8 KB are rejected by some browsers/servers, so the full data
-    /// always lives in the saved bundle and only a trimmed copy is inlined.
+    /// Longest issue URL to open. GitHub answers a longer one with an error,
+    /// and when the user isn't signed in it puts the whole URL, escaped again,
+    /// into its sign-in link, which failed from about 5,000 characters when
+    /// measured (January 2027). What doesn't fit is in the saved ZIP.
     /// </summary>
-    private const int MaxInlineJsonChars = 4000;
+    internal const int MaxIssueUrlLength = 3500;
+
+    /// <summary>
+    /// Most of <see cref="MaxIssueUrlLength"/>, in escaped characters, that
+    /// the user's message takes, so that there's room for the error.
+    /// </summary>
+    private const int MaxEscapedMessageLength = 2000;
+
+    /// <summary>Ends a text that was cut to fit the issue URL.</summary>
+    private const string CutMarker = "\n… (shortened; the full text is in the report ZIP)";
 
     private readonly DatasetsViewModel _datasets;
     private readonly IMapViewportNotifier _viewport;
@@ -279,22 +292,18 @@ internal sealed class FeedbackService : IFeedbackService
             () => WriteArtifacts(json, userMessage, request.ScreenshotPng, logsText),
             cancellationToken).ConfigureAwait(false);
 
-        // Place the screenshot on the clipboard so the user can paste it
-        // straight into the GitHub issue (a URL cannot embed an image).
-        // Pasting is convenient but flaky: GitHub's browser paste-to-upload
-        // frequently reports "failed to upload image.png" even for a valid
-        // PNG, whereas dragging the standalone file in is reliable. The
-        // revealed screenshot.png below is the dependable fallback.
-        var screenshotOnClipboard = false;
-        if (hasScreenshot)
-        {
-            screenshotOnClipboard = await TryCopyImageToClipboardAsync(
-                request.ScreenshotPng!, cancellationToken).ConfigureAwait(false);
-        }
+        // A message too long for the URL goes on the clipboard, so that the
+        // user can paste all of it. Otherwise the screenshot does: pasting is
+        // quick, but GitHub often reports "failed to upload image.png" for a
+        // valid PNG, so the file revealed below is the dependable way.
+        var messageShortened = IsMessageShortened(userMessage);
+        var messageOnClipboard = messageShortened
+            && await TryCopyTextToClipboardAsync(userMessage).ConfigureAwait(false);
+        var screenshotOnClipboard = hasScreenshot
+            && !messageOnClipboard
+            && await TryCopyImageToClipboardAsync(request.ScreenshotPng!, cancellationToken).ConfigureAwait(false);
 
-        var issueUrl = BuildIssueUrl(
-            request.Report, userMessage, json, screenshotPath,
-            hasScreenshot, screenshotOnClipboard);
+        var issueUrl = BuildIssueUrl(request.Report, userMessage, screenshotPath, screenshotOnClipboard);
 
         OpenInBrowser(issueUrl);
 
@@ -302,7 +311,8 @@ internal sealed class FeedbackService : IFeedbackService
         // issue; fall back to the bundle when there is no screenshot.
         RevealInFileManager(screenshotPath ?? bundlePath);
 
-        return new FeedbackSubmitResult(bundlePath, issueUrl, screenshotOnClipboard, screenshotPath);
+        return new FeedbackSubmitResult(
+            bundlePath, issueUrl, screenshotOnClipboard, screenshotPath, messageShortened, messageOnClipboard);
     }
 
     /// <summary>
@@ -375,71 +385,97 @@ internal sealed class FeedbackService : IFeedbackService
     }
 
     /// <summary>
-    /// Builds a GitHub URL that opens the repository's slim, user-friendly
-    /// <c>feedback.yml</c> issue form with its fields pre-populated. Blank
-    /// issues are disabled on the repo, so targeting a form by template name
-    /// (and prefilling by field id) is the only way to land the user on a form
-    /// that already contains the details. The full technical payload rides in
-    /// the auto-collected "diagnostics" field rather than a developer-oriented
-    /// bug-report layout.
+    /// Builds a GitHub URL that opens the repository's <c>feedback.yml</c>
+    /// issue form with its fields filled in. Blank issues are disabled on the
+    /// repo, so targeting a form by template name (and prefilling by field id)
+    /// is the only way to land the user on a form with the details.
     /// </summary>
+    /// <remarks>
+    /// GitHub receives the URL when the page opens, before the user posts
+    /// anything, so it carries only <see cref="FeedbackReport.ToIssueText"/>,
+    /// not the map view, dataset names, logs or local paths. It's never longer
+    /// than <see cref="MaxIssueUrlLength"/>.
+    /// </remarks>
     internal static string BuildIssueUrl(
         FeedbackReport report,
         string userMessage,
-        string json,
         string? screenshotPath,
-        bool hasScreenshot,
         bool screenshotOnClipboard)
     {
-        _ = report;
-
-        var inlineJson = json.Length > MaxInlineJsonChars
-            ? json[..MaxInlineJsonChars] + "\n… (truncated — see diagnostics.json in the bundle)"
-            : json;
-        var diagnostics = "```json\n" + inlineJson + "\n```";
-
-        // GitHub's clipboard paste-to-upload is flaky ("failed to upload
-        // image.png") even for a valid PNG, so the prefilled prompt always
-        // points the user at the standalone file revealed in their file
-        // manager — dragging it in is the reliable path. When the clipboard
-        // copy succeeded we still offer paste first as the quicker option.
-        var screenshot = string.Empty;
-        if (hasScreenshot)
-        {
-            var fileName = screenshotPath is null
-                ? "screenshot.png"
-                : Path.GetFileName(screenshotPath);
-
-            var builder = new StringBuilder();
-            if (screenshotOnClipboard)
-                builder.Append("A screenshot is on your clipboard — try pasting it here with ⌘V / Ctrl+V. ");
-            builder.Append("If the upload fails, drag ")
-                .Append(fileName)
-                .Append(" into this field instead");
-            if (screenshotPath is not null)
-                builder.Append(" (it was just revealed in your file manager: ").Append(HomePathRedactor.Redact(screenshotPath)).Append(')');
-            builder.Append(" — uploading the file is more reliable than pasting.");
-            screenshot = builder.ToString();
-        }
-
-        var fields = new Dictionary<string, string>
-        {
-            ["title"] = BuildIssueTitle(userMessage),
-            ["feedback"] = string.IsNullOrWhiteSpace(userMessage) ? string.Empty : userMessage,
-            ["screenshot"] = screenshot,
-            ["diagnostics"] = diagnostics,
-        };
+        ArgumentNullException.ThrowIfNull(report);
+        ArgumentNullException.ThrowIfNull(userMessage);
 
         var query = new StringBuilder($"https://github.com/{GitHubRepository}/issues/new?template=feedback.yml");
-        foreach (var (key, value) in fields)
+        Append("title", BuildIssueTitle(userMessage));
+        Append("feedback", CutToEscapedLength(userMessage, MaxEscapedMessageLength));
+        if (screenshotPath is not null)
         {
-            if (string.IsNullOrEmpty(value))
-                continue;
-            query.Append('&').Append(key).Append('=').Append(Uri.EscapeDataString(value));
+            Append("screenshot", screenshotOnClipboard
+                ? $"(Paste the screenshot here, or drag in {Path.GetFileName(screenshotPath)})"
+                : $"(Drag {Path.GetFileName(screenshotPath)} here)");
         }
 
+        const string open = "```text\n";
+        const string close = "\n```";
+        const string name = "diagnostics";
+        var room = MaxIssueUrlLength - query.Length - name.Length - 2
+            - EscapedLength(open) - EscapedLength(close);
+        var details = CutToEscapedLength(report.ToIssueText(), room);
+        if (details.Length > 0)
+            Append(name, open + details + close);
+
         return query.ToString();
+
+        void Append(string key, string value)
+        {
+            if (value.Length > 0)
+                query.Append('&').Append(key).Append('=').Append(Uri.EscapeDataString(value));
+        }
     }
+
+    /// <summary>Whether <paramref name="userMessage"/> is too long for the issue URL to hold all of it.</summary>
+    internal static bool IsMessageShortened(string userMessage) =>
+        EscapedLength(userMessage) > MaxEscapedMessageLength;
+
+    /// <summary>
+    /// <paramref name="text"/>, cut between characters and marked as cut when
+    /// escaping it for a URL would take more than <paramref name="maxLength"/>
+    /// characters; empty when not even the mark fits.
+    /// </summary>
+    internal static string CutToEscapedLength(string text, int maxLength)
+    {
+        if (EscapedLength(text) <= maxLength)
+            return text;
+
+        var room = maxLength - EscapedLength(CutMarker);
+        if (room < 0)
+            return string.Empty;
+
+        var end = 0;
+        foreach (var rune in text.EnumerateRunes())
+        {
+            room -= EscapedLength(rune);
+            if (room < 0)
+                break;
+            end += rune.Utf16SequenceLength;
+        }
+
+        return text[..end] + CutMarker;
+    }
+
+    private static int EscapedLength(string text)
+    {
+        var length = 0;
+        foreach (var rune in text.EnumerateRunes())
+            length += EscapedLength(rune);
+        return length;
+    }
+
+    /// <summary>The characters <see cref="Uri.EscapeDataString(string)"/> writes for <paramref name="rune"/>.</summary>
+    private static int EscapedLength(Rune rune) =>
+        rune.IsAscii && (char.IsAsciiLetterOrDigit((char)rune.Value) || rune.Value is '-' or '_' or '.' or '~')
+            ? 1
+            : rune.Utf8SequenceLength * 3;
 
     private static string BuildIssueTitle(string userMessage)
     {
@@ -497,6 +533,25 @@ internal sealed class FeedbackService : IFeedbackService
         catch
         {
             // Best-effort.
+        }
+    }
+
+    /// <summary>Best-effort copy of text onto the clipboard, through the main window.</summary>
+    private async Task<bool> TryCopyTextToClipboardAsync(string text)
+    {
+        try
+        {
+            return await Dispatcher.UIThread.InvokeAsync(async () =>
+            {
+                if (_screenshot.Target is not { } target || TopLevel.GetTopLevel(target)?.Clipboard is not { } clipboard)
+                    return false;
+                await clipboard.SetTextAsync(text);
+                return true;
+            }).ConfigureAwait(false);
+        }
+        catch
+        {
+            return false;
         }
     }
 

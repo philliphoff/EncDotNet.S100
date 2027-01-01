@@ -1,14 +1,17 @@
+using System.Globalization;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using EncDotNet.S100.Viewer.Diagnostics;
 
 namespace EncDotNet.S100.Viewer.Services;
 
 /// <summary>
 /// Read-only snapshot of the diagnostic data the feedback reporter
-/// collects automatically. Everything shown to the user in the dialog's
-/// "raw data" section, and everything written to the feedback bundle,
-/// comes from this record — there is no hidden collection.
+/// collects automatically. Everything the dialog lists under what the report
+/// contains, everything in the issue link and everything written to the
+/// feedback bundle comes from this record — there is no hidden collection.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -19,7 +22,8 @@ namespace EncDotNet.S100.Viewer.Services;
 /// <para>
 /// <see cref="RecentLogs"/> is shown in the raw-data section and written to
 /// the bundle as <c>logs.txt</c> (<see cref="LogsToText"/>), but is left out
-/// of <see cref="ToJson"/>, so it never rides in the prefilled issue URL.
+/// of <see cref="ToJson"/>. Only <see cref="ToIssueText"/> goes in the issue
+/// URL; the rest stays on the computer unless the user attaches the bundle.
 /// Paths in the report have the user's home directory replaced with <c>~</c>.
 /// </para>
 /// </remarks>
@@ -93,7 +97,7 @@ internal sealed partial record FeedbackReport
 
     /// <summary>
     /// Serialises the report to indented JSON — exactly the text shown in
-    /// the dialog's raw-data section and written to the bundle.
+    /// the dialog and written to the bundle.
     /// </summary>
     public string ToJson() => JsonSerializer.Serialize(this, ReportJson.FeedbackReport);
 
@@ -103,6 +107,59 @@ internal sealed partial record FeedbackReport
     /// redacted when the report is built, not here.
     /// </summary>
     public string LogsToText() => LogEntry.ToText(RecentLogs);
+
+    /// <summary>
+    /// The short technical summary filled in on the public GitHub page: the
+    /// app, system and products loaded, then the latest error and crash. It
+    /// leaves out the map view, dataset names and logs. An error's own text
+    /// can still name a file. Always English, like the logs.
+    /// </summary>
+    public string ToIssueText()
+    {
+        var sb = new StringBuilder();
+        sb.Append(Application.Name).Append(' ').Append(Application.Version)
+            .Append(" (").Append(Application.Theme).Append(", ").Append(Application.Palette).Append(")\n");
+        sb.Append(Runtime.OperatingSystem).Append(", ").Append(Runtime.Architecture).Append(", ")
+            .Append(Runtime.FrameworkDescription).Append(", ").Append(Runtime.Culture).Append('\n');
+
+        var products = Datasets
+            .GroupBy(d => d.ProductSpec, StringComparer.Ordinal)
+            .OrderBy(g => g.Key, StringComparer.Ordinal)
+            .Select(g => string.Create(CultureInfo.InvariantCulture, $"{g.Key} x{g.Count()}"))
+            .ToArray();
+        sb.Append("Loaded: ").Append(products.Length == 0 ? "nothing" : string.Join(", ", products));
+
+        if (LastError is { } error)
+        {
+            // StackTrace is the exception's full text, so it starts with the
+            // type and message.
+            sb.Append("\n\nLast error (").Append(error.Source).Append("):\n")
+                .Append(error.StackTrace
+                    ?? (error.ExceptionType is null ? error.Message : $"{error.ExceptionType}: {error.Message}"));
+        }
+
+        if (PreviousCrashes.Count > 0)
+        {
+            sb.Append("\n\nCrashed before: ")
+                .AppendJoin(", ", PreviousCrashes.Select(c => c.Version ?? "unknown version"));
+            if (CrashLogTail is { } tail)
+                sb.Append("\nEnd of the crash log:\n").Append(LastCrashLogEntry(tail));
+        }
+
+        // The text goes in a Markdown code block.
+        return sb.ToString().Trim().Replace("```", "'''", StringComparison.Ordinal);
+    }
+
+    /// <summary>The newest entry in the end of a crash log, or all of it when no entry starts there.</summary>
+    private static string LastCrashLogEntry(string tail)
+    {
+        var starts = CrashLogEntryStart().Matches(tail);
+        return starts.Count == 0 ? tail : tail[starts[^1].Index..];
+    }
+
+    /// <summary>How <see cref="CrashLog.Append"/> starts an entry.</summary>
+    [GeneratedRegex(@"^\d{4}-\d{2}-\d{2}T\S+ \[", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
+    private static partial Regex CrashLogEntryStart();
 
     [JsonSerializable(typeof(FeedbackReport))]
     private sealed partial class ReportJsonContext : JsonSerializerContext;

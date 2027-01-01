@@ -1,14 +1,17 @@
-name: Viewer feedback
-description: Send feedback from SoundCharts (prefilled by the app's "Report Feedback" command).
+name: Feedback or question
+description: Ask a question or send feedback. SoundCharts' "Report Feedback" command opens this form filled in.
 title: "[Feedback]: "
 labels: ["feedback"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for your feedback! This form is normally opened pre-filled by
-        the viewer's **Report Feedback** command. Review what's here, paste your
-        screenshot if you captured one, and submit.
+        Thanks for your feedback! SoundCharts normally opens this form filled in,
+        from **Help** > **Report Feedback…**.
+
+        **This issue will be public.** Anyone can read it, along with your GitHub
+        name. Remove anything you don't want to publish before you submit it, and
+        don't attach licensed chart data.
 
   - type: textarea
     id: feedback
@@ -23,18 +26,18 @@ body:
     attributes:
       label: Screenshot
       description: |
-        If the viewer copied a screenshot to your clipboard, paste it here with
-        **⌘V / Ctrl+V**. If that paste fails with "failed to upload", the viewer
-        also revealed a `screenshot.png` file in your file manager — drag that
-        file into this field instead (file uploads are more reliable than
-        pasting). You can leave this empty.
+        Optional. If SoundCharts copied a screenshot to your clipboard, paste it
+        here with **⌘V / Ctrl+V**. If GitHub says "failed to upload", drag in the
+        `…-screenshot.png` file that SoundCharts showed in your file manager.
+        Check that it doesn't show a position, route or vessel you don't want to
+        publish.
 
   - type: textarea
     id: diagnostics
     attributes:
       label: Technical details (auto-collected)
       description: |
-        Collected automatically by the viewer to help diagnose the issue (app
-        version, OS, .NET runtime, current viewport, loaded datasets, and the
-        most recent error, if any). No file contents or personal data are
-        included. Edit or delete anything you don't want to share.
+        Filled in by SoundCharts: app version, operating system, .NET version,
+        language, the products loaded, and the latest error or crash. An error
+        can name a file or server. Change or delete anything you don't want to
+        publish.
