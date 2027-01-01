@@ -29,7 +29,9 @@ public class DatasetEntryVersionWarningTests
         entry.SetVersionAssessment(assessment);
 
         Assert.True(entry.HasVersionWarning);
-        Assert.False(string.IsNullOrEmpty(entry.VersionWarningTooltip));
+        // SoundCharts words the warning itself, so it can be translated; in
+        // English it says what the library says.
+        Assert.Equal(assessment?.BuildMessage(), entry.VersionWarningTooltip);
         Assert.Contains(nameof(DatasetEntry.HasVersionWarning), observed);
         Assert.Contains(nameof(DatasetEntry.VersionWarningTooltip), observed);
     }

@@ -477,7 +477,8 @@
                                                                FontWeight="SemiBold"
                                                                LetterSpacing="0.5"
                                                                Opacity="0.6"
-                                                               Margin="0,2,0,0" />
+                                                               TextWrapping="Wrap"
+                                                               Margin="0,2,12,0" />
                                                     <ItemsControl ItemsSource="{Binding ViewingGroups}">
                                                         <ItemsControl.ItemTemplate>
                                                             <DataTemplate x:DataType="vm:EcdisViewingGroupViewModel">
@@ -488,8 +489,8 @@
                                                                       ToolTip.Tip="{Binding Tooltip}">
                                                                     <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                                                         <TextBlock Text="{Binding DisplayLabel}"
-                                                                                   TextWrapping="NoWrap"
-                                                                                   TextTrimming="CharacterEllipsis" />
+                                                                                   TextWrapping="Wrap"
+                                                                                   Margin="0,3" />
                                                                         <!-- A group a portrayal workaround's overlay added (#2117). -->
                                                                         <TextBlock Text="{Binding AddedByLabel}"
                                                                                    IsVisible="{Binding IsAddedByWorkaround}"

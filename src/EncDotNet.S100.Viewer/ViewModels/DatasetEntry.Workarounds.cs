@@ -72,7 +72,7 @@ internal sealed partial class DatasetEntry
                     Strings.Workarounds_TooltipLineFormat,
                     outcome.Workaround.Id,
                     StatusName(outcome.Status),
-                    outcome.Workaround.Reason);
+                    Strings.WorkaroundReason(outcome.Workaround.Id) ?? outcome.Workaround.Reason);
             }
 
             return text.ToString();

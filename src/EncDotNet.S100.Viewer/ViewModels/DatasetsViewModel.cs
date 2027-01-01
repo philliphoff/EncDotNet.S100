@@ -328,7 +328,10 @@ internal sealed partial class DatasetEntry : ViewModelBase
     /// when <see cref="HasVersionWarning"/> is false.
     /// </summary>
     public string? VersionWarningTooltip =>
-        HasVersionWarning ? EditionNotIncludedWarning ?? VersionAssessment?.BuildMessage() : null;
+        VersionAssessment is { IsWarning: true } a
+            ? EditionNotIncludedWarning
+                ?? string.Format(CultureInfo.CurrentCulture, Strings.Datasets_EditionWarning, a.Declared.Name, a.Declared.Edition, a.Implemented)
+            : null;
 
     private SpecVersionAssessment? _versionAssessment;
     private SpecVersionAssessment? VersionAssessment =>

@@ -21265,4 +21265,840 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <value>Look-ahead min {0:0.0} m</value>
     <comment>Safety: Extra clause in a vessel's live UKC tooltip when the look-ahead corridor is shallower. {0}: minimum corridor UKC in metres.</comment>
   </data>
+  <data name="ViewingGroupSection_ChartDisplayCursor" xml:space="preserve">
+    <value>Chart display &amp; cursor</value>
+    <comment>Heading in Display controls, above a group of switches.</comment>
+  </data>
+  <data name="ViewingGroupSection_LandCoastline" xml:space="preserve">
+    <value>Land &amp; coastline</value>
+    <comment>Heading in Display controls, above a group of switches.</comment>
+  </data>
+  <data name="ViewingGroupSection_DepthsContoursSoundings" xml:space="preserve">
+    <value>Depths, contours &amp; soundings</value>
+    <comment>Safety: Heading in Display controls, above a group of switches.</comment>
+  </data>
+  <data name="ViewingGroupSection_SeabedRocksWrecks" xml:space="preserve">
+    <value>Seabed, rocks &amp; wrecks</value>
+    <comment>Heading in Display controls, above a group of switches.</comment>
+  </data>
+  <data name="ViewingGroupSection_Dangers" xml:space="preserve">
+    <value>Dangers</value>
+    <comment>Safety: Heading in Display controls, above a group of switches.</comment>
+  </data>
+  <data name="ViewingGroupSection_AidsToNavigation" xml:space="preserve">
+    <value>Aids to navigation</value>
+    <comment>Heading in Display controls, above a group of switches.</comment>
+  </data>
+  <data name="ViewingGroupSection_TrafficRouteingAreas" xml:space="preserve">
+    <value>Traffic routeing &amp; areas</value>
+    <comment>Heading in Display controls, above a group of switches.</comment>
+  </data>
+  <data name="ViewingGroupSection_LandmarksPortFeatures" xml:space="preserve">
+    <value>Landmarks &amp; port features</value>
+    <comment>Heading in Display controls, above a group of switches.</comment>
+  </data>
+  <data name="ViewingGroupSection_ServicesStations" xml:space="preserve">
+    <value>Services &amp; stations</value>
+    <comment>Heading in Display controls, above a group of switches.</comment>
+  </data>
+  <data name="ViewingGroupSection_TidesCurrents" xml:space="preserve">
+    <value>Tides &amp; currents</value>
+    <comment>Safety: Heading in Display controls, above a group of switches.</comment>
+  </data>
+  <data name="ViewingGroupSection_AdministrativeBoundaries" xml:space="preserve">
+    <value>Administrative &amp; boundaries</value>
+    <comment>Heading in Display controls, above a group of switches.</comment>
+  </data>
+  <data name="ViewingGroupSection_TextLabels" xml:space="preserve">
+    <value>Text labels</value>
+    <comment>Heading in Display controls, above a group of switches.</comment>
+  </data>
+  <data name="ViewingGroupSection_AlertHighlights" xml:space="preserve">
+    <value>Alert highlights</value>
+    <comment>Safety: Heading in Display controls, above a group of switches. Areas highlighted when they set off an alert.</comment>
+  </data>
+  <data name="ViewingGroupSection_MarinerSelectors" xml:space="preserve">
+    <value>Mariner selectors</value>
+    <comment>Heading in Display controls, above a group of switches. Options the mariner turns on and off.</comment>
+  </data>
+  <data name="ViewingGroup_Cursor" xml:space="preserve">
+    <value>Cursor</value>
+    <comment>Display controls: a switch that shows or hides this on the chart. The chart symbol of the electronic cursor, not the mouse pointer.</comment>
+  </data>
+  <data name="ViewingGroup_ScaleBarLatitudeScale" xml:space="preserve">
+    <value>Scale bar and latitude scale</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_NorthArrow" xml:space="preserve">
+    <value>North arrow</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_NoDataUnsurveyedIncompletely" xml:space="preserve">
+    <value>No data, unsurveyed, and incompletely surveyed areas</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_NonHODataBoundary" xml:space="preserve">
+    <value>Non-HO data boundary</value>
+    <comment>Display controls: a switch that shows or hides this on the chart. HO is hydrographic office: the edge of data that doesn't come from one.</comment>
+  </data>
+  <data name="ViewingGroup_UnknownObject" xml:space="preserve">
+    <value>Unknown object</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_ChartScaleBoundaryOverscale" xml:space="preserve">
+    <value>Chart scale boundary and overscale data</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart. Overscale is a chart shown at a larger scale than it was made for.</comment>
+  </data>
+  <data name="ViewingGroup_GeographicNamePlaceholders" xml:space="preserve">
+    <value>Geographic name placeholders</value>
+    <comment>Display controls: a switch that shows or hides this on the chart. Objects that only carry a place name.</comment>
+  </data>
+  <data name="ViewingGroup_LandArea" xml:space="preserve">
+    <value>Land area</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_Shoreline" xml:space="preserve">
+    <value>Shoreline</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_CoastlineGlaciersShorelineConstruction" xml:space="preserve">
+    <value>Coastline, glaciers, shoreline construction, and floating structures</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_LocksCanalsRivers" xml:space="preserve">
+    <value>Locks, canals, and rivers</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_LakesSlopingGroundDykes" xml:space="preserve">
+    <value>Lakes, sloping ground, dykes, causeways, dams, and dock areas</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_DunesHillsRidgesClifftops" xml:space="preserve">
+    <value>Dunes, hills, ridges, clifftops, contours, and elevations</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_TreesVegetationMangroveMarsh" xml:space="preserve">
+    <value>Trees, vegetation, mangrove, and marsh</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_RiversLakesRapidsWaterfalls" xml:space="preserve">
+    <value>Rivers, lakes, rapids, and waterfalls</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_Tideways" xml:space="preserve">
+    <value>Tideways</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart. A tideway is a channel the tide runs in.</comment>
+  </data>
+  <data name="ViewingGroup_SafetyContour" xml:space="preserve">
+    <value>Safety contour</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_DepthDredgedAreas" xml:space="preserve">
+    <value>Depth and dredged areas</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_SweptAreas" xml:space="preserve">
+    <value>Swept areas</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart. Areas checked by wire or sonar to be clear down to a depth.</comment>
+  </data>
+  <data name="ViewingGroup_Soundings" xml:space="preserve">
+    <value>Soundings</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_DepthContoursOtherThan" xml:space="preserve">
+    <value>Depth contours (other than safety contour)</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_WaterTurbulence" xml:space="preserve">
+    <value>Water turbulence</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart. Breakers, eddies, overfalls and tide rips.</comment>
+  </data>
+  <data name="ViewingGroup_MooringFerryCablesSeabed" xml:space="preserve">
+    <value>Mooring and ferry cables, seabed tunnels, and sandwaves</value>
+    <comment>Display controls: a switch that shows or hides this on the chart. Sandwaves are large ridges of sand on the seabed.</comment>
+  </data>
+  <data name="ViewingGroup_NatureSeabed" xml:space="preserve">
+    <value>Nature of seabed</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_SpringsSeaweed" xml:space="preserve">
+    <value>Springs and seaweed</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_PipelineCableAreas" xml:space="preserve">
+    <value>Pipeline and cable areas</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_NonDangerousRocksWrecks" xml:space="preserve">
+    <value>Non-dangerous rocks, wrecks, and obstructions</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_NonDangerousRocksWrecksObstructions" xml:space="preserve">
+    <value>Non-dangerous rocks, wrecks, and obstructions (with sounding)</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_SubmarineCablesPipelines" xml:space="preserve">
+    <value>Submarine cables and pipelines</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_DangersAboveWater" xml:space="preserve">
+    <value>Dangers above water</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_IsolatedUnderwaterDangersIn" xml:space="preserve">
+    <value>Isolated underwater dangers in deep water</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_NonIsolatedUnderwaterDangers" xml:space="preserve">
+    <value>Non-isolated underwater dangers</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_IsolatedAboveWaterDangers" xml:space="preserve">
+    <value>Isolated above-water dangers in safe water</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_IsolatedUnderwaterDangersInUnsafe" xml:space="preserve">
+    <value>Isolated underwater dangers in unsafe water</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_IsolatedAboveWaterDangersIn" xml:space="preserve">
+    <value>Isolated above-water dangers in unsafe water</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_Chart1FeaturesVirtual" xml:space="preserve">
+    <value>Chart 1 features and virtual AIS aids</value>
+    <comment>Display controls: a switch that shows or hides this on the chart. Chart 1 is the chart that explains the symbols.</comment>
+  </data>
+  <data name="ViewingGroup_BuoysLightFloatsMooring" xml:space="preserve">
+    <value>Buoys, light floats, and mooring buoys</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_LightVessels" xml:space="preserve">
+    <value>Light vessels</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_Beacons" xml:space="preserve">
+    <value>Beacons</value>
+    <comment>Display controls: a switch that shows or hides this on the chart. Fixed marks, not radio beacons.</comment>
+  </data>
+  <data name="ViewingGroup_Daymarks" xml:space="preserve">
+    <value>Daymarks</value>
+    <comment>Display controls: a switch that shows or hides this on the chart. A daymark is an unlit mark used for navigation by day.</comment>
+  </data>
+  <data name="ViewingGroup_DistanceMarks" xml:space="preserve">
+    <value>Distance marks</value>
+    <comment>Display controls: a switch that shows or hides this on the chart. Marks that show the distance along a waterway.</comment>
+  </data>
+  <data name="ViewingGroup_DirectionBuoyageIALARegions" xml:space="preserve">
+    <value>Direction of buoyage and IALA regions</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_TopmarksPaperChartStyle" xml:space="preserve">
+    <value>Topmarks (paper-chart style)</value>
+    <comment>Display controls: a switch that shows or hides this on the chart. A topmark is the shape on top of a buoy or beacon.</comment>
+  </data>
+  <data name="ViewingGroup_Gridirons" xml:space="preserve">
+    <value>Gridirons</value>
+    <comment>Display controls: a switch that shows or hides this on the chart. A gridiron is a frame on the foreshore where a vessel dries out at low water so its hull can be worked on.</comment>
+  </data>
+  <data name="ViewingGroup_Lights" xml:space="preserve">
+    <value>Lights</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart. Navigation lights.</comment>
+  </data>
+  <data name="ViewingGroup_FogSignalsRetroReflectors" xml:space="preserve">
+    <value>Fog signals and retro-reflectors</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_Radar" xml:space="preserve">
+    <value>Radar</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_Racons" xml:space="preserve">
+    <value>Racons</value>
+    <comment>Display controls: a switch that shows or hides this on the chart. Radar beacons.</comment>
+  </data>
+  <data name="ViewingGroup_RangeSystems" xml:space="preserve">
+    <value>Range systems</value>
+    <comment>Display controls: a switch that shows or hides this on the chart. Marks or lights that together form a leading line (a range), not systems that measure distance.</comment>
+  </data>
+  <data name="ViewingGroup_RadarReflectors" xml:space="preserve">
+    <value>Radar reflectors</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_PhysicalVirtualAISAids" xml:space="preserve">
+    <value>Physical and virtual AIS aids to navigation</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_CollisionRegulationsLimit" xml:space="preserve">
+    <value>Collision regulations limit</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_LeadingLinesLanesSeparation" xml:space="preserve">
+    <value>Leading lines, lanes, separation, and roundabouts</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart. Traffic routeing at sea: leading lines, traffic lanes, separation zones and roundabouts.</comment>
+  </data>
+  <data name="ViewingGroup_RecommendedTracksTrafficLanes" xml:space="preserve">
+    <value>Recommended tracks and traffic lanes</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_FerryRoutes" xml:space="preserve">
+    <value>Ferry routes</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_RadarLinesShoreRadar" xml:space="preserve">
+    <value>Radar lines and shore radar limits</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_RadioCallingInPoints" xml:space="preserve">
+    <value>Radio calling-in points</value>
+    <comment>Display controls: a switch that shows or hides this on the chart. Places where a vessel must report by radio.</comment>
+  </data>
+  <data name="ViewingGroup_RestrictedAreas" xml:space="preserve">
+    <value>Restricted areas</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_SubmarineTransitMilitarySeaplane" xml:space="preserve">
+    <value>Submarine transit, military, seaplane, and production areas</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_Fairways" xml:space="preserve">
+    <value>Fairways</value>
+    <comment>Display controls: a switch that shows or hides this on the chart. Navigable channels, nothing to do with golf.</comment>
+  </data>
+  <data name="ViewingGroup_CautionAreas" xml:space="preserve">
+    <value>Caution areas</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_InformationProtectedAreas" xml:space="preserve">
+    <value>Information and protected areas</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_InformationProtectedAreasVariant" xml:space="preserve">
+    <value>Information and protected areas (variant)</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_AnchorageAreasAnchorBerths" xml:space="preserve">
+    <value>Anchorage areas and anchor berths</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_DumpingGrounds" xml:space="preserve">
+    <value>Dumping grounds</value>
+    <comment>Display controls: a switch that shows or hides this on the chart. Areas where dredged or other material is dumped at sea.</comment>
+  </data>
+  <data name="ViewingGroup_CargoTranshipmentIncinerationAreas" xml:space="preserve">
+    <value>Cargo transhipment and incineration areas</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_ArchipelagicSeaLanes" xml:space="preserve">
+    <value>Archipelagic sea lanes</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_BridgesOverheadCablesPipelines" xml:space="preserve">
+    <value>Bridges, overhead cables, pipelines, and platforms</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_ConspicuousLandmarks" xml:space="preserve">
+    <value>Conspicuous landmarks</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_RadarConspicuousObjects" xml:space="preserve">
+    <value>Radar-conspicuous objects</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_VisuallyConspicuousObjects" xml:space="preserve">
+    <value>Visually conspicuous objects</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_BuiltUpAreas" xml:space="preserve">
+    <value>Built-up areas</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_ShoreStructures" xml:space="preserve">
+    <value>Shore structures</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_LandmarksBuildingsTanksWalls" xml:space="preserve">
+    <value>Landmarks, buildings, tanks, walls, and forts</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_AirportsRunways" xml:space="preserve">
+    <value>Airports and runways</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_LandmarksBuildingsTanksWallsForts" xml:space="preserve">
+    <value>Landmarks, buildings, tanks, walls, and forts (variant)</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_IndustrialProductionAreas" xml:space="preserve">
+    <value>Industrial production areas</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_PortFeatures" xml:space="preserve">
+    <value>Port features</value>
+    <comment>Display controls: a switch that shows or hides this on the chart. Things in a port.</comment>
+  </data>
+  <data name="ViewingGroup_HarbourFacilitiesCustomsCheck" xml:space="preserve">
+    <value>Harbour facilities and customs check points</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_BerthsMooringFacilitiesGates" xml:space="preserve">
+    <value>Berths, mooring facilities, gates, dry docks, and cranes</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_PilotBoardingPointsPilotage" xml:space="preserve">
+    <value>Pilot boarding points and pilotage districts</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_SignalStationsTrafficWarning" xml:space="preserve">
+    <value>Signal stations — traffic and warning</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_RadarRadioStations" xml:space="preserve">
+    <value>Radar and radio stations</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_CoastguardRescueStations" xml:space="preserve">
+    <value>Coastguard and rescue stations</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_SmallCraftFacilities" xml:space="preserve">
+    <value>Small craft facilities</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_SmallCraftFacilitiesDetail" xml:space="preserve">
+    <value>Small craft facilities (detail)</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_TidalInformationHarmonicsTimings" xml:space="preserve">
+    <value>Tidal information — harmonics and timings</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_CurrentsTidalStreams" xml:space="preserve">
+    <value>Currents and tidal streams</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_SurveyQualitySoundingDatum" xml:space="preserve">
+    <value>Survey quality, sounding datum, and vertical datum</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_InformationAreasNauticalPublications" xml:space="preserve">
+    <value>Information areas and nautical publications</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart. Areas that carry a note or point to a publication.</comment>
+  </data>
+  <data name="ViewingGroup_DataCoverage" xml:space="preserve">
+    <value>Data coverage</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_MagneticVariationLocalAnomalies" xml:space="preserve">
+    <value>Magnetic variation and local anomalies</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_ContinentalShelf" xml:space="preserve">
+    <value>Continental shelf</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_HarbourAreasFreePorts" xml:space="preserve">
+    <value>Harbour areas, free ports, and customs zones</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_FisheryZones" xml:space="preserve">
+    <value>Fishery zones</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_ContiguousEEZTerritorialAdministrative" xml:space="preserve">
+    <value>Contiguous, EEZ, territorial, and administrative areas</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_MARPOLPollutionRegulationAreas" xml:space="preserve">
+    <value>MARPOL pollution regulation areas</value>
+    <comment>Display controls: a switch that shows or hides this on the chart. MARPOL is a convention's name; keep it.</comment>
+  </data>
+  <data name="ViewingGroup_ImportantNavigationInformation" xml:space="preserve">
+    <value>Important navigation information</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_BuoyBeaconNamesNumbers" xml:space="preserve">
+    <value>Buoy and beacon names or numbers</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_AidsToNavigationCharacteristics" xml:space="preserve">
+    <value>Aids to navigation characteristics</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_SupplementaryInformation" xml:space="preserve">
+    <value>Supplementary information</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_GeographicNames" xml:space="preserve">
+    <value>Geographic names</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_MagneticVariationSweptDepth" xml:space="preserve">
+    <value>Magnetic variation and swept depth</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_HeightLandFeatures" xml:space="preserve">
+    <value>Height of land features</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_BerthNumbers" xml:space="preserve">
+    <value>Berth numbers</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_CurrentVelocity" xml:space="preserve">
+    <value>Current velocity</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart. The speed of the water.</comment>
+  </data>
+  <data name="ViewingGroup_AuxiliaryNames" xml:space="preserve">
+    <value>Auxiliary names</value>
+    <comment>Display controls: a switch that shows or hides this on the chart. Extra place names.</comment>
+  </data>
+  <data name="ViewingGroup_NavigationalHazards" xml:space="preserve">
+    <value>Navigational hazards</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_TrafficSeparationZone" xml:space="preserve">
+    <value>Traffic separation zone</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_InshoreTrafficZone" xml:space="preserve">
+    <value>Inshore traffic zone</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_RestrictedArea" xml:space="preserve">
+    <value>Restricted area</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_AreasToBeAvoided" xml:space="preserve">
+    <value>Areas to be avoided</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_ParticularlySensitiveSeaArea" xml:space="preserve">
+    <value>Particularly sensitive sea area</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_CautionArea" xml:space="preserve">
+    <value>Caution area</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_OffshoreProductionArea" xml:space="preserve">
+    <value>Offshore production area</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_UserDefinedAreasTo" xml:space="preserve">
+    <value>User-defined areas to be avoided</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_MilitaryPracticeArea" xml:space="preserve">
+    <value>Military practice area</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_SeaplaneLandingArea" xml:space="preserve">
+    <value>Seaplane landing area</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_SubmarineTransitLane" xml:space="preserve">
+    <value>Submarine transit lane</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_AnchorageArea" xml:space="preserve">
+    <value>Anchorage area</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_MarineFarmAquaculture" xml:space="preserve">
+    <value>Marine farm and aquaculture</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_ShallowWaterPattern" xml:space="preserve">
+    <value>Shallow water pattern</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_SurveyAccuracyReliability" xml:space="preserve">
+    <value>Survey accuracy and reliability</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_LowAccuracyDataMarker" xml:space="preserve">
+    <value>Low-accuracy data marker</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_AdditionalInformationIndicator" xml:space="preserve">
+    <value>Additional information indicator</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_AdditionalDocumentsIndicator" xml:space="preserve">
+    <value>Additional documents indicator</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_DateDependentObjectIndicator" xml:space="preserve">
+    <value>Date-dependent object indicator</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart. Marks an object that is only there at some times.</comment>
+  </data>
+  <data name="ViewingGroup_SafetyContourLabel" xml:space="preserve">
+    <value>Safety contour label</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_DepthContourLabelsOther" xml:space="preserve">
+    <value>Depth contour labels (other than safety)</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_UpdateReviewHighlight" xml:space="preserve">
+    <value>Update review highlight</value>
+    <comment>Display controls: a switch that shows or hides this on the chart. Highlights what a chart update changed.</comment>
+  </data>
+  <data name="ViewingGroup_ChartDisplayInformationSection" xml:space="preserve">
+    <value>Chart-display information (section)</value>
+    <comment>Display controls: a switch that shows or hides this on the chart. The switch stands for a whole group; "(section)" says so.</comment>
+  </data>
+  <data name="ViewingGroup_TopographyInfrastructureSection" xml:space="preserve">
+    <value>Topography and infrastructure (section)</value>
+    <comment>Display controls: a switch that shows or hides this on the chart. The switch stands for a whole group; "(section)" says so.</comment>
+  </data>
+  <data name="ViewingGroup_BridgesPylonsOverheadCables" xml:space="preserve">
+    <value>Bridges, pylons, overhead cables, conveyors, pipelines, and offshore platforms</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_CoastlineGlaciersShorelineConstructionDolphins" xml:space="preserve">
+    <value>Coastline, glaciers, shoreline construction, dolphins, and floating structures</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_DocksLocksCanalsRivers" xml:space="preserve">
+    <value>Docks, locks, canals, and rivers</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_SubseaFeaturesSection" xml:space="preserve">
+    <value>Subsea features (section)</value>
+    <comment>Display controls: a switch that shows or hides this on the chart. The switch stands for a whole group; "(section)" says so.</comment>
+  </data>
+  <data name="ViewingGroup_ChartDisplayInformationStandard" xml:space="preserve">
+    <value>Chart-display information — standard (section)</value>
+    <comment>Display controls: a switch that shows or hides this on the chart. The switch stands for a whole group; "(section)" says so.</comment>
+  </data>
+  <data name="ViewingGroup_GenericObjects" xml:space="preserve">
+    <value>Generic objects</value>
+    <comment>Display controls: a switch that shows or hides this on the chart. Objects of a kind the chart standard doesn't define.</comment>
+  </data>
+  <data name="ViewingGroup_MajorCoastalFeaturesSection" xml:space="preserve">
+    <value>Major coastal features (section)</value>
+    <comment>Display controls: a switch that shows or hides this on the chart. The switch stands for a whole group; "(section)" says so.</comment>
+  </data>
+  <data name="ViewingGroup_LakesSlopingGroundDykesCauseways" xml:space="preserve">
+    <value>Lakes, sloping ground, dykes, causeways, and dams</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_DepthsSection" xml:space="preserve">
+    <value>Depths (section)</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart. The switch stands for a whole group; "(section)" says so.</comment>
+  </data>
+  <data name="ViewingGroup_MooringCablesSeabedTunnels" xml:space="preserve">
+    <value>Mooring cables, seabed tunnels, and sandwaves</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_SubmarineTransitLanesMilitary" xml:space="preserve">
+    <value>Submarine transit lanes, military practice, seaplane, and offshore production areas</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_ServicesSection" xml:space="preserve">
+    <value>Services (section)</value>
+    <comment>Display controls: a switch that shows or hides this on the chart. The switch stands for a whole group; "(section)" says so.</comment>
+  </data>
+  <data name="ViewingGroup_PilotBoardingPoints" xml:space="preserve">
+    <value>Pilot boarding points</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_ChartDisplayInformationOther" xml:space="preserve">
+    <value>Chart-display information — other (section)</value>
+    <comment>Display controls: a switch that shows or hides this on the chart. The switch stands for a whole group; "(section)" says so.</comment>
+  </data>
+  <data name="ViewingGroup_DataAccuracySurveyReliability" xml:space="preserve">
+    <value>Data accuracy, survey reliability, and quality</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_AdditionalInformation" xml:space="preserve">
+    <value>Additional information</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_AdditionalDocuments" xml:space="preserve">
+    <value>Additional documents</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_DateDependentObjects" xml:space="preserve">
+    <value>Date-dependent objects</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart. Objects that are only there at some times.</comment>
+  </data>
+  <data name="ViewingGroup_NaturalFeaturesSection" xml:space="preserve">
+    <value>Natural features (section)</value>
+    <comment>Display controls: a switch that shows or hides this on the chart. The switch stands for a whole group; "(section)" says so.</comment>
+  </data>
+  <data name="ViewingGroup_ShoreStructuresSection" xml:space="preserve">
+    <value>Shore structures (section)</value>
+    <comment>Display controls: a switch that shows or hides this on the chart. The switch stands for a whole group; "(section)" says so.</comment>
+  </data>
+  <data name="ViewingGroup_LandmarksBuildingsTanksWallsFortsNon" xml:space="preserve">
+    <value>Landmarks, buildings, tanks, walls, and forts (non-conspicuous)</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_LandmarksBuildingsTanksWallsFortsNonConspicuous" xml:space="preserve">
+    <value>Landmarks, buildings, tanks, walls, and forts (non-conspicuous, variant)</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_IndustrialProductionAreasQuarries" xml:space="preserve">
+    <value>Industrial production areas — quarries, refineries, power stations, wind farms</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_PortFeaturesSection" xml:space="preserve">
+    <value>Port features (section)</value>
+    <comment>Display controls: a switch that shows or hides this on the chart. The switch stands for a whole group; "(section)" says so.</comment>
+  </data>
+  <data name="ViewingGroup_BerthNumbersMooringFacilities" xml:space="preserve">
+    <value>Berth numbers, mooring facilities, gates, dry docks, and cranes</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_AdministrativeAreasSection" xml:space="preserve">
+    <value>Administrative areas (section)</value>
+    <comment>Display controls: a switch that shows or hides this on the chart. The switch stands for a whole group; "(section)" says so.</comment>
+  </data>
+  <data name="ViewingGroup_ServicesOtherSection" xml:space="preserve">
+    <value>Services — other (section)</value>
+    <comment>Display controls: a switch that shows or hides this on the chart. The switch stands for a whole group; "(section)" says so.</comment>
+  </data>
+  <data name="ViewingGroup_SmallCraftFacilitiesSection" xml:space="preserve">
+    <value>Small craft facilities (section)</value>
+    <comment>Display controls: a switch that shows or hides this on the chart. The switch stands for a whole group; "(section)" says so.</comment>
+  </data>
+  <data name="ViewingGroup_TextImportantNavigationInformation" xml:space="preserve">
+    <value>Text — important navigation information</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart. Only the text beside the objects, not the objects.</comment>
+  </data>
+  <data name="ViewingGroup_TextBuoyBeaconNames" xml:space="preserve">
+    <value>Text — buoy and beacon names or numbers</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart. Only the text beside the objects, not the objects.</comment>
+  </data>
+  <data name="ViewingGroup_TextSupplementaryInformation" xml:space="preserve">
+    <value>Text — supplementary information</value>
+    <comment>Display controls: a switch that shows or hides this on the chart. Only the text beside the objects, not the objects.</comment>
+  </data>
+  <data name="ViewingGroup_TextGeographicNames" xml:space="preserve">
+    <value>Text — geographic names</value>
+    <comment>Display controls: a switch that shows or hides this on the chart. Only the text beside the objects, not the objects.</comment>
+  </data>
+  <data name="ViewingGroup_TextMagneticVariationSwept" xml:space="preserve">
+    <value>Text — magnetic variation and swept depth</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart. Only the text beside the objects, not the objects.</comment>
+  </data>
+  <data name="ViewingGroup_TextHeightLandFeatures" xml:space="preserve">
+    <value>Text — height of land features</value>
+    <comment>Display controls: a switch that shows or hides this on the chart. Only the text beside the objects, not the objects.</comment>
+  </data>
+  <data name="ViewingGroup_TextBerthNumbers" xml:space="preserve">
+    <value>Text — berth numbers</value>
+    <comment>Display controls: a switch that shows or hides this on the chart. Only the text beside the objects, not the objects.</comment>
+  </data>
+  <data name="ViewingGroup_QualityNonBathymetricData" xml:space="preserve">
+    <value>Quality of non-bathymetric data</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_PilotBoardingPlaces" xml:space="preserve">
+    <value>Pilot boarding places</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_VesselTrafficServicesWaterway" xml:space="preserve">
+    <value>Vessel traffic services and waterway areas</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_NauticalPublications" xml:space="preserve">
+    <value>Nautical publications</value>
+    <comment>Display controls: a switch that shows or hides this on the chart.</comment>
+  </data>
+  <data name="ViewingGroup_MonitoredRoute" xml:space="preserve">
+    <value>Monitored route</value>
+    <comment>Display controls: a switch that shows or hides this on the chart. A route from a route plan.</comment>
+  </data>
+  <data name="ViewingGroup_MonitoredRouteLeglinesWaypoints" xml:space="preserve">
+    <value>Monitored route — leglines and waypoints</value>
+    <comment>Display controls: a switch that shows or hides this on the chart. A route from a route plan; a legline joins two waypoints.</comment>
+  </data>
+  <data name="ViewingGroup_MonitoredRouteWheelOver" xml:space="preserve">
+    <value>Monitored route — wheel-over line</value>
+    <comment>Display controls: a switch that shows or hides this on the chart. A route from a route plan; the wheel-over line is where the rudder must be put over to make the turn.</comment>
+  </data>
+  <data name="ViewingGroup_MonitoredRouteLimitLine" xml:space="preserve">
+    <value>Monitored route — limit line</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart. A route from a route plan; the limit line is the edge of the corridor the vessel must stay in.</comment>
+  </data>
+  <data name="ViewingGroup_MonitoredRouteActionPoint" xml:space="preserve">
+    <value>Monitored route — action point</value>
+    <comment>Display controls: a switch that shows or hides this on the chart. A route from a route plan; an action point is a place on the route where something must be done.</comment>
+  </data>
+  <data name="ViewingGroup_PlannedRoute" xml:space="preserve">
+    <value>Planned route</value>
+    <comment>Display controls: a switch that shows or hides this on the chart. A route from a route plan.</comment>
+  </data>
+  <data name="ViewingGroup_PlannedRouteLeglinesWaypoints" xml:space="preserve">
+    <value>Planned route — leglines and waypoints</value>
+    <comment>Display controls: a switch that shows or hides this on the chart. A route from a route plan; a legline joins two waypoints.</comment>
+  </data>
+  <data name="ViewingGroup_PlannedRouteWheelOver" xml:space="preserve">
+    <value>Planned route — wheel-over line</value>
+    <comment>Display controls: a switch that shows or hides this on the chart. A route from a route plan; the wheel-over line is where the rudder must be put over to make the turn.</comment>
+  </data>
+  <data name="ViewingGroup_PlannedRouteLimitLine" xml:space="preserve">
+    <value>Planned route — limit line</value>
+    <comment>Safety: Display controls: a switch that shows or hides this on the chart. A route from a route plan; the limit line is the edge of the corridor the vessel must stay in.</comment>
+  </data>
+  <data name="ViewingGroup_PlannedRouteActionPoint" xml:space="preserve">
+    <value>Planned route — action point</value>
+    <comment>Display controls: a switch that shows or hides this on the chart. A route from a route plan; an action point is a place on the route where something must be done.</comment>
+  </data>
+  <data name="Workarounds_Reason_s101.feature-name-usage" xml:space="preserve">
+    <value>GetFeatureName requires nameUsage, which the S-101 FC declares 0..1; names without it draw no label.</value>
+    <comment>Dataset inspector, Workarounds tooltip: the defect this workaround deals with. Keep file, rule and attribute names as they are.</comment>
+  </data>
+  <data name="Workarounds_Reason_s101.span-clearance-guard" xml:space="preserve">
+    <value>SpanFixed/SpanOpening (PC 2.1.0) index a vertical clearance without checking it is present.</value>
+    <comment>Dataset inspector, Workarounds tooltip: the defect this workaround deals with. Keep file, rule and attribute names as they are.</comment>
+  </data>
+  <data name="Workarounds_Reason_s401.waterway-profile-entry-point" xml:space="preserve">
+    <value>WaterwayProfile.lua defines WaterwayAxis instead of WaterwayProfile.</value>
+    <comment>Dataset inspector, Workarounds tooltip: the defect this workaround deals with. Keep file, rule and attribute names as they are.</comment>
+  </data>
+  <data name="Workarounds_Reason_s401.communication-area-viewing-group" xml:space="preserve">
+    <value>CommunicationArea.lua returns no viewing group.</value>
+    <comment>Dataset inspector, Workarounds tooltip: the defect this workaround deals with. Keep file, rule and attribute names as they are.</comment>
+  </data>
+  <data name="Workarounds_Reason_s101.legacy-feature-names" xml:space="preserve">
+    <value>Cells from earlier S-101 FC editions use feature class names the catalogue in use doesn't define.</value>
+    <comment>Dataset inspector, Workarounds tooltip: the defect this workaround deals with. Keep file, rule and attribute names as they are.</comment>
+  </data>
+  <data name="Workarounds_Reason_s101.safcon-label-merge" xml:space="preserve">
+    <value>Depth labels arrive as runs of SAFCON digit symbols; merged into one text instruction per label.</value>
+    <comment>Dataset inspector, Workarounds tooltip: the defect this workaround deals with. Keep file, rule and attribute names as they are.</comment>
+  </data>
+  <data name="Workarounds_Reason_s123.viewing-group-layer" xml:space="preserve">
+    <value>The rules draw in viewing groups (31020, 21010, 11, 32, 9002x) that no display mode of portrayal_catalogue.xml lists (iho-ohi/S-123-Product-Specification-Development#45).</value>
+    <comment>Dataset inspector, Workarounds tooltip: the defect this workaround deals with. Keep file, rule and attribute names as they are.</comment>
+  </data>
+  <data name="Workarounds_Reason_s128.outline-only" xml:space="preserve">
+    <value>Product coverages are filled 70% opaque and stack to hide the chart (S-98 Main §9.2.1).</value>
+    <comment>Dataset inspector, Workarounds tooltip: the defect this workaround deals with. Keep file, rule and attribute names as they are.</comment>
+  </data>
+  <data name="Workarounds_Reason_s201.listed-value-codes" xml:space="preserve">
+    <value>Producers encode listed values as labels; the IALA rules compare numeric codes.</value>
+    <comment>Dataset inspector, Workarounds tooltip: the defect this workaround deals with. Keep file, rule and attribute names as they are.</comment>
+  </data>
+  <data name="Workarounds_Reason_s411.source-gml-input" xml:space="preserve">
+    <value>The S-411 rules match the ice GML encoding, not Part 9 FeatureXML; the source GML is passed through.</value>
+    <comment>Dataset inspector, Workarounds tooltip: the defect this workaround deals with. Keep file, rule and attribute names as they are.</comment>
+  </data>
+  <data name="Workarounds_Reason_s411.adapter-main-rule" xml:space="preserve">
+    <value>The upstream mainRule has empty templates, a different ice namespace and another output dialect.</value>
+    <comment>Dataset inspector, Workarounds tooltip: the defect this workaround deals with. Keep file, rule and attribute names as they are.</comment>
+  </data>
+  <data name="Workarounds_Reason_s412.wave-height-rule" xml:space="preserve">
+    <value>main.xsl includes SignificantWaveHeightWarning.xsl, but the catalogue ships WaveHeightWarning.xsl under the old names.</value>
+    <comment>Dataset inspector, Workarounds tooltip: the defect this workaround deals with. Keep file, rule and attribute names as they are.</comment>
+  </data>
+  <data name="Datasets_EditionWarning" xml:space="preserve">
+    <value>Dataset targets {0} edition {1}, but this application supports {0} edition {2}; rendering may be incomplete or incorrect.</value>
+    <comment>Safety: Tooltip of a dataset's warning badge. {0}: product, such as S-104; {1}: the product specification edition the dataset was made for; {2}: the edition SoundCharts supports.</comment>
+  </data>
 </root>

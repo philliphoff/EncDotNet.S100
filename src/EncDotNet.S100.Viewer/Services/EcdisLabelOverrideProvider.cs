@@ -2,12 +2,15 @@ using System.Collections.Concurrent;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using EncDotNet.S100.Viewer.Resources;
 
 namespace EncDotNet.S100.Viewer.Services;
 
 /// <summary>
 /// Loads viewer-curated, human-friendly labels for ECDIS viewing
-/// groups. Labels are sourced from per-spec embedded JSON resources
+/// groups, in the language of the user interface. Per-spec embedded JSON
+/// resources give each group the key of its label in <c>Strings.resx</c>,
+/// and its section. They are
 /// at <c>EncDotNet.S100.Viewer.Resources.EcdisLabels.&lt;spec&gt;.labels.json</c>
 /// (with the spec code normalised to e.g. <c>S101</c>).
 /// </summary>
@@ -24,7 +27,7 @@ namespace EncDotNet.S100.Viewer.Services;
 /// </para>
 /// <para>
 /// The provider is conservative: missing resource files, malformed
-/// JSON, and missing entries all silently fall back to no override,
+/// JSON, missing entries and keys without text all silently fall back to no override,
 /// so adding a new spec never breaks the panel.
 /// </para>
 /// </remarks>
@@ -140,10 +143,10 @@ internal sealed partial class EcdisLabelOverrideProvider
             {
                 foreach (var (key, value) in doc.Groups)
                 {
-                    if (value is null || string.IsNullOrWhiteSpace(value.Label)) continue;
+                    if (TextOf(value?.Text) is not { } label) continue;
                     if (!int.TryParse(key, out var id)) continue;
-                    var section = string.IsNullOrWhiteSpace(value.Section) ? null : value.Section.Trim();
-                    groups[id] = new EntryInfo(value.Label.Trim(), section);
+                    var section = string.IsNullOrWhiteSpace(value?.Section) ? null : value.Section.Trim();
+                    groups[id] = new EntryInfo(label, section);
                 }
             }
 
@@ -152,9 +155,9 @@ internal sealed partial class EcdisLabelOverrideProvider
             {
                 foreach (var s in doc.Sections)
                 {
-                    if (s is null || string.IsNullOrWhiteSpace(s.Id) || string.IsNullOrWhiteSpace(s.Label))
+                    if (string.IsNullOrWhiteSpace(s?.Id) || TextOf(s.Text) is not { } label)
                         continue;
-                    sections.Add(new EcdisLabelSection(s.Id.Trim(), s.Label.Trim()));
+                    sections.Add(new EcdisLabelSection(s.Id.Trim(), label));
                 }
             }
 
@@ -169,6 +172,9 @@ internal sealed partial class EcdisLabelOverrideProvider
             return SpecLabelData.Empty;
         }
     }
+
+    private static string? TextOf(string? key) =>
+        string.IsNullOrWhiteSpace(key) ? null : Strings.ViewingGroupText(key.Trim());
 
     private string? ResolveResourceName(string specCode)
     {
@@ -216,14 +222,14 @@ internal sealed partial class EcdisLabelOverrideProvider
         [JsonPropertyName("id")]
         public string? Id { get; set; }
 
-        [JsonPropertyName("label")]
-        public string? Label { get; set; }
+        [JsonPropertyName("text")]
+        public string? Text { get; set; }
     }
 
     private sealed class EcdisLabelOverrideEntry
     {
-        [JsonPropertyName("label")]
-        public string? Label { get; set; }
+        [JsonPropertyName("text")]
+        public string? Text { get; set; }
 
         [JsonPropertyName("section")]
         public string? Section { get; set; }
