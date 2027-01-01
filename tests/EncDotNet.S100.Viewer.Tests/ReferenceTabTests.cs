@@ -198,11 +198,11 @@ public sealed class ReferenceTabTests : IDisposable
         using var tab = new ReferenceViewModel(nav, f.Service, cache);
         var pick = new Stub();
         var pickTab = new ActivityTab<Stub, Border>(
-            ShellLayoutViewModel.PickReportTabId, 10, "Object information", "Object information", () => new Border(), pick, false, null, TabDock.Right);
+            ShellLayoutViewModel.PickReportTabId, 10, () => "Object information", "Object information", () => new Border(), pick, false, null, TabDock.Right);
         var legendTab = new ActivityTab<Stub, Border>(
-            ShellLayoutViewModel.LegendTabId, 20, "Legend", "Legend", () => new Border(), new Stub(), false, null, TabDock.Right);
+            ShellLayoutViewModel.LegendTabId, 20, () => "Legend", "Legend", () => new Border(), new Stub(), false, null, TabDock.Right);
         var referenceTab = new ActivityTab<ReferenceViewModel, ReferenceView>(
-            ShellLayoutViewModel.ReferenceTabId, 30, "Reference", "Reference", () => new Border(), tab, false, null, TabDock.Right, autoOpenOnContentSignal: true);
+            ShellLayoutViewModel.ReferenceTabId, 30, () => "Reference", "Reference", () => new Border(), tab, false, null, TabDock.Right, autoOpenOnContentSignal: true);
         var layout = Layout(pickTab, legendTab, referenceTab);
 
         // The strip always shows all three, Reference last (legends D13, D22).

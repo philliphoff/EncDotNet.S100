@@ -61,7 +61,16 @@ internal sealed class TidePredictionTimelineViewModel : ViewModelBase
     public bool HasLane { get; private set; }
 
     /// <summary>The station the curve is for: "Seattle 9447130 · 4.2 km from centre".</summary>
-    public string StationText { get; private set; } = string.Empty;
+    public string StationText => _station is { } station
+        ? string.Format(
+            CultureInfo.CurrentCulture,
+            Strings.TimelinePanel_TideLaneStationFormat,
+            station.Name,
+            station.Id,
+            station.Kilometres)
+        : string.Empty;
+
+    private (string Name, string Id, double Kilometres)? _station;
 
     /// <summary>The curve, as 0–1 positions along and up the lane.</summary>
     public IReadOnlyList<Point> Curve { get; private set; } = [];
@@ -84,7 +93,7 @@ internal sealed class TidePredictionTimelineViewModel : ViewModelBase
             ? new GeoPosition((v.MinLatitude + v.MaxLatitude) / 2, (v.MinLongitude + v.MaxLongitude) / 2)
             : (GeoPosition?)null;
         ITidePredictor? predictor = null;
-        string text = string.Empty;
+        (string Name, string Id, double Kilometres)? station = null;
         _stationId = null;
         if (_shown() && axis is not null && catalogue is not null && centre is { } c)
         {
@@ -94,12 +103,7 @@ internal sealed class TidePredictionTimelineViewModel : ViewModelBase
                 {
                     predictor = p;
                     _stationId = match.Station.Id;
-                    text = string.Format(
-                        CultureInfo.CurrentCulture,
-                        Strings.TimelinePanel_TideLaneStationFormat,
-                        match.Station.Name,
-                        match.Station.Id,
-                        match.DistanceMeters / 1000);
+                    station = (match.Station.Name, match.Station.Id, match.DistanceMeters / 1000);
                     break;
                 }
             }
@@ -107,7 +111,7 @@ internal sealed class TidePredictionTimelineViewModel : ViewModelBase
 
         if (predictor is null || axis is null)
         {
-            Set(false, string.Empty, [], []);
+            Set(false, null, [], []);
             return;
         }
 
@@ -141,13 +145,13 @@ internal sealed class TidePredictionTimelineViewModel : ViewModelBase
                 e.Time,
                 e.HeightMeters))
             .ToArray();
-        Set(true, text, curve, marks);
+        Set(true, station, curve, marks);
     }
 
-    private void Set(bool hasLane, string text, IReadOnlyList<Point> curve, IReadOnlyList<TideLaneMark> marks)
+    private void Set(bool hasLane, (string Name, string Id, double Kilometres)? station, IReadOnlyList<Point> curve, IReadOnlyList<TideLaneMark> marks)
     {
         HasLane = hasLane;
-        StationText = text;
+        _station = station;
         Curve = curve;
         Marks = marks;
         OnPropertyChanged(nameof(HasLane));

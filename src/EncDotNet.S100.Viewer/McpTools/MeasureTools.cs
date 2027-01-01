@@ -4,6 +4,7 @@ using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.Pipelines.Query;
 using EncDotNet.S100.Mcp.Tools;
 using EncDotNet.S100.Navigation;
+using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Tools;
 using EncDotNet.S100.Viewer.ViewModels;
@@ -86,7 +87,10 @@ internal sealed class GetMeasureTool
         return _invoker.InvokeAsync(() => ToolResult<MeasureDto>.Ok(Dto(_session, _card)));
     }
 
-    internal static MeasureDto Dto(MeasureSession session, MeasureCardViewModel card)
+    internal static MeasureDto Dto(MeasureSession session, MeasureCardViewModel card) =>
+        Strings.InEnglish(() => Read(session, card));
+
+    private static MeasureDto Read(MeasureSession session, MeasureCardViewModel card)
     {
         var state = session.State;
         var legs = state.ComputeLegs();

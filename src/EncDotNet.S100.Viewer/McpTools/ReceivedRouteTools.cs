@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Text.Json;
 using EncDotNet.S100.Datasets.Pipelines.Query;
+using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Routing;
 using EncDotNet.S100.Viewer.Routing.Exchange;
 using EncDotNet.S100.Viewer.Services;
@@ -221,7 +222,9 @@ internal sealed class CopyRouteTool : RouteToolBase
             if (!route.IsReadOnly)
                 return ToolResult<CopyRouteResult>.Err(new InvalidArgument("routeId", "the route is already editable; copy_route copies a received route"));
 
+            // The copy keeps the name the app would give it; the lists are for the agent.
             var preview = _exchange.PreviewCopy(route);
+            var description = Strings.InEnglish(() => _exchange.PreviewCopy(route).Description);
             RouteDetail? copy = null;
             var identity = preview.Identity;
             if (!request.DryRun)
@@ -231,7 +234,7 @@ internal sealed class CopyRouteTool : RouteToolBase
                 copy = RouteProjection.Detail(made, Routes);
             }
             return ToolResult<CopyRouteResult>.Ok(new CopyRouteResult(
-                route.Id, preview.Name, preview.Description.Keeps, preview.Description.NotKept,
+                route.Id, preview.Name, description.Keeps, description.NotKept,
                 RouteIdentityDto.From(identity), request.DryRun, copy));
         });
     }
@@ -318,7 +321,7 @@ internal sealed class ExportRouteTool : RouteToolBase
 
             return ToolResult<ExportRouteResult>.Ok(new ExportRouteResult(
                 preview.Format.Name, preview.Version, RouteIdentityDto.From(preview.Identity), request.IncludeCheckSettings,
-                preview.CannotHold, request.Path, content, preview.SuggestedFileName));
+                Strings.InEnglish(() => preview.Format.CannotHold(route, options)), request.Path, content, preview.SuggestedFileName));
         });
     }
 }

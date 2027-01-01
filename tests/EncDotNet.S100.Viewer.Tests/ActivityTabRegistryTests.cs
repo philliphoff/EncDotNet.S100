@@ -301,7 +301,7 @@ public sealed class ActivityTabRegistryTests : IDisposable
         var registry = TestCatalogues.Registry(settings);
         registry.Initialize(null, null);
         var tab = new ActivityTab<CataloguesViewModel, ContentControl>(
-            ShellLayoutViewModel.CataloguesTabId, 80, "Catalogues", "Catalogues", () => new ContentControl(),
+            ShellLayoutViewModel.CataloguesTabId, 80, () => "Catalogues", "Catalogues", () => new ContentControl(),
             TestCatalogues.ViewModel(registry, settings), persistAsLastSelected: true, visibility: null);
 
         Assert.Equal(1, tab.BadgeCount);

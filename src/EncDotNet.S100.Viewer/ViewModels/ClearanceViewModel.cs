@@ -313,6 +313,8 @@ internal sealed class ClearanceViewModel : ViewModelBase
     /// <summary>The sample the readout describes.</summary>
     public UkcSample? ReadoutSample { get; private set; }
 
+    private PassageCursor? _readoutCursor;
+
     // ── Departure band (D5) ─────────────────────────────────────────
 
     private bool _hasBand;
@@ -423,7 +425,7 @@ internal sealed class ClearanceViewModel : ViewModelBase
             {
                 BandStartLabel = Time(band.From, band.From);
                 BandMiddleLabel = Time(band.Middle, band.From);
-                BandEndLabel = string.Format(CultureInfo.CurrentCulture, Strings.Clearance_BandEndFormat, Time(band.To, band.From));
+                BandEndLabel = EndLabel(band);
             }
             else
             {
@@ -436,6 +438,9 @@ internal sealed class ClearanceViewModel : ViewModelBase
         BandKnobFraction = _band is { } b && departure is { } d ? b.Fraction(d) : null;
         DepartureText = departure is { } dep ? Time(dep, dep) : null;
     }
+
+    private string EndLabel(DepartureBand band) =>
+        string.Format(CultureInfo.CurrentCulture, Strings.Clearance_BandEndFormat, Time(band.To, band.From));
 
     private string Time(DateTimeOffset t, DateTimeOffset reference) => PassageFormatting.FormatEta(t, reference, TimeFormat);
 
@@ -800,45 +805,79 @@ internal sealed class ClearanceViewModel : ViewModelBase
 
     private void ShowReadout(ClearanceProfile profile, UkcSample? sample, PassageCursor? cursor)
     {
+        _readoutCursor = cursor;
         ReadoutSample = sample;
         HasReadout = sample is not null;
         if (sample is null)
             return;
 
+        var texts = ReadoutTexts(profile, sample, cursor);
+        ReadoutDistance = texts.Distance;
+        ReadoutEta = texts.Eta;
+        ReadoutPosition = texts.Position;
+        ReadoutLeg = texts.Leg;
+        DepthText = texts.Depth;
+        DepthSource = texts.DepthSource;
+        IsLowConfidenceDepth = sample.Depth?.IsLowConfidence == true;
+        WaterLevelText = texts.WaterLevel;
+        WaterLevelSource = texts.WaterLevelSource;
+        DraftText = texts.Draft;
+        UkcText = texts.Ukc;
+        IsLowConfidence = IsLowConfidenceBand(sample);
+        StateText = texts.State;
+        Tone = sample.State switch
+        {
+            UkcState.MeetsSettings => CheckTone.Success,
+            UkcState.Tight => CheckTone.Warning,
+            UkcState.BelowSetting => CheckTone.Destructive,
+            _ => CheckTone.Neutral,
+        };
+    }
+
+    /// <summary>The readout's texts, looked up again, for the MCP tools inside <see cref="Strings.InEnglish"/>; <c>null</c> without a readout.</summary>
+    internal ClearanceReadoutTexts? ReadReadoutTexts() =>
+        _profile is { } profile && ReadoutSample is { } sample ? ReadoutTexts(profile, sample, _readoutCursor) : null;
+
+    /// <summary>The Sources groups, looked up again, as <see cref="ReadReadoutTexts"/>.</summary>
+    internal IReadOnlyList<ClearanceSourceGroup> ReadSourceGroups() => SourceGroups.Count > 0 && _shown is { } snapshot ? Sources(snapshot) : [];
+
+    /// <summary>The departure band's end label, looked up again, as <see cref="ReadReadoutTexts"/>.</summary>
+    internal string? ReadBandEndLabel() => _band is { } band ? EndLabel(band) : null;
+
+    // Confidence qualifies the band, never replaces it (#939).
+    private static bool IsLowConfidenceBand(UkcSample sample) => sample.State != UkcState.NoData && sample.IsLowConfidence;
+
+    private ClearanceReadoutTexts ReadoutTexts(ClearanceProfile profile, UkcSample sample, PassageCursor? cursor)
+    {
         var unit = DepthUnit;
         var result = profile.Snapshot.Result;
         var distance = (cursor?.DistanceMeters ?? sample.DistanceMeters) / PassageGeodesy.MetersPerNauticalMile;
         DateTimeOffset? eta = cursor is { } c ? c.Eta : sample.HasEta ? sample.Time : null;
-        ReadoutDistance = string.Format(CultureInfo.CurrentCulture, Strings.Clearance_ReadoutDistanceFormat, distance);
-        ReadoutEta = eta is { } t ? PassageFormatting.FormatEta(t, result.Departure, TimeFormat) : null;
-        ReadoutPosition = ReadoutEta is { } etaText
+        var distanceText = string.Format(CultureInfo.CurrentCulture, Strings.Clearance_ReadoutDistanceFormat, distance);
+        var etaShown = eta is { } t ? PassageFormatting.FormatEta(t, result.Departure, TimeFormat) : null;
+        var position = etaShown is { } etaText
             ? string.Format(CultureInfo.CurrentCulture, Strings.Clearance_ReadoutPositionFormat, distance, etaText)
-            : ReadoutDistance;
+            : distanceText;
         var legIndex = cursor?.LegIndex ?? sample.LegIndex;
         var place = legIndex < profile.Snapshot.LegPlaceNames.Count ? profile.Snapshot.LegPlaceNames[legIndex] : null;
         var legLabel = string.Format(CultureInfo.CurrentCulture, Strings.Check_LegFormat, profile.Snapshot.FirstLegIndex + legIndex + 1, profile.Snapshot.FirstLegIndex + legIndex + 2);
-        ReadoutLeg = place is null ? legLabel : legLabel + " · " + place;
+        var leg = place is null ? legLabel : legLabel + " · " + place;
 
+        var depthText = "—";
+        var depthSource = Strings.Clearance_NoDepth;
         if (sample.Depth is { } depth)
         {
-            DepthText = PassageFormatting.Format(depth.DepthMeters, PassageQuantity.Depth, unit);
-            IsLowConfidenceDepth = depth.IsLowConfidence;
-            DepthSource = depth.Kind == ChartedDepthKind.Bathymetry
+            depthText = PassageFormatting.Format(depth.DepthMeters, PassageQuantity.Depth, unit);
+            depthSource = depth.Kind == ChartedDepthKind.Bathymetry
                 ? depth.UncertaintyMeters is { } u
                     ? string.Format(CultureInfo.CurrentCulture, Strings.Clearance_SourceS102Format, Cell(depth), PassageFormatting.Format(u, PassageQuantity.Depth, unit))
                     : string.Format(CultureInfo.CurrentCulture, Strings.Clearance_SourceS102NoUncertaintyFormat, Cell(depth))
                 : ChartedSource(depth);
         }
-        else
-        {
-            DepthText = "—";
-            IsLowConfidenceDepth = false;
-            DepthSource = Strings.Clearance_NoDepth;
-        }
 
         var water = sample.WaterLevel;
-        WaterLevelText = water.HeightMeters is { } h ? PassageFormatting.Format(h, PassageQuantity.Depth, unit) : "—";
-        WaterLevelSource = water.Status switch
+        var waterText = water.HeightMeters is { } h ? PassageFormatting.Format(h, PassageQuantity.Depth, unit) : "—";
+        var waterSource = water.Status switch
         {
             // "Predicted · Edmonds 9447427 · 15:05" (tide predictions design D10).
             WaterLevelStatus.Applied when water.Source is { IsPredicted: true } src => string.Format(
@@ -855,9 +894,9 @@ internal sealed class ClearanceViewModel : ViewModelBase
             _ => Strings.Clearance_NoTide,
         };
 
-        DraftText = PassageFormatting.Format(sample.DraftMeters, PassageQuantity.Depth, unit)
+        var draft = PassageFormatting.Format(sample.DraftMeters, PassageQuantity.Depth, unit)
             + (sample.SquatMeters > 0 ? " + " + PassageFormatting.Format(sample.SquatMeters, PassageQuantity.Depth, unit) : string.Empty);
-        UkcText = sample.ClearanceMeters is { } ukc ? PassageFormatting.Format(ukc, PassageQuantity.Depth, unit) : "—";
+        var ukcText = sample.ClearanceMeters is { } ukc ? PassageFormatting.Format(ukc, PassageQuantity.Depth, unit) : "—";
         var stateText = sample.State switch
         {
             UkcState.MeetsSettings => Strings.Check_LegendMeets,
@@ -865,18 +904,10 @@ internal sealed class ClearanceViewModel : ViewModelBase
             UkcState.BelowSetting => Strings.Check_LegendBelow,
             _ => Strings.Clearance_StateNoData,
         };
-        // Confidence qualifies the band, never replaces it (#939).
-        IsLowConfidence = sample.State != UkcState.NoData && sample.IsLowConfidence;
-        StateText = IsLowConfidence
-            ? string.Format(CultureInfo.CurrentCulture, Strings.Clearance_StateLowConfidenceFormat, stateText)
-            : stateText;
-        Tone = sample.State switch
-        {
-            UkcState.MeetsSettings => CheckTone.Success,
-            UkcState.Tight => CheckTone.Warning,
-            UkcState.BelowSetting => CheckTone.Destructive,
-            _ => CheckTone.Neutral,
-        };
+        if (IsLowConfidenceBand(sample))
+            stateText = string.Format(CultureInfo.CurrentCulture, Strings.Clearance_StateLowConfidenceFormat, stateText);
+        return new ClearanceReadoutTexts(
+            distanceText, etaShown, position, leg, depthText, depthSource, waterText, waterSource, draft, ukcText, stateText);
     }
 
     /// <summary>Where a depth that isn't from an S-102 surface comes from.</summary>
@@ -894,6 +925,13 @@ internal sealed class ClearanceViewModel : ViewModelBase
 
     private void BuildSources(PassageCheckSnapshot snapshot)
     {
+        SourceGroups.Clear();
+        foreach (var group in Sources(snapshot))
+            SourceGroups.Add(group);
+    }
+
+    private List<ClearanceSourceGroup> Sources(PassageCheckSnapshot snapshot)
+    {
         var result = snapshot.Result;
         var sources = result.Sources;
         var unit = DepthUnit;
@@ -910,17 +948,17 @@ internal sealed class ClearanceViewModel : ViewModelBase
             ? Strings.Clearance_DatumUnknown
             : string.Join(", ", codes.Select(c => DepthBasisText.DatumLabel(c)));
 
-        SourceGroups.Clear();
-        SourceGroups.Add(new ClearanceSourceGroup(Strings.Clearance_SourcesS102, OrNone([.. sources.BathymetryDatasets])));
+        var groups = new List<ClearanceSourceGroup>(6);
+        groups.Add(new ClearanceSourceGroup(Strings.Clearance_SourcesS102, OrNone([.. sources.BathymetryDatasets])));
         var fallback = Merge(result.LowConfidence.Where(s => s.Kind == PassageStretchKind.ChartedDepthFromS101))
             .Select(s => Range(s))
             .ToList();
         if (fallback.Count > 0)
             fallback.Insert(0, string.Join(", ", sources.FallbackDatasets));
-        SourceGroups.Add(new ClearanceSourceGroup(
+        groups.Add(new ClearanceSourceGroup(
             string.Format(CultureInfo.CurrentCulture, Strings.Clearance_SourcesFallbackFormat, PassageFormatting.FallbackProducts(sources)),
             OrNone(fallback)));
-        SourceGroups.Add(new ClearanceSourceGroup(
+        groups.Add(new ClearanceSourceGroup(
             Strings.Clearance_SourcesS104,
             OrNone(sources.WaterLevelSources
                 .Select(w => w.IsPredicted
@@ -929,15 +967,15 @@ internal sealed class ClearanceViewModel : ViewModelBase
                         ? string.Format(CultureInfo.CurrentCulture, Strings.Clearance_StationFormat, w.DatasetId, station)
                         : string.Format(CultureInfo.CurrentCulture, Strings.Clearance_GridFormat, w.DatasetId))
                 .ToList())));
-        SourceGroups.Add(new ClearanceSourceGroup(
+        groups.Add(new ClearanceSourceGroup(
             Strings.Clearance_SourcesUncertainty,
             sources.MaxUncertaintyMeters is { } u
                 ? [string.Format(CultureInfo.CurrentCulture, Strings.Clearance_MaxUncertaintyFormat, PassageFormatting.Format(u, PassageQuantity.Depth, unit))]
                 : [Strings.Clearance_SourcesNone]));
-        SourceGroups.Add(new ClearanceSourceGroup(
+        groups.Add(new ClearanceSourceGroup(
             Strings.Clearance_SourcesDatums,
             [string.Format(CultureInfo.CurrentCulture, Strings.Clearance_DatumsFormat, Datums(sources.DepthDatums), Datums(sources.WaterLevelDatums))]));
-        SourceGroups.Add(new ClearanceSourceGroup(
+        groups.Add(new ClearanceSourceGroup(
             Strings.Clearance_SourcesGaps,
             OrNone(result.Gaps.Concat(result.LowConfidence.Where(s => s.Kind == PassageStretchKind.DatumUnconfirmed))
                 .GroupBy(g => g.Kind)
@@ -945,6 +983,7 @@ internal sealed class ClearanceViewModel : ViewModelBase
                 .OrderBy(g => g.StartDistanceMeters)
                 .Select(g => Stretch(g, GapLabel(g.Kind)))
                 .ToList())));
+        return groups;
     }
 
     /// <summary>Runs closer than this are listed as one in Sources.</summary>
@@ -996,3 +1035,28 @@ internal sealed class ClearanceViewModel : ViewModelBase
         _ => Strings.Clearance_Gap_DatumUnconfirmed,
     };
 }
+
+/// <summary>The Clearance readout's texts.</summary>
+/// <param name="Distance">The distance along the route.</param>
+/// <param name="Eta">The ETA, or <c>null</c> without one.</param>
+/// <param name="Position">The distance and ETA.</param>
+/// <param name="Leg">The leg, and its place.</param>
+/// <param name="Depth">The charted depth.</param>
+/// <param name="DepthSource">Where the depth is from.</param>
+/// <param name="WaterLevel">The water level.</param>
+/// <param name="WaterLevelSource">Where the water level is from.</param>
+/// <param name="Draft">The draft and squat.</param>
+/// <param name="Ukc">The clearance.</param>
+/// <param name="State">What the clearance means against the settings.</param>
+internal sealed record ClearanceReadoutTexts(
+    string Distance,
+    string? Eta,
+    string Position,
+    string Leg,
+    string Depth,
+    string DepthSource,
+    string WaterLevel,
+    string WaterLevelSource,
+    string Draft,
+    string Ukc,
+    string State);

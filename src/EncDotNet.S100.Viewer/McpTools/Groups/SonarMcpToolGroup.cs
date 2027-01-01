@@ -4,6 +4,7 @@ using EncDotNet.S100.Mcp.Sonar;
 using EncDotNet.S100.Mcp.Tools.Sonar;
 using EncDotNet.S100.Navigation;
 using EncDotNet.S100.Quantities;
+using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services.Sonar;
 using ModelContextProtocol.Server;
 
@@ -75,7 +76,7 @@ internal sealed class ViewerLiveSonar : ILiveSonar
             Inputs =
             [
                 .. now.Inputs.Select(static i => new LiveSonarInput(
-                    i.Input.Id, i.Input.DisplayName, i.Input.SourceKind, State(i.State), i.Error?.ToString(), i.LastPing)),
+                    i.Input.Id, Strings.InEnglish(() => i.Input.DisplayName), i.Input.SourceKind, State(i.State), i.Error?.ToString(), i.LastPing)),
             ],
             RecordingTimeOffset = now.TimeOffset,
             Coverage = now.IsOn ? _sonar.Coverage.Metadata : null,

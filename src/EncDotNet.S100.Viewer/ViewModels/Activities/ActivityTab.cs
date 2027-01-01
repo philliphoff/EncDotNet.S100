@@ -13,6 +13,7 @@ internal sealed class ActivityTab<TViewModel, TView> : IActivityTab, IDisposable
     where TViewModel : class
     where TView : Control, new()
 {
+    private readonly Func<string> _title;
     private readonly Func<Control> _iconFactory;
     private readonly ITabVisibilitySource? _visibility;
     private bool _isVisible;
@@ -21,7 +22,7 @@ internal sealed class ActivityTab<TViewModel, TView> : IActivityTab, IDisposable
     public ActivityTab(
         string id,
         int order,
-        string title,
+        Func<string> title,
         string tooltip,
         Func<Control> iconFactory,
         TViewModel viewModel,
@@ -35,15 +36,15 @@ internal sealed class ActivityTab<TViewModel, TView> : IActivityTab, IDisposable
         IActivityTabBadge? badge = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(id);
-        ArgumentException.ThrowIfNullOrEmpty(title);
+        ArgumentNullException.ThrowIfNull(title);
         ArgumentException.ThrowIfNullOrEmpty(tooltip);
         ArgumentNullException.ThrowIfNull(iconFactory);
         ArgumentNullException.ThrowIfNull(viewModel);
 
         Id = id;
         Order = order;
-        Title = title;
-        Name = string.IsNullOrEmpty(name) ? title : name;
+        _title = title;
+        Name = string.IsNullOrEmpty(name) ? title() : name;
         Tooltip = tooltip;
         _iconFactory = iconFactory;
         ViewModel = viewModel;
@@ -70,7 +71,7 @@ internal sealed class ActivityTab<TViewModel, TView> : IActivityTab, IDisposable
 
     public string Id { get; }
     public int Order { get; }
-    public string Title { get; }
+    public string Title => _title();
     public string Name { get; }
     public string Tooltip { get; }
     public object ViewModel { get; }

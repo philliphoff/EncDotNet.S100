@@ -493,7 +493,7 @@ public sealed class TrafficAlertToastTests : IDisposable
     public void The_badge_counts_new_alerts_and_is_in_the_tabs_name()
     {
         var tab = new ActivityTab<object, UserControl>(
-            "Vessels", 60, "VESSELS", "AIS vessels", () => new Border(), new object(),
+            "Vessels", 60, () => "VESSELS", "AIS vessels", () => new Border(), new object(),
             persistAsLastSelected: false, visibility: null, name: "Vessels", badge: TrafficAlertBadge.ForOwnShip(_alerts));
         var changed = new List<string?>();
         tab.PropertyChanged += (_, e) => changed.Add(e.PropertyName);

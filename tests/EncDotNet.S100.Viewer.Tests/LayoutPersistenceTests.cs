@@ -170,9 +170,9 @@ public sealed class LayoutPersistenceTests : IDisposable
         new FakeTab { Id = "Datasets", Order = 30, Dock = TabDock.Left },
         new FakeTab { Id = "Pick", Order = 10, Dock = TabDock.Right },
         new ActivityTab<object, ContentControl>(
-            ShellLayoutViewModel.TimelineTabId, 10, "Timeline", "Timeline", () => new ContentControl(), new object(), false, visibility: null, TabDock.Bottom),
+            ShellLayoutViewModel.TimelineTabId, 10, () => "Timeline", "Timeline", () => new ContentControl(), new object(), false, visibility: null, TabDock.Bottom),
         new ActivityTab<object, ContentControl>(
-            ShellLayoutViewModel.ClearanceTabId, 20, "Clearance", "Clearance", () => new ContentControl(), new object(), false,
+            ShellLayoutViewModel.ClearanceTabId, 20, () => "Clearance", "Clearance", () => new ContentControl(), new object(), false,
             new CheckModeVisibilitySource(routes), TabDock.Bottom),
     ];
 

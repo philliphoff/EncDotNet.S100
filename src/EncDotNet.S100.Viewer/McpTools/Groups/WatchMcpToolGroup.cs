@@ -222,12 +222,15 @@ internal sealed class ViewerVesselTagging : IVesselTagging
     }
 
     /// <inheritdoc />
-    public IReadOnlyList<VesselTagInfo> Tags => [.. _state.Current.Definitions.Select(Info)];
+    public IReadOnlyList<VesselTagInfo> Tags => [.. English().Definitions.Select(Info)];
+
+    // The built-in tags are named when a snapshot is made.
+    private VesselTagSnapshot English() => Strings.InEnglish(() => new VesselTagSnapshot(_state.Current.Settings));
 
     /// <inheritdoc />
     public VesselTagEntryInfo? Find(uint mmsi)
     {
-        var snapshot = _state.Current;
+        var snapshot = English();
         if (_state.Entry(mmsi) is not { } entry)
             return null;
         return new VesselTagEntryInfo(

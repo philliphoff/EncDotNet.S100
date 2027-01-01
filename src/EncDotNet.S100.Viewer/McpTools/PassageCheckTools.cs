@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Text.Json;
 using EncDotNet.S100.Datasets.Pipelines.Query;
 using EncDotNet.S100.Navigation;
+using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Routing;
 using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.PassageCheck;
@@ -192,7 +193,10 @@ internal abstract class PassageCheckToolBase : RouteToolBase
             return ToolResult<CheckStateDto>.Ok(state);
         });
 
-    internal static CheckStateDto State(RoutesService routes, PassageCheckService check, RouteFindingsService? findings = null)
+    internal static CheckStateDto State(RoutesService routes, PassageCheckService check, RouteFindingsService? findings = null) =>
+        Strings.InEnglish(() => ReadState(routes, check, findings));
+
+    private static CheckStateDto ReadState(RoutesService routes, PassageCheckService check, RouteFindingsService? findings)
     {
         var current = check.IsActive && check.HasDraft ? check.Current : null;
         var verdict = RouteCheckCard.For(check, findings, Pipelines.DepthUnit.Metres, TimeFormat.Utc);
@@ -263,8 +267,8 @@ internal abstract class PassageCheckToolBase : RouteToolBase
         row.Text,
         row.Chip,
         row.Chip is null ? null : Tone(row.ChipTone),
-        row.AddDraft ? Resources.Strings.Check_SummaryAddDraft : null,
-        row.Tooltip ?? Resources.Strings.Tooltip_CheckSummaryRow);
+        row.AddDraft ? Strings.Check_SummaryAddDraft : null,
+        row.Tooltip ?? Strings.Tooltip_CheckSummaryRow);
 
     private static DepartureWindowDto Window(PassageDepartureWindow window, PassageCheckService check)
     {
@@ -707,34 +711,41 @@ internal sealed class ClearanceTools
         });
     }
 
-    internal static ClearanceStateDto State(ClearanceViewModel c) => new(
-        c.HasProfile,
-        c.Axis == ClearanceAxis.Time ? "time" : "distance",
-        c.CanShowTime,
-        c.IsSourcesOpen,
-        c.HasReadout ? c.ReadoutSample?.Index : null,
-        c.HasReadout ? c.ReadoutPosition : null,
-        c.HasReadout ? c.ReadoutLeg : null,
-        c.HasReadout ? c.DepthText : null,
-        c.HasReadout ? c.DepthSource : null,
-        c.HasReadout ? c.WaterLevelText : null,
-        c.HasReadout ? c.WaterLevelSource : null,
-        c.HasReadout ? c.DraftText : null,
-        c.HasReadout ? c.UkcText : null,
-        c.HasReadout ? c.StateText : null,
-        c.HasReadout && c.ReadoutSample is { } band ? Mcp.Tools.CheckRouteResult.StateCode(band.State) : null,
-        c.HasReadout && c.ReadoutSample is { } sample ? Mcp.Tools.CheckRouteResult.ConfidenceCodes(sample.Confidence) : [],
-        c.SourceGroups.Select(g => new ClearanceSourcesGroupDto(g.Title, g.Items)).ToList(),
-        c.HasBand
-            ? new DepartureBandDto(
-                c.DepartureText,
-                c.BandKnobFraction is { } f ? Math.Round(f, 4) : null,
-                c.BandStartLabel,
-                c.BandMiddleLabel,
-                c.BandEndLabel,
-                c.IsBandStale,
-                c.BandSegments.Select(Segment).ToList())
-            : null);
+    internal static ClearanceStateDto State(ClearanceViewModel c) =>
+        Strings.InEnglish(() => ReadState(c));
+
+    private static ClearanceStateDto ReadState(ClearanceViewModel c)
+    {
+        var texts = c.HasReadout ? c.ReadReadoutTexts() : null;
+        return new ClearanceStateDto(
+            c.HasProfile,
+            c.Axis == ClearanceAxis.Time ? "time" : "distance",
+            c.CanShowTime,
+            c.IsSourcesOpen,
+            c.HasReadout ? c.ReadoutSample?.Index : null,
+            texts?.Position,
+            texts?.Leg,
+            texts?.Depth,
+            texts?.DepthSource,
+            texts?.WaterLevel,
+            texts?.WaterLevelSource,
+            texts?.Draft,
+            texts?.Ukc,
+            texts?.State,
+            c.HasReadout && c.ReadoutSample is { } band ? Mcp.Tools.CheckRouteResult.StateCode(band.State) : null,
+            c.HasReadout && c.ReadoutSample is { } sample ? Mcp.Tools.CheckRouteResult.ConfidenceCodes(sample.Confidence) : [],
+            c.ReadSourceGroups().Select(g => new ClearanceSourcesGroupDto(g.Title, g.Items)).ToList(),
+            c.HasBand
+                ? new DepartureBandDto(
+                    c.DepartureText,
+                    c.BandKnobFraction is { } f ? Math.Round(f, 4) : null,
+                    c.BandStartLabel,
+                    c.BandMiddleLabel,
+                    c.ReadBandEndLabel(),
+                    c.IsBandStale,
+                    c.BandSegments.Select(Segment).ToList())
+                : null);
+    }
 
     internal static DepartureBandSegmentDto Segment(DepartureBandSegment s) =>
         new(BandKind(s.Kind), s.First, s.Last, Math.Round(s.Start, 4), Math.Round(s.End, 4));

@@ -8,7 +8,7 @@ namespace EncDotNet.S100.Viewer.Services.ChartReference;
 internal sealed class ViewerRuleConditionWording : RuleConditionWording
 {
     private ViewerRuleConditionWording()
-        : base(Strings.Culture)
+        : base(Strings.UiCulture)
     {
     }
 

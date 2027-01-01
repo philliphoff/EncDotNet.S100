@@ -19,6 +19,9 @@ public static class LibraryText
     private static readonly ResourceManager Resources =
         new("EncDotNet.S100.Collections.Library.LibraryText", typeof(LibraryText).Assembly);
 
+    /// <summary>The language the text is written in, before translation.</summary>
+    public static CultureInfo English { get; } = CultureInfo.GetCultureInfo("en");
+
     /// <summary>The string named <paramref name="name"/>, or <see langword="null"/> when there is none.</summary>
     /// <param name="name">The resource key, e.g. <c>Library_Tag_Queued</c>.</param>
     /// <param name="culture">The culture to look up; <see cref="CultureInfo.CurrentUICulture"/> when null.</param>
@@ -27,6 +30,28 @@ public static class LibraryText
         ArgumentNullException.ThrowIfNull(name);
         culture ??= CultureInfo.CurrentUICulture;
         return Resources.GetString(name, culture) is { } value ? PseudoLanguage.Localize(value, culture) : null;
+    }
+
+    /// <summary>
+    /// Reads the Library's text in English, for logs and the MCP tools, whatever
+    /// language the host is in. Only for reading: a name that
+    /// <paramref name="read"/> saved would stay in English.
+    /// </summary>
+    /// <param name="read">Builds the text. It runs now, on this thread.</param>
+    /// <returns>What <paramref name="read"/> returned.</returns>
+    public static T InEnglish<T>(Func<T> read)
+    {
+        ArgumentNullException.ThrowIfNull(read);
+        var culture = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = English;
+            return read();
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = culture;
+        }
     }
 
     /// <summary>The string named <paramref name="name"/>, or the name itself when there is none.</summary>

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using EncDotNet.S100.Cli.Infrastructure;
 using EncDotNet.S100.Cli.Infrastructure.Updates;
@@ -27,6 +28,27 @@ public sealed class CliVersionAndUpdateTests
         Assert.Equal(0, exitCode);
         Assert.Equal($"2.4.1+abc1234{Environment.NewLine}", standardOut.ToString());
         Assert.Equal(string.Empty, standardError.ToString());
+    }
+
+    [Fact]
+    public async Task CommandsRunInEnglishOnASystemInAnotherLanguage()
+    {
+        var before = CultureInfo.CurrentUICulture;
+        try
+        {
+            var system = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("de");
+            var checker = new LanguageUpdateChecker();
+
+            await CliRunner.RunAsync(
+                ["--version"], new CliVersionInfo("2.4.1", "2.4.1"), checker, new StringWriter(), CreateConsole(new StringWriter()));
+
+            Assert.Equal("en", checker.Language?.Name);
+            Assert.Same(system, CultureInfo.CurrentUICulture);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = before;
+        }
     }
 
     [Fact]
@@ -442,6 +464,17 @@ public sealed class CliVersionAndUpdateTests
         public Task<CliUpdateNotice?> CheckAsync(CancellationToken cancellationToken = default)
         {
             return Task.FromResult(notice);
+        }
+    }
+
+    private sealed class LanguageUpdateChecker : ICliUpdateChecker
+    {
+        public CultureInfo? Language { get; private set; }
+
+        public Task<CliUpdateNotice?> CheckAsync(CancellationToken cancellationToken = default)
+        {
+            Language = CultureInfo.CurrentUICulture;
+            return Task.FromResult<CliUpdateNotice?>(null);
         }
     }
 

@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using EncDotNet.S100.Datasets.Pipelines.Portrayal;
 using EncDotNet.S100.Datasets.Pipelines.Query;
+using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.Depth;
 using EncDotNet.S100.Viewer.Services.Legends;
@@ -127,7 +128,7 @@ internal sealed class GetLegendTool
             return _position.RefreshAsync();
         }).ConfigureAwait(false);
         await position.WaitAsync(ct).ConfigureAwait(false);
-        var dto = await _invoker.InvokeAsync(() => ToDto(_service, _service.Sections, _position.Current, all)).ConfigureAwait(false);
+        var dto = await _invoker.InvokeAsync(() => ReadDto(_service, _position.Current, all)).ConfigureAwait(false);
         return ToolResult<LegendDto>.Ok(dto);
     }
 
@@ -137,12 +138,19 @@ internal sealed class GetLegendTool
         var read = await _invoker.InvokeAsync(() =>
         {
             var viewport = view.Viewport.Current;
-            var sections = _service.SectionsFor(view.Id, view.DatasetSession.GetLayerStackEntries(), viewport);
+            var sections = Strings.InEnglish(() => _service.SectionsFor(view.Id, view.DatasetSession.GetLayerStackEntries(), viewport));
             var position = _position.ReadAsync(view.Id, viewport, _depthBasis.EvaluateFor(view.Id, viewport));
             return (sections, position);
         }).ConfigureAwait(false);
         var legend = await read.position.WaitAsync(ct).ConfigureAwait(false);
         return await _invoker.InvokeAsync(() => ToDto(_service, read.sections, legend, all)).ConfigureAwait(false);
+    }
+
+    /// <summary>The wire shape of the service's state, in English.</summary>
+    internal static LegendDto ReadDto(LegendService service, PositionLegend position, bool all)
+    {
+        ArgumentNullException.ThrowIfNull(service);
+        return ToDto(service, Strings.InEnglish(service.ReadSections), position, all);
     }
 
     /// <summary>The wire shape of the service's state over <paramref name="sections"/>.</summary>
@@ -154,7 +162,7 @@ internal sealed class GetLegendTool
         return new LegendDto(
             service.IsTabShown,
             service.Palette.ToString(),
-            Position(position),
+            Strings.InEnglish(() => Position(position)),
             [.. sections.Where(s => all || s.IsInView).Select(Section)],
             sections.Count(s => !s.IsInView));
     }
@@ -188,7 +196,7 @@ internal sealed class GetLegendTool
     private static LegendSectionDto Section(LegendSection section) => new(
         section.Id,
         section.Spec,
-        section.EnglishTitle ?? section.Title,
+        section.Title,
         section.Source,
         section.DatasetIds,
         section.TimeState switch
@@ -198,7 +206,7 @@ internal sealed class GetLegendTool
             _ => "none",
         },
         section.TimeSummary,
-        section.EnglishCaption ?? section.Caption,
+        section.Caption,
         section.MarinerSettings,
         section.IsInView,
         section.IsExpanded,
@@ -407,9 +415,7 @@ internal sealed class SetLegendTool
         if (request.FindRow is { Length: > 0 } row)
         {
             var rowKnown = await _invoker.InvokeAsync(() =>
-                _service.Sections.First(s => string.Equals(s.Id, section, StringComparison.Ordinal)).Rows
-                    .Any(r => string.Equals(r.Label, row, StringComparison.Ordinal))
-                && _find.FindNow(section!, row) is not null).ConfigureAwait(false);
+                ShownLabel(section!, row) is { } shown && _find.FindNow(section!, shown) is not null).ConfigureAwait(false);
             if (!rowKnown)
             {
                 return ToolResult<SetLegendResult>.Err(new InvalidArgument(
@@ -418,9 +424,34 @@ internal sealed class SetLegendTool
         }
         var result = await _invoker.InvokeAsync(() => new SetLegendResult(
             _tab.IsAllLoaded ? "all_loaded" : "in_view",
-            GetLegendTool.ToDto(_service, _service.Sections, _position.Current, _tab.IsAllLoaded),
-            _find.Current is { } found ? LegendFindDto.From(found) : null)).ConfigureAwait(false);
+            GetLegendTool.ReadDto(_service, _position.Current, _tab.IsAllLoaded),
+            _find.Current is { } found ? LegendFindDto.From(found) with { Row = EnglishLabel(found.SectionId, found.RowLabel) } : null)).ConfigureAwait(false);
         return ToolResult<SetLegendResult>.Ok(result);
+    }
+
+    /// <summary>The label a section shows for a row named in English (as the tools list it) or as shown; null without such a row.</summary>
+    private string? ShownLabel(string sectionId, string label)
+    {
+        var (shown, english) = Labels(sectionId);
+        var index = Array.IndexOf(english, label);
+        return index >= 0 && index < shown.Length ? shown[index]
+            : Array.IndexOf(shown, label) >= 0 ? label : null;
+    }
+
+    private string EnglishLabel(string sectionId, string shownLabel)
+    {
+        var (shown, english) = Labels(sectionId);
+        var index = Array.IndexOf(shown, shownLabel);
+        return index >= 0 && index < english.Length ? english[index] : shownLabel;
+    }
+
+    // The same rows in the same order, as shown and in English.
+    private (string[] Shown, string[] English) Labels(string sectionId)
+    {
+        return (Of(_service.Sections), Strings.InEnglish(() => Of(_service.ReadSections())));
+
+        string[] Of(IReadOnlyList<LegendSection> sections) =>
+            [.. sections.Where(s => string.Equals(s.Id, sectionId, StringComparison.Ordinal)).SelectMany(s => s.Rows).Select(r => r.Label)];
     }
 }
 

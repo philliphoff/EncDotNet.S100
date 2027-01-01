@@ -1,3 +1,4 @@
+using System.Globalization;
 using EncDotNet.S100.Cli.Infrastructure;
 using EncDotNet.S100.Collections;
 using EncDotNet.S100.Collections.Indexing;
@@ -212,6 +213,38 @@ public sealed class HeadlessLibraryToolsTests : IDisposable
         Assert.Equal("Harbour charts", collection.Definition.Name);
         Assert.Equal(added.CollectionId, collection.Id);
         Assert.Equal(1, collection.ItemCount);
+    }
+
+    [Fact]
+    public async Task The_tools_answer_in_English_when_the_host_is_in_another_language()
+    {
+        var before = CultureInfo.CurrentUICulture;
+        try
+        {
+            // The pseudo-language ends every translated text with "~]".
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("qps-ploc");
+            var source = await AddChartFolderAsync();
+            _library.AddCollection("Gone", [new LocalFolderSource(Guid.NewGuid(), null, Path.Combine(_root, "gone"))]);
+            await _library.WhenIdle().WaitAsync(TimeSpan.FromSeconds(30), Ct);
+
+            var listed = Value(await new ListLibrarySourcesTool(_host).InvokeAsync(counts: true, Ct));
+            var status = Assert.Single(listed.Collections, c => c.Name == "Gone").Sources[0].StatusLine;
+            Assert.False(string.IsNullOrEmpty(status));
+            var item = Value(await new QueryLibraryItemsTool(_host).InvokeAsync(
+                new QueryLibraryItemsRequest(source.Id.ToString(), null, null, null, null, null, null, null, null, null, null, null), Ct)).Items[0];
+            var detail = Value(await new DescribeLibraryItemTool(_host).InvokeAsync(item.Id, Ct));
+            Assert.NotEmpty(detail.Details);
+            var preview = Value(await new AddLibrarySourceTool(_host).InvokeAsync(
+                new AddSourceRequest(null, Path.Combine(_root, "harbour"), null, null, null, null, null, null, null, null, Preview: true), Ct));
+
+            Assert.DoesNotContain("~]", System.Text.Json.JsonSerializer.Serialize(new object[] { listed, item, detail, preview }), StringComparison.Ordinal);
+            Assert.Equal("Folder", preview.Kind);
+            Assert.EndsWith("~]", LibraryText.Find("Library_Tag_Queued")!, StringComparison.Ordinal);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = before;
+        }
     }
 
     [Fact]

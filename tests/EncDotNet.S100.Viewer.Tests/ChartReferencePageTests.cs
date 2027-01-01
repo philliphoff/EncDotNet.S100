@@ -39,9 +39,9 @@ public sealed class ChartReferencePageTests : IDisposable
         using var reference = new ChartReferenceViewModel(f.Service, new ChartReferenceGlyphCache(PaletteType.Day));
         using var page = new ChartReferencePageViewModel(reference, f.Service);
         var activityTab = new ActivityTab<ChartReferenceViewModel, ChartReferenceView>(
-            ShellLayoutViewModel.ChartReferenceTabId, 52, "Chart reference", "Chart reference", () => new Border(), reference, true, null);
+            ShellLayoutViewModel.ChartReferenceTabId, 52, () => "Chart reference", "Chart reference", () => new Border(), reference, true, null);
         var pageTab = new ActivityTab<ChartReferencePageViewModel, ChartReferencePageView>(
-            ShellLayoutViewModel.ChartReferencePageTabId, 53, "Chart reference", "Open as page", () => new Border(), page, false, null,
+            ShellLayoutViewModel.ChartReferencePageTabId, 53, () => "Chart reference", "Open as page", () => new Border(), page, false, null,
             fillsContent: true, showsInActivityBar: false);
         var layout = Layout(activityTab, pageTab);
         reference.OpenPageCommand = layout.ShowChartReferencePageCommand;

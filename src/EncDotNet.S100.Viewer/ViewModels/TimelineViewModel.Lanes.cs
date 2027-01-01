@@ -23,26 +23,27 @@ internal sealed partial class TimelineViewModel
 
     private static readonly Color OtherProductColor = Color.Parse("#52525B");
 
-    private static readonly Dictionary<string, (string Title, Color Color, int Order)> Products = new(StringComparer.OrdinalIgnoreCase)
+    // Titles are looked up when shown: the MCP tools read them in English.
+    private static readonly Dictionary<string, (Func<string> Title, Color Color, int Order)> Products = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["S-111"] = (Strings.TimelinePanel_ProductS111, Color.Parse("#2563EB"), 0),
-        ["S-104"] = (Strings.TimelinePanel_ProductS104, Color.Parse("#0E7490"), 1),
-        ["S-411"] = (Strings.TimelinePanel_ProductS411, Color.Parse("#7C3AED"), 2),
-        ["S-412"] = (Strings.TimelinePanel_ProductS412, Color.Parse("#C2410C"), 3),
-        ["S-413"] = (Strings.TimelinePanel_ProductS413, Color.Parse("#4D7C0F"), 4),
+        ["S-111"] = (static () => Strings.TimelinePanel_ProductS111, Color.Parse("#2563EB"), 0),
+        ["S-104"] = (static () => Strings.TimelinePanel_ProductS104, Color.Parse("#0E7490"), 1),
+        ["S-411"] = (static () => Strings.TimelinePanel_ProductS411, Color.Parse("#7C3AED"), 2),
+        ["S-412"] = (static () => Strings.TimelinePanel_ProductS412, Color.Parse("#C2410C"), 3),
+        ["S-413"] = (static () => Strings.TimelinePanel_ProductS413, Color.Parse("#4D7C0F"), 4),
 
         // Vector weather (vector-weather.md §6.5): the "other" lane colour, as
         // weather lanes have, under a group named for the product rather than
         // the spec (GroupTitles). Tropical cyclones (#1297) go beside it.
-        [LayerTimes.TropicalCycloneSpec] = (string.Empty, OtherProductColor, 19),
-        [LayerTimes.SurfaceAnalysisSpec] = (string.Empty, OtherProductColor, 20),
+        [LayerTimes.TropicalCycloneSpec] = (static () => string.Empty, OtherProductColor, 19),
+        [LayerTimes.SurfaceAnalysisSpec] = (static () => string.Empty, OtherProductColor, 20),
     };
 
     /// <summary>Groups titled in full, not "spec title": the vector weather products.</summary>
-    private static readonly Dictionary<string, string> GroupTitles = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly Dictionary<string, Func<string>> GroupTitles = new(StringComparer.OrdinalIgnoreCase)
     {
-        [LayerTimes.TropicalCycloneSpec] = Strings.TimelinePanel_GroupTropicalCyclones,
-        [LayerTimes.SurfaceAnalysisSpec] = Strings.TimelinePanel_GroupSurfaceAnalysis,
+        [LayerTimes.TropicalCycloneSpec] = static () => Strings.TimelinePanel_GroupTropicalCyclones,
+        [LayerTimes.SurfaceAnalysisSpec] = static () => Strings.TimelinePanel_GroupSurfaceAnalysis,
     };
 
 
@@ -424,9 +425,7 @@ internal sealed partial class TimelineViewModel
         if (_lanes.Count == 0)
             return;
         var format = ActiveFormat;
-        var zone = Zone;
         var now = Now;
-        var view = _view.Time;
         foreach (var lane in _lanes.Values)
         {
             if (lane.Dataset is not { } dataset)
@@ -437,29 +436,11 @@ internal sealed partial class TimelineViewModel
             }
             UpdateLaneActions(lane, format);
             var run = ForecastRunNames.RunOf(dataset, LibraryEntries);
-            var tiled = ForecastRunNames.ModelAndTile(dataset.Name);
             lane.Code = DriverLabel(dataset);
-            var parts = new List<string>(3);
-            if (dataset.TimelineDetail is { Length: > 0 } detail)
-                parts.Add(detail);
-            if (LayerTimes.IsSurfaceAnalysis(dataset))
-                parts.Add(dataset.StepKind == TimeStepKind.Forecast ? Strings.TimelinePanel_LaneForecast : Strings.TimelinePanel_LaneAnalysis);
-            if (tiled is { } tile)
-                parts.Add(tile.Tile);
-            if (run is { FromIssueTime: false } known)
-                parts.Add(string.Format(CultureInfo.CurrentCulture, Strings.TimelinePanel_LaneRunFormat, ForecastRunNames.FormatRun(known.Time, format, zone, now)));
-            if (LayerTimes.IsTropicalCyclone(dataset))
-                parts.Add(Duration(TropicalCycloneDatasetProcessor.AdvisoryInterval));
-            else if (TimelineStepper.Cadence(dataset.Samples) is { } cadence && cadence > TimeSpan.Zero)
-                parts.Add(Duration(cadence));
-            else if (LayerTimes.IsSurfaceAnalysis(dataset) && dataset.StepKind != TimeStepKind.Forecast)
-                parts.Add(Duration(SurfaceAnalysisDatasetProcessor.AnalysisInterval));
-            lane.Sub = string.Join(" · ", parts);
+            lane.Sub = LaneSub(dataset, run);
             lane.IsExpired = (IsForecastDataset(dataset) || LayerTimes.IsTropicalCyclone(dataset)) && now > dataset.Last;
 
-            var time = view is { } at
-                ? LayerTimes.Describe(dataset, at, dataset.DatasetId is { } id && _progress?.IsDatasetDrawing(id) == true, format, zone, run, _service.TimedDatasets, now)
-                : null;
+            var time = LaneTime(dataset, run);
             lane.LayerTime = time?.Text ?? string.Empty;
             lane.IsHidden = time?.IsWarning == true;
             lane.Nearest = time?.IsWarning == true ? time.Nearest : null;
@@ -477,6 +458,44 @@ internal sealed partial class TimelineViewModel
                     + (lane.LayerTime.Length > 0 ? "\n" + lane.LayerTime : string.Empty);
             }
         }
+    }
+
+    /// <summary>A lane's sub-label: "analysis · A1 · 12:00Z run · 1 h".</summary>
+    private string LaneSub(MapsuiMapTimedDataset dataset, ForecastRun? run)
+    {
+        var tiled = ForecastRunNames.ModelAndTile(dataset.Name);
+        var parts = new List<string>(3);
+        if (dataset.TimelineDetail is { Length: > 0 } detail)
+            parts.Add(detail);
+        if (LayerTimes.IsSurfaceAnalysis(dataset))
+            parts.Add(dataset.StepKind == TimeStepKind.Forecast ? Strings.TimelinePanel_LaneForecast : Strings.TimelinePanel_LaneAnalysis);
+        if (tiled is { } tile)
+            parts.Add(tile.Tile);
+        if (run is { FromIssueTime: false } known)
+            parts.Add(string.Format(CultureInfo.CurrentCulture, Strings.TimelinePanel_LaneRunFormat, ForecastRunNames.FormatRun(known.Time, ActiveFormat, Zone, Now)));
+        if (LayerTimes.IsTropicalCyclone(dataset))
+            parts.Add(Duration(TropicalCycloneDatasetProcessor.AdvisoryInterval));
+        else if (TimelineStepper.Cadence(dataset.Samples) is { } cadence && cadence > TimeSpan.Zero)
+            parts.Add(Duration(cadence));
+        else if (LayerTimes.IsSurfaceAnalysis(dataset) && dataset.StepKind != TimeStepKind.Forecast)
+            parts.Add(Duration(SurfaceAnalysisDatasetProcessor.AnalysisInterval));
+        return string.Join(" · ", parts);
+    }
+
+    /// <summary>What a lane's layer draws at the view time, or null without one.</summary>
+    private LayerTime? LaneTime(MapsuiMapTimedDataset dataset, ForecastRun? run) =>
+        _view.Time is { } at
+            ? LayerTimes.Describe(dataset, at, dataset.DatasetId is { } id && _progress?.IsDatasetDrawing(id) == true, ActiveFormat, Zone, run, _service.TimedDatasets, Now)
+            : null;
+
+    /// <summary>A lane's sub-label and layer time, looked up again, for the MCP tools inside <see cref="Strings.InEnglish"/>.</summary>
+    internal (string Sub, string LayerTime) ReadLaneTexts(TimelineLaneViewModel lane)
+    {
+        ArgumentNullException.ThrowIfNull(lane);
+        if (lane.Dataset is not { } dataset)
+            return KnownLaneTexts(lane.Entries, ActiveFormat);
+        var run = ForecastRunNames.RunOf(dataset, LibraryEntries);
+        return (LaneSub(dataset, run), LaneTime(dataset, run)?.Text ?? string.Empty);
     }
 
     /// <summary>
@@ -526,15 +545,15 @@ internal sealed partial class TimelineViewModel
         return marks;
     }
 
-    private static (string Title, Color Color, int Order) Product(string? spec) =>
+    private static (Func<string> Title, Color Color, int Order) Product(string? spec) =>
         spec is not null && Products.TryGetValue(spec, out var product)
             ? product
-            : (string.Empty, OtherProductColor, int.MaxValue);
+            : (static () => string.Empty, OtherProductColor, int.MaxValue);
 
     /// <summary>"S-111 Surface currents", or the specification alone.</summary>
     internal static string GroupTitle(string spec) =>
-        GroupTitles.TryGetValue(spec, out var full) ? full
-        : Product(spec).Title is { Length: > 0 } title ? $"{spec} {title}" : spec;
+        GroupTitles.TryGetValue(spec, out var full) ? full()
+        : Product(spec).Title() is { Length: > 0 } title ? $"{spec} {title}" : spec;
 
     /// <summary>The window spanned by the layers in the map view, for the In view preset.</summary>
     private (DateTime, DateTime)? InViewWindow()

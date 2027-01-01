@@ -6,6 +6,16 @@ month. For package versions and release assets, see
 
 ## January 2027
 
+- **MCP and `s100` answer in English in every language.** When SoundCharts ran
+  in another language, some MCP tools returned translated text, such as the
+  Library's status lines, route findings, clearance readings, legends, panel
+  names and the reason a catalogue failed to load. They now return it in
+  English, and SoundCharts itself stays in your language. `ui_tree`,
+  `list_notifications` and screenshots still show what's on screen. On a system
+  in another language, `s100` also printed some Library text translated; it's
+  now all in English. In the libraries, `LibraryText.InEnglish` reads the
+  Library's text in English. See
+  [Language of the output](mcp-server.md#language-of-the-output).
 - **Route restrictions and rule conditions in your language.** In a route
   check's findings, SoundCharts can now translate what an area forbids or limits,
   such as "entry prohibited", what kind of area it is, and the kind of buoy,

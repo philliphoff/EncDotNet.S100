@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using EncDotNet.S100.Datasets.Pipelines.Query;
+using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services.DisplayCombinations;
 using ModelContextProtocol.Server;
 
@@ -85,12 +86,12 @@ internal sealed class ListDisplayCombinationsTool(DisplayCombinationService serv
         await _dispatch(() =>
         {
             var loaded = _service.LoadedProducts;
-            result = new DisplayCombinationListDto(
-                [.. _service.Combinations.Select(c => ToDto(c, loaded))],
+            result = Strings.InEnglish(() => new DisplayCombinationListDto(
+                [.. _service.ReadCombinations().Select(c => ToDto(c, loaded))],
                 [.. loaded.Order(DisplayCombinationProducts.Order)],
                 _service.Active?.Id,
                 _service.IsModified,
-                _service.IsModified ? ViewModels.DisplayCombinationsViewModel.DescribeChanges(_service.Changes) : null);
+                _service.IsModified ? ViewModels.DisplayCombinationsViewModel.DescribeChanges(_service.Changes) : null));
         }).ConfigureAwait(false);
         return ToolResult<DisplayCombinationListDto>.Ok(result!);
     }

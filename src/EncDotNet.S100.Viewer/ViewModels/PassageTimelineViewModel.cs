@@ -306,14 +306,23 @@ internal sealed class PassageTimelineViewModel : ViewModelBase
             }
 
             DeparturePosition = Position(axis, departure);
-            WindowSub = window.Windows.Count == 0
-                ? Strings.Timeline_PassageWindowNone
-                : DepartureWindowViewModel.Ranges(window, result.Departure, format);
+            _windowDeparture = result.Departure;
+            WindowSub = DescribeWindow(window, result.Departure, format);
         }
 
         OnPropertyChanged(nameof(ShowFollow));
         RefreshFollow();
     }
+
+    private DateTimeOffset _windowDeparture;
+
+    private static string DescribeWindow(PassageDepartureWindow window, DateTimeOffset departure, TimeFormat format) =>
+        window.Windows.Count == 0
+            ? Strings.Timeline_PassageWindowNone
+            : DepartureWindowViewModel.Ranges(window, departure, format);
+
+    /// <summary><see cref="WindowSub"/>, looked up again, for the MCP tools inside <see cref="Strings.InEnglish"/>.</summary>
+    internal string? ReadWindowSub() => _band is { } band && WindowSub is not null ? DescribeWindow(band.Window, _windowDeparture, _timeFormat()) : null;
 
     private void RefreshFollow()
     {

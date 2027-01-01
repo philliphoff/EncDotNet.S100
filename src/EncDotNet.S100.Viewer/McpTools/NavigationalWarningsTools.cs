@@ -3,6 +3,7 @@ using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.Pipelines.Query;
 using EncDotNet.S100.Features;
 using EncDotNet.S100.Navigation;
+using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.ViewModels;
 using Mapsui.Projections;
@@ -250,7 +251,10 @@ internal abstract class NavigationalWarningsToolBase
         _ => "not_observed",
     };
 
-    internal static NavigationalWarningsDto ToDto(NavigationalWarningsViewModel panel, NavigationalWarningsService service)
+    internal static NavigationalWarningsDto ToDto(NavigationalWarningsViewModel panel, NavigationalWarningsService service) =>
+        Strings.InEnglish(() => Read(panel, service));
+
+    private static NavigationalWarningsDto Read(NavigationalWarningsViewModel panel, NavigationalWarningsService service)
     {
         var dto = ListDto(panel, service);
         if (!panel.RouteScope.IsRouteScopeAvailable)
@@ -306,7 +310,7 @@ internal abstract class NavigationalWarningsToolBase
             panel.TextOnlyCount,
             service.HasWarningDatasets,
             service.IsLoading,
-            panel.MapNote,
+            panel.EnglishMapNote,
             panel.NewCount,
             new NavigationalWarningNewFilterDto(service.NewFilter.ReceivedWithin?.TotalHours, service.NewFilter.WithinNauticalMiles),
             panel.CanRefresh,
@@ -575,7 +579,10 @@ internal abstract class WarningCardsToolBase : NavigationalWarningsToolBase
     /// <summary>Object Information, where the Warning cards show.</summary>
     protected PickReportViewModel PickReport { get; }
 
-    internal static WarningCardsDto ToDto(PickReportViewModel? pick)
+    internal static WarningCardsDto ToDto(PickReportViewModel? pick) =>
+        Strings.InEnglish(() => Read(pick));
+
+    private static WarningCardsDto Read(PickReportViewModel? pick)
     {
         if (pick is null)
             return new WarningCardsDto([], false, []);

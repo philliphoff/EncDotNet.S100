@@ -2,6 +2,7 @@ using System.ComponentModel;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.Pipelines.Query;
 using EncDotNet.S100.Navigation;
+using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.Depth;
 using ModelContextProtocol.Server;
@@ -88,7 +89,10 @@ internal sealed class GetDepthBasisTool
     }
 
     /// <summary>The wire shape of a basis.</summary>
-    internal static DepthBasisDto ToDto(DepthBasis basis)
+    internal static DepthBasisDto ToDto(DepthBasis basis) =>
+        Strings.InEnglish(() => Read(basis));
+
+    private static DepthBasisDto Read(DepthBasis basis)
     {
         ArgumentNullException.ThrowIfNull(basis);
         return new DepthBasisDto(

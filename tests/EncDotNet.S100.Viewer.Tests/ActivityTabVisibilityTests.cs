@@ -27,7 +27,7 @@ public sealed class ActivityTabVisibilityTests
         => new(
             id: "Helm",
             order: 67,
-            title: "Helm",
+            title: () => "Helm",
             tooltip: "Helm",
             iconFactory: () => new ContentControl(),
             viewModel: new object(),

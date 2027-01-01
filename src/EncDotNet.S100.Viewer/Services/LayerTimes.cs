@@ -48,6 +48,9 @@ internal enum LayerTimeState
 /// </param>
 internal sealed record LayerTime(string Text, LayerTimeState State, DateTime? Nearest, TimeSpan? StaleAge = null, string? Tag = null)
 {
+    /// <summary><see cref="Text"/> in English, for the MCP tools; <see langword="null"/> when <see cref="Text"/> is.</summary>
+    public string? EnglishText { get; init; }
+
     /// <summary>True when the layer draws nothing at the view time and hides.</summary>
     public bool IsHidden => State is LayerTimeState.NoData or LayerTimeState.Superseded;
 

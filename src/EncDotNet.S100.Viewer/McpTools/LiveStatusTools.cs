@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using EncDotNet.S100.Datasets.Pipelines.Query;
+using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services.Liveness;
 using ModelContextProtocol.Server;
 
@@ -43,7 +44,7 @@ internal sealed class GetLiveStatusTool(LiveStatusService service)
         var status = _service.Current;
         return ToolResult<LiveStatusDto>.Ok(new LiveStatusDto(
             status.IsLive,
-            LiveStatusText.Short(status),
+            Strings.InEnglish(() => LiveStatusText.Short(status)),
             new LiveClockDto(status.Clock.Now, status.Clock.IsRealTime, status.Clock.IsPaused, status.Clock.Rate, status.Clock.Offset.TotalSeconds),
             [.. status.Sources.Select(static s => new LiveSourceDto(RoleName(s.Role), s.Name, OwnShipMcpNames.SourceKind(s.Kind)))]));
     }

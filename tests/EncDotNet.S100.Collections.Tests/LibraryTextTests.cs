@@ -1,3 +1,4 @@
+using System.Globalization;
 using EncDotNet.S100.Collections.Library;
 using EncDotNet.S100.Core;
 
@@ -37,6 +38,27 @@ public sealed class LibraryTextTests
         Assert.False(string.IsNullOrEmpty(LibraryText.Find("Library_Tag_Queued")));
         Assert.False(string.IsNullOrEmpty(LibraryText.SpecDisplayName("S-101")));
         Assert.Null(LibraryText.Find("No_Such_Key"));
+    }
+
+    [Fact]
+    public void Text_is_read_in_English_only_inside_the_call()
+    {
+        var before = CultureInfo.CurrentUICulture;
+        try
+        {
+            var host = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("qps-ploc");
+
+            var english = LibraryText.InEnglish(() => LibraryText.Find("Library_Tag_Queued"));
+
+            Assert.Equal(LibraryText.Find("Library_Tag_Queued", LibraryText.English), english);
+            Assert.NotEqual(LibraryText.Find("Library_Tag_Queued"), english);
+            Assert.Throws<InvalidOperationException>(() => LibraryText.InEnglish<string>(() => throw new InvalidOperationException()));
+            Assert.Same(host, CultureInfo.CurrentUICulture);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = before;
+        }
     }
 
     [Fact]

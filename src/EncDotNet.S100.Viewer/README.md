@@ -3022,6 +3022,9 @@ The setting doesn't change:
   **Preferred Languages**. **System language** in that list stays the operating
   system's language.
 - numbers and dates, which follow the system's format.
+- what MCP tools and the logs return, which is in English. See
+  [Language of the output](../../docs/mcp-server.md#language-of-the-output) for
+  the tools that report what's on screen.
 
 The files behind a language are `Resources/Strings.<language>.resx` and
 `LibraryText.<language>.resx` beside `LibraryText.resx` in
@@ -3030,6 +3033,11 @@ publish workflow declares it in the macOS app, so that it can also be chosen in
 macOS System Settings. Record the state of each translation with the
 [Translations tool](../../tools/EncDotNet.S100.Translations/README.md), which
 also lists what's left to translate.
+
+A tool that returns text from `Strings` reads it inside `Strings.InEnglish`, which
+makes the text again from its facts. Text that's kept after its facts are gone,
+such as why a catalogue failed to load, is a `KeptText`, in both languages. Only
+read inside `InEnglish`: anything stored there would stay in English on screen.
 
 ### Keys and certificates
 

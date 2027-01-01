@@ -25,9 +25,6 @@ internal sealed record LegendSection
     /// <summary>The product's name: "Surface currents", "Wave height", "Tropical cyclones".</summary>
     public required string Title { get; init; }
 
-    /// <summary>The name in English, for a tool, where <see cref="Title"/> is translated; <see langword="null"/> to use <see cref="Title"/>.</summary>
-    public string? EnglishTitle { get; init; }
-
     /// <summary>Where the rows come from: the dataset's name, or "7 datasets".</summary>
     public required string Source { get; init; }
 
@@ -56,9 +53,6 @@ internal sealed record LegendSection
 
     /// <summary>A one-line caption where the unit or rule needs it ("Speed, kn · longer arrow = faster"); null for none.</summary>
     public string? Caption { get; init; }
-
-    /// <summary>The caption in English, for a tool, where <see cref="Caption"/> is translated; <see langword="null"/> to use <see cref="Caption"/>.</summary>
-    public string? EnglishCaption { get; init; }
 
     /// <summary>
     /// For a catalogue key that lists fewer symbols than it draws (D7,

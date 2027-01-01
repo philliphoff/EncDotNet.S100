@@ -45,21 +45,21 @@ internal static class CatalogueSpecDetection
     public static CatalogueDetectionResult Detect(string path)
     {
         if (string.IsNullOrWhiteSpace(path))
-            return CatalogueDetectionResult.Refused(ErrorText.WithCode(new CodedError(FileErrors.NotFound)));
+            return CatalogueDetectionResult.Refused(() => ErrorText.WithCode(new CodedError(FileErrors.NotFound)));
 
         try
         {
             if (Directory.Exists(path))
                 return DetectFolder(path);
             if (!File.Exists(path))
-                return CatalogueDetectionResult.Refused(ErrorText.WithCode(new CodedError(FileErrors.NotFound)));
+                return CatalogueDetectionResult.Refused(() => ErrorText.WithCode(new CodedError(FileErrors.NotFound)));
             if (IsZip(path))
                 return DetectZip(path);
             return DetectXmlFile(path);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return CatalogueDetectionResult.Refused(ErrorText.WithCode(CodedError.From(ex)));
+            return CatalogueDetectionResult.Refused(() => ErrorText.WithCode(CodedError.From(ex)));
         }
     }
 
@@ -67,7 +67,7 @@ internal static class CatalogueSpecDetection
     {
         var catalogueFolder = FindPortrayalCatalogueFolder(folder);
         if (catalogueFolder is null)
-            return CatalogueDetectionResult.Refused(Strings.Catalogues_Refused_NoPortrayalXmlInFolder);
+            return CatalogueDetectionResult.Refused(() => Strings.Catalogues_Refused_NoPortrayalXmlInFolder);
 
         using var stream = File.OpenRead(Path.Combine(catalogueFolder, PortrayalCatalogueFileName));
         return ReadPortrayal(stream, folder, catalogueFolder, zipBasePath: null);
@@ -95,7 +95,7 @@ internal static class CatalogueSpecDetection
         }
         catch (InvalidDataException ex)
         {
-            return CatalogueDetectionResult.Refused(ErrorText.WithCode(CodedError.From(ex)));
+            return CatalogueDetectionResult.Refused(() => ErrorText.WithCode(CodedError.From(ex)));
         }
 
         using (archive)
@@ -106,7 +106,7 @@ internal static class CatalogueSpecDetection
                 .OrderBy(e => e.FullName.Count(c => c == '/'))
                 .FirstOrDefault();
             if (entry is null)
-                return CatalogueDetectionResult.Refused(Strings.Catalogues_Refused_NoPortrayalXmlInPackage);
+                return CatalogueDetectionResult.Refused(() => Strings.Catalogues_Refused_NoPortrayalXmlInPackage);
 
             var basePath = entry.FullName[..^entry.Name.Length];
             using var stream = entry.Open();
@@ -129,7 +129,7 @@ internal static class CatalogueSpecDetection
         }
         catch (XmlException ex)
         {
-            return CatalogueDetectionResult.Refused(ErrorText.WithCode(string.Format(Strings.Catalogues_Refused_NotXml, ex.Message), FileErrors.Damaged));
+            return CatalogueDetectionResult.Refused(() => ErrorText.WithCode(string.Format(Strings.Catalogues_Refused_NotXml, ex.Message), FileErrors.Damaged));
         }
 
         if (root == PortrayalCatalogueRoot)
@@ -137,12 +137,12 @@ internal static class CatalogueSpecDetection
             // The portrayal catalogue's root file: the catalogue is its folder.
             var folder = Path.GetDirectoryName(Path.GetFullPath(filePath))!;
             if (!string.Equals(Path.GetFileName(filePath), PortrayalCatalogueFileName, StringComparison.OrdinalIgnoreCase))
-                return CatalogueDetectionResult.Refused(Strings.Catalogues_Refused_NoPortrayalXmlInFolder);
+                return CatalogueDetectionResult.Refused(() => Strings.Catalogues_Refused_NoPortrayalXmlInFolder);
             return DetectFolder(folder);
         }
 
         if (root != FeatureCatalogueRoot)
-            return CatalogueDetectionResult.Refused(string.Format(Strings.Catalogues_Refused_UnknownRoot, root));
+            return CatalogueDetectionResult.Refused(() => string.Format(Strings.Catalogues_Refused_UnknownRoot, root));
 
         FeatureCatalogue catalogue;
         try
@@ -152,12 +152,12 @@ internal static class CatalogueSpecDetection
         }
         catch (Exception ex) when (ex is XmlException or InvalidOperationException or FormatException)
         {
-            return CatalogueDetectionResult.Refused(ErrorText.WithCode(string.Format(Strings.Catalogues_Refused_BadFeatureCatalogue, ex.Message), FileErrors.Damaged));
+            return CatalogueDetectionResult.Refused(() => ErrorText.WithCode(string.Format(Strings.Catalogues_Refused_BadFeatureCatalogue, ex.Message), FileErrors.Damaged));
         }
 
         var spec = FeatureCatalogueSpec(catalogue);
         if (spec is null)
-            return CatalogueDetectionResult.Refused(Strings.Catalogues_Refused_NoFeatureProduct);
+            return CatalogueDetectionResult.Refused(() => Strings.Catalogues_Refused_NoFeatureProduct);
 
         return CatalogueDetectionResult.Found(new DetectedCatalogue(
             CatalogueKind.Feature,
@@ -177,11 +177,11 @@ internal static class CatalogueSpecDetection
         }
         catch (XmlException ex)
         {
-            return CatalogueDetectionResult.Refused(ErrorText.WithCode(string.Format(Strings.Catalogues_Refused_BadPortrayalCatalogue, ex.Message), FileErrors.Damaged));
+            return CatalogueDetectionResult.Refused(() => ErrorText.WithCode(string.Format(Strings.Catalogues_Refused_BadPortrayalCatalogue, ex.Message), FileErrors.Damaged));
         }
 
         if (!SpecName.TryNormalize(catalogue.ProductId, out var spec) || SpecName.IsNonS100Format(spec))
-            return CatalogueDetectionResult.Refused(Strings.Catalogues_Refused_NoPortrayalProduct);
+            return CatalogueDetectionResult.Refused(() => Strings.Catalogues_Refused_NoPortrayalProduct);
 
         return CatalogueDetectionResult.Found(new DetectedCatalogue(
             CatalogueKind.Portrayal,
@@ -350,21 +350,25 @@ internal sealed record DetectedCatalogue(
 /// <summary>The outcome of <see cref="CatalogueSpecDetection.Detect"/>: a catalogue, or why the path was refused.</summary>
 internal sealed record CatalogueDetectionResult
 {
-    private CatalogueDetectionResult(DetectedCatalogue? catalogue, string? reason)
+    private CatalogueDetectionResult(DetectedCatalogue? catalogue, KeptText? refusal)
     {
         Catalogue = catalogue;
-        Reason = reason;
+        Refusal = refusal;
     }
 
     /// <summary>The catalogue; null when refused.</summary>
     public DetectedCatalogue? Catalogue { get; }
 
     /// <summary>Why the path was refused, as a sentence for the user; null when found.</summary>
-    public string? Reason { get; }
+    public string? Reason => Refusal?.Shown;
+
+    /// <summary><see cref="Reason"/>, and the same in English for logs and the MCP tools; null when found.</summary>
+    public KeptText? Refusal { get; }
 
     internal static CatalogueDetectionResult Found(DetectedCatalogue catalogue) => new(catalogue, null);
 
-    internal static CatalogueDetectionResult Refused(string reason) => new(null, reason);
+    /// <param name="reason">Makes the sentence from <see cref="Strings"/>.</param>
+    internal static CatalogueDetectionResult Refused(Func<string> reason) => new(null, KeptText.Of(reason));
 }
 
 /// <summary>

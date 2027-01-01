@@ -1,4 +1,5 @@
 using EncDotNet.S100.Tides;
+using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services.Tides;
 using EncDotNet.S100.Viewer.ViewModels;
 
@@ -262,7 +263,10 @@ internal sealed class ViewerTimelineController : IViewerTimelineController
         ];
     }
 
-    private ViewerTimelineState Snapshot()
+    // For the MCP tools, so its texts are in English.
+    private ViewerTimelineState Snapshot() => Strings.InEnglish(ReadSnapshot);
+
+    private ViewerTimelineState ReadSnapshot()
     {
         var viewTime = _time.Time;
         var layers = _datasets.Entries
@@ -324,7 +328,7 @@ internal sealed class ViewerTimelineController : IViewerTimelineController
             p.CanFollow)
         {
             DeparturePosition = p.HasWindow ? p.DeparturePosition : null,
-            Windows = p.HasWindow ? p.WindowSub : null,
+            Windows = p.HasWindow ? p.ReadWindowSub() : null,
             Segments = p.HasWindow ? p.WindowSegments : [],
         };
     }
@@ -336,19 +340,19 @@ internal sealed class ViewerTimelineController : IViewerTimelineController
                 ? _datasets.Entries.FirstOrDefault(e => e.Id.Value == lane.DatasetId)?.DisplayName ?? dataset.Name
                 : lane.Key;
         TimelineLaneState State(TimelineLaneViewModel lane, string group, bool listed) =>
-            new(Id(lane), lane.Code, group, listed, lane.IsInMapView, lane.IsExpired, lane.LayerTime)
+            new(Id(lane), lane.Code, group, listed, lane.IsInMapView, lane.IsExpired, _timeline.ReadLaneTexts(lane).LayerTime)
             {
                 Library = lane.IsKnown,
                 NewRun = lane.IsNewRun,
                 Windows = [.. lane.Entries.Select(e => new TimelineLibraryWindow(e.ItemId, e.State, e.Start, e.End, e.Run, e.IsNewRun, e.IsExpired))],
-                Sub = lane.Sub,
+                Sub = _timeline.ReadLaneTexts(lane).Sub,
                 Issued = lane.Marks.Any(m => m.Kind == TimelineLaneMarkKind.Issued) ? lane.Dataset?.IssueTime : null,
                 NextIssue = lane.Marks.Any(m => m.Kind == TimelineLaneMarkKind.NextIssue) ? lane.Dataset?.NextIssueTime : null,
                 StepTicks = lane.Marks.Count(m => m.Kind == TimelineLaneMarkKind.Step),
                 ShownIn = lane.HasChips ? [.. lane.Chips.Select(c => c.Map.Value)] : null,
                 Dimmed = lane.IsDimmed,
             };
-        var listed = _timeline.LaneGroups.SelectMany(g => g.Lanes.Select(lane => State(lane, g.Title, true)));
+        var listed = _timeline.LaneGroups.SelectMany(g => g.Lanes.Select(lane => State(lane, TimelineViewModel.GroupTitle(g.Key), true)));
         var folded = _timeline.HasOutsideLanes
             ? _timeline.OutsideLanes.Select(lane => State(lane, TimelineViewModel.GroupTitle(lane.Spec), false))
             : [];
@@ -380,7 +384,7 @@ internal sealed class ViewerTimelineController : IViewerTimelineController
             NextSample: next,
             SampleCount: samples.Count)
         {
-            Time = entry.LayerTime?.Text,
+            Time = entry.LayerTime?.EnglishText ?? entry.LayerTime?.Text,
             Hidden = entry.IsLayerHidden,
             Drawing = entry.IsLayerDrawing,
             StaleHours = entry.LayerTime?.StaleAge is { } age ? (int)age.TotalHours : null,

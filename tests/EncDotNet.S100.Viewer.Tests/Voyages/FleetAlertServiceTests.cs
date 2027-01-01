@@ -337,7 +337,7 @@ public sealed class FleetAlertServiceTests : IAsyncDisposable
         var fleet = new FakeFleetAlertService();
         var badge = TrafficAlertBadge.ForOwnShip(traffic, fleet);
         var tab = new ActivityTab<object, UserControl>(
-            "Vessels", 60, "VESSELS", "AIS vessels", () => new Border(), new object(),
+            "Vessels", 60, () => "VESSELS", "AIS vessels", () => new Border(), new object(),
             persistAsLastSelected: false, visibility: null, name: "Vessels", badge: badge);
 
         Assert.Equal(0, badge.BadgeCount);

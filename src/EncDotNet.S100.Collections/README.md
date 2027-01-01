@@ -445,9 +445,10 @@ SoundCharts Library panel is built on it, and a headless host such as the
     and a coarse `Changed` event.
   - Loaded S-128 catalogues can appear in a temporary session collection until
     the user keeps them.
-- `LibraryText` looks up the shared text in a UI culture. `PseudoLanguage` is a
-  made-up culture (`qps-ploc`) that shows which text isn't localizable or
-  doesn't fit; it is made from the English text on lookup.
+- `LibraryText` looks up the shared text in a UI culture. `LibraryText.InEnglish`
+  reads it in English for logs and tools, whatever the host's language.
+  `PseudoLanguage` is a made-up culture (`qps-ploc`) that shows which text isn't
+  localizable or doesn't fit; it is made from the English text on lookup.
 - `DisplayCase` changes capitals by the rules of the UI language, not
   `CurrentCulture`, which is how the user writes numbers and can be another
   language.

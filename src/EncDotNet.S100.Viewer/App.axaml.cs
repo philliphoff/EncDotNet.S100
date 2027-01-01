@@ -2959,14 +2959,14 @@ public partial class App : Application
         services.AddActivityTab<DatasetsViewModel, DatasetsView>(
             id: "Datasets",
             order: 10,
-            title: Strings.Pane_Datasets,
+            title: static () => Strings.Pane_Datasets,
             name: Strings.Label_Activity_Datasets,
             tooltip: Strings.Tooltip_Datasets,
             iconFactory: static () => new FluentIcon { Icon = Icon.Layer, IconVariant = IconVariant.Regular, FontSize = 22 });
         services.AddActivityTab<LibraryPanelViewModel, LibraryPanelView>(
             id: LibraryImportCoordinator.LibraryPanelId,
             order: 20,
-            title: Strings.Pane_Library,
+            title: static () => Strings.Pane_Library,
             name: Strings.Label_Activity_Library,
             tooltip: Strings.Tooltip_Library,
             iconFactory: static () => new FluentIcon { Icon = Icon.Library, IconVariant = IconVariant.Regular, FontSize = 22 });
@@ -2975,7 +2975,7 @@ public partial class App : Application
         services.AddActivityTab<NavigationalWarningsViewModel, NavigationalWarningsView>(
             id: "NavigationalWarnings",
             order: 25,
-            title: Strings.Pane_NavigationalWarnings,
+            title: static () => Strings.Pane_NavigationalWarnings,
             name: Strings.Label_Activity_NavigationalWarnings,
             tooltip: Strings.Tooltip_NavigationalWarnings,
             iconFactory: static () => new FluentIcon { Icon = Icon.Warning, IconVariant = IconVariant.Regular, FontSize = 22 },
@@ -2986,14 +2986,14 @@ public partial class App : Application
         services.AddActivityTab<EcdisDisplayPanelViewModel, EcdisDisplayPanelView>(
             id: "EcdisDisplay",
             order: 30,
-            title: Strings.Pane_EcdisDisplay,
+            title: static () => Strings.Pane_EcdisDisplay,
             name: Strings.Label_Activity_EcdisDisplay,
             tooltip: Strings.Tooltip_EcdisDisplay,
             iconFactory: static () => new FluentIcon { Icon = Icon.Eye, IconVariant = IconVariant.Regular, FontSize = 22 });
         services.AddActivityTab<FeatureSearchViewModel, FeatureSearchView>(
             id: "Search",
             order: 50,
-            title: Strings.Pane_Search,
+            title: static () => Strings.Pane_Search,
             name: Strings.Label_Activity_Search,
             tooltip: Strings.Tooltip_Search,
             iconFactory: static () => new FluentIcon { Icon = Icon.Search, IconVariant = IconVariant.Regular, FontSize = 22 });
@@ -3001,7 +3001,7 @@ public partial class App : Application
         services.AddActivityTab<EncDotNet.S100.Viewer.ViewModels.ChartReference.ChartReferenceViewModel, ChartReferenceView>(
             id: ShellLayoutViewModel.ChartReferenceTabId,
             order: 52,
-            title: Strings.Pane_ChartReference,
+            title: static () => Strings.Pane_ChartReference,
             name: Strings.Label_Activity_ChartReference,
             tooltip: Strings.Tooltip_ChartReference,
             iconFactory: static () => new FluentIcon { Icon = Icon.BookCompass, IconVariant = IconVariant.Regular, FontSize = 22 },
@@ -3012,7 +3012,7 @@ public partial class App : Application
         services.AddActivityTab<EncDotNet.S100.Viewer.ViewModels.ChartReference.ChartReferencePageViewModel, ChartReferencePageView>(
             id: ShellLayoutViewModel.ChartReferencePageTabId,
             order: 53,
-            title: Strings.Pane_ChartReference,
+            title: static () => Strings.Pane_ChartReference,
             name: Strings.Label_Activity_ChartReference,
             tooltip: Strings.Tooltip_ChartReferenceOpenPage,
             iconFactory: static () => new FluentIcon { Icon = Icon.BookCompass, IconVariant = IconVariant.Regular, FontSize = 22 },
@@ -3022,7 +3022,7 @@ public partial class App : Application
         services.AddActivityTab<RoutesPanelViewModel, RoutesView>(
             id: "Routes",
             order: 55,
-            title: Strings.Pane_Routes,
+            title: static () => Strings.Pane_Routes,
             name: Strings.Label_Activity_Routes,
             tooltip: Strings.Tooltip_RoutesPanel,
             iconFactory: static () => new FluentIcon { Icon = Icon.Flow, IconVariant = IconVariant.Regular, FontSize = 22 },
@@ -3031,7 +3031,7 @@ public partial class App : Application
         services.AddActivityTab<VesselListViewModel, VesselListView>(
             id: "Vessels",
             order: 60,
-            title: Strings.Pane_Vessels,
+            title: static () => Strings.Pane_Vessels,
             name: Strings.Label_Activity_Vessels,
             tooltip: Strings.Tooltip_Vessels,
             iconFactory: static () => new FluentIcon { Icon = Icon.VehicleShip, IconVariant = IconVariant.Regular, FontSize = 22 },
@@ -3048,7 +3048,7 @@ public partial class App : Application
         services.AddActivityTab<EncDotNet.S100.Viewer.ViewModels.Watch.WatchPanelViewModel, EncDotNet.S100.Viewer.Views.WatchPanelView>(
             id: EncDotNet.S100.Viewer.Services.Watch.WatchServiceCollectionExtensions.PanelId,
             order: 62,
-            title: Strings.Pane_Watch,
+            title: static () => Strings.Pane_Watch,
             name: Strings.Label_Activity_Watch,
             tooltip: Strings.Tooltip_Watch,
             iconFactory: static () => new FluentIcon { Icon = Icon.Radar, IconVariant = IconVariant.Regular, FontSize = 22 },
@@ -3064,7 +3064,7 @@ public partial class App : Application
         services.AddActivityTab<OwnShipPanelViewModel, OwnShipPanelView>(
             id: OwnShipTabId,
             order: 70,
-            title: Strings.Pane_OwnShip,
+            title: static () => Strings.Pane_OwnShip,
             name: Strings.Label_Activity_OwnShip,
             tooltip: Strings.Tooltip_OwnShip,
             iconFactory: static () => new FluentIcon { Icon = Icon.TopSpeed, IconVariant = IconVariant.Regular, FontSize = 22 },
@@ -3076,7 +3076,7 @@ public partial class App : Application
         services.AddActivityTab<SonarPanelViewModel, SonarPanelView>(
             id: EncDotNet.S100.Viewer.Services.Sonar.SonarServiceCollectionExtensions.PanelId,
             order: 72,
-            title: Strings.Pane_Sonar,
+            title: static () => Strings.Pane_Sonar,
             name: Strings.Label_Activity_Sonar,
             tooltip: Strings.Tooltip_Sonar,
             iconFactory: static () => new FluentIcon { Icon = Icon.SoundWaveCircle, IconVariant = IconVariant.Regular, FontSize = 22 },
@@ -3087,7 +3087,7 @@ public partial class App : Application
         services.AddActivityTab<SettingsViewModel, SettingsView>(
             id: "Settings",
             order: 1000,
-            title: Strings.Pane_Settings,
+            title: static () => Strings.Pane_Settings,
             name: Strings.Label_Activity_Settings,
             tooltip: Strings.Tooltip_Settings,
             iconFactory: static () => new FluentIcon { Icon = Icon.Settings, IconVariant = IconVariant.Regular, FontSize = 22 },
@@ -3100,7 +3100,7 @@ public partial class App : Application
         services.AddActivityTab<PickReportViewModel, PickReportView>(
             id: ShellLayoutViewModel.PickReportTabId,
             order: 10,
-            title: Strings.Pick_PanelTitle,
+            title: static () => Strings.Pick_PanelTitle,
             name: Strings.Label_Activity_PickReport,
             tooltip: Strings.Pick_PanelTitle,
             iconFactory: static () => new FluentIcon { Icon = Icon.Cursor, IconVariant = IconVariant.Regular, FontSize = 22 },
@@ -3129,7 +3129,7 @@ public partial class App : Application
         services.AddActivityTab<EncDotNet.S100.Viewer.ViewModels.Legends.LegendViewModel, LegendView>(
             id: ShellLayoutViewModel.LegendTabId,
             order: 20,
-            title: Strings.Legend_TabTitle,
+            title: static () => Strings.Legend_TabTitle,
             name: Strings.Label_Activity_Legend,
             tooltip: Strings.Tooltip_Legend,
             iconFactory: static () => new FluentIcon { Icon = Icon.ColorLine, IconVariant = IconVariant.Regular, FontSize = 22 },
@@ -3143,7 +3143,7 @@ public partial class App : Application
         services.AddActivityTab<EncDotNet.S100.Viewer.ViewModels.ChartReference.ReferenceViewModel, ReferenceView>(
             id: ShellLayoutViewModel.ReferenceTabId,
             order: 30,
-            title: Strings.Reference_TabTitle,
+            title: static () => Strings.Reference_TabTitle,
             name: Strings.Label_Activity_Reference,
             tooltip: Strings.Tooltip_Reference,
             iconFactory: static () => new FluentIcon { Icon = Icon.BookInformation, IconVariant = IconVariant.Regular, FontSize = 22 },
@@ -3156,7 +3156,7 @@ public partial class App : Application
         services.AddActivityTab<TimelineViewModel, TimelineView>(
             id: "Timeline",
             order: 10,
-            title: Strings.TimelinePanel_Title,
+            title: static () => Strings.TimelinePanel_Title,
             name: Strings.Label_Activity_Timeline,
             tooltip: Strings.TimelinePanel_Title,
             iconFactory: static () => new FluentIcon { Icon = Icon.Clock, IconVariant = IconVariant.Regular, FontSize = 22 },
@@ -3175,7 +3175,7 @@ public partial class App : Application
         services.AddActivityTab<ClearanceViewModel, ClearanceView>(
             id: ShellLayoutViewModel.ClearanceTabId,
             order: 20,
-            title: Strings.Clearance_Title,
+            title: static () => Strings.Clearance_Title,
             name: Strings.Label_Activity_Clearance,
             tooltip: Strings.Clearance_Title,
             iconFactory: static () => new FluentIcon { Icon = Icon.ChartMultiple, IconVariant = IconVariant.Regular, FontSize = 22 },
@@ -3209,7 +3209,7 @@ public partial class App : Application
         services.AddActivityTab<CrossSectionViewModel, CrossSectionView>(
             id: ShellLayoutViewModel.CrossSectionTabId,
             order: 22,
-            title: Strings.CrossSection_Title,
+            title: static () => Strings.CrossSection_Title,
             name: Strings.Label_Activity_CrossSection,
             tooltip: Strings.CrossSection_Title,
             iconFactory: static () => new FluentIcon { Icon = Icon.DataArea, IconVariant = IconVariant.Regular, FontSize = 22 },
@@ -3226,7 +3226,7 @@ public partial class App : Application
         services.AddActivityTab<EncDotNet.S100.Viewer.ViewModels.Validation.ValidationViewModel, ValidationView>(
             id: ShellLayoutViewModel.ValidationTabId,
             order: 25,
-            title: Strings.Validation_Title,
+            title: static () => Strings.Validation_Title,
             name: Strings.Label_Activity_Validation,
             tooltip: Strings.Tooltip_Validation,
             iconFactory: static () => new FluentIcon { Icon = Icon.ShieldError, IconVariant = IconVariant.Regular, FontSize = 22 },
@@ -3244,7 +3244,7 @@ public partial class App : Application
         services.AddActivityTab<LogsViewModel, LogsView>(
             id: ShellLayoutViewModel.LogsTabId,
             order: 30,
-            title: Strings.Pane_Logs,
+            title: static () => Strings.Pane_Logs,
             name: Strings.Label_Activity_Logs,
             tooltip: Strings.Tooltip_Logs,
             iconFactory: static () => new FluentIcon { Icon = Icon.TextBulletListSquare, IconVariant = IconVariant.Regular, FontSize = 22 },

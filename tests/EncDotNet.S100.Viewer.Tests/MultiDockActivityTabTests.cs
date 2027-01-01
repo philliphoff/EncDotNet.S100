@@ -455,7 +455,7 @@ public sealed class MultiDockActivityTabTests : IDisposable
         using var logs = new LogsViewModel(buffer, post: action => action(), showFeedback: null, timeFormat: null, time: TimeProvider.System);
         var timeline = new FakeTab { Id = ShellLayoutViewModel.TimelineTabId, Order = 10, Dock = TabDock.Bottom };
         var logsTab = new ActivityTab<LogsViewModel, ContentControl>(
-            ShellLayoutViewModel.LogsTabId, 30, "Logs", "Logs", () => new ContentControl(), logs, false, visibility: null, TabDock.Bottom);
+            ShellLayoutViewModel.LogsTabId, 30, () => "Logs", "Logs", () => new ContentControl(), logs, false, visibility: null, TabDock.Bottom);
         var vm = CreateViewModel(new IActivityTab[] { timeline, logsTab });
         vm.Layout.WindowWidth = 1200;
         Assert.False(vm.Layout.IsBottomDockOpen);
@@ -491,7 +491,7 @@ public sealed class MultiDockActivityTabTests : IDisposable
         var validation = new EncDotNet.S100.Viewer.ViewModels.Validation.ValidationViewModel(datasets);
         var timeline = new FakeTab { Id = ShellLayoutViewModel.TimelineTabId, Order = 10, Dock = TabDock.Bottom };
         var validationTab = new ActivityTab<EncDotNet.S100.Viewer.ViewModels.Validation.ValidationViewModel, ContentControl>(
-            ShellLayoutViewModel.ValidationTabId, 25, "Validation", "Validation", () => new ContentControl(), validation, false, visibility: null, TabDock.Bottom);
+            ShellLayoutViewModel.ValidationTabId, 25, () => "Validation", "Validation", () => new ContentControl(), validation, false, visibility: null, TabDock.Bottom);
         var vm = CreateViewModel(new IActivityTab[] { timeline, validationTab });
 
         vm.Layout.WindowWidth = 850;
@@ -519,7 +519,7 @@ public sealed class MultiDockActivityTabTests : IDisposable
         using var buffer = new EncDotNet.S100.Viewer.Diagnostics.LogBuffer(timeProvider: TimeProvider.System);
         using var logs = new LogsViewModel(buffer, post: action => action(), showFeedback: null, timeFormat: null, time: TimeProvider.System);
         using var logsTab = new ActivityTab<LogsViewModel, ContentControl>(
-            ShellLayoutViewModel.LogsTabId, 30, "Logs", "Logs", () => new ContentControl(), logs, false, visibility: null, TabDock.Bottom);
+            ShellLayoutViewModel.LogsTabId, 30, () => "Logs", "Logs", () => new ContentControl(), logs, false, visibility: null, TabDock.Bottom);
 
         buffer.Add(Microsoft.Extensions.Logging.LogLevel.Error, "EncDotNet.S100.Viewer.App", "boom");
         buffer.Flush();
