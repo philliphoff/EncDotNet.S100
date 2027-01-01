@@ -97,7 +97,7 @@ internal sealed class NavigationalWarningsViewModel : ViewModelBase, INavigation
     private bool _notInForceExpanded;
     private NavigationalWarningListItem? _selectedItem;
     private NavigationalWarningRowItem? _openRow;
-    private string? _mapNote;
+    private KeptText? _mapNote;
     private bool _mapNoteIsTextOnly;
     private bool _opening;
     private int _inForceCount;
@@ -464,12 +464,16 @@ internal sealed class NavigationalWarningsViewModel : ViewModelBase, INavigation
     /// </summary>
     public string? MapNote
     {
-        get => _mapNote;
-        private set
-        {
-            if (SetProperty(ref _mapNote, value))
-                OnPropertyChanged(nameof(HasMapNote));
-        }
+        get => _mapNote?.Shown;
+    }
+
+    /// <summary><see cref="MapNote"/> in English, for the MCP tools.</summary>
+    internal string? EnglishMapNote => _mapNote?.English;
+
+    private void SetMapNote(KeptText? note)
+    {
+        if (SetProperty(ref _mapNote, note, nameof(MapNote)))
+            OnPropertyChanged(nameof(HasMapNote));
     }
 
     /// <summary>Whether <see cref="MapNote"/> shows.</summary>
@@ -539,19 +543,19 @@ internal sealed class NavigationalWarningsViewModel : ViewModelBase, INavigation
         if (entry.IsTextOnly)
         {
             IsMapNoteTextOnly = true;
-            MapNote = string.Format(CultureInfo.CurrentCulture, Strings.NavWarnings_MapNoteNoLocation, label);
+            SetMapNote(KeptText.Of(() => string.Format(CultureInfo.CurrentCulture, Strings.NavWarnings_MapNoteNoLocation, label)));
         }
         else if (!row.IsInForce)
         {
             IsMapNoteTextOnly = false;
-            MapNote = string.Format(
+            SetMapNote(KeptText.Of(() => string.Format(
                 CultureInfo.CurrentCulture,
                 IsNowFilter ? Strings.NavWarnings_MapNoteNotInForceNow : Strings.NavWarnings_MapNoteNotInForceViewTime,
-                label);
+                label)));
         }
         else
         {
-            MapNote = null;
+            SetMapNote(null);
         }
 
         return true;
@@ -635,7 +639,7 @@ internal sealed class NavigationalWarningsViewModel : ViewModelBase, INavigation
             return;
 
         _openRow = row;
-        MapNote = null;
+        SetMapNote(null);
         if (!ReferenceEquals(_selectedItem, row))
         {
             _selectedItem = row;

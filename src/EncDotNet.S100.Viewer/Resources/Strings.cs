@@ -25,8 +25,64 @@ internal static partial class Strings
     private static readonly ResourceManager ResourceManager =
         new("EncDotNet.S100.Viewer.Resources.Strings", typeof(Strings).Assembly);
 
-    /// <summary>The current UI culture used to look up strings.</summary>
-    public static CultureInfo Culture { get; set; } = CultureInfo.CurrentUICulture;
+    private static readonly CultureInfo English = CultureInfo.GetCultureInfo("en");
+    private static CultureInfo _culture = CultureInfo.CurrentUICulture;
+
+    [ThreadStatic]
+    private static CultureInfo? _readIn;
+
+    /// <summary>
+    /// The culture used to look up strings: the UI's, or English inside
+    /// <see cref="InEnglish"/>. Setting it sets the UI's.
+    /// </summary>
+    public static CultureInfo Culture
+    {
+        get => _readIn ?? _culture;
+        set => _culture = value;
+    }
+
+    /// <summary>The language the UI is shown in, also inside <see cref="InEnglish"/>.</summary>
+    public static CultureInfo UiCulture => _culture;
+
+    /// <summary>Whether text is read inside <see cref="InEnglish"/>, where text stored in the UI's language won't do.</summary>
+    internal static bool IsReadingEnglish => _readIn == English;
+
+    /// <summary>
+    /// Reads text in English, for the MCP tools, whatever language the UI is in.
+    /// Only for reading: text that <paramref name="read"/> stored in a view
+    /// model, or that a handler it ran made, would stay in English on screen.
+    /// </summary>
+    /// <param name="read">Builds the text. It runs now, on this thread.</param>
+    /// <returns>What <paramref name="read"/> returned.</returns>
+    public static T InEnglish<T>(Func<T> read) => In(English, read);
+
+    /// <summary>Reads text in the UI's language, also inside <see cref="InEnglish"/>.</summary>
+    /// <param name="read">Builds the text. It runs now, on this thread.</param>
+    /// <returns>What <paramref name="read"/> returned.</returns>
+    internal static T InUiLanguage<T>(Func<T> read)
+    {
+        ArgumentNullException.ThrowIfNull(read);
+        return _readIn is null ? read() : In(_culture, read);
+    }
+
+    private static T In<T>(CultureInfo culture, Func<T> read)
+    {
+        ArgumentNullException.ThrowIfNull(read);
+        var readIn = _readIn;
+        var threadCulture = CultureInfo.CurrentUICulture;
+        try
+        {
+            // The libraries' own texts (LibraryText) follow the thread's culture.
+            _readIn = culture;
+            CultureInfo.CurrentUICulture = culture;
+            return read();
+        }
+        finally
+        {
+            _readIn = readIn;
+            CultureInfo.CurrentUICulture = threadCulture;
+        }
+    }
 
     // The Library's shared text (item tags and details, status lines) lives in
     // EncDotNet.S100.Collections (#792); keys not found here are looked up there.

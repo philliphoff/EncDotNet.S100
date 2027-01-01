@@ -223,6 +223,27 @@ nothing. They answer from the datasets read so far, and `datasetsNotRead` counts
 the rest. `nearest_features` does the same beyond 80 km, and without
 `maxDistanceMeters` its `totalMatched` counts only the datasets read.
 
+### Language of the output
+
+Tools answer in English, whatever language SoundCharts or your system uses. An
+error keeps its `code`, and its [error code](error-codes.md) such as `SND1001`
+when it has one, next to the English text. Choices you pass, such as the labels
+in an `add_library_source` preview or the `findRow` label of `set_legend`, are
+the English ones a tool returned.
+
+These show the language SoundCharts is displayed in instead:
+
+| What | Why |
+|---|---|
+| `ui_tree` and the other `ui_*` tools | They report and find the controls on screen. Use a control's `id`, which is the same in every language. |
+| `list_notifications` | It returns the notifications as they're shown. Each one's `errorCode` is the same in every language. |
+| `capture_app_screenshot`, `render_to_image` and other images | They're pictures of the app. |
+| Names SoundCharts gives your own data, such as a new watch area, a copied route or an added Library source | They're saved as the name you see in SoundCharts. Pass a name to choose it. |
+
+Official catalogue names, warning texts and the names in your data stay in their
+own language. Numbers, dates and times inside a display text, such as `0.5 m`,
+follow your system's region. Use the numeric fields for calculations.
+
 ## MCP tools
 
 The **Changes state** column says whether a tool changes the host's state:

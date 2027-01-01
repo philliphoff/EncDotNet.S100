@@ -2,6 +2,7 @@ using System.ComponentModel;
 using EncDotNet.S100.Datasets.Pipelines.Catalog;
 using EncDotNet.S100.Datasets.Pipelines.Query;
 using EncDotNet.S100.Pipelines.Vector;
+using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.ViewModels;
 
 namespace EncDotNet.S100.Viewer.Services;
@@ -323,7 +324,7 @@ internal sealed class ViewerDatasetStateController : IViewerDatasetStateControll
                 entry.DisplayName,
                 entry.ProductSpec,
                 state,
-                state == DatasetValidationState.NotLoaded ? null : entry.ValidationLine,
+                state == DatasetValidationState.NotLoaded ? null : Strings.InEnglish(() => entry.ValidationLine),
                 entry.Findings,
                 entry.Validation?.Rules ?? []);
         }).ConfigureAwait(false);
@@ -340,7 +341,7 @@ internal sealed class ViewerDatasetStateController : IViewerDatasetStateControll
         var message = state switch
         {
             DatasetValidationState.NotLoaded => null,
-            _ => entry.ValidationLine,
+            _ => Strings.InEnglish(() => entry.ValidationLine),
         };
         return new DatasetSelectionOutcome(
             entry.DisplayName,

@@ -6,6 +6,7 @@ using EncDotNet.S100.Datasets.Pipelines.Catalog;
 using EncDotNet.S100.Datasets.Pipelines.Query;
 using EncDotNet.S100.Pipelines.Vector;
 using EncDotNet.S100.Timing;
+using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.ViewModels;
 
@@ -310,7 +311,10 @@ internal sealed class GetTimelineStateTool(IViewerTimelineController timeline)
         _ => kind.ToString().ToLowerInvariant(),
     };
 
-    internal static TimelineStateDto ToDto(ViewerTimelineState state) => new(
+    internal static TimelineStateDto ToDto(ViewerTimelineState state) =>
+        Strings.InEnglish(() => Read(state));
+
+    private static TimelineStateDto Read(ViewerTimelineState state) => new(
         state.Active,
         state.FollowingNow ? "live" : "pinned",
         state.Now,

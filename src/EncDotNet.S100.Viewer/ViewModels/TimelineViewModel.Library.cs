@@ -165,13 +165,9 @@ internal sealed partial class TimelineViewModel
             ? Segments(dataset)
             : lane.Entries.Select(e => new CoverageSegment(e.Start, e.End));
 
-    /// <summary>A Library lane's labels: "cbofs", "online · 24 tiles · 13 MB", its run.</summary>
-    private void UpdateKnownLane(TimelineLaneViewModel lane, TimeFormat format)
+    /// <summary>A Library lane's sub-label and run.</summary>
+    private (string Sub, string LayerTime) KnownLaneTexts(IReadOnlyList<LibraryTimedEntry> entries, TimeFormat format)
     {
-        var entries = lane.Entries;
-        var first = entries[0];
-        var culture = CultureInfo.CurrentCulture;
-        lane.Code = first.Model ?? ForecastRunNames.ModelAndTile(first.Name)?.Model ?? first.Name;
         var parts = new List<string>(3)
         {
             entries.Any(e => e.State == LibraryTimedState.Online) ? Strings.TimelinePanel_LaneOnline : Strings.TimelinePanel_LaneOnDisk,
@@ -182,12 +178,22 @@ internal sealed partial class TimelineViewModel
         var bytes = entries.Where(e => e.State == LibraryTimedState.Online).Sum(e => e.SizeBytes ?? 0);
         if (bytes > 0)
             parts.Add(LibraryItemViewModel.FormatBytes(bytes));
-        lane.Sub = string.Join(" · ", parts);
+        var run = entries.Max(e => e.Run);
+        return (
+            string.Join(" · ", parts),
+            run is { } r ? string.Format(CultureInfo.CurrentCulture, Strings.TimelinePanel_BandRunFormat, Short(r, format, near: true)) : string.Empty);
+    }
+
+    /// <summary>A Library lane's labels: "cbofs", "online · 24 tiles · 13 MB", its run.</summary>
+    private void UpdateKnownLane(TimelineLaneViewModel lane, TimeFormat format)
+    {
+        var entries = lane.Entries;
+        var first = entries[0];
+        lane.Code = first.Model ?? ForecastRunNames.ModelAndTile(first.Name)?.Model ?? first.Name;
+        (lane.Sub, lane.LayerTime) = KnownLaneTexts(entries, format);
         lane.IsExpired = entries.All(e => e.IsExpired);
         lane.IsHidden = false;
         lane.Nearest = null;
-        var run = entries.Max(e => e.Run);
-        lane.LayerTime = run is { } r ? string.Format(culture, Strings.TimelinePanel_BandRunFormat, Short(r, format, near: true)) : string.Empty;
         lane.Tooltip = string.Join("\n", entries.Select(e => e.Name).Distinct(StringComparer.Ordinal).Take(8)
             .Append($"{first.Spec} · {Short(entries.Min(e => e.Start), format)} → {Short(entries.Max(e => e.End), format)}"));
     }

@@ -216,7 +216,7 @@ internal sealed class CatalogueRegistry
                 else
                 {
                     _logger.LogWarning(
-                        "Ignored the command-line catalogue {Path}: {Reason}", path, detected.Reason);
+                        "Ignored the command-line catalogue {Path}: {Reason}", path, detected.Refusal?.English);
                 }
             }
 
@@ -394,7 +394,7 @@ internal sealed class CatalogueRegistry
         var sources = Sources(spec, kind);
         var tried = new List<CatalogueSourceInfo>(sources.Count);
         CatalogueSourceInfo? drawing = null;
-        string? error = null;
+        KeptText? error = null;
         for (var i = 0; i < sources.Count && drawing is null; i++)
         {
             var source = sources[i];
@@ -413,7 +413,7 @@ internal sealed class CatalogueRegistry
             error ??= failure;
             _logger.LogWarning(
                 "Could not load the {Kind} catalogue for {Spec} from {Path}: {Reason}. Using {Fallback}",
-                KindName(kind), spec, source.Path ?? "the built-in catalogue", failure,
+                Strings.InEnglish(() => KindName(kind)), spec, source.Path ?? "the built-in catalogue", failure.English,
                 i + 1 < sources.Count ? OriginName(sources[i + 1].Origin) : "none");
         }
 
@@ -446,8 +446,11 @@ internal sealed class CatalogueRegistry
             configured,
             drawing,
             overrides,
-            error,
-            configured?.Origin == CatalogueOrigin.Custom && !_sessionCustom.ContainsKey((spec, kind)));
+            error?.Shown,
+            configured?.Origin == CatalogueOrigin.Custom && !_sessionCustom.ContainsKey((spec, kind)))
+        {
+            EnglishError = error?.English,
+        };
 
         // A custom or command-line catalogue draws instead of the edition the
         // policy picks, for its kind (D6).
@@ -476,7 +479,7 @@ internal sealed class CatalogueRegistry
         }
     }
 
-    private string? ApplyBuiltIn(string spec, CatalogueKind kind)
+    private KeptText? ApplyBuiltIn(string spec, CatalogueKind kind)
     {
         try
         {
@@ -495,19 +498,19 @@ internal sealed class CatalogueRegistry
         }
         catch (Exception ex)
         {
-            return ErrorText.WithCode(CodedError.From(ex));
+            return KeptText.Of(() => ErrorText.WithCode(CodedError.From(ex)));
         }
     }
 
-    private string? ApplyFile(string spec, CatalogueKind kind, string path, out CatalogueMetadata? metadata)
+    private KeptText? ApplyFile(string spec, CatalogueKind kind, string path, out CatalogueMetadata? metadata)
     {
         metadata = null;
         var detected = CatalogueSpecDetection.Detect(path);
         var catalogue = detected.Catalogue;
         if (catalogue is null)
-            return detected.Reason;
+            return detected.Refusal;
         if (catalogue.Kind != kind || catalogue.Spec != spec)
-            return string.Format(Strings.Catalogues_Error_Mismatch, KindName(kind), spec, KindName(catalogue.Kind), catalogue.Spec);
+            return KeptText.Of(() => string.Format(Strings.Catalogues_Error_Mismatch, KindName(kind), spec, KindName(catalogue.Kind), catalogue.Spec));
 
         metadata = catalogue.Metadata;
         var source = catalogue.OpenSource();
@@ -530,7 +533,7 @@ internal sealed class CatalogueRegistry
             // The portrayal manager opens the catalogue eagerly; a broken one
             // throws here, before it owns the source.
             source.Dispose();
-            return ErrorText.WithCode(CodedError.From(ex));
+            return KeptText.Of(() => ErrorText.WithCode(CodedError.From(ex)));
         }
     }
 
@@ -782,6 +785,9 @@ internal sealed record CatalogueState(
     string? Error,
     bool KeptAfterRestart)
 {
+    /// <summary><see cref="Error"/> in English, for the MCP tools.</summary>
+    public string? EnglishError { get; init; }
+
     /// <summary>The origin of <see cref="Source"/>; null when there is none.</summary>
     public CatalogueOrigin? Origin => Source?.Origin;
 

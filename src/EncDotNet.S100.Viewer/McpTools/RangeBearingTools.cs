@@ -7,6 +7,7 @@ using EncDotNet.S100.Geodesy;
 using EncDotNet.S100.Mcp.Tools;
 using EncDotNet.S100.Navigation;
 using EncDotNet.S100.Viewer.Geodesy;
+using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Tools;
 using ModelContextProtocol.Server;
 
@@ -67,7 +68,10 @@ internal sealed class GetRangeBearingTool
         return _invoker.InvokeAsync(() => ToolResult<RangeBearingDto>.Ok(Dto(_state)));
     }
 
-    internal static RangeBearingDto Dto(RangeBearingState state) => new(
+    internal static RangeBearingDto Dto(RangeBearingState state) =>
+        Strings.InEnglish(() => Read(state));
+
+    private static RangeBearingDto Read(RangeBearingState state) => new(
         state.IsToolActive,
         state.Phase switch
         {

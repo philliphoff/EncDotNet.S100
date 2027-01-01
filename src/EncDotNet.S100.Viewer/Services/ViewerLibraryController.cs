@@ -2,6 +2,7 @@ using EncDotNet.S100.Collections.KnownSources;
 using EncDotNet.S100.Collections.Library;
 using EncDotNet.S100.Mcp.Tools.Library;
 using EncDotNet.S100.Viewer.Library;
+using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.ViewModels;
 
 namespace EncDotNet.S100.Viewer.Services;
@@ -9,7 +10,8 @@ namespace EncDotNet.S100.Viewer.Services;
 /// <summary>
 /// The viewer's <see cref="ILibraryReader"/>: item state, tags and details come
 /// from the Library's rows (<see cref="LibraryRows"/>), and the collections and
-/// sources from the Library tree, so they match what the user sees.
+/// sources from the Library tree, so they match what the user sees, in English
+/// whatever language the UI is in.
 /// </summary>
 internal sealed class ViewerLibraryController : ILibraryReader
 {
@@ -49,7 +51,7 @@ internal sealed class ViewerLibraryController : ILibraryReader
     {
         ct.ThrowIfCancellationRequested();
         IReadOnlyList<LibraryCollectionInfo> result = [];
-        await _dispatch(() => result = _tree.Nodes.Select(node => new LibraryCollectionInfo(
+        await _dispatch(() => result = Strings.InEnglish(() => _tree.Nodes.Select(node => new LibraryCollectionInfo(
             node.Collection.Id,
             node.Name,
             node.KindTag,
@@ -57,7 +59,7 @@ internal sealed class ViewerLibraryController : ILibraryReader
             node.StatusLine,
             node.Collection.IsSession,
             [.. node.Children.Where(child => child.Source is not null && !child.IsGroup).Select(child => Source(child, counts))]))
-            .ToArray()).ConfigureAwait(false);
+            .ToArray())).ConfigureAwait(false);
         return result;
     }
 
@@ -71,11 +73,11 @@ internal sealed class ViewerLibraryController : ILibraryReader
         {
             if (FindRows(query) is not { } matched)
                 return;
-            var items = matched
+            var items = Strings.InEnglish(() => matched
                 .Skip(query.Page * query.PageSize)
                 .Take(query.PageSize)
                 .Select(Info)
-                .ToArray();
+                .ToArray());
             page = new LibraryItemPage(matched.Count, query.Page, query.PageSize, (query.Page + 1) * query.PageSize < matched.Count, items);
         }).ConfigureAwait(false);
         return page;
@@ -119,7 +121,7 @@ internal sealed class ViewerLibraryController : ILibraryReader
         {
             if (_rows.Find(itemId) is not { } row)
                 return;
-            detail = LibraryToolResults.Detail(row.State, row.Tags.Select(tag => tag.Text), row.Details);
+            detail = Strings.InEnglish(() => LibraryToolResults.Detail(row.State, row.Tags.Select(tag => tag.Text), row.Details));
         }).ConfigureAwait(false);
         return detail;
     }

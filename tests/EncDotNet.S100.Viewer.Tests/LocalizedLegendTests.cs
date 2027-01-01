@@ -93,7 +93,7 @@ public sealed class LocalizedLegendTests : IDisposable
         var section = Assert.Single(service.Sections);
 
         Assert.StartsWith("[", section.Title, StringComparison.Ordinal);
-        Assert.Equal("Wave height", section.EnglishTitle);
+        Assert.Equal("Wave height", Assert.Single(Strings.InEnglish(service.ReadSections)).Title);
         Assert.Equal(section.Title, DatasetLoaderService.ResolveSubLayerDisplayName("weather.wave.height"));
         Assert.Equal("not.a.layer", DatasetLoaderService.ResolveSubLayerDisplayName("not.a.layer"));
     }

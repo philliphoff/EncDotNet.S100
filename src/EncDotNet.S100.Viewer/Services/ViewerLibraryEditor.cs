@@ -3,6 +3,7 @@ using EncDotNet.S100.Collections.Library;
 using EncDotNet.S100.Datasets.Pipelines.Query;
 using EncDotNet.S100.Mcp.Tools.Library;
 using EncDotNet.S100.Viewer.Library;
+using EncDotNet.S100.Viewer.Resources;
 
 namespace EncDotNet.S100.Viewer.Services;
 
@@ -198,7 +199,7 @@ internal sealed class ViewerLibraryEditor : ILibraryEditor
             if (collection is not null)
             {
                 outcome = change.Apply(
-                    collection, id, updated => _library.UpdateSource(collection.Id, updated), source => _names.Of(source.Id));
+                    collection, id, updated => _library.UpdateSource(collection.Id, updated), source => Strings.InEnglish(() => _names.Of(source.Id)));
             }
 
             return Task.CompletedTask;

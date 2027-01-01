@@ -1,4 +1,5 @@
 using Avalonia.Threading;
+using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.ViewModels;
 using EncDotNet.S100.Viewer.ViewModels.Activities;
 
@@ -60,7 +61,7 @@ internal sealed class ViewerUiController : IViewerUiController
         var available = tab.IsVisible;
         return new ViewerPanelState(
             Id: tab.Id,
-            Title: tab.Title,
+            Title: Strings.InEnglish(() => tab.Title),
             Dock: tab.Dock.ToString(),
             Available: available,
             Selected: selected,

@@ -268,6 +268,16 @@ internal sealed class LegendService : IDisposable
         ];
     }
 
+    /// <summary>
+    /// <see cref="Sections"/>, built again from the same view and datasets, for
+    /// the MCP tools inside <see cref="Strings.InEnglish"/>. Call on the UI thread.
+    /// </summary>
+    internal IReadOnlyList<LegendSection> ReadSections() =>
+    [
+        .. FromSources(),
+        .. Build(_loader.CurrentStackEntries, catalogueKeys: true, _activeMap.Shows, _view, ViewScale()),
+    ];
+
     private IEnumerable<LegendSection> FromSources()
     {
         foreach (var source in _sources)
@@ -310,10 +320,7 @@ internal sealed class LegendService : IDisposable
             var id = ProductLegends.SectionId(spec, sub.Key);
             if (!sections.TryGetValue(id, out var section))
             {
-                section = new SectionBuilder(id, spec, SectionTitle(spec, sub), item.Plane)
-                {
-                    EnglishTitle = ProductLegends.IsWeatherGrid(spec, sub.Key) ? sub.TitleText.ToString() : null,
-                };
+                section = new SectionBuilder(id, spec, SectionTitle(spec, sub), item.Plane);
                 sections.Add(id, section);
                 order.Add(section);
             }
@@ -403,10 +410,11 @@ internal sealed class LegendService : IDisposable
             Id = section.Id,
             Spec = section.Spec,
             Title = section.Title,
-            EnglishTitle = section.EnglishTitle,
             Source = source,
             DatasetIds = [.. datasets.Select(d => d.Id)],
-            TimeSummary = (drawing ?? timed.FirstOrDefault())?.Text,
+            TimeSummary = (drawing ?? timed.FirstOrDefault()) is { } shown
+                ? Strings.IsReadingEnglish ? shown.EnglishText ?? shown.Text : shown.Text
+                : null,
             TimeState = timeState,
             DataDynamicity = kindOf?.DataDynamicity,
             IssueTime = kindOf?.IssueTime,
@@ -414,7 +422,6 @@ internal sealed class LegendService : IDisposable
             IsExpanded = !_expanded.TryGetValue(section.Id, out var expanded) || expanded,
             Plane = section.Plane,
             Caption = section.Caption,
-            EnglishCaption = section.EnglishCaption,
             ChartReferenceSpec = section.ChartReferenceSpec,
             CatalogueSpec = section.CatalogueSpec,
             Groups = [.. section.Groups],
@@ -946,8 +953,6 @@ internal sealed class LegendService : IDisposable
 
         public string Title { get; } = title;
 
-        public string? EnglishTitle { get; init; }
-
         public Interoperability.S98DisplayPlane Plane { get; } = plane;
 
         // A catalogue product's key (D7) replaces the sub-layer groups.
@@ -958,8 +963,6 @@ internal sealed class LegendService : IDisposable
 
         public string? Caption => _catalogue is not null ? _catalogueCaption
             : _groups.CaptionText is { } caption ? LocalizedText.Of(caption) : null;
-
-        public string? EnglishCaption => _catalogue is null ? _groups.Caption : null;
 
         public List<SectionDataset> Datasets { get; } = [];
 

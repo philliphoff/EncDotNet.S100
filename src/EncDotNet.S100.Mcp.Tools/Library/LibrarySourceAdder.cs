@@ -1,3 +1,4 @@
+using System.Globalization;
 using EncDotNet.S100.Collections.KnownSources;
 using EncDotNet.S100.Collections.Library;
 using EncDotNet.S100.Datasets.Pipelines.Query;
@@ -58,6 +59,11 @@ public sealed class LibrarySourceAdder
         if (request.CollectionId is { } collectionId && !collections.Any(c => c.Id == collectionId))
             return Fail(new InvalidArgument("collectionId", "no such collection; call list_library_sources"));
 
+        // The draft is described in English, whatever language the host is in
+        // (the culture is this call's own, so the caller's is left alone). A
+        // source is named in the host's, since its user sees the name.
+        var hostCulture = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = LibraryText.English;
         var (draft, error) = await DraftAsync(request, ct).ConfigureAwait(false);
         if (error is not null)
             return Fail(error);
@@ -74,6 +80,7 @@ public sealed class LibrarySourceAdder
         (Guid Collection, Guid Source) added = default;
         await onLibraryThread(() =>
         {
+            CultureInfo.CurrentUICulture = hostCulture;
             added = draft.AddTo(library, request.CollectionId, request.CollectionName);
             return Task.CompletedTask;
         }).ConfigureAwait(false);

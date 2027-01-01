@@ -72,7 +72,7 @@ public class MainViewModelPickModeTests
         new ActivityTab<PickReportViewModel, PickReportView>(
             id: "PickReport",
             order: 10,
-            title: "Pick",
+            title: () => "Pick",
             tooltip: "Pick",
             iconFactory: static () => new Avalonia.Controls.Border(),
             viewModel: pickReport,

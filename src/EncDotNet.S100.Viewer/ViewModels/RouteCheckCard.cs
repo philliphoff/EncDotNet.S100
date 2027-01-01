@@ -108,7 +108,7 @@ internal sealed record RouteCheckCard(
 
         var datasets = findings?.Datasets ?? [];
         var near = RouteFindingsService.Overlapping(datasets, input.Legs);
-        var list = findings?.Findings ?? report.Findings;
+        var list = (Strings.IsReadingEnglish ? findings?.EnglishFindings : findings?.Findings) ?? report.Findings;
         var warningsChecked = near.Any(d => IsSpec(d, "S-124")) || list.Any(f => f.Category == RouteFindingCategory.Warning);
         var products = Products(snapshot?.Result.Sources, UsedDatasets(datasets, near, report.DatasetsUsed));
         if (report.Weather is { DatasetsUsed.Count: > 0 })

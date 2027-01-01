@@ -1,6 +1,7 @@
 using EncDotNet.S100.Datasets.Pipelines.Catalog;
 using EncDotNet.S100.Navigation;
 using EncDotNet.S100.Pipelines;
+using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Routing;
 using Mapsui;
 using Mapsui.Projections;
@@ -95,6 +96,9 @@ internal sealed class RouteFindingsService : IDisposable
 
     /// <summary>The checked route's findings, grouped and in route order; empty without a report.</summary>
     public IReadOnlyList<RouteFinding> Findings { get; private set; } = [];
+
+    /// <summary><see cref="Findings"/> worded in English, for the MCP tools.</summary>
+    internal IReadOnlyList<RouteFinding> EnglishFindings => _built is { } report ? Strings.InEnglish(() => Render(report)) : [];
 
     /// <summary>The selected finding, or <c>null</c>.</summary>
     public RouteFinding? Selected { get; private set; }
@@ -243,7 +247,7 @@ internal sealed class RouteFindingsService : IDisposable
     }
 
     /// <summary>
-    /// The findings for any route with legs: the checked route's current
+    /// The findings for any route with legs, in English for the MCP tools: the checked route's current
     /// list, or a one-off check of another route (or of the active route
     /// while Check passage is off) with every check. Without a draft the
     /// clearance check is skipped. Returns <c>null</c> when the route has no legs.
@@ -257,14 +261,14 @@ internal sealed class RouteFindingsService : IDisposable
         if (_check.Input is { } live && live.RouteId == route.Id && ReferenceEquals(route, _routes.Routes.ActiveRoute))
         {
             Rebuild(force: false);
-            return Findings;
+            return EnglishFindings;
         }
 
         if (PassageCheckService.CheckInput.For(route, _routes.ViewTime.Current, _check.WeatherLimits, _check.CycloneSettings, _mariner?.Current) is not { } input)
             return null;
 
         var report = await _check.CheckOnceAsync(input, cancellationToken).ConfigureAwait(true);
-        return Render(report);
+        return Strings.InEnglish(() => Render(report));
     }
 
     /// <summary>Whether the checked route has a draft, so the clearance check ran.</summary>

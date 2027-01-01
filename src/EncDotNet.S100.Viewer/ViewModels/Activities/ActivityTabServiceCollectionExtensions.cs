@@ -42,7 +42,7 @@ internal static class ActivityTabServiceCollectionExtensions
         this IServiceCollection services,
         string id,
         int order,
-        string title,
+        Func<string> title,
         string? name,
         string tooltip,
         Func<Control> iconFactory,
@@ -58,7 +58,7 @@ internal static class ActivityTabServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentException.ThrowIfNullOrEmpty(id);
-        ArgumentException.ThrowIfNullOrEmpty(title);
+        ArgumentNullException.ThrowIfNull(title);
         ArgumentException.ThrowIfNullOrEmpty(tooltip);
         ArgumentNullException.ThrowIfNull(iconFactory);
 

@@ -1,3 +1,4 @@
+using System.Globalization;
 using EncDotNet.S100.Cli.Infrastructure.Logging;
 using EncDotNet.S100.Cli.Infrastructure.Updates;
 using Spectre.Console;
@@ -10,6 +11,9 @@ namespace EncDotNet.S100.Cli.Infrastructure;
 internal static class CliRunner
 {
     internal static readonly TimeSpan UpdateCompletionGracePeriod = TimeSpan.FromSeconds(1);
+
+    /// <summary>The language of everything the CLI prints, on any system.</summary>
+    internal static CultureInfo OutputLanguage { get; } = CultureInfo.GetCultureInfo("en");
 
     public static async Task<int> RunAsync(
         string[] args,
@@ -25,6 +29,10 @@ internal static class CliRunner
         ArgumentNullException.ThrowIfNull(version);
         ArgumentNullException.ThrowIfNull(updateChecker);
         ArgumentNullException.ThrowIfNull(standardError);
+
+        // The libraries' translated text follows the UI culture, and the CLI's
+        // output is always in English. It lasts only for this call.
+        CultureInfo.CurrentUICulture = OutputLanguage;
 
         if (args is ["--skill"])
         {

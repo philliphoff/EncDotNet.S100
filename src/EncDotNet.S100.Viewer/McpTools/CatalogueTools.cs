@@ -109,7 +109,7 @@ internal sealed class ListCataloguesTool
         Source(state.Source),
         Source(state.Drawing),
         Source(state.Overrides),
-        state.Error,
+        state.EnglishError ?? state.Error,
         state.KeptAfterRestart);
 
     private static CatalogueSourceDto? Source(CatalogueSourceInfo? source) => source is null

@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using EncDotNet.S100.Datasets.Pipelines.Query;
 using EncDotNet.S100.Navigation;
+using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.PassageCheck;
 using EncDotNet.S100.Viewer.ViewModels;
@@ -185,7 +186,10 @@ internal abstract class RouteFindingsToolBase : PassageCheckToolBase
         MapHighlight.For(Routes.Routes.ActiveRoute, Findings.Findings, Findings.Selected, Routes.ViewTime.Current,
             Check.Input is { Remaining: not null } input ? input.Plan : null);
 
-    internal static RouteFindingsDto ToDto(string routeId, bool live, IReadOnlyList<RouteFinding> findings, RouteFinding? selected, bool stale = false, RouteFindingsService? view = null)
+    internal static RouteFindingsDto ToDto(string routeId, bool live, IReadOnlyList<RouteFinding> findings, RouteFinding? selected, bool stale = false, RouteFindingsService? view = null) =>
+        Strings.InEnglish(() => ReadDto(routeId, live, findings, selected, stale, view));
+
+    private static RouteFindingsDto ReadDto(string routeId, bool live, IReadOnlyList<RouteFinding> findings, RouteFinding? selected, bool stale, RouteFindingsService? view)
     {
         var filter = live && view is not null ? view.Filter : FindingsFilter.All;
         var expanded = live ? view?.ExpandedId : null;
@@ -336,7 +340,7 @@ internal sealed class SelectFindingTool : RouteFindingsToolBase
             }
 
             Findings.Select(finding, request.Zoom);
-            return ToolResult<RouteFindingsDto>.Ok(ToDto(current.RouteId, live: true, Findings.Findings, Findings.Selected, Findings.IsStale, Findings) with
+            return ToolResult<RouteFindingsDto>.Ok(ToDto(current.RouteId, live: true, Findings.EnglishFindings, Findings.Selected, Findings.IsStale, Findings) with
             {
                 Highlight = LiveHighlight(),
             });
@@ -391,7 +395,7 @@ internal sealed class SetFindingsViewTool : RouteFindingsToolBase
             }
 
             Findings.SetView(filter, request.InfoOpen, expand, collapse: request.ExpandedId is { Length: 0 });
-            return ToolResult<RouteFindingsDto>.Ok(ToDto(current.RouteId, live: true, Findings.Findings, Findings.Selected, Findings.IsStale, Findings) with
+            return ToolResult<RouteFindingsDto>.Ok(ToDto(current.RouteId, live: true, Findings.EnglishFindings, Findings.Selected, Findings.IsStale, Findings) with
             {
                 Highlight = LiveHighlight(),
             });

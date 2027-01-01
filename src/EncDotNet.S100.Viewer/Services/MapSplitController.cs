@@ -1,4 +1,5 @@
 using EncDotNet.S100.Datasets.Pipelines.Query;
+using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.ViewModels;
 
 namespace EncDotNet.S100.Viewer.Services;
@@ -301,7 +302,8 @@ internal sealed class MapSplitController
     private MapPaneViewModel? FindPane(string map) =>
         _split.Panes.FirstOrDefault(p => string.Equals(p.Id.Value, map, StringComparison.Ordinal));
 
-    private MapSplitState State() => new(
+    // For the MCP tools, so its labels are in English.
+    private MapSplitState State() => Strings.InEnglish(() => new MapSplitState(
         _split.IsSplit,
         _split.IsLinked,
         _views.Active?.Id.Value,
@@ -318,7 +320,7 @@ internal sealed class MapSplitController
                 _times.ModeOf(p.Id) == TimeMode.Live,
                 _times.LiveOffsetOf(p.Id))),
         ],
-        _times.IsLinked);
+        _times.IsLinked));
 
     private async Task<T> RunAsync<T>(Func<T> work)
     {

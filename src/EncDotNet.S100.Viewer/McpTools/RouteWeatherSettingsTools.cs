@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using EncDotNet.S100.Datasets.Pipelines.Query;
+using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services;
 using ModelContextProtocol.Server;
 
@@ -99,7 +100,7 @@ internal sealed class RouteWeatherSettingsTools
             settings.CycloneCheckAgainstKnots,
             settings.CycloneReportClosestApproach,
             settings.CycloneMustReviewInsideKnots,
-            settings.CycloneMappingText);
+            Strings.InEnglish(() => settings.CycloneMappingText));
 }
 
 /// <summary>Wraps <see cref="RouteWeatherSettingsTools"/> as <see cref="McpServerTool"/>s.</summary>

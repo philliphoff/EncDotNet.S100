@@ -104,6 +104,12 @@ internal sealed class DisplayCombinationService : IDisposable
     /// <summary>Every combination: the built-ins, then the mariner's own.</summary>
     public IReadOnlyList<DisplayCombination> Combinations => [.. _builtIns, .. _user];
 
+    /// <summary>
+    /// <see cref="Combinations"/> with the built-ins' texts looked up again, for
+    /// the MCP tools inside <see cref="Strings.InEnglish"/>.
+    /// </summary>
+    internal IReadOnlyList<DisplayCombination> ReadCombinations() => [.. BuiltInDisplayCombinations.Create(), .. _user];
+
     /// <summary>The built-in combinations, in menu order.</summary>
     public IReadOnlyList<DisplayCombination> BuiltIns => _builtIns;
 

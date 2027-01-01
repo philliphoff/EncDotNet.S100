@@ -26,6 +26,16 @@ month. For package versions and release assets, see
   only by a setting being on or off in every language, not only in English. In
   the libraries, `RouteFindingText` has the words for the codes, and
   `RuleConditionText` takes a `RuleConditionWording` for the language.
+- **MCP and `s100` answer in English in every language.** When SoundCharts ran
+  in another language, some MCP tools returned translated text, such as the
+  Library's status lines, route findings, clearance readings, legends, panel
+  names and the reason a catalogue failed to load. They now return it in
+  English, and SoundCharts itself stays in your language. `ui_tree`,
+  `list_notifications` and screenshots still show what's on screen. On a system
+  in another language, `s100` also printed some Library text translated; it's
+  now all in English. In the libraries, `LibraryText.InEnglish` reads the
+  Library's text in English. See
+  [Language of the output](mcp-server.md#language-of-the-output).
 - **Legends and map labels in your language.** SoundCharts can now translate the
   rows, captions and group names it words itself in the **Legend** tab: weather
   layers, tropical cyclones, fronts and surface analyses, bathymetry, water

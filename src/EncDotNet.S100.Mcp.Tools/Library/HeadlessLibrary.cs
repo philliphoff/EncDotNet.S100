@@ -75,7 +75,7 @@ public sealed class HeadlessLibrary : ILibraryReader, ILibraryEditor
     public Task<IReadOnlyList<LibraryCollectionInfo>> ListSourcesAsync(bool counts, CancellationToken ct = default)
     {
         ct.ThrowIfCancellationRequested();
-        IReadOnlyList<LibraryCollectionInfo> result =
+        var result = LibraryText.InEnglish<IReadOnlyList<LibraryCollectionInfo>>(() =>
         [
             .. Library.Collections.Select(collection => new LibraryCollectionInfo(
                 collection.Id,
@@ -85,7 +85,7 @@ public sealed class HeadlessLibrary : ILibraryReader, ILibraryEditor
                 LibraryNodeText.Status(StatusInput(collection, collection.Sources)).Line,
                 collection.IsSession,
                 [.. collection.Sources.Select(source => Source(collection, source, counts))])),
-        ];
+        ]);
         return Task.FromResult(result);
     }
 
@@ -190,8 +190,8 @@ public sealed class HeadlessLibrary : ILibraryReader, ILibraryEditor
             return Task.FromResult<LibraryItemDetail?>(null);
         var state = StateOf(item, source);
         var input = TextInput(state);
-        return Task.FromResult<LibraryItemDetail?>(LibraryToolResults.Detail(
-            state, LibraryItemText.Tags(input).Select(tag => tag.Text), LibraryItemText.Details(input)));
+        return Task.FromResult<LibraryItemDetail?>(LibraryText.InEnglish(() => LibraryToolResults.Detail(
+            state, LibraryItemText.Tags(input).Select(tag => tag.Text), LibraryItemText.Details(input))));
     }
 
     /// <inheritdoc />
@@ -219,7 +219,7 @@ public sealed class HeadlessLibrary : ILibraryReader, ILibraryEditor
         };
 
     private LibraryItemInfo Info(LibraryItemState state) =>
-        LibraryToolResults.Item(state, LibraryItemText.Tags(TextInput(state)).Select(tag => tag.Text));
+        LibraryText.InEnglish(() => LibraryToolResults.Item(state, LibraryItemText.Tags(TextInput(state)).Select(tag => tag.Text)));
 
     // ── add ─────────────────────────────────────────────────────────────
 
@@ -433,7 +433,7 @@ public sealed class HeadlessLibrary : ILibraryReader, ILibraryEditor
             return Task.FromResult(LibraryEditOutcome<SetSourceOptionsResult>.Fail(new InvalidArgument("id", "no such collection or source; call list_library_sources")));
 
         return Task.FromResult(change.Apply(
-            collection, id, updated => Library.UpdateSource(collection.Id, updated), source => LibraryNodeText.SourceName(source, collection)));
+            collection, id, updated => Library.UpdateSource(collection.Id, updated), source => LibraryText.InEnglish(() => LibraryNodeText.SourceName(source, collection))));
     }
 
     // ── idle ────────────────────────────────────────────────────────────
