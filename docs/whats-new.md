@@ -16,6 +16,13 @@ month. For package versions and release assets, see
   now all in English. In the libraries, `LibraryText.InEnglish` reads the
   Library's text in English. See
   [Language of the output](mcp-server.md#language-of-the-output).
+- **Feedback reports that open reliably and share less.** **Report Feedback** now
+  says that your feedback becomes a public GitHub issue. What's sent to fill in
+  the page is your message, the app and system versions, the products loaded and
+  the latest error; the map view, dataset names and logs stay in the ZIP file on
+  your computer. The screenshot is off until you select it. The link is short
+  enough for GitHub to accept, also when you aren't signed in, and the error is
+  no longer cut off.
 - **Route restrictions and rule conditions in your language.** In a route
   check's findings, SoundCharts can now translate what an area forbids or limits,
   such as "entry prohibited", what kind of area it is, and the kind of buoy,

@@ -560,10 +560,6 @@
     <value>피드백 보내기</value>
     <comment>machine 6a1e36cb</comment>
   </data>
-  <data name="Feedback_DataDescription" xml:space="preserve">
-    <value>이 보고서에는 아래의 기술 세부 정보, 뷰어의 최근 로그 메시지, 그리고 선택 사항인 스크린샷과 피드백이 포함됩니다. 파일 내용은 수집되지 않으며, 경로에서 홈 폴더는 ~로 표시됩니다. 먼저 모든 내용을 검토하려면 "전송될 데이터 표시"를 펼치세요.</value>
-    <comment>machine 2e5042da</comment>
-  </data>
   <data name="Feedback_YourFeedbackLabel" xml:space="preserve">
     <value>피드백 내용</value>
     <comment>machine cdb1c0a5</comment>
@@ -579,10 +575,6 @@
   <data name="Feedback_ScreenshotPreviewTooltip" xml:space="preserve">
     <value>포함될 스크린샷이 그대로 표시된 것입니다.</value>
     <comment>machine 49b50ea9</comment>
-  </data>
-  <data name="Feedback_RawDataHeader" xml:space="preserve">
-    <value>전송될 데이터 표시</value>
-    <comment>machine 81d4ebf9</comment>
   </data>
   <data name="Feedback_Cancel" xml:space="preserve">
     <value>취소</value>

@@ -364,18 +364,25 @@ internal static partial class Strings
 
     // Feedback dialog
     public static string Feedback_DialogTitle => Get(nameof(Feedback_DialogTitle));
-    public static string Feedback_DataDescription => Get(nameof(Feedback_DataDescription));
+    public static string Feedback_PublicNotice => Get(nameof(Feedback_PublicNotice));
+    public static string Feedback_DataSummary => Get(nameof(Feedback_DataSummary));
     public static string Feedback_YourFeedbackLabel => Get(nameof(Feedback_YourFeedbackLabel));
     public static string Feedback_FeedbackWatermark => Get(nameof(Feedback_FeedbackWatermark));
     public static string Feedback_IncludeScreenshot => Get(nameof(Feedback_IncludeScreenshot));
     public static string Feedback_ScreenshotPreviewTooltip => Get(nameof(Feedback_ScreenshotPreviewTooltip));
-    public static string Feedback_RawDataHeader => Get(nameof(Feedback_RawDataHeader));
+    public static string Feedback_ScreenshotNote => Get(nameof(Feedback_ScreenshotNote));
+    public static string Feedback_ReportContentsHeader => Get(nameof(Feedback_ReportContentsHeader));
+    public static string Feedback_IssueDetailsHeader => Get(nameof(Feedback_IssueDetailsHeader));
+    public static string Feedback_ZipDetailsHeader => Get(nameof(Feedback_ZipDetailsHeader));
     public static string Feedback_Cancel => Get(nameof(Feedback_Cancel));
     public static string Feedback_CancelTooltip => Get(nameof(Feedback_CancelTooltip));
     public static string Feedback_Submit => Get(nameof(Feedback_Submit));
     public static string Feedback_SubmitTooltip => Get(nameof(Feedback_SubmitTooltip));
     public static string Feedback_SubmittedTitle => Get(nameof(Feedback_SubmittedTitle));
     public static string Feedback_SubmittedBody => Get(nameof(Feedback_SubmittedBody));
+    public static string Feedback_SubmittedBodyNoScreenshot => Get(nameof(Feedback_SubmittedBodyNoScreenshot));
+    public static string Feedback_MessageOnClipboard => Get(nameof(Feedback_MessageOnClipboard));
+    public static string Feedback_MessageInZip => Get(nameof(Feedback_MessageInZip));
     public static string Feedback_SubmittedBodyClipboard => Get(nameof(Feedback_SubmittedBodyClipboard));
     public static string Feedback_SubmitFailedTitle => Get(nameof(Feedback_SubmitFailedTitle));
 

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Windows.Input;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.Input;
@@ -43,9 +44,6 @@ internal sealed class FeedbackDialogViewModel : ViewModelBase
         CancelCommand = new RelayCommand(Cancel);
     }
 
-    /// <summary>Human-readable description of exactly what is collected.</summary>
-    public string DataDescription => Strings.Feedback_DataDescription;
-
     private string _userMessage = string.Empty;
     /// <summary>The free-form feedback the user typed.</summary>
     public string UserMessage
@@ -54,8 +52,11 @@ internal sealed class FeedbackDialogViewModel : ViewModelBase
         set => SetProperty(ref _userMessage, value);
     }
 
-    private bool _includeScreenshot = true;
-    /// <summary>Whether the captured screenshot is included on submit.</summary>
+    private bool _includeScreenshot;
+    /// <summary>
+    /// Whether the captured screenshot is included on submit. Off until the
+    /// user chooses it: it can show their position, routes and other vessels.
+    /// </summary>
     public bool IncludeScreenshot
     {
         get => _includeScreenshot;
@@ -78,8 +79,16 @@ internal sealed class FeedbackDialogViewModel : ViewModelBase
     /// <summary>True when a screenshot was captured and can be previewed.</summary>
     public bool HasScreenshot => _screenshotImage is not null;
 
+    private string _issueDetails = string.Empty;
+    /// <summary>The technical summary for the public GitHub page, before it's cut to fit.</summary>
+    public string IssueDetails
+    {
+        get => _issueDetails;
+        private set => SetProperty(ref _issueDetails, value);
+    }
+
     private string _rawDiagnostics = string.Empty;
-    /// <summary>The exact diagnostics JSON that will be sent.</summary>
+    /// <summary>The exact diagnostics JSON saved in the bundle.</summary>
     public string RawDiagnostics
     {
         get => _rawDiagnostics;
@@ -88,8 +97,8 @@ internal sealed class FeedbackDialogViewModel : ViewModelBase
 
     private string _rawLogs = string.Empty;
     /// <summary>
-    /// The recent log entries that will be sent, as written to <c>logs.txt</c>
-    /// in the bundle (#1080); empty when nothing was logged.
+    /// The recent log entries, as written to <c>logs.txt</c> in the bundle
+    /// (#1080); empty when nothing was logged.
     /// </summary>
     public string RawLogs
     {
@@ -139,6 +148,7 @@ internal sealed class FeedbackDialogViewModel : ViewModelBase
         var result = await _feedbackService.CollectAsync().ConfigureAwait(true);
         _report = result.Report;
         _screenshotPng = result.ScreenshotPng;
+        IssueDetails = result.Report.ToIssueText();
         RawDiagnostics = result.Report.ToJson();
         RawLogs = result.Report.LogsToText();
 
@@ -169,18 +179,9 @@ internal sealed class FeedbackDialogViewModel : ViewModelBase
                 .SubmitAsync(new FeedbackSubmitRequest(_report, UserMessage, screenshot))
                 .ConfigureAwait(true);
 
-            // Surface the loose screenshot.png (the reliable drag-and-drop
-            // source) when one was written; otherwise point at the bundle.
-            var revealedPath = result.ScreenshotPath ?? result.BundlePath;
-
             _notifications.Create(Strings.Feedback_SubmittedTitle)
                 .WithSeverity(NotificationSeverity.Success)
-                .WithContent(string.Format(
-                    System.Globalization.CultureInfo.CurrentCulture,
-                    result.ScreenshotOnClipboard
-                        ? Strings.Feedback_SubmittedBodyClipboard
-                        : Strings.Feedback_SubmittedBody,
-                    revealedPath))
+                .WithContent(SubmittedText(result))
                 .Show();
 
             _dialogManager.Close(this, new CloseDialogOptions { Success = true });
@@ -196,6 +197,29 @@ internal sealed class FeedbackDialogViewModel : ViewModelBase
         {
             IsBusy = false;
         }
+    }
+
+    /// <summary>What to do next on the GitHub page, given what was saved and copied.</summary>
+    internal static string SubmittedText(FeedbackSubmitResult result)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+
+        // Name the loose screenshot.png (the reliable drag-and-drop source)
+        // when one was written; otherwise the bundle.
+        var text = result.ScreenshotPath is { } screenshot
+            ? string.Format(
+                CultureInfo.CurrentCulture,
+                result.ScreenshotOnClipboard ? Strings.Feedback_SubmittedBodyClipboard : Strings.Feedback_SubmittedBody,
+                screenshot)
+            : string.Format(CultureInfo.CurrentCulture, Strings.Feedback_SubmittedBodyNoScreenshot, result.BundlePath);
+
+        if (!result.MessageShortened)
+            return text;
+
+        var message = result.MessageOnClipboard
+            ? Strings.Feedback_MessageOnClipboard
+            : string.Format(CultureInfo.CurrentCulture, Strings.Feedback_MessageInZip, result.BundlePath);
+        return text + "\n\n" + message;
     }
 
     private void Cancel() => _dialogManager.Close(this);

@@ -22,10 +22,17 @@
                            VerticalAlignment="Center" />
             </StackPanel>
 
-            <TextBlock Text="{x:Static loc:Strings.Feedback_DataDescription}"
-                       FontSize="12"
-                       Opacity="0.75"
-                       TextWrapping="Wrap" />
+            <StackPanel Spacing="6">
+                <TextBlock Text="{x:Static loc:Strings.Feedback_PublicNotice}"
+                           AutomationProperties.AutomationId="Feedback.PublicNotice"
+                           FontSize="13"
+                           FontWeight="SemiBold"
+                           TextWrapping="Wrap" />
+                <TextBlock Text="{x:Static loc:Strings.Feedback_DataSummary}"
+                           FontSize="12"
+                           Opacity="0.75"
+                           TextWrapping="Wrap" />
+            </StackPanel>
         </StackPanel>
 
         <!-- Scrollable content -->
@@ -56,7 +63,12 @@
                 <StackPanel Spacing="8" IsVisible="{Binding HasScreenshot}">
                     <CheckBox IsChecked="{Binding IncludeScreenshot, Mode=TwoWay}"
                               AutomationProperties.AutomationId="Feedback.IncludeScreenshot"
+                              AutomationProperties.HelpText="{x:Static loc:Strings.Feedback_ScreenshotNote}"
                               Content="{x:Static loc:Strings.Feedback_IncludeScreenshot}" />
+                    <TextBlock Text="{x:Static loc:Strings.Feedback_ScreenshotNote}"
+                               FontSize="12"
+                               Opacity="0.75"
+                               TextWrapping="Wrap" />
                     <Border BorderBrush="{DynamicResource BorderColor}"
                             BorderThickness="1"
                             CornerRadius="4"
@@ -74,11 +86,11 @@
                 <StackPanel Spacing="0">
                     <ToggleButton Classes="Ghost"
                                   AutomationProperties.AutomationId="Feedback.ShowRawData"
-                                  AutomationProperties.Name="{x:Static loc:Strings.Feedback_RawDataHeader}"
+                                  AutomationProperties.Name="{x:Static loc:Strings.Feedback_ReportContentsHeader}"
                                   Padding="4,2"
                                   HorizontalAlignment="Left"
                                   IsChecked="{Binding IsRawDataExpanded, Mode=TwoWay}"
-                                  ToolTip.Tip="{x:Static loc:Strings.Feedback_RawDataHeader}">
+                                  ToolTip.Tip="{x:Static loc:Strings.Feedback_ReportContentsHeader}">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <ic:FluentIcon Icon="ChevronRight" IconVariant="Regular" FontSize="14"
                                            VerticalAlignment="Center"
@@ -86,16 +98,33 @@
                             <ic:FluentIcon Icon="ChevronDown" IconVariant="Regular" FontSize="14"
                                            VerticalAlignment="Center"
                                            IsVisible="{Binding IsRawDataExpanded}" />
-                            <TextBlock Text="{x:Static loc:Strings.Feedback_RawDataHeader}"
+                            <TextBlock Text="{x:Static loc:Strings.Feedback_ReportContentsHeader}"
                                        VerticalAlignment="Center" />
                         </StackPanel>
                     </ToggleButton>
-                    <SelectableTextBlock Text="{Binding RawDiagnostics}"
-                                         IsVisible="{Binding IsRawDataExpanded}"
-                                         Margin="2,8,0,0"
-                                         FontSize="11"
-                                         TextWrapping="Wrap"
-                                         FontFamily="{StaticResource MonoFontFamily}" />
+                    <StackPanel Spacing="4"
+                                Margin="2,8,0,0"
+                                IsVisible="{Binding IsRawDataExpanded}">
+                        <TextBlock Text="{x:Static loc:Strings.Feedback_IssueDetailsHeader}"
+                                   FontSize="12"
+                                   FontWeight="SemiBold"
+                                   TextWrapping="Wrap" />
+                        <SelectableTextBlock Text="{Binding IssueDetails}"
+                                             AutomationProperties.AutomationId="Feedback.IssueDetails"
+                                             FontSize="11"
+                                             TextWrapping="Wrap"
+                                             FontFamily="{StaticResource MonoFontFamily}" />
+                        <TextBlock Text="{x:Static loc:Strings.Feedback_ZipDetailsHeader}"
+                                   Margin="0,8,0,0"
+                                   FontSize="12"
+                                   FontWeight="SemiBold"
+                                   TextWrapping="Wrap" />
+                        <SelectableTextBlock Text="{Binding RawDiagnostics}"
+                                             AutomationProperties.AutomationId="Feedback.RawDiagnostics"
+                                             FontSize="11"
+                                             TextWrapping="Wrap"
+                                             FontFamily="{StaticResource MonoFontFamily}" />
+                    </StackPanel>
                     <!-- #1080: the recent logs, written to logs.txt in the bundle
                          and left out of the issue text. -->
                     <StackPanel Spacing="4"
