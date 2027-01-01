@@ -217,6 +217,23 @@ internal sealed class FileDialogService : IFileDialogService
         return file?.TryGetLocalPath();
     }
 
+    public async Task<string?> SaveFeedbackAsync(TopLevel? topLevel, string suggestedName)
+    {
+        if (topLevel?.StorageProvider is not { } picker)
+            return null;
+
+        var file = await picker.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = Strings.FilePicker_SaveFeedbackTitle,
+            SuggestedFileName = suggestedName,
+            DefaultExtension = "txt",
+            ShowOverwritePrompt = true,
+            FileTypeChoices = [new FilePickerFileType(Strings.FilePicker_TextType) { Patterns = ["*.txt"] }],
+        });
+
+        return file?.TryGetLocalPath();
+    }
+
     public async Task<string?> SaveTrafficLogAsync(TopLevel? topLevel, string suggestedName)
     {
         if (topLevel?.StorageProvider is not { } picker)

@@ -17,7 +17,7 @@ body:
     id: feedback
     attributes:
       label: Your feedback
-      description: What happened, or what could be improved?
+      description: What happened, what could be better, or what would you like to know?
     validations:
       required: true
 
@@ -32,12 +32,13 @@ body:
         Check that it doesn't show a position, route or vessel you don't want to
         publish.
 
+        You can also attach the report file that SoundCharts saved, if it did.
+
   - type: textarea
     id: diagnostics
     attributes:
       label: Technical details (auto-collected)
       description: |
-        Filled in by SoundCharts: app version, operating system, .NET version,
-        language, the products loaded, and the latest error or crash. An error
-        can name a file or server. Change or delete anything you don't want to
-        publish.
+        Filled in by SoundCharts with what you saw in its **Report Feedback**
+        dialog. For an idea or a question, the version is enough. An error can
+        name a file. Change or delete anything you don't want to publish.

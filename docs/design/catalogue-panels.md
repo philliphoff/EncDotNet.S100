@@ -336,7 +336,8 @@ element is …") and offers **Choose another…** and Cancel.
 Help › About gets a compact table of every product's catalogue editions
 and sources (the "table of everything installed" the S-164 PowerUp row
 lacks). It is read-only, links to the Catalogues activity, and is copied with
-the rest of About into feedback reports.
+the rest of About into feedback reports. (Since January 2027 a feedback report
+names only catalogues that aren't built in or didn't load.)
 
 ### 6.6 Later: a catalogue that arrives with an exchange set
 

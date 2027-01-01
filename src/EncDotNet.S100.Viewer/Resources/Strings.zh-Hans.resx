@@ -564,10 +564,6 @@
     <value>您的反馈</value>
     <comment>machine cdb1c0a5</comment>
   </data>
-  <data name="Feedback_FeedbackWatermark" xml:space="preserve">
-    <value>请描述发生的问题或可以改进之处…</value>
-    <comment>machine d3681d81</comment>
-  </data>
   <data name="Feedback_IncludeScreenshot" xml:space="preserve">
     <value>附上此应用程序截图</value>
     <comment>machine eeb3e460</comment>
@@ -583,14 +579,6 @@
   <data name="Feedback_CancelTooltip" xml:space="preserve">
     <value>关闭而不发送反馈</value>
     <comment>machine b4fabc4b</comment>
-  </data>
-  <data name="Feedback_Submit" xml:space="preserve">
-    <value>提交反馈</value>
-    <comment>machine f9f33b66</comment>
-  </data>
-  <data name="Feedback_SubmitTooltip" xml:space="preserve">
-    <value>保存反馈包并打开预填的GitHub issue</value>
-    <comment>machine e98f862c</comment>
   </data>
   <data name="Feedback_SubmittedTitle" xml:space="preserve">
     <value>反馈已准备就绪</value>
@@ -711,10 +699,6 @@
   <data name="Logs_SendFeedback" xml:space="preserve">
     <value>发送反馈</value>
     <comment>machine 8235980b</comment>
-  </data>
-  <data name="Tooltip_LogsSendFeedback" xml:space="preserve">
-    <value>报告问题；报告会包含这些日志，您可以先行查看</value>
-    <comment>machine 6084e145</comment>
   </data>
   <data name="Logs_Empty" xml:space="preserve">
     <value>暂无日志条目。</value>
@@ -903,10 +887,6 @@
   <data name="LogArea_System" xml:space="preserve">
     <value>系统</value>
     <comment>machine 6725e7bb</comment>
-  </data>
-  <data name="Feedback_RawLogsHeader" xml:space="preserve">
-    <value>最近的日志（logs.txt）</value>
-    <comment>machine 5ae832bc</comment>
   </data>
   <data name="FilePicker_OpenDatasetTitle" xml:space="preserve">
     <value>打开数据集</value>

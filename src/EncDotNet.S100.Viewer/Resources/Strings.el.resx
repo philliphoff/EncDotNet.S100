@@ -600,10 +600,6 @@
     <value>Τα σχόλιά σας</value>
     <comment>machine cdb1c0a5</comment>
   </data>
-  <data name="Feedback_FeedbackWatermark" xml:space="preserve">
-    <value>Περιγράψτε τι συνέβη ή τι θα μπορούσε να βελτιωθεί…</value>
-    <comment>machine d3681d81</comment>
-  </data>
   <data name="Feedback_IncludeScreenshot" xml:space="preserve">
     <value>Συμπερίληψη αυτού του στιγμιότυπου οθόνης της εφαρμογής</value>
     <comment>machine eeb3e460</comment>
@@ -619,14 +615,6 @@
   <data name="Feedback_CancelTooltip" xml:space="preserve">
     <value>Κλείσιμο χωρίς αποστολή σχολίων</value>
     <comment>machine b4fabc4b</comment>
-  </data>
-  <data name="Feedback_Submit" xml:space="preserve">
-    <value>Υποβολή σχολίων</value>
-    <comment>machine f9f33b66</comment>
-  </data>
-  <data name="Feedback_SubmitTooltip" xml:space="preserve">
-    <value>Αποθήκευση πακέτου σχολίων και άνοιγμα προσυμπληρωμένης αναφοράς στο GitHub</value>
-    <comment>machine e98f862c</comment>
   </data>
   <data name="Feedback_SubmittedTitle" xml:space="preserve">
     <value>Τα σχόλια είναι έτοιμα</value>
@@ -747,10 +735,6 @@
   <data name="Logs_SendFeedback" xml:space="preserve">
     <value>Αποστολή σχολίων</value>
     <comment>machine 8235980b</comment>
-  </data>
-  <data name="Tooltip_LogsSendFeedback" xml:space="preserve">
-    <value>Αναφορά προβλήματος. Η αναφορά περιλαμβάνει αυτά τα αρχεία καταγραφής και μπορείτε πρώτα να τα ελέγξετε</value>
-    <comment>machine 6084e145</comment>
   </data>
   <data name="Logs_Empty" xml:space="preserve">
     <value>Δεν υπάρχουν ακόμη καταχωρίσεις.</value>
@@ -955,10 +939,6 @@
   <data name="LogArea_System" xml:space="preserve">
     <value>Σύστημα</value>
     <comment>machine 6725e7bb</comment>
-  </data>
-  <data name="Feedback_RawLogsHeader" xml:space="preserve">
-    <value>Πρόσφατα αρχεία καταγραφής (logs.txt)</value>
-    <comment>machine 5ae832bc</comment>
   </data>
   <data name="FilePicker_OpenDatasetTitle" xml:space="preserve">
     <value>Άνοιγμα συνόλου δεδομένων</value>

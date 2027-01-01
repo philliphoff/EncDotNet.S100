@@ -1,3 +1,4 @@
+using EncDotNet.S100.Core;
 using Microsoft.Extensions.Logging;
 
 namespace EncDotNet.S100.Viewer.Diagnostics;
@@ -36,7 +37,8 @@ internal sealed class LastErrorTracker : ILastErrorTracker
             Source: string.IsNullOrWhiteSpace(source) ? "(unknown)" : source,
             ExceptionType: exception.GetType().FullName,
             Message: exception.Message,
-            StackTrace: exception.ToString());
+            StackTrace: exception.ToString(),
+            Code: CodedError.From(exception).Code is var code && code != FileErrors.Unexpected ? code.Id : null);
         lock (_gate) _current = record;
         Log(() => _logger.LogError(
             exception, "Unhandled error in {Source}: {Message}", record.Source, record.Message));
