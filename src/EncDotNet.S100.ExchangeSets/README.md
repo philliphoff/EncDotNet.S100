@@ -437,6 +437,7 @@ confidentiality part of Part 15: reading encrypted datasets.
 | `DecryptingAssetSource` | An `IAssetSource` decorator that decrypts the datasets the catalogue declares protected, and decompresses those it declares compressed | §15-5, §15-6 |
 | `DatasetPermitException` / `DatasetDecryptionException` | A permit refuses a dataset (with a `PermitEvaluationResult`), or a permitted dataset's cell key can't decrypt it | §15-6, §15-7.4.4 |
 | `ProtectionFailure` | One classification of why protected data can't be read, on authentication and evaluation results and on `DatasetDecryptionException` | §15-6, §15-7.4 |
+| `ProtectionErrors` | The [error codes](../../docs/error-codes.md) of those failures, `SND2101` to `SND2109`, with their translated text. The exceptions have theirs in `ErrorCode` | §15-6, §15-7.4 |
 
 The cryptography follows the §15 worked examples, which the unit tests check:
 

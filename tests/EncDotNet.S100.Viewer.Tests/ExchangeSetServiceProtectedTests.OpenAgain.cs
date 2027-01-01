@@ -228,8 +228,9 @@ public sealed partial class ExchangeSetServiceProtectedTests
 
         await service.OpenAsync(folder, cancellationToken: Ct);
 
-        var warning = Assert.Single(_notifications.Active, n => n.Message?.Contains(Strings.ProtectedData_PermitUntrusted, StringComparison.Ordinal) == true);
+        var warning = Assert.Single(_notifications.Active, n => n.Message?.Contains(ProtectedDataProblems.Describe(ProtectedDataProblem.PermitUntrusted), StringComparison.Ordinal) == true);
         Assert.Equal(Strings.Keys_Permit_SchemeAdmins, Assert.Single(warning.Actions).Label);
+        Assert.Equal("SND2104", warning.ErrorHelp?.CodeText);
         Invoke(warning);
         Assert.Equal([KeysTab.SchemeAdministrators], opened);
     }

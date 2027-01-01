@@ -80,7 +80,7 @@ public sealed class ProtectedDataTests : IDisposable
         var (loaded, warnings) = Load(Set("Basic"), new Options());
 
         Assert.DoesNotContain(Cell, loaded);
-        Assert.Contains(warnings, w => w.Contains(Cell, StringComparison.Ordinal));
+        Assert.Contains(warnings, w => w.Contains(Cell, StringComparison.Ordinal) && w.Contains("SND2101", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -152,9 +152,9 @@ public sealed class ProtectedDataTests : IDisposable
         Assert.Equal(["101ZZ00MIXSW.000", Cell, "104ZZ00SPIT_STN.h5"], loaded.Order(StringComparer.Ordinal));
         void Refused(string file, string why) => Assert.Contains(
             warnings, w => w.Contains(file, StringComparison.Ordinal) && w.Contains(why, StringComparison.Ordinal));
-        Refused("101ZZ00MIXSE.000", "No dataset permit");
-        Refused("101ZZ00MIXNW.000", "edition");
-        Refused("101ZZ00MIXNE.000", "expired");
+        Refused("101ZZ00MIXSE.000", "SND2102: No dataset permit");
+        Refused("101ZZ00MIXNW.000", "SND2106: ");
+        Refused("101ZZ00MIXNE.000", "SND2105: ");
         Refused("102ZZ00SPIT.h5", "issued on");
     }
 
@@ -166,7 +166,8 @@ public sealed class ProtectedDataTests : IDisposable
         var (loaded, warnings) = Load(set, For(set));
 
         Assert.Equal(["102ZZ00SPIT.h5"], loaded);
-        Assert.Contains("hardware id", Assert.Single(warnings), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("SND2108: ", Assert.Single(warnings), StringComparison.Ordinal);
+        Assert.Contains("hardware id", warnings[0], StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -177,7 +178,8 @@ public sealed class ProtectedDataTests : IDisposable
         var (loaded, warnings) = Load(set, For(set));
 
         Assert.DoesNotContain(Cell, loaded);
-        Assert.Contains("--trust-root", Assert.Single(warnings), StringComparison.Ordinal);
+        Assert.Contains("SND2104: ", Assert.Single(warnings), StringComparison.Ordinal);
+        Assert.Contains("--trust-root", warnings[0], StringComparison.Ordinal);
     }
 
     [Fact]

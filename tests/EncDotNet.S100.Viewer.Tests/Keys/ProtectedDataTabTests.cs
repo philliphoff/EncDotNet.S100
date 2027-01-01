@@ -231,6 +231,7 @@ public sealed class ProtectedDataTabTests : IDisposable
         await dialog.LoadAsync(path);
 
         Assert.Equal(Strings.Keys_AddPermit_Altered, dialog.Error);
+        Assert.Equal("SND2103", dialog.ErrorHelp?.CodeText);
         Assert.False(dialog.CanAdd);
         Assert.Empty(dialog.Fields);
     }
@@ -245,10 +246,11 @@ public sealed class ProtectedDataTabTests : IDisposable
         await dialog.LoadAsync(path);
 
         Assert.Equal(Strings.Keys_AddPermit_CertificateExpired, dialog.Error);
+        Assert.Equal("SND2104", dialog.ErrorHelp?.CodeText);
         Assert.False(dialog.CanAdd);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public async Task An_untrusted_permit_cannot_be_added_and_leads_to_the_scheme_administrators()
     {
         using var data = new ProtectedDataTestSupport(trusted: false);
@@ -259,6 +261,9 @@ public sealed class ProtectedDataTabTests : IDisposable
         Assert.Contains("Test Data Server", dialog.Error, StringComparison.Ordinal);
         Assert.False(dialog.CanAdd);
         Assert.True(dialog.OffersSchemeAdministrators);
+        using (var view = ViewHost.Show(new AddPermitDialogView { DataContext = dialog }))
+            view.Click(view.Find<Button>("ErrorHelp.Link"));
+        Assert.Equal(["https://soundcharts.app/docs/error-codes.html#snd2104"], data.Urls.Opened);
 
         dialog.SchemeAdministratorsCommand.Execute(null);
 

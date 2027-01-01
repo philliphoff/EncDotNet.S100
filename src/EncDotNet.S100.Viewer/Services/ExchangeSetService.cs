@@ -395,7 +395,7 @@ internal sealed partial class ExchangeSetService : IExchangeSetService, IDisposa
             {
                 var protectedMsg = Strings.Status_ExchangeSetProtectedSkipped.Format(count, NotificationFormat.ShortenPath(folderOrZipPath), ProtectedDataProblems.Describe(reason));
                 NotifyClosed(reason, protectedMsg);
-                skipMessages.Add(protectedMsg);
+                skipMessages.Add($"{protectedMsg} ({ProtectedDataProblems.CodeOf(reason)})");
             }
 
             // Report progress on actual load completions rather than dispatch:
@@ -435,7 +435,8 @@ internal sealed partial class ExchangeSetService : IExchangeSetService, IDisposa
                 dispatched -= failed.Length;
                 skipped += failed.Length;
                 skipMessages.AddRange(protectedSource.Problems.DistinctBy(p => p.Value).Select(p => ProtectedFailedMessage(
-                    folderOrZipPath, protectedSource.Keys.Describe(p.Value, protectedSource.CataloguePathOf(p.Key) ?? p.Key))));
+                    folderOrZipPath, protectedSource.Keys.Describe(p.Value, protectedSource.CataloguePathOf(p.Key) ?? p.Key))
+                    + $" ({ProtectedDataProblems.CodeOf(p.Value)})"));
                 if (failed.Length == tracked.Entries.Count)
                     tracked.IsRegistering = true; // the code below releases the set
                 CloseEntries(failed);

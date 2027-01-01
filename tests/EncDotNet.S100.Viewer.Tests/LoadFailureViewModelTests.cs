@@ -1,3 +1,4 @@
+using EncDotNet.S100.ExchangeSets.Protection;
 using EncDotNet.S100.Hdf5;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services;
@@ -6,6 +7,18 @@ namespace EncDotNet.S100.Viewer.Tests;
 
 public class LoadFailureViewModelTests
 {
+    [Fact]
+    public void An_error_with_a_code_shows_its_text_and_keeps_the_English_in_the_details()
+    {
+        var ex = new DatasetDecryptionException("cell.000", ProtectionFailure.WrongKey, null);
+
+        var vm = LoadFailureViewModel.FromException("cell", "/tmp/cell.000", ex);
+
+        Assert.Same(ProtectionErrors.WrongKey, vm.ErrorCode);
+        Assert.Equal(ErrorText.Of(ProtectionErrors.WrongKey), vm.PrimaryMessage);
+        Assert.Contains("SND2108: The cell key from the dataset permit could not decrypt", vm.Details, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void FromException_Schema_UsesSchemaBodyFormat()
     {

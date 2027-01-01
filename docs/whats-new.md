@@ -6,6 +6,13 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **Error codes for protected data.** When a permit or a protected dataset can't
+  be used, SoundCharts, `s100` and the logs give a code from `SND2101` to
+  `SND2109` that's the same in every language. In SoundCharts it has a **Help**
+  link. See [Error codes](error-codes.md). In the libraries,
+  `DatasetPermitException` and `DatasetDecryptionException` have an `ErrorCode`,
+  and their messages start with it. `ErrorCode.GetMessage` gives the reason in a
+  language you ask for.
 - **Proactive fleet and voyage alerts.** `FleetAlertMonitor` in
   `EncDotNet.S100.Tracking` raises deduplicated alerts for diverted, off-track
   and signal-lost voyages, new or worsened underway passage risks, and IMO

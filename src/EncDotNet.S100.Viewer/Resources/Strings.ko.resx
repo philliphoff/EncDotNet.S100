@@ -2196,42 +2196,6 @@
     <value>{0} 건너뜀: 지원되지 않는 제품 사양 '{1}'.</value>
     <comment>machine 14c3ec12</comment>
   </data>
-  <data name="ProtectedData_NoSystem" xml:space="preserve">
-    <value>SoundCharts에 보호된 데이터를 열 시스템 ID가 없습니다.</value>
-    <comment>machine ee932372</comment>
-  </data>
-  <data name="ProtectedData_PermitMissing" xml:space="preserve">
-    <value>이 데이터에 대한 퍼밋이 없습니다.</value>
-    <comment>machine 27b51a1a</comment>
-  </data>
-  <data name="ProtectedData_PermitInvalid" xml:space="preserve">
-    <value>퍼밋에 서명이 없거나 서명과 일치하지 않습니다.</value>
-    <comment>machine ee4f7774</comment>
-  </data>
-  <data name="ProtectedData_PermitUntrusted" xml:space="preserve">
-    <value>퍼밋 발급자를 신뢰할 수 없습니다.</value>
-    <comment>machine 0472ef4a</comment>
-  </data>
-  <data name="ProtectedData_PermitExpired" xml:space="preserve">
-    <value>이 데이터가 발행되기 전에 퍼밋이 만료되었습니다.</value>
-    <comment>machine e341d827</comment>
-  </data>
-  <data name="ProtectedData_PermitNotApplicable" xml:space="preserve">
-    <value>이 데이터의 다른 판에 대한 퍼밋입니다.</value>
-    <comment>machine 396136c7</comment>
-  </data>
-  <data name="ProtectedData_PermitForAnotherSystem" xml:space="preserve">
-    <value>다른 시스템용으로 발급된 퍼밋입니다.</value>
-    <comment>machine 1494dd59</comment>
-  </data>
-  <data name="ProtectedData_WrongKey" xml:space="preserve">
-    <value>퍼밋의 키로 이 데이터를 열 수 없습니다. 시스템 ID가 잘못되었을 가능성이 높습니다.</value>
-    <comment>machine 49aa8ab9</comment>
-  </data>
-  <data name="ProtectedData_DataCorrupt" xml:space="preserve">
-    <value>보호된 파일이 손상되었거나 불완전합니다.</value>
-    <comment>machine 59052edc</comment>
-  </data>
   <data name="ProtectedData_NoSystemShort" xml:space="preserve">
     <value>시스템 ID 없음</value>
     <comment>machine 50a9572c</comment>

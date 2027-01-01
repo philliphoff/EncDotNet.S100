@@ -3,6 +3,7 @@
              xmlns:ic="using:FluentIcons.Avalonia"
              xmlns:loc="using:EncDotNet.S100.Viewer.Resources"
              xmlns:behaviors="using:EncDotNet.S100.Viewer.Behaviors"
+             xmlns:views="using:EncDotNet.S100.Viewer.Views"
              xmlns:vm="using:EncDotNet.S100.Viewer.ViewModels.Notifications"
              mc:Ignorable="d"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -341,6 +342,10 @@
                                                     Command="{Binding ToggleExpandCommand}"
                                                     IsVisible="{Binding ShowExpandToggle}"
                                                     ToolTip.Tip="{Binding ToggleExpandLabel}" />
+
+                                            <Panel IsVisible="{Binding HasErrorHelp}" Margin="0,4,22,0">
+                                                <views:ErrorHelpView DataContext="{Binding ErrorHelp}" />
+                                            </Panel>
 
                                             <ContentControl Margin="0,6,0,0"
                                                             HorizontalContentAlignment="Stretch"

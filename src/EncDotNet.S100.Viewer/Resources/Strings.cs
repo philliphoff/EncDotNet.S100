@@ -602,15 +602,6 @@ internal static partial class Strings
     public static string Status_S57ExchangeSetNoCells => Get(nameof(Status_S57ExchangeSetNoCells));
     public static string Status_LooseCellFolderNoCells => Get(nameof(Status_LooseCellFolderNoCells));
     public static string Status_ExchangeSetUnsupportedSpec => Get(nameof(Status_ExchangeSetUnsupportedSpec));
-    public static string ProtectedData_NoSystem => Get(nameof(ProtectedData_NoSystem));
-    public static string ProtectedData_PermitMissing => Get(nameof(ProtectedData_PermitMissing));
-    public static string ProtectedData_PermitInvalid => Get(nameof(ProtectedData_PermitInvalid));
-    public static string ProtectedData_PermitUntrusted => Get(nameof(ProtectedData_PermitUntrusted));
-    public static string ProtectedData_PermitExpired => Get(nameof(ProtectedData_PermitExpired));
-    public static string ProtectedData_PermitNotApplicable => Get(nameof(ProtectedData_PermitNotApplicable));
-    public static string ProtectedData_PermitForAnotherSystem => Get(nameof(ProtectedData_PermitForAnotherSystem));
-    public static string ProtectedData_WrongKey => Get(nameof(ProtectedData_WrongKey));
-    public static string ProtectedData_DataCorrupt => Get(nameof(ProtectedData_DataCorrupt));
     public static string ProtectedData_NoSystemShort => Get(nameof(ProtectedData_NoSystemShort));
     public static string ProtectedData_PermitMissingShort => Get(nameof(ProtectedData_PermitMissingShort));
     public static string ProtectedData_PermitInvalidShort => Get(nameof(ProtectedData_PermitInvalidShort));

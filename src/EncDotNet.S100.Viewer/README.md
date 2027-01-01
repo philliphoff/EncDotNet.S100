@@ -192,7 +192,9 @@ default. An expired permit still opens the datasets issued before it expired.
 Then open the exchange set as usual, from the **File** menu or the **Library**.
 A dataset that can't be opened, for example because its permit is for another
 edition, is left out. A notification says why and, when you can fix it, has a
-button that takes you there, such as **Add permit…**. The rest of the exchange
+button that takes you there, such as **Add permit…**. Under the message is an
+[error code](../../docs/error-codes.md), such as `SND2102`, with a **Help** link
+that opens a page about it. The rest of the exchange
 set opens. To see later what's closed and why, select the exchange set in the
 **Datasets** panel and read **Protection**.
 

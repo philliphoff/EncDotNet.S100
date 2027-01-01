@@ -29,6 +29,7 @@ internal sealed class NotificationViewModel : ViewModelBase
     private double _progress;
     private bool _isIndeterminate;
     private object? _customContent;
+    private ErrorHelp? _errorHelp;
     private bool _isExpanded;
     private bool _isMessageTruncated;
     private bool _isInteractionHeld;
@@ -237,6 +238,23 @@ internal sealed class NotificationViewModel : ViewModelBase
     /// <summary><see langword="true"/> when <see cref="CustomContent"/> is set.</summary>
     public bool HasCustomContent => _customContent is not null;
 
+    /// <summary>The error's code with a link to its help, or <see langword="null"/>.</summary>
+    public ErrorHelp? ErrorHelp
+    {
+        get => _errorHelp;
+        set
+        {
+            if (SetProperty(ref _errorHelp, value))
+            {
+                OnPropertyChanged(nameof(HasErrorHelp));
+                OnPropertyChanged(nameof(IsCompact));
+            }
+        }
+    }
+
+    /// <summary><see langword="true"/> when <see cref="ErrorHelp"/> is set.</summary>
+    public bool HasErrorHelp => _errorHelp is not null;
+
     /// <summary>
     /// <see langword="true"/> when the notification is a lightweight single-line
     /// confirmation (ephemeral Info/Success, no body, no progress, no custom
@@ -248,6 +266,7 @@ internal sealed class NotificationViewModel : ViewModelBase
         && !HasMessage
         && !HasProgress
         && !HasCustomContent
+        && !HasErrorHelp
         && Severity is NotificationSeverity.Info or NotificationSeverity.Success
         && Actions.Count <= 1
         && (Actions.Count == 0 || !Actions[0].HasMenu)

@@ -22,6 +22,7 @@ internal sealed class AddPermitDialogViewModel : ViewModelBase
     private readonly SchemeAdministratorStore _schemeAdministrators;
     private readonly Func<Task<string?>> _pickFile;
     private readonly TimeProvider _time;
+    private readonly IUrlOpener _urls;
     private string? _permitPath;
     private string? _signaturePath;
     private PermitCandidate? _candidate;
@@ -33,18 +34,21 @@ internal sealed class AddPermitDialogViewModel : ViewModelBase
         InstalledPermitStore permits,
         SchemeAdministratorStore schemeAdministrators,
         Func<Task<string?>> pickFile,
-        TimeProvider time)
+        TimeProvider time,
+        IUrlOpener urls)
     {
         ArgumentNullException.ThrowIfNull(keyring);
         ArgumentNullException.ThrowIfNull(permits);
         ArgumentNullException.ThrowIfNull(schemeAdministrators);
         ArgumentNullException.ThrowIfNull(pickFile);
         ArgumentNullException.ThrowIfNull(time);
+        ArgumentNullException.ThrowIfNull(urls);
         _keyring = keyring;
         _permits = permits;
         _schemeAdministrators = schemeAdministrators;
         _pickFile = pickFile;
         _time = time;
+        _urls = urls;
         AddCommand = new RelayCommand(Add, () => CanAdd);
         CancelCommand = new RelayCommand(() => Closed?.Invoke(this, EventArgs.Empty));
         ChooseSignatureCommand = new AsyncRelayCommand(ChooseSignatureAsync);
@@ -69,6 +73,11 @@ internal sealed class AddPermitDialogViewModel : ViewModelBase
     public string? Error { get; private set; }
 
     public bool HasError => Error is not null;
+
+    /// <summary>The error's code with a link to its help, when the permit isn't authentic.</summary>
+    public ErrorHelp? ErrorHelp { get; private set; }
+
+    public bool HasErrorHelp => ErrorHelp is not null;
 
     /// <summary>A caution that doesn't stop the add, or <see langword="null"/>.</summary>
     public string? Warning { get; private set; }
@@ -113,6 +122,7 @@ internal sealed class AddPermitDialogViewModel : ViewModelBase
         _summary = null;
         Fields = [];
         Error = Warning = null;
+        ErrorHelp = null;
         NeedsSignature = OffersSchemeAdministrators = false;
         _checkedAt = _time.GetUtcNow();
         if (_permitPath is null)
@@ -154,6 +164,8 @@ internal sealed class AddPermitDialogViewModel : ViewModelBase
             return;
         }
 
+        if (result.Failure is { } failure)
+            ErrorHelp = new ErrorHelp(ProtectionErrors.Of(failure), _urls);
         switch (result.Verification.Outcome)
         {
             case VerificationOutcome.NotSigned:

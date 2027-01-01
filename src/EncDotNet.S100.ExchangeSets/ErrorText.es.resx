@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <data name="SND2102" xml:space="preserve">
+    <value>No hay ningún permiso para estos datos.</value>
+    <comment>machine 27b51a1a</comment>
+  </data>
+  <data name="SND2103" xml:space="preserve">
+    <value>El permiso no está firmado o no coincide con su firma.</value>
+    <comment>machine ee4f7774</comment>
+  </data>
+  <data name="SND2104" xml:space="preserve">
+    <value>El emisor del permiso no es de confianza.</value>
+    <comment>machine 0472ef4a</comment>
+  </data>
+  <data name="SND2105" xml:space="preserve">
+    <value>El permiso caducó antes de que se publicaran estos datos.</value>
+    <comment>machine e341d827</comment>
+  </data>
+  <data name="SND2106" xml:space="preserve">
+    <value>El permiso es para otra edición de estos datos.</value>
+    <comment>machine 396136c7</comment>
+  </data>
+  <data name="SND2107" xml:space="preserve">
+    <value>El permiso se emitió para otro sistema.</value>
+    <comment>machine 1494dd59</comment>
+  </data>
+  <data name="SND2108" xml:space="preserve">
+    <value>La clave del permiso no abre estos datos. Probablemente el ID de sistema sea incorrecto.</value>
+    <comment>machine 49aa8ab9</comment>
+  </data>
+  <data name="SND2109" xml:space="preserve">
+    <value>El archivo protegido está dañado o incompleto.</value>
+    <comment>machine 59052edc</comment>
+  </data>
+</root>

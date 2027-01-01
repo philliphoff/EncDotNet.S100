@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:keys="using:EncDotNet.S100.Viewer.ViewModels.Keys"
+             xmlns:views="using:EncDotNet.S100.Viewer.Views"
              xmlns:loc="using:EncDotNet.S100.Viewer.Resources"
              x:Class="EncDotNet.S100.Viewer.Views.AddPermitDialogView"
              x:DataType="keys:AddPermitDialogViewModel"
@@ -34,9 +35,14 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
             </Border>
-            <TextBlock Text="{Binding Error}" IsVisible="{Binding HasError}"
-                       FontSize="11.5" Foreground="{DynamicResource DestructiveColor}" TextWrapping="Wrap"
-                       AutomationProperties.AutomationId="AddPermit.Error" />
+            <StackPanel Spacing="4" IsVisible="{Binding HasError}">
+                <TextBlock Text="{Binding Error}"
+                           FontSize="11.5" Foreground="{DynamicResource DestructiveColor}" TextWrapping="Wrap"
+                           AutomationProperties.AutomationId="AddPermit.Error" />
+                <Panel IsVisible="{Binding HasErrorHelp}">
+                    <views:ErrorHelpView DataContext="{Binding ErrorHelp}" />
+                </Panel>
+            </StackPanel>
             <TextBlock Text="{Binding Warning}" IsVisible="{Binding HasWarning}"
                        FontSize="11.5" Foreground="{DynamicResource WarningColor}" TextWrapping="Wrap"
                        AutomationProperties.AutomationId="AddPermit.Warning" />

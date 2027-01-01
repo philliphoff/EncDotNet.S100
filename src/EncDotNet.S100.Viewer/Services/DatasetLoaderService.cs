@@ -747,6 +747,7 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapDepthAdj
                         title: errorTitle,
                         message: failure.PrimaryMessage,
                         severity: NotificationSeverity.Error);
+                    loadNotification.SetErrorCode(failure.ErrorCode);
                     loadNotification.SetActions(copyDetails);
                 }
                 else
@@ -754,6 +755,7 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapDepthAdj
                     _notifications.Create(errorTitle)
                         .WithSeverity(NotificationSeverity.Error)
                         .WithContent(failure.PrimaryMessage)
+                        .WithErrorCode(failure.ErrorCode)
                         .Persistent()
                         .WithAction(
                             copyDetails.Label,

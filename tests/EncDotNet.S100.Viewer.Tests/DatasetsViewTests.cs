@@ -211,7 +211,7 @@ public sealed class DatasetsViewTests
 
         Assert.Equal("2 of 5 protected datasets open", host.Find<TextBlock>("Datasets.ExchangeSetInspector.Protection").Text);
         Assert.Equal(
-            ["2 closed: permit's issuer isn't trusted", "1 closed: no permit"],
+            ["2 closed: permit's issuer isn't trusted (SND2104)", "1 closed: no permit (SND2102)"],
             host.Find<ItemsControl>("Datasets.ExchangeSetInspector.Closed").GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text));
         host.Click(host.Find<Button>("Datasets.ExchangeSetInspector.ProtectedData"));
         Assert.Equal(1, opened);

@@ -180,7 +180,7 @@ public sealed class ServeLiveTests : IDisposable
         Assert.All(data.NotServed, s =>
         {
             Assert.Equal(SkippedDatasetKind.Protected, s.Kind);
-            Assert.Equal("Skipped: protected (S-100 Part 15). It opens with its permit and a hardware ID.", s.Reason);
+            Assert.Equal("Skipped: protected (S-100 Part 15). SND2101: It opens with its permit and a hardware ID.", s.Reason);
             Assert.StartsWith("Skipped data-protected (encrypted) dataset: ", s.Warning, StringComparison.Ordinal);
         });
         Assert.Contains(data.NotServed, s => s.Name == "101ZZ00MIXSW.000");

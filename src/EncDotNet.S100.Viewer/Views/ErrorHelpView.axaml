@@ -1,0 +1,45 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:EncDotNet.S100.Viewer.Resources"
+             xmlns:vm="using:EncDotNet.S100.Viewer.ViewModels"
+             x:Class="EncDotNet.S100.Viewer.Views.ErrorHelpView"
+             x:DataType="vm:ErrorHelp">
+
+    <UserControl.Styles>
+        <Style Selector="Button.errorHelpLink">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <ContentPresenter Content="{TemplateBinding Content}"
+                                      Background="Transparent" />
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="Button.errorHelpLink:pointerover TextBlock, Button.errorHelpLink:focus-visible TextBlock">
+            <Setter Property="TextDecorations" Value="Underline" />
+        </Style>
+    </UserControl.Styles>
+
+    <!-- An error's code, to search for, and its entry on the help page. -->
+    <WrapPanel ItemSpacing="8">
+        <SelectableTextBlock Text="{Binding CodeText}" FontSize="11.5"
+                             Foreground="{DynamicResource MutedColor}"
+                             VerticalAlignment="Center"
+                             AutomationProperties.AutomationId="ErrorHelp.Code" />
+        <Button Classes="errorHelpLink"
+                Command="{Binding OpenCommand}"
+                VerticalAlignment="Center"
+                ToolTip.Tip="{x:Static loc:Strings.ErrorHelp_LinkTooltip}"
+                AutomationProperties.AutomationId="ErrorHelp.Link"
+                AutomationProperties.Name="{Binding LinkName}"
+                AutomationProperties.HelpText="{x:Static loc:Strings.ErrorHelp_LinkTooltip}">
+            <TextBlock Text="{x:Static loc:Strings.ErrorHelp_Link}" FontSize="11.5"
+                       Foreground="{DynamicResource AccentBrush}" />
+        </Button>
+    </WrapPanel>
+</UserControl>

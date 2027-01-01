@@ -1,4 +1,6 @@
 using System.Collections.ObjectModel;
+using EncDotNet.S100.Core;
+using EncDotNet.S100.Viewer.ViewModels;
 using EncDotNet.S100.Viewer.ViewModels.Notifications;
 
 namespace EncDotNet.S100.Viewer.Services.Notifications;
@@ -16,6 +18,7 @@ internal sealed class NotificationService : INotificationService
 
     private readonly IUiDispatcher _dispatcher;
     private readonly TimeProvider _time;
+    private readonly IUrlOpener _urls;
     private readonly int _historyCapacity;
 
     private readonly ObservableCollection<NotificationViewModel> _active = new();
@@ -27,18 +30,22 @@ internal sealed class NotificationService : INotificationService
     /// <param name="timeProvider">
     /// Time source for auto-dismiss timers; inject a fake for deterministic tests.
     /// </param>
+    /// <param name="urls">Opens the help page of an error's code.</param>
     /// <param name="historyCapacity">History ring-buffer capacity.</param>
     public NotificationService(
         IUiDispatcher dispatcher,
         TimeProvider timeProvider,
+        IUrlOpener urls,
         int historyCapacity = DefaultHistoryCapacity)
     {
         ArgumentNullException.ThrowIfNull(dispatcher);
         ArgumentNullException.ThrowIfNull(timeProvider);
+        ArgumentNullException.ThrowIfNull(urls);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(historyCapacity);
 
         _dispatcher = dispatcher;
         _time = timeProvider;
+        _urls = urls;
         _historyCapacity = historyCapacity;
         Active = new ReadOnlyObservableCollection<NotificationViewModel>(_active);
         History = new ReadOnlyObservableCollection<NotificationViewModel>(_history);
@@ -121,6 +128,9 @@ internal sealed class NotificationService : INotificationService
         else
             _dispatcher.Post(action);
     }
+
+    /// <summary>The line with an error's code and its Help link, or <see langword="null"/> without a code.</summary>
+    internal ErrorHelp? HelpFor(ErrorCode? code) => code is null ? null : new ErrorHelp(code, _urls);
 
     /// <summary>Mutates the view-model of a still-active notification on the UI thread.</summary>
     internal void Mutate(Guid id, Action<NotificationViewModel> mutate) => Post(() =>

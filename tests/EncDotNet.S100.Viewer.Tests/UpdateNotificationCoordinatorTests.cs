@@ -196,7 +196,8 @@ public sealed class UpdateNotificationCoordinatorTests
     {
         var notifications = new NotificationService(
             new ImmediateUiDispatcher(),
-            TimeProvider.System);
+            TimeProvider.System,
+            new StubUrlOpener());
         var updateService = new StubUpdateService(status);
         var urlOpener = new StubUrlOpener();
         var coordinator = new UpdateNotificationCoordinator(
