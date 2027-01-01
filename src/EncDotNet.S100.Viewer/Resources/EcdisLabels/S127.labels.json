@@ -1,12 +1,12 @@
 {
   "$schema": "./labels.schema.json",
   "specCode": "S-127",
-  "_comment": "Curated viewer labels for S-127 viewing groups. The upstream PC names are bare numeric ids and the descriptions are empty, so labels are inferred from the features that reference each viewing group in src/EncDotNet.S100.Specifications/content/S127/2.0.0/pc/Rules/*.lua.",
+  "_comment": "'text' is the key of the label in Resources/Strings.resx, where the English text is and translations are made; labels that say the same share a key. Curated viewer labels for S-127 viewing groups. The upstream PC names are bare numeric ids and the descriptions are empty, so labels are inferred from the features that reference each viewing group in src/EncDotNet.S100.Specifications/content/S127/2.0.0/pc/Rules/*.lua.",
   "groups": {
-    "31010": { "label": "Quality of non-bathymetric data" },
-    "31020": { "label": "Information areas and nautical publications" },
-    "31040": { "label": "Data coverage" },
-    "32400": { "label": "Pilot boarding places" },
-    "36050": { "label": "Vessel traffic services and waterway areas" }
+    "31010": { "text": "ViewingGroup_QualityNonBathymetricData" },
+    "31020": { "text": "ViewingGroup_InformationAreasNauticalPublications" },
+    "31040": { "text": "ViewingGroup_DataCoverage" },
+    "32400": { "text": "ViewingGroup_PilotBoardingPlaces" },
+    "36050": { "text": "ViewingGroup_VesselTrafficServicesWaterway" }
   }
 }

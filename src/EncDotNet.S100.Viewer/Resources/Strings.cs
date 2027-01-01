@@ -53,6 +53,20 @@ internal static partial class Strings
             : LibraryText.Find("SpecName_" + spec.Replace("-", string.Empty), Culture);
 
     /// <summary>
+    /// Returns the label of a viewing group, or of a section of them, in
+    /// Display controls, or <c>null</c> when <paramref name="key"/> has no text.
+    /// The keys are in <c>Resources/EcdisLabels/*.labels.json</c>.
+    /// </summary>
+    public static string? ViewingGroupText(string key) => Find(key, Culture);
+
+    /// <summary>
+    /// Returns the defect the portrayal workaround <paramref name="id"/> deals
+    /// with, or <c>null</c> when the id has no text. Lookup keys are
+    /// <c>Workarounds_Reason_&lt;id&gt;</c>.
+    /// </summary>
+    public static string? WorkaroundReason(string id) => Find("Workarounds_Reason_" + id, Culture);
+
+    /// <summary>
     /// Returns a readable label for a library item property key (e.g.
     /// <c>riverMiles</c> → "River miles"), or <c>null</c> when the key has no
     /// curated label. Lookup keys are <c>Library_Property_&lt;key&gt;</c>.

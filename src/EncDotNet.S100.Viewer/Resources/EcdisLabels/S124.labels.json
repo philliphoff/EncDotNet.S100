@@ -1,10 +1,10 @@
 {
   "$schema": "./labels.schema.json",
   "specCode": "S-124",
-  "_comment": "Curated viewer labels for S-124 viewing groups. Source: PC viewingGroup names/descriptions in src/EncDotNet.S100.Specifications/content/S124/2.0.0/pc/portrayal_catalogue.xml.",
+  "_comment": "'text' is the key of the label in Resources/Strings.resx, where the English text is and translations are made; labels that say the same share a key. Curated viewer labels for S-124 viewing groups. Source: PC viewingGroup names/descriptions in src/EncDotNet.S100.Specifications/content/S124/2.0.0/pc/portrayal_catalogue.xml.",
   "groups": {
-    "24": { "label": "Text — supplementary information" },
-    "31020": { "label": "Nautical publications" },
-    "21010": { "label": "Unknown object" }
+    "24": { "text": "ViewingGroup_TextSupplementaryInformation" },
+    "31020": { "text": "ViewingGroup_NauticalPublications" },
+    "21010": { "text": "ViewingGroup_UnknownObject" }
   }
 }

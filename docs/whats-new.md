@@ -4,6 +4,14 @@ This page lists notable changes to the libraries, tools and documentation, by
 month. For package versions and release assets, see
 [GitHub releases](https://github.com/philliphoff/EncDotNet.S100/releases).
 
+## January 2027
+
+- **Display controls in your language.** SoundCharts can now translate the
+  labels of the viewing groups in **Display controls**, the warning that a
+  dataset was made for another edition, and the notes on portrayal workarounds
+  in the dataset inspector. Labels too long for the panel now wrap instead of
+  being cut off. Names that come from an official catalogue stay as they are.
+
 ## December 2026
 
 - **Error codes for connections and add-ins.** When a live source, a download, an

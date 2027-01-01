@@ -103,6 +103,8 @@ internal static partial class Strings
 
     public static string Datasets_VersionWarning_NotIncludedFormat => Get(nameof(Datasets_VersionWarning_NotIncludedFormat));
 
+    public static string Datasets_EditionWarning => Get(nameof(Datasets_EditionWarning));
+
     public static string Pane_DatasetField_Edition => Get(nameof(Pane_DatasetField_Edition));
 
     public static string Catalogues_DrawnWith_ConvertedFormat => Get(nameof(Catalogues_DrawnWith_ConvertedFormat));

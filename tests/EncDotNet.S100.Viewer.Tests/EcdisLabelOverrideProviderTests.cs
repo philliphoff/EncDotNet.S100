@@ -1,5 +1,7 @@
 using System.Reflection;
 using System.Text;
+using System.Text.Json;
+using System.Xml.Linq;
 using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.ViewModels;
 
@@ -72,7 +74,7 @@ public class EcdisLabelOverrideProviderTests
         // An entry with an empty label is treated as no override.
         var assembly = BuildAssemblyWithResource(
             "S100.labels.json",
-            "{ \"specCode\": \"S-100\", \"groups\": { \"42\": { \"label\": \"   \" } } }");
+            "{ \"specCode\": \"S-100\", \"groups\": { \"42\": { \"text\": \"   \" } } }");
 
         var provider = new EcdisLabelOverrideProvider(assembly);
 
@@ -80,16 +82,55 @@ public class EcdisLabelOverrideProviderTests
     }
 
     [Fact]
-    public void Provider_TrimsCuratedLabel()
+    public void Provider_TakesAKeyWithoutTextAsNoLabel()
     {
         var assembly = BuildAssemblyWithResource(
             "S100.labels.json",
-            "{ \"specCode\": \"S-100\", \"groups\": { \"42\": { \"label\": \"  Curated  \" } } }");
+            "{ \"specCode\": \"S-100\", \"groups\": { \"42\": { \"text\": \"ViewingGroup_NotThere\" } } }");
+
+        var provider = new EcdisLabelOverrideProvider(assembly);
+
+        Assert.False(provider.TryGetLabel("S-100", 42, out _));
+    }
+
+    [Fact]
+    public void Provider_TrimsTheKey()
+    {
+        var assembly = BuildAssemblyWithResource(
+            "S100.labels.json",
+            "{ \"specCode\": \"S-100\", \"groups\": { \"42\": { \"text\": \"  ViewingGroup_LandArea  \" } } }");
 
         var provider = new EcdisLabelOverrideProvider(assembly);
 
         Assert.True(provider.TryGetLabel("S-100", 42, out var label));
-        Assert.Equal("Curated", label);
+        Assert.Equal("Land area", label);
+    }
+
+    [Fact]
+    public void Every_label_and_section_has_text_and_every_text_is_used()
+    {
+        // A key without text would show the catalogue's own name without a
+        // word; a text without a key would be translated for nothing.
+        var strings = LibraryTestContext.RepoFile("src", "EncDotNet.S100.Viewer", "Resources", "Strings.resx");
+        var folder = Path.Combine(Path.GetDirectoryName(strings) ?? string.Empty, "EcdisLabels");
+        var used = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var file in Directory.GetFiles(folder, "*.labels.json"))
+        {
+            using var labels = JsonDocument.Parse(File.ReadAllText(file));
+            var root = labels.RootElement;
+            var entries = root.GetProperty("groups").EnumerateObject().Select(g => g.Value);
+            if (root.TryGetProperty("sections", out var sections))
+                entries = entries.Concat(sections.EnumerateArray());
+            used.UnionWith(entries.Select(e => e.GetProperty("text").GetString() ?? string.Empty));
+        }
+
+        var texts = XDocument.Load(strings)
+            .Descendants("data")
+            .Select(d => d.Attribute("name")?.Value ?? string.Empty)
+            .Where(n => n.StartsWith("ViewingGroup", StringComparison.Ordinal));
+
+        Assert.NotEmpty(used);
+        Assert.Equal(used.Order(StringComparer.Ordinal), texts.Order(StringComparer.Ordinal));
     }
 
     [Fact]
