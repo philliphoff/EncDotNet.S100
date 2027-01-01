@@ -62,6 +62,7 @@ public sealed class McpServeCommandTests
         "sample_cross_section",
         "search_features",
         "set_catalogue_version",
+        "set_chart_theme",
         "set_compliance_rules",
         "set_display_category",
         "set_display_mode",

@@ -259,6 +259,44 @@ public class S100MutableToolsTests
         Assert.Equal(4, chart.GetProperty("valuesNotInEdition").GetInt32());
     }
 
+    [Fact]
+    public async Task SetChartTheme_RoundTripsOverTheWire()
+    {
+        var host = new FakeChartTheme();
+        await using var server = new S100McpServer(McpTestHelpers.NewCatalog(), new S100McpServerOptions
+        {
+            BindAddress = IPAddress.Loopback,
+            Port = 0,
+            AdditionalTools = S100MutableTools.Create(
+                chartTheme: new StaticCapabilityAccessor<IChartThemeController>(host)),
+        });
+        await server.StartAsync(TestContext.Current.CancellationToken);
+        await using var client = await McpTestClient.ConnectAsync(server, TestContext.Current.CancellationToken);
+
+        var result = await client.CallToolAsync(
+            "set_chart_theme",
+            new Dictionary<string, object?> { ["chartTheme"] = "paper" },
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.False(result.IsError);
+        var json = JsonDocument.Parse(GetText(result)).RootElement;
+        Assert.Equal("paper", json.GetProperty("chartTheme").GetString());
+        Assert.Equal("ecdis", json.GetProperty("previous").GetString());
+        Assert.Equal(["chart-1", "enc-2"], json.GetProperty("datasets").EnumerateArray().Select(d => d.GetString()));
+        Assert.Equal(ChartTheme.PaperChart, host.CurrentTheme);
+    }
+
+    private sealed class FakeChartTheme : IChartThemeController
+    {
+        public ChartTheme CurrentTheme { get; private set; } = ChartTheme.Ecdis;
+
+        public Task<IReadOnlyList<string>> SetThemeAsync(ChartTheme theme, CancellationToken cancellationToken = default)
+        {
+            CurrentTheme = theme;
+            return Task.FromResult<IReadOnlyList<string>>(["chart-1", "enc-2"]);
+        }
+    }
+
     private sealed class FakeEditions(EncDotNet.S100.Core.SpecVersion? declared = null, int valuesNotInEdition = 0) : ICatalogueEditionController
     {
         private static readonly EncDotNet.S100.Core.SpecVersion[] Bundled = [new(2, 0, 0), new(2, 1, 0)];

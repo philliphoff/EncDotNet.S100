@@ -5,9 +5,10 @@ using Spectre.Console;
 namespace EncDotNet.S100.Cli.Infrastructure;
 
 /// <summary>
-/// The <c>--chart-theme</c> option shared by <c>render</c> and <c>tiles</c>:
-/// selects standard ECDIS portrayal or the IHO S-4 / INT 1 paper-chart overlay
-/// for S-101 and S-57 charts.
+/// The <c>--chart-theme</c> option shared by <c>render</c>, <c>tiles</c>,
+/// <c>mcp serve</c>, and <c>reference export</c>: selects standard ECDIS
+/// portrayal or the IHO S-4 / INT 1 paper-chart overlay for S-101 and S-57
+/// charts.
 /// </summary>
 internal static class ChartThemeOption
 {

@@ -9,8 +9,8 @@ namespace EncDotNet.S100.Viewer.McpTools.Groups;
 /// <summary>The shared, renderer-neutral mutating tools the viewer backs: presentation
 /// (<c>set_palette</c>, <c>set_display_category</c>, <c>set_display_mode</c>), time
 /// (<c>set_time_step</c>), <c>render_to_image</c>, and the dataset catalog
-/// (<c>open_dataset</c>, <c>close_dataset</c>, <c>close_all_datasets</c>) and
-/// <c>set_catalogue_version</c>, bound
+/// (<c>open_dataset</c>, <c>close_dataset</c>, <c>close_all_datasets</c>),
+/// <c>set_catalogue_version</c>, and <c>set_chart_theme</c>, bound
 /// to the viewer's services through capability adapters.</summary>
 internal sealed class PresentationMcpToolGroup : IViewerMcpToolGroup
 {
@@ -21,6 +21,7 @@ internal sealed class PresentationMcpToolGroup : IViewerMcpToolGroup
     private readonly IDatasetLoadGateway _loadGateway;
     private readonly IDatasetCatalog _catalog;
     private readonly EncDotNet.S100.Maps.ICatalogueEditionController? _catalogueEditions;
+    private readonly EncDotNet.S100.Maps.IChartThemeController? _chartTheme;
 
     public PresentationMcpToolGroup(
         IRenderStateControllerAccessor renderState,
@@ -29,7 +30,8 @@ internal sealed class PresentationMcpToolGroup : IViewerMcpToolGroup
         ICapabilityAccessor<IImageRenderer> imageRenderer,
         IDatasetLoadGateway loadGateway,
         IDatasetCatalog catalog,
-        EncDotNet.S100.Maps.ICatalogueEditionController? catalogueEditions = null)
+        EncDotNet.S100.Maps.ICatalogueEditionController? catalogueEditions = null,
+        EncDotNet.S100.Maps.IChartThemeController? chartTheme = null)
     {
         ArgumentNullException.ThrowIfNull(renderState);
         ArgumentNullException.ThrowIfNull(presentationProjection);
@@ -45,6 +47,7 @@ internal sealed class PresentationMcpToolGroup : IViewerMcpToolGroup
         _loadGateway = loadGateway;
         _catalog = catalog;
         _catalogueEditions = catalogueEditions;
+        _chartTheme = chartTheme;
     }
 
     /// <inheritdoc />
@@ -72,6 +75,9 @@ internal sealed class PresentationMcpToolGroup : IViewerMcpToolGroup
             presentation: presentation, time: time, renderer: _imageRenderer, catalog: catalog,
             catalogueEditions: _catalogueEditions is { } editions
                 ? new StaticCapabilityAccessor<EncDotNet.S100.Maps.ICatalogueEditionController>(editions)
+                : null,
+            chartTheme: _chartTheme is { } theme
+                ? new StaticCapabilityAccessor<EncDotNet.S100.Maps.IChartThemeController>(theme)
                 : null);
     }
 }

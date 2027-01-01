@@ -70,6 +70,10 @@ public static class S100MutableTools
     /// <c>set_catalogue_version</c>. When <see langword="null"/>, that tool is
     /// not created.
     /// </param>
+    /// <param name="chartTheme">
+    /// Accessor for the chart-theme controller, backing <c>set_chart_theme</c>.
+    /// When <see langword="null"/>, that tool is not created.
+    /// </param>
     public static IReadOnlyList<McpServerTool> Create(
         ICapabilityAccessor<IPresentationController>? presentation = null,
         ICapabilityAccessor<ITimeController>? time = null,
@@ -77,7 +81,8 @@ public static class S100MutableTools
         IMutableDatasetCatalog? catalog = null,
         ICapabilityAccessor<IViewportController>? viewport = null,
         ILiveSourceHost? liveSources = null,
-        ICapabilityAccessor<ICatalogueEditionController>? catalogueEditions = null)
+        ICapabilityAccessor<ICatalogueEditionController>? catalogueEditions = null,
+        ICapabilityAccessor<IChartThemeController>? chartTheme = null)
     {
         var tools = new List<McpServerTool>();
 
@@ -105,6 +110,11 @@ public static class S100MutableTools
         if (catalogueEditions is not null)
         {
             tools.Add(McpToolsets.Assign(McpToolsets.Presentation, CreateSetCatalogueVersion(new SetCatalogueVersionTool(catalogueEditions))));
+        }
+
+        if (chartTheme is not null)
+        {
+            tools.Add(McpToolsets.Assign(McpToolsets.Presentation, CreateSetChartTheme(new SetChartThemeTool(chartTheme))));
         }
 
         if (time is not null)
@@ -191,6 +201,31 @@ public static class S100MutableTools
             ["description"] = choice.Describe(spec, policy),
         };
     }
+
+    private const string SetChartThemeDescription =
+        "Sets the visual portrayal theme for S-101 and S-57 charts: 'ecdis' (default IHO S-101 / S-52) "
+        + "or 'paper' ('paper-chart', non-invasive IHO S-4 / INT 1 paper-chart overlay over the active "
+        + "S-101 portrayal catalogue). Open S-101 and S-57 charts are redrawn. Returns the theme now "
+        + "applied, the previous one, and the open chart dataset ids. MUTATING.";
+
+    private static McpServerTool CreateSetChartTheme(SetChartThemeTool inner) =>
+        McpServerTool.Create(
+            ([Description("Chart theme to apply: 'ecdis' or 'paper' ('paper-chart', case-insensitive).")] string chartTheme,
+             CancellationToken ct = default) =>
+                DispatchAsync(
+                    () => inner.InvokeAsync(new SetChartThemeRequest(chartTheme), ct),
+                    v => new JsonObject
+                    {
+                        ["chartTheme"] = v.ChartTheme,
+                        ["previous"] = v.Previous,
+                        ["datasets"] = new JsonArray([.. v.Datasets.Select(d => (JsonNode?)d)]),
+                    }),
+            new McpServerToolCreateOptions
+            {
+                Name = SetChartThemeTool.Name,
+                Description = SetChartThemeDescription,
+                SerializerOptions = JsonOptions,
+            });
 
     private const string SetDisplayCategoryDescription =
         "Sets the map-wide ECDIS display category (DisplayBase / Standard / OtherInformation / All). "
