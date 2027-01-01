@@ -10,6 +10,7 @@ using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Routing;
 using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.PassageCheck;
+using EncDotNet.S100.Viewer.Services.Watch;
 using EncDotNet.S100.Viewer.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol.Client;
@@ -91,6 +92,10 @@ public sealed partial class McpOutputLanguageTests : IDisposable
                 TransportMode = HttpTransportMode.StreamableHttp,
             }),
             cancellationToken: ct);
+        // Their timers look up the charts in the container, so they stop first:
+        // before the client closes, which is before the container does.
+        using var compliance = services.GetRequiredService<WatchComplianceService>();
+        using var anchors = services.GetRequiredService<WatchAnchorService>();
         var answered = new List<string>();
         var translated = new List<string>();
         foreach (var tool in await client.ListToolsAsync(cancellationToken: ct))
