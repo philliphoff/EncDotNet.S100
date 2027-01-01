@@ -22,8 +22,6 @@ public sealed class S127DatasetProcessor : VectorDatasetProcessor<S127Feature>
     private ValidationReport? _validationReport;
     private bool _validationCached;
     /// <inheritdoc />
-    protected override string ProductDescription => "Marine Resources and Services";
-    /// <inheritdoc />
     protected override IReadOnlyList<S127Feature> Features => _dataset.Features;
 
     /// <inheritdoc />

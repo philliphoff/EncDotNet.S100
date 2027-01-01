@@ -269,7 +269,7 @@ internal class StubProcessor :
             Product = ProductSpec,
             Spec = Spec,
             SourceDatasetId = DatasetId,
-            Info = DatasetId,
+            Summary = new PortrayalSummary(),
             LayerNames = subLayers.Select(layer => layer.LayerKey).ToArray(),
             FeatureTags = FeatureType is null
                 ? null

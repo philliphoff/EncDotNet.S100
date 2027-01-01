@@ -1,3 +1,5 @@
+using EncDotNet.S100.Core;
+
 namespace EncDotNet.S100.Viewer.Services.Notifications;
 
 /// <summary>
@@ -38,6 +40,10 @@ internal interface INotificationHandle
 
     /// <summary>Replaces the action buttons (pass none to clear them).</summary>
     void SetActions(params NotificationActionDescriptor[] actions);
+
+    /// <summary>Shows an error's code and a Help link, or removes them.</summary>
+    /// <param name="code">The error's code, or <see langword="null"/>.</param>
+    void SetErrorCode(ErrorCode? code);
 
     /// <summary>Replaces the custom content region.</summary>
     void SetCustomContent(object? content);

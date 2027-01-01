@@ -1,4 +1,6 @@
+using Avalonia.Automation;
 using Avalonia.Controls;
+using EncDotNet.S100.ExchangeSets.Protection;
 using EncDotNet.S100.Viewer.Services.Notifications;
 using EncDotNet.S100.Viewer.Tests.Headless;
 using EncDotNet.S100.Viewer.Views.Notifications;
@@ -28,6 +30,28 @@ public sealed class NotificationHostViewTests
         using var host = Show(notifications);
 
         Assert.Equal(4, host.FindAll<Button>("Notification.Action").Count);
+    }
+
+    [AvaloniaFact]
+    public void An_error_shows_its_code_and_Help_opens_its_entry()
+    {
+        var urls = new RecordingUrls();
+        var notifications = new NotificationService(new ImmediateUiDispatcher(), TimeProvider.System, urls);
+        notifications.Create("Warning").WithContent("There's no permit.").WithErrorCode(ProtectionErrors.PermitMissing).Persistent().Show();
+        var other = notifications.Create("Loading").Persistent().Show();
+        using var host = Show(notifications);
+
+        Assert.Equal("SND2102", Assert.Single(host.FindAll<SelectableTextBlock>("ErrorHelp.Code"), c => c.IsEffectivelyVisible).Text);
+        var link = host.FindAll<Button>("ErrorHelp.Link").Single(b => b.IsEffectivelyVisible);
+        Assert.Contains("SND2102", AutomationProperties.GetName(link), StringComparison.Ordinal);
+        host.Click(link);
+        Assert.Equal(["https://soundcharts.app/docs/error-codes.html#snd2102"], urls.Opened);
+        Assert.Equal(2, notifications.Active.Count);
+
+        // A loading card that fails gets a code later.
+        other.SetErrorCode(ProtectionErrors.DataCorrupt);
+        host.Settle();
+        Assert.Equal(2, host.FindAll<SelectableTextBlock>("ErrorHelp.Code").Count(c => c.IsEffectivelyVisible));
     }
 
     [AvaloniaFact]

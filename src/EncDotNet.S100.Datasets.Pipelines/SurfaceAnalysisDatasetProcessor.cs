@@ -260,12 +260,6 @@ public sealed class SurfaceAnalysisDatasetProcessor :
             Legend = SurfaceAnalysisStyle.BuildLegend(palette),
         };
 
-        var info = drawn.Analysis is { } analysis
-            ? string.Create(
-                CultureInfo.InvariantCulture,
-                $"Surface analysis {FileName}: {analysis.Fronts.Count} fronts and troughs, {analysis.PressureCentres.Count} pressure centres, valid {analysis.ValidTime:yyyy-MM-dd HH:mm}Z{(drawn.Age is { } age ? $", {SurfaceAnalysisStyle.FormatAge(age)} (stale)" : string.Empty)}. {NotForNavigationNotice}")
-            : $"Surface analysis {FileName}: no analysis. {NotForNavigationNotice}";
-
         return Task.FromResult(new VectorPortrayalResult
         {
             SubLayers = [subLayer],
@@ -277,7 +271,13 @@ public sealed class SurfaceAnalysisDatasetProcessor :
             ContentScope = _contentHash is null
                 ? null
                 : string.Create(CultureInfo.InvariantCulture, $"ds:{_contentHash}|{SurfaceAnalysisStyle.ContentScope}|a{drawn.Index}|age{drawn.Age?.TotalHours ?? -1}"),
-            Info = info,
+            Summary = new PortrayalSummary
+            {
+                FeatureCount = drawn.Analysis is { } analysis ? analysis.Fronts.Count + analysis.PressureCentres.Count : null,
+                IsStale = drawn.Age is not null,
+                IsNotForNavigation = true,
+                NothingDrawn = drawn.Analysis is null ? NothingDrawnReason.NoDataAtTime : null,
+            },
             SymbolScale = context?.SymbolScale ?? 1.0,
             TextScale = context?.TextScale ?? 1.0,
             SymbolProvider = WeatherCoverageStyle.Symbols.Provider,

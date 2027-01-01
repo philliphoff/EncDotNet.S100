@@ -1,3 +1,4 @@
+using EncDotNet.S100.Core;
 using EncDotNet.S100.ExchangeSets.Protection;
 using EncDotNet.S100.Viewer.Resources;
 
@@ -51,20 +52,23 @@ internal static class ProtectedDataProblems
         _ => throw new ArgumentOutOfRangeException(nameof(failure), failure, null),
     };
 
-    /// <summary>A localized sentence saying what's wrong.</summary>
-    public static string Describe(ProtectedDataProblem problem) => problem switch
+    /// <summary>The problem's error code.</summary>
+    public static ErrorCode CodeOf(ProtectedDataProblem problem) => problem switch
     {
-        ProtectedDataProblem.NoSystem => Strings.ProtectedData_NoSystem,
-        ProtectedDataProblem.PermitMissing => Strings.ProtectedData_PermitMissing,
-        ProtectedDataProblem.PermitInvalid => Strings.ProtectedData_PermitInvalid,
-        ProtectedDataProblem.PermitUntrusted => Strings.ProtectedData_PermitUntrusted,
-        ProtectedDataProblem.PermitExpired => Strings.ProtectedData_PermitExpired,
-        ProtectedDataProblem.PermitNotApplicable => Strings.ProtectedData_PermitNotApplicable,
-        ProtectedDataProblem.PermitForAnotherSystem => Strings.ProtectedData_PermitForAnotherSystem,
-        ProtectedDataProblem.WrongKey => Strings.ProtectedData_WrongKey,
-        ProtectedDataProblem.DataCorrupt => Strings.ProtectedData_DataCorrupt,
+        ProtectedDataProblem.NoSystem => ProtectionErrors.HardwareIdMissing,
+        ProtectedDataProblem.PermitMissing => ProtectionErrors.PermitMissing,
+        ProtectedDataProblem.PermitInvalid => ProtectionErrors.PermitInvalid,
+        ProtectedDataProblem.PermitUntrusted => ProtectionErrors.PermitUntrusted,
+        ProtectedDataProblem.PermitExpired => ProtectionErrors.PermitExpired,
+        ProtectedDataProblem.PermitNotApplicable => ProtectionErrors.PermitNotApplicable,
+        ProtectedDataProblem.PermitForAnotherSystem => ProtectionErrors.PermitForAnotherSystem,
+        ProtectedDataProblem.WrongKey => ProtectionErrors.WrongKey,
+        ProtectedDataProblem.DataCorrupt => ProtectionErrors.DataCorrupt,
         _ => throw new ArgumentOutOfRangeException(nameof(problem), problem, null),
     };
+
+    /// <summary>A localized sentence saying what's wrong.</summary>
+    public static string Describe(ProtectedDataProblem problem) => ErrorText.Of(CodeOf(problem));
 
     /// <summary>The same in a few words, to follow "3 closed:".</summary>
     public static string DescribeShort(ProtectedDataProblem problem) => problem switch

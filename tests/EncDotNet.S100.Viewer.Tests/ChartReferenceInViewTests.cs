@@ -99,7 +99,7 @@ public sealed class ChartReferenceInViewTests : IDisposable
             Product = "S-101",
             Spec = new SpecRef("S-101", default),
             SourceDatasetId = datasetId,
-            Info = "test",
+            Summary = new PortrayalSummary(),
             SymbolProvider = _ => Svg,
             SymbolTitleProvider = _ => null, // rows are labelled by symbol name
         };

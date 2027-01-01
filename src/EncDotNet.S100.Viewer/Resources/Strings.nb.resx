@@ -2284,42 +2284,6 @@
     <value>Hoppet over {0}: Produktspesifikasjonen «{1}» støttes ikke.</value>
     <comment>machine 14c3ec12</comment>
   </data>
-  <data name="ProtectedData_NoSystem" xml:space="preserve">
-    <value>SoundCharts har ingen system-ID å åpne beskyttede data med.</value>
-    <comment>machine ee932372</comment>
-  </data>
-  <data name="ProtectedData_PermitMissing" xml:space="preserve">
-    <value>Det finnes ingen tillatelse for disse dataene.</value>
-    <comment>machine 27b51a1a</comment>
-  </data>
-  <data name="ProtectedData_PermitInvalid" xml:space="preserve">
-    <value>Tillatelsen er ikke signert eller stemmer ikke med signaturen.</value>
-    <comment>machine ee4f7774</comment>
-  </data>
-  <data name="ProtectedData_PermitUntrusted" xml:space="preserve">
-    <value>Utstederen av tillatelsen er ikke klarert.</value>
-    <comment>machine 0472ef4a</comment>
-  </data>
-  <data name="ProtectedData_PermitExpired" xml:space="preserve">
-    <value>Tillatelsen utløp før disse dataene ble utgitt.</value>
-    <comment>machine e341d827</comment>
-  </data>
-  <data name="ProtectedData_PermitNotApplicable" xml:space="preserve">
-    <value>Tillatelsen gjelder en annen utgave av disse dataene.</value>
-    <comment>machine 396136c7</comment>
-  </data>
-  <data name="ProtectedData_PermitForAnotherSystem" xml:space="preserve">
-    <value>Tillatelsen ble utstedt for et annet system.</value>
-    <comment>machine 1494dd59</comment>
-  </data>
-  <data name="ProtectedData_WrongKey" xml:space="preserve">
-    <value>Nøkkelen i tillatelsen åpner ikke disse dataene. System-ID-en er sannsynligvis feil.</value>
-    <comment>machine 49aa8ab9</comment>
-  </data>
-  <data name="ProtectedData_DataCorrupt" xml:space="preserve">
-    <value>Den beskyttede filen er skadet eller ufullstendig.</value>
-    <comment>machine 59052edc</comment>
-  </data>
   <data name="ProtectedData_NoSystemShort" xml:space="preserve">
     <value>ingen system-ID</value>
     <comment>machine 50a9572c</comment>

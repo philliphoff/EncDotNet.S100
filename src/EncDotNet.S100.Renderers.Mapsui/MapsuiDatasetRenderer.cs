@@ -375,7 +375,7 @@ public sealed class MapsuiDatasetRenderer
         {
             Layers = layers,
             Extent = extent,
-            Info = result.Info,
+            Summary = result.Summary,
             Spec = result.Spec,
             LayerNames = result.LayerNames,
             StackEntries = stackEntries,
@@ -505,7 +505,7 @@ public sealed class MapsuiDatasetRenderer
         {
             Layers = layers,
             Extent = stored.Extent,
-            Info = stored.Info,
+            Summary = stored.Summary,
             Spec = stored.Spec,
             LayerNames = stored.LayerNames,
             StackEntries = stackEntries,
@@ -605,7 +605,7 @@ public sealed class MapsuiDatasetRenderer
         {
             Layers = layers,
             Extent = extent,
-            Info = result.Info,
+            Summary = result.Summary,
             Spec = result.Spec,
             LayerNames = layerNames,
             StackEntries = stackEntries,

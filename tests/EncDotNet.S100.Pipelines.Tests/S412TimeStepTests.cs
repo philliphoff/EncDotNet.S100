@@ -96,7 +96,7 @@ public class S412TimeStepTests
             new RenderContext { TimeStep = processor.AvailableTimes[^1] }, TestContext.Current.CancellationToken);
 
         Assert.Empty(result.SubLayers);
-        Assert.Contains("no warning in force", result.Info, StringComparison.Ordinal);
+        Assert.Equal(NothingDrawnReason.NoWarningInForce, result.Summary.NothingDrawn);
         Assert.Empty(result.DrawnFeatures!.HitTestFeatures(61.0, -23.0, 1000));
     }
 

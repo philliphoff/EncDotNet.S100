@@ -463,12 +463,6 @@ public sealed class S111DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
         var symbolSvgs = await PreWarmProviderSymbolsAsync(provider, cancellationToken).ConfigureAwait(false);
         var legend = SpeedLegend(catalogue, context, symbolSvgs);
 
-        var geoId = _dataset.GeographicIdentifier ?? _fileName;
-        var timeInfo = source.AvailableTimes.Count > 1
-            ? $", time: {selectedTime:u} ({source.AvailableTimes.Count} steps)"
-            : "";
-        var info = $"{geoId} — {metadata.GridMetadata.NumColumns}×{metadata.GridMetadata.NumRows} grid, CRS: EPSG:{crs}{timeInfo}";
-
         // The bundled S-111 portrayal catalogue
         // (content/S111/2.0.0/pc/Rules/select_arrow.xsl) defines arrow symbology
         // only — no coverageFill on surfaceCurrentSpeed. S-111 therefore emits
@@ -510,7 +504,12 @@ public sealed class S111DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
             },
             Spec = Spec,
             SourceDatasetId = _fileName,
-            Info = info,
+            Summary = new PortrayalSummary
+            {
+                GridColumns = metadata.GridMetadata.NumColumns,
+                GridRows = metadata.GridMetadata.NumRows,
+                TimeStepCount = source.AvailableTimes.Count > 1 ? source.AvailableTimes.Count : null,
+            },
             LayerNames = new[] { "s111.arrows" },
             // The whole grid's WGS-84 frame: model current arrows give way to
             // S-111 inside it (S-98 rule R-111-WX-B, issue #1228).
@@ -723,10 +722,6 @@ public sealed class S111DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
             ? (MercatorBounds?)null
             : new MercatorBounds(mercMinX, mercMinY, mercMaxX, mercMaxY);
 
-        var dcfLabel = ds.DataCodingFormat == 3 ? "nodes" : "stations";
-        var info = $"{ds.GeographicIdentifier ?? _fileName} — {ds.Stations.Count} {dcfLabel}, " +
-                   $"time: {selectedTime:u}";
-
         return new CoveragePortrayalResult
         {
             // S-111 station / mesh arrows (dcf1/dcf3/dcf8). The catalogue's
@@ -762,7 +757,13 @@ public sealed class S111DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
             },
             Spec = Spec,
             SourceDatasetId = _fileName,
-            Info = info,
+            Summary = new PortrayalSummary
+            {
+                // Format 3 is a mesh of nodes, the others are stations.
+                StationCount = ds.DataCodingFormat == 3 ? null : ds.Stations.Count,
+                PointCount = ds.DataCodingFormat == 3 ? ds.Stations.Count : null,
+                TimeStepCount = AvailableTimes.Count > 1 ? AvailableTimes.Count : null,
+            },
         };
     }
 

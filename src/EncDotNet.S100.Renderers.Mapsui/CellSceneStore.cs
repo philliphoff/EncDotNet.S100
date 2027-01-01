@@ -2,6 +2,7 @@ using System.Text;
 using EncDotNet.S100.Core;
 using EncDotNet.S100.Core.Caching;
 using EncDotNet.S100.Core.Metadata;
+using EncDotNet.S100.Datasets.Pipelines.Portrayal;
 using EncDotNet.S100.Interoperability;
 using EncDotNet.S100.Rendering.Scene;
 using Mapsui;
@@ -56,7 +57,7 @@ public sealed class StoredSceneLayer
 
 /// <summary>
 /// A vector cell's rendering as an earlier session left it: its sub-layer
-/// scenes, extent, information and metadata, enough to draw the cell and
+/// scenes, extent, summary and metadata, enough to draw the cell and
 /// join the chart stack before it is parsed (map rendering slice 11).
 /// </summary>
 public sealed class StoredCellScene
@@ -64,8 +65,8 @@ public sealed class StoredCellScene
     /// <summary>The dataset's metadata (extent, scales, identity).</summary>
     public required DatasetMetadata Metadata { get; init; }
 
-    /// <summary>The dataset's information text.</summary>
-    public required string Info { get; init; }
+    /// <summary>What the rendering holds.</summary>
+    public required PortrayalSummary Summary { get; init; }
 
     /// <summary>The dataset's specification.</summary>
     public required SpecRef Spec { get; init; }
@@ -111,7 +112,7 @@ public sealed class StoredCellScene
         return new StoredCellScene
         {
             Metadata = metadata,
-            Info = result.Info,
+            Summary = result.Summary,
             Spec = result.Spec,
             Extent = result.Extent,
             LayerNames = result.LayerNames,
@@ -143,7 +144,7 @@ public sealed class CellSceneStore
     public const string KindName = "scenes";
 
     /// <summary>The envelope format version. Bump when the layout below changes.</summary>
-    public const int FormatVersion = 2;
+    public const int FormatVersion = 3;
 
     /// <summary>The options hosts open this store's kind with.</summary>
     public static ContentKindOptions KindOptions { get; } = new()
@@ -229,7 +230,7 @@ public sealed class CellSceneStore
             var metadata = DatasetMetadataSerializer.Serialize(scene.Metadata);
             w.Write7BitEncodedInt(metadata.Length);
             w.Write(metadata);
-            w.Write(scene.Info);
+            WriteSummary(w, scene.Summary);
             w.Write(scene.Spec.Name);
             w.Write(scene.Spec.Edition.ToString());
             w.Write(scene.Extent.MinX);
@@ -293,7 +294,7 @@ public sealed class CellSceneStore
                 return null;
             }
 
-            var info = r.ReadString();
+            var summary = ReadSummary(r);
             var spec = new SpecRef(r.ReadString(), SpecVersion.Parse(r.ReadString()));
             var extent = new MRect(r.ReadDouble(), r.ReadDouble(), r.ReadDouble(), r.ReadDouble());
             string[]? names = null;
@@ -335,7 +336,7 @@ public sealed class CellSceneStore
             return new StoredCellScene
             {
                 Metadata = metadata,
-                Info = info,
+                Summary = summary,
                 Spec = spec,
                 Extent = extent,
                 LayerNames = names,
@@ -351,6 +352,34 @@ public sealed class CellSceneStore
             return null;
         }
     }
+
+    private static void WriteSummary(BinaryWriter w, PortrayalSummary summary)
+    {
+        WriteNullable(w, summary.FeatureCount);
+        WriteNullable(w, summary.DrawnFeatureCount);
+        WriteNullable(w, summary.StationCount);
+        WriteNullable(w, summary.PointCount);
+        WriteNullable(w, summary.GridColumns);
+        WriteNullable(w, summary.GridRows);
+        WriteNullable(w, summary.TimeStepCount);
+        w.Write(summary.IsStale);
+        w.Write(summary.IsNotForNavigation);
+        WriteNullable(w, (int?)summary.NothingDrawn);
+    }
+
+    private static PortrayalSummary ReadSummary(BinaryReader r) => new()
+    {
+        FeatureCount = ReadNullableInt(r),
+        DrawnFeatureCount = ReadNullableInt(r),
+        StationCount = ReadNullableInt(r),
+        PointCount = ReadNullableInt(r),
+        GridColumns = ReadNullableInt(r),
+        GridRows = ReadNullableInt(r),
+        TimeStepCount = ReadNullableInt(r),
+        IsStale = r.ReadBoolean(),
+        IsNotForNavigation = r.ReadBoolean(),
+        NothingDrawn = (NothingDrawnReason?)ReadNullableInt(r),
+    };
 
     private static void WriteNullable(BinaryWriter w, string? value)
     {

@@ -1,3 +1,4 @@
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Viewer.ViewModels.Notifications;
 
 namespace EncDotNet.S100.Viewer.Services.Notifications;
@@ -87,6 +88,13 @@ internal sealed class NotificationHandle : INotificationHandle
         ArgumentNullException.ThrowIfNull(actions);
         if (IsDismissed) return;
         _service.Mutate(Id, vm => vm.SetActions(actions));
+    }
+
+    /// <inheritdoc />
+    public void SetErrorCode(ErrorCode? code)
+    {
+        if (IsDismissed) return;
+        _service.Mutate(Id, vm => vm.ErrorHelp = _service.HelpFor(code));
     }
 
     /// <inheritdoc />

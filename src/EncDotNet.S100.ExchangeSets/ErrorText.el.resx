@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <data name="SND2102" xml:space="preserve">
+    <value>Δεν υπάρχει άδεια για αυτά τα δεδομένα.</value>
+    <comment>machine 27b51a1a</comment>
+  </data>
+  <data name="SND2103" xml:space="preserve">
+    <value>Η άδεια δεν είναι υπογεγραμμένη ή δεν αντιστοιχεί στην υπογραφή της.</value>
+    <comment>machine ee4f7774</comment>
+  </data>
+  <data name="SND2104" xml:space="preserve">
+    <value>Ο εκδότης της άδειας δεν είναι αξιόπιστος.</value>
+    <comment>machine 0472ef4a</comment>
+  </data>
+  <data name="SND2105" xml:space="preserve">
+    <value>Η άδεια έληξε πριν από την έκδοση αυτών των δεδομένων.</value>
+    <comment>machine e341d827</comment>
+  </data>
+  <data name="SND2106" xml:space="preserve">
+    <value>Η άδεια αφορά άλλη έκδοση αυτών των δεδομένων.</value>
+    <comment>machine 396136c7</comment>
+  </data>
+  <data name="SND2107" xml:space="preserve">
+    <value>Η άδεια εκδόθηκε για άλλο σύστημα.</value>
+    <comment>machine 1494dd59</comment>
+  </data>
+  <data name="SND2108" xml:space="preserve">
+    <value>Το κλειδί της άδειας δεν ανοίγει αυτά τα δεδομένα. Το ID συστήματος είναι πιθανώς λανθασμένο.</value>
+    <comment>machine 49aa8ab9</comment>
+  </data>
+  <data name="SND2109" xml:space="preserve">
+    <value>Το προστατευμένο αρχείο είναι κατεστραμμένο ή ελλιπές.</value>
+    <comment>machine 59052edc</comment>
+  </data>
+</root>

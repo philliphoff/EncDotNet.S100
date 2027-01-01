@@ -1,5 +1,6 @@
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.Pipelines.Interoperability;
+using EncDotNet.S100.Datasets.Pipelines.Portrayal;
 using Mapsui;
 using Mapsui.Layers;
 using NetTopologySuite.Geometries;
@@ -30,8 +31,8 @@ public sealed class MapsuiMapDatasetSnapshot
     /// <summary>Gets the rendered EPSG:3857 extent, or <see langword="null"/>.</summary>
     public MRect? Extent { get; init; }
 
-    /// <summary>Gets the renderer's human-readable information line.</summary>
-    public string? Info { get; init; }
+    /// <summary>Gets what the rendering holds, or <see langword="null"/> when nothing has been rendered.</summary>
+    public PortrayalSummary? Summary { get; init; }
 
     /// <summary>Gets the EPSG:3857 data-coverage geometry, or <see langword="null"/>.</summary>
     public Geometry? CoverageGeometry { get; init; }

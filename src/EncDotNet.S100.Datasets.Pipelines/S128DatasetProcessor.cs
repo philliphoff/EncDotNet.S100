@@ -28,8 +28,6 @@ public sealed class S128DatasetProcessor : VectorDatasetProcessor<S128Feature>
     private ValidationReport? _validationReport;
     private bool _validationCached;
     /// <inheritdoc />
-    protected override string ProductDescription => "Catalogue of Nautical Products";
-    /// <inheritdoc />
     protected override IReadOnlyList<S128Feature> Features => _dataset.Features;
 
     /// <inheritdoc />

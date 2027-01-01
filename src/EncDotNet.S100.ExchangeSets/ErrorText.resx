@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <data name="SND2101" xml:space="preserve">
+    <value>There's no system ID to open protected data with.</value>
+    <comment>Why data-protected (encrypted) datasets stay closed: no hardware ID is set up. The system ID is that hardware ID.</comment>
+  </data>
+  <data name="SND2102" xml:space="preserve">
+    <value>There's no permit for this data.</value>
+    <comment>Why data-protected (encrypted) datasets stay closed.</comment>
+  </data>
+  <data name="SND2103" xml:space="preserve">
+    <value>The permit isn't signed, or doesn't match its signature.</value>
+    <comment>Why data-protected datasets stay closed: about a permit file and its signature file.</comment>
+  </data>
+  <data name="SND2104" xml:space="preserve">
+    <value>The permit's issuer isn't trusted.</value>
+    <comment>Why data-protected datasets stay closed: no scheme administrator that's trusted vouches for whoever signed the permit.</comment>
+  </data>
+  <data name="SND2105" xml:space="preserve">
+    <value>The permit expired before this data was issued.</value>
+    <comment>Why data-protected datasets stay closed.</comment>
+  </data>
+  <data name="SND2106" xml:space="preserve">
+    <value>The permit is for another edition of this data.</value>
+    <comment>Why data-protected datasets stay closed.</comment>
+  </data>
+  <data name="SND2107" xml:space="preserve">
+    <value>The permit was issued for another system.</value>
+    <comment>Why data-protected datasets stay closed. A system is an installation that permits are made for.</comment>
+  </data>
+  <data name="SND2108" xml:space="preserve">
+    <value>The permit's key doesn't open this data. The system ID is probably wrong.</value>
+    <comment>Why data-protected datasets stay closed: decrypting them failed.</comment>
+  </data>
+  <data name="SND2109" xml:space="preserve">
+    <value>The protected file is damaged or incomplete.</value>
+    <comment>Why data-protected datasets stay closed.</comment>
+  </data>
+</root>

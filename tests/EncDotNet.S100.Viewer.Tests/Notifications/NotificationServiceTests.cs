@@ -142,7 +142,7 @@ public class NotificationServiceTests
     public void History_RingBuffer_CapsAndEvictsOldest()
     {
         var service = new NotificationService(
-            new ImmediateUiDispatcher(), new FakeTimeProvider(), historyCapacity: 3);
+            new ImmediateUiDispatcher(), new FakeTimeProvider(), new RecordingUrls(), historyCapacity: 3);
 
         for (var i = 0; i < 5; i++)
             service.Create($"N{i}").Persistent().Show().Dismiss();

@@ -235,7 +235,6 @@ public abstract class WeatherGridProcessorBase :
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
             var subLayers = new List<CoverageSubLayerBase>();
-            var info = new List<string>();
             var drawnKeys = new List<string>();
             foreach (var (source, offered) in _layers)
             {
@@ -248,7 +247,6 @@ public abstract class WeatherGridProcessorBase :
                 var result = await WeatherPortrayal.BuildAsync(source, styles, FileName, context, _contentHash, cancellationToken)
                     .ConfigureAwait(false);
                 subLayers.AddRange(result.SubLayers);
-                info.Add(result.Info);
             }
 
             var extent = Metadata.Extent!;
@@ -257,9 +255,18 @@ public abstract class WeatherGridProcessorBase :
                 SubLayers = subLayers,
                 Spec = Spec,
                 SourceDatasetId = FileName,
-                Info = info.Count > 0
-                    ? string.Join(" ", info)
-                    : $"{GridSet.Origin.Model}: no parameter this viewer draws. {NotForNavigationNotice}",
+                Summary = new PortrayalSummary
+                {
+                    GridColumns = GridSet.Grid.Columns,
+                    GridRows = GridSet.Grid.Rows,
+                    TimeStepCount = AvailableTimes.Count > 1 ? AvailableTimes.Count : null,
+                    IsNotForNavigation = true,
+                    NothingDrawn = subLayers.Count > 0
+                        ? null
+                        : drawnKeys.Count == 0 && _layers.Any(l => l.Styles.Length > 0)
+                            ? NothingDrawnReason.HiddenByDisplaySettings
+                            : NothingDrawnReason.NothingToPortray,
+                },
                 // The drawn layers are part of the scope: a switch changes the tiles.
                 ContentScope = _contentHash is null
                     ? null

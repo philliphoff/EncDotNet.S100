@@ -1,7 +1,6 @@
-using EncDotNet.S100.ExchangeSets.Protection;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Hdf5;
 using EncDotNet.S100.Viewer.Resources;
-using EncDotNet.S100.Viewer.Services.ProtectedData;
 
 namespace EncDotNet.S100.Viewer.Services;
 
@@ -14,8 +13,9 @@ namespace EncDotNet.S100.Viewer.Services;
 /// </summary>
 internal sealed class LoadFailureViewModel
 {
-    public LoadFailureViewModel(string primaryMessage, string details)
+    public LoadFailureViewModel(string primaryMessage, string details, ErrorCode? errorCode)
     {
+        ErrorCode = errorCode;
         PrimaryMessage = primaryMessage;
         Details = details;
     }
@@ -26,6 +26,9 @@ internal sealed class LoadFailureViewModel
     /// exception message. Suitable for use as the toast content.
     /// </summary>
     public string PrimaryMessage { get; }
+
+    /// <summary>The error's code, or <see langword="null"/> when it has none.</summary>
+    public ErrorCode? ErrorCode { get; }
 
     /// <summary>
     /// Full clipboard payload built from the outermost exception
@@ -56,10 +59,7 @@ internal sealed class LoadFailureViewModel
 
         string primary = unwrapped switch
         {
-            DatasetPermitException { Evaluation.Failure: { } failure } =>
-                ProtectedDataProblems.Describe(ProtectedDataProblems.From(failure)),
-            DatasetDecryptionException decryption =>
-                ProtectedDataProblems.Describe(ProtectedDataProblems.From(decryption.Failure)),
+            ICodedException coded => ErrorText.Of(coded.ErrorCode),
 
             S100DatasetNotSupportedException ns => string.Format(
                 Strings.LoadFailureToast_NotSupportedBody,
@@ -79,7 +79,8 @@ internal sealed class LoadFailureViewModel
 
         return new LoadFailureViewModel(
             primaryMessage: primary,
-            details: BuildDetails(displayName, filePath, originalException));
+            details: BuildDetails(displayName, filePath, originalException),
+            errorCode: (unwrapped as ICodedException)?.ErrorCode);
     }
 
     private static string BuildDetails(string displayName, string filePath, Exception ex) =>

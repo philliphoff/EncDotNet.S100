@@ -85,7 +85,7 @@ public sealed class PickBandKeyLineTests
             SubLayers = [subLayer],
             Spec = new SpecRef(spec, default),
             SourceDatasetId = datasetId,
-            Info = "test",
+            Summary = new PortrayalSummary(),
         }, subLayer);
 
     private static LayerStackEntry Entry(string datasetId, CoveragePortrayalResult result, CoverageSubLayerBase subLayer) =>

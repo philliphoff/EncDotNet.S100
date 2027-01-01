@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <data name="SND2102" xml:space="preserve">
+    <value>이 데이터에 대한 퍼밋이 없습니다.</value>
+    <comment>machine 27b51a1a</comment>
+  </data>
+  <data name="SND2103" xml:space="preserve">
+    <value>퍼밋에 서명이 없거나 서명과 일치하지 않습니다.</value>
+    <comment>machine ee4f7774</comment>
+  </data>
+  <data name="SND2104" xml:space="preserve">
+    <value>퍼밋 발급자를 신뢰할 수 없습니다.</value>
+    <comment>machine 0472ef4a</comment>
+  </data>
+  <data name="SND2105" xml:space="preserve">
+    <value>이 데이터가 발행되기 전에 퍼밋이 만료되었습니다.</value>
+    <comment>machine e341d827</comment>
+  </data>
+  <data name="SND2106" xml:space="preserve">
+    <value>이 데이터의 다른 판에 대한 퍼밋입니다.</value>
+    <comment>machine 396136c7</comment>
+  </data>
+  <data name="SND2107" xml:space="preserve">
+    <value>다른 시스템용으로 발급된 퍼밋입니다.</value>
+    <comment>machine 1494dd59</comment>
+  </data>
+  <data name="SND2108" xml:space="preserve">
+    <value>퍼밋의 키로 이 데이터를 열 수 없습니다. 시스템 ID가 잘못되었을 가능성이 높습니다.</value>
+    <comment>machine 49aa8ab9</comment>
+  </data>
+  <data name="SND2109" xml:space="preserve">
+    <value>보호된 파일이 손상되었거나 불완전합니다.</value>
+    <comment>machine 59052edc</comment>
+  </data>
+</root>

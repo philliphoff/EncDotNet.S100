@@ -129,7 +129,7 @@ public class LayerStackProjectorTests
             SubLayers = new[] { arrows },
             Spec = new SpecRef("NetCDF", default),
             SourceDatasetId = datasetId,
-            Info = "test",
+            Summary = new PortrayalSummary(),
         };
         var original = new SubLayerStackItem(new CoverageStackPayload(result, arrows), S98DisplayPlane.DynamicArrows, 20, datasetId);
         var masked = arrows.WithCoverage(grid.Coverage);
@@ -229,7 +229,7 @@ public class LayerStackProjectorTests
             Product = "S-101",
             Spec = new SpecRef("S-101", default),
             SourceDatasetId = datasetId,
-            Info = "test",
+            Summary = new PortrayalSummary(),
         };
         return new SubLayerStackItem(
             new VectorStackPayload(result, subLayer), S98DisplayPlane.BaseChartUnder, 0, datasetId);
@@ -286,7 +286,7 @@ public class LayerStackProjectorTests
             SubLayers = new[] { grid },
             Spec = new SpecRef("S-104", default),
             SourceDatasetId = datasetId,
-            Info = "test",
+            Summary = new PortrayalSummary(),
         };
         return new SubLayerStackItem(new CoverageStackPayload(result, grid), S98DisplayPlane.OnDemandSurface, 0, datasetId);
     }

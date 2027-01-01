@@ -178,7 +178,7 @@ public sealed class SurfaceAnalysisRenderingTests
         Product = result.Product,
         Spec = result.Spec,
         SourceDatasetId = result.SourceDatasetId,
-        Info = result.Info,
+        Summary = result.Summary,
         SymbolScale = result.SymbolScale,
         TextScale = result.TextScale,
         SymbolProvider = result.SymbolProvider,

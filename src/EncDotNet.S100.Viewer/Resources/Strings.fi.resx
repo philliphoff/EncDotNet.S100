@@ -2284,42 +2284,6 @@
     <value>Ohitettiin {0}: tuotemäärittelyä ”{1}” ei tueta.</value>
     <comment>machine 14c3ec12</comment>
   </data>
-  <data name="ProtectedData_NoSystem" xml:space="preserve">
-    <value>SoundChartsilla ei ole järjestelmä-ID:tä, jolla avata suojattuja tietoja.</value>
-    <comment>machine ee932372</comment>
-  </data>
-  <data name="ProtectedData_PermitMissing" xml:space="preserve">
-    <value>Näille tiedoille ei ole käyttölupaa.</value>
-    <comment>machine 27b51a1a</comment>
-  </data>
-  <data name="ProtectedData_PermitInvalid" xml:space="preserve">
-    <value>Käyttölupaa ei ole allekirjoitettu, tai se ei vastaa allekirjoitustaan.</value>
-    <comment>machine ee4f7774</comment>
-  </data>
-  <data name="ProtectedData_PermitUntrusted" xml:space="preserve">
-    <value>Käyttöluvan myöntäjään ei luoteta.</value>
-    <comment>machine 0472ef4a</comment>
-  </data>
-  <data name="ProtectedData_PermitExpired" xml:space="preserve">
-    <value>Käyttölupa vanheni ennen näiden tietojen julkaisua.</value>
-    <comment>machine e341d827</comment>
-  </data>
-  <data name="ProtectedData_PermitNotApplicable" xml:space="preserve">
-    <value>Käyttölupa koskee näiden tietojen toista painosta.</value>
-    <comment>machine 396136c7</comment>
-  </data>
-  <data name="ProtectedData_PermitForAnotherSystem" xml:space="preserve">
-    <value>Käyttölupa on myönnetty toiselle järjestelmälle.</value>
-    <comment>machine 1494dd59</comment>
-  </data>
-  <data name="ProtectedData_WrongKey" xml:space="preserve">
-    <value>Käyttöluvan avain ei avaa näitä tietoja. Järjestelmä-ID on todennäköisesti väärä.</value>
-    <comment>machine 49aa8ab9</comment>
-  </data>
-  <data name="ProtectedData_DataCorrupt" xml:space="preserve">
-    <value>Suojattu tiedosto on vioittunut tai epätäydellinen.</value>
-    <comment>machine 59052edc</comment>
-  </data>
   <data name="ProtectedData_NoSystemShort" xml:space="preserve">
     <value>ei järjestelmä-ID:tä</value>
     <comment>machine 50a9572c</comment>

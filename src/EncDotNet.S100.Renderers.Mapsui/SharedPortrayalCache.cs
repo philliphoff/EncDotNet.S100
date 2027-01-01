@@ -64,7 +64,17 @@ internal sealed class SharedPortrayalCache
         Append(key, result.Spec.ToString());
         Append(key, result.SourceDatasetId);
         Append(key, result.ContentScope);
-        Append(key, result.Info);
+        var summary = result.Summary;
+        Append(key, Format(summary.FeatureCount));
+        Append(key, Format(summary.DrawnFeatureCount));
+        Append(key, Format(summary.StationCount));
+        Append(key, Format(summary.PointCount));
+        Append(key, Format(summary.GridColumns));
+        Append(key, Format(summary.GridRows));
+        Append(key, Format(summary.TimeStepCount));
+        Append(key, summary.IsStale ? "stale" : "current");
+        Append(key, summary.IsNotForNavigation ? "notnav" : "nav");
+        Append(key, summary.NothingDrawn?.ToString());
         Append(key, Format(result.SymbolScale));
         Append(key, Format(result.TextScale));
         Append(key, Format(result.OutOfBandMinDisplayScale));

@@ -89,7 +89,7 @@ public sealed class SurfaceAnalysisTimeTests
         Assert.Equal(SurfaceAnalysisStyle.StaleOpacity, layer.Opacity);
         var ages = layer.Instructions.OfType<TextInstruction>().Where(t => t.Text == "9 h old").ToArray();
         Assert.Equal(2 * processor.AnalysisAt(Analysis)!.PressureCentres.Count, ages.Length);
-        Assert.Contains("(stale)", stale.Info, StringComparison.Ordinal);
+        Assert.True(stale.Summary.IsStale);
 
         var low = processor.EnumerateFeatures().First(f => f.FeatureRef == "LOW 1");
         var attributes = stale.DrawnFeatures!.GetFeatureInfoAt(low.Ordinal)!.Attributes;

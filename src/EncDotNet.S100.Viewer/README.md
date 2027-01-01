@@ -192,7 +192,9 @@ default. An expired permit still opens the datasets issued before it expired.
 Then open the exchange set as usual, from the **File** menu or the **Library**.
 A dataset that can't be opened, for example because its permit is for another
 edition, is left out. A notification says why and, when you can fix it, has a
-button that takes you there, such as **Add permit…**. The rest of the exchange
+button that takes you there, such as **Add permit…**. Under the message is an
+[error code](../../docs/error-codes.md), such as `SND2102`, with a **Help** link
+that opens a page about it. The rest of the exchange
 set opens. To see later what's closed and why, select the exchange set in the
 **Datasets** panel and read **Protection**.
 
@@ -606,9 +608,12 @@ The **Datasets** panel has two tabs above an inspector:
   dataset, and reset every opacity to 100%.
 
 The inspector shows the selected item. For a dataset, it has **DATASET**,
-**LAYERS** and **VALIDATION** tabs. For an exchange set, it shows the set's
-producer, issue date, dataset count, signature and source path. You can drag
-the divider between the tabs and the inspector, and its position is saved.
+**LAYERS** and **VALIDATION** tabs. The line under its name says how much it
+holds (features, or grid size and number of times), whether it's not for
+navigation and, when the chart shows nothing from it, why. For an exchange set,
+it shows the set's producer, issue date, dataset count, signature and source
+path. You can drag the divider between the tabs and the inspector, and its
+position is saved.
 The panel opens on **EXCHANGE SETS** unless only loose datasets are loaded.
 
 Double-click a dataset row to load it, if needed, and zoom the map to its

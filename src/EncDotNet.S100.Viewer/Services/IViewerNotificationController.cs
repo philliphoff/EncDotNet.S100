@@ -29,6 +29,7 @@ internal interface IViewerNotificationController
 /// <param name="CreatedUtc">When it was raised.</param>
 /// <param name="Persistent">True when it stays until dismissed.</param>
 /// <param name="Actions">The labels of its action buttons.</param>
+/// <param name="ErrorCode">The code of the error it's about, such as SND2102, or null.</param>
 internal sealed record ViewerNotification(
     Guid Id,
     string Severity,
@@ -36,7 +37,8 @@ internal sealed record ViewerNotification(
     string? Message,
     DateTimeOffset CreatedUtc,
     bool Persistent,
-    IReadOnlyList<string> Actions);
+    IReadOnlyList<string> Actions,
+    string? ErrorCode);
 
 /// <summary>Default <see cref="IViewerNotificationController"/> over <see cref="INotificationService"/>.</summary>
 internal sealed class ViewerNotificationController : IViewerNotificationController
@@ -66,7 +68,8 @@ internal sealed class ViewerNotificationController : IViewerNotificationControll
                 n.Message,
                 n.CreatedUtc,
                 n.IsPersistent,
-                n.Actions.Select(a => a.Label).ToArray()))
+                n.Actions.Select(a => a.Label).ToArray(),
+                n.ErrorHelp?.Code.Id))
             .ToArray()).ConfigureAwait(false);
         return list;
     }

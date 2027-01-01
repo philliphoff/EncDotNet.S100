@@ -201,7 +201,7 @@ public sealed class S104BandOpacitySessionTests
                 ],
                 Spec = Spec,
                 SourceDatasetId = productSpec == "S-102" ? "s102.h5" : "s104.h5",
-                Info = "test",
+                Summary = new PortrayalSummary(),
             });
         }
     }
@@ -236,7 +236,7 @@ public sealed class S104BandOpacitySessionTests
                 ],
                 Spec = Spec,
                 SourceDatasetId = "s104.h5",
-                Info = "test",
+                Summary = new PortrayalSummary(),
             });
         }
     }
@@ -271,7 +271,7 @@ public sealed class S104BandOpacitySessionTests
                 Product = "S-101",
                 Spec = Spec,
                 SourceDatasetId = "s101-cell.000",
-                Info = "test",
+                Summary = new PortrayalSummary(),
                 FeatureTags = new Dictionary<long, VectorFeatureTag> { [1] = new VectorFeatureTag("LandArea", null) },
             });
         }

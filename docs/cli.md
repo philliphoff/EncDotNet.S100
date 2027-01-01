@@ -3625,7 +3625,8 @@ readable only by the account that runs `s100`.
   it should, stops the command with exit code `1`. A rejected permit inside the
   exchange set doesn't stop it.
 - A protected dataset that can't be opened is skipped with a warning that says
-  why: it has no permit, the permit is for another edition or expired before the
+  why, with an [error code](error-codes.md#permits-and-protected-data): it has no
+  permit, the permit is for another edition or expired before the
   dataset was issued, or the hardware ID is wrong. The rest of the exchange set
   is still used.
 - Datasets are decrypted in memory and never written to disk. Images and tiles

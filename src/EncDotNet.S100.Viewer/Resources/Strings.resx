@@ -2245,42 +2245,6 @@
     <value>Skipped {0}: unsupported product specification '{1}'.</value>
     <comment>Warning for one file of an exchange set. {0}: the file's path inside the set; {1}: the product it says it is, e.g. "S-999".</comment>
   </data>
-  <data name="ProtectedData_NoSystem" xml:space="preserve">
-    <value>SoundCharts has no system ID to open protected data with.</value>
-    <comment>Why data-protected (encrypted) datasets stay closed: no hardware ID is set up.</comment>
-  </data>
-  <data name="ProtectedData_PermitMissing" xml:space="preserve">
-    <value>There's no permit for this data.</value>
-    <comment>Why data-protected datasets stay closed.</comment>
-  </data>
-  <data name="ProtectedData_PermitInvalid" xml:space="preserve">
-    <value>The permit isn't signed, or doesn't match its signature.</value>
-    <comment>Why data-protected datasets stay closed.</comment>
-  </data>
-  <data name="ProtectedData_PermitUntrusted" xml:space="preserve">
-    <value>The permit's issuer isn't trusted.</value>
-    <comment>Why data-protected datasets stay closed.</comment>
-  </data>
-  <data name="ProtectedData_PermitExpired" xml:space="preserve">
-    <value>The permit expired before this data was issued.</value>
-    <comment>Why data-protected datasets stay closed.</comment>
-  </data>
-  <data name="ProtectedData_PermitNotApplicable" xml:space="preserve">
-    <value>The permit is for another edition of this data.</value>
-    <comment>Why data-protected datasets stay closed.</comment>
-  </data>
-  <data name="ProtectedData_PermitForAnotherSystem" xml:space="preserve">
-    <value>The permit was issued for another system.</value>
-    <comment>Why data-protected datasets stay closed.</comment>
-  </data>
-  <data name="ProtectedData_WrongKey" xml:space="preserve">
-    <value>The permit's key doesn't open this data. The system ID is probably wrong.</value>
-    <comment>Why data-protected datasets stay closed.</comment>
-  </data>
-  <data name="ProtectedData_DataCorrupt" xml:space="preserve">
-    <value>The protected file is damaged or incomplete.</value>
-    <comment>Why data-protected datasets stay closed.</comment>
-  </data>
   <data name="ProtectedData_NoSystemShort" xml:space="preserve">
     <value>no system ID</value>
   </data>
@@ -3402,6 +3366,18 @@
     <value>+{0} more</value>
     <comment>Button above stacked notifications that expands hidden cards. {0}: how many more notifications are hidden, e.g. "2".</comment>
   </data>
+  <data name="ErrorHelp_Link" xml:space="preserve">
+    <value>Help</value>
+    <comment>Link after an error's code, such as SND2102: opens the web page that explains the error. A noun: help with it.</comment>
+  </data>
+  <data name="ErrorHelp_LinkNameFormat" xml:space="preserve">
+    <value>Help with {0}</value>
+    <comment>Screen reader name of the Help link. {0}: the error's code, e.g. "SND2102".</comment>
+  </data>
+  <data name="ErrorHelp_LinkTooltip" xml:space="preserve">
+    <value>Read what this error means and how to fix it, in English, on soundcharts.app</value>
+    <comment>Tooltip of the Help link after an error's code.</comment>
+  </data>
   <data name="Notification_ShowMore" xml:space="preserve">
     <value>Show more</value>
     <comment>Button on a long message: show the whole text.</comment>
@@ -3433,6 +3409,86 @@
   <data name="Toast_Loading" xml:space="preserve">
     <value>Loading Dataset</value>
     <comment>Title of a notification while a dataset is being loaded.</comment>
+  </data>
+  <data name="Toast_DatasetOpenedFormat" xml:space="preserve">
+    <value>Opened {0}</value>
+    <comment>Title of a notification: a file was opened. {0}: its name, e.g. "101AA00DS0003.000".</comment>
+  </data>
+  <data name="DatasetSummary_Features_one" xml:space="preserve">
+    <value>{0:N0} feature</value>
+    <comment>Part of the line under a dataset's name in the Datasets panel. {0}: number of chart features in it.</comment>
+  </data>
+  <data name="DatasetSummary_Features_other" xml:space="preserve">
+    <value>{0:N0} features</value>
+    <comment>Part of the line under a dataset's name in the Datasets panel. {0}: number of chart features in it.</comment>
+  </data>
+  <data name="DatasetSummary_FeaturesDrawn_one" xml:space="preserve">
+    <value>{1:N0} of {0:N0} feature drawn</value>
+    <comment>Safety: Part of the line under a dataset's name in the Datasets panel, for data that isn't all drawn. {0}: number of features in it; {1}: how many of them the chart shows.</comment>
+  </data>
+  <data name="DatasetSummary_FeaturesDrawn_other" xml:space="preserve">
+    <value>{1:N0} of {0:N0} features drawn</value>
+    <comment>Safety: Part of the line under a dataset's name in the Datasets panel, for data that isn't all drawn. {0}: number of features in it; {1}: how many of them the chart shows.</comment>
+  </data>
+  <data name="DatasetSummary_Stations_one" xml:space="preserve">
+    <value>{0:N0} station</value>
+    <comment>Part of the line under a dataset's name in the Datasets panel. {0}: number of tide or current stations in it.</comment>
+  </data>
+  <data name="DatasetSummary_Stations_other" xml:space="preserve">
+    <value>{0:N0} stations</value>
+    <comment>Part of the line under a dataset's name in the Datasets panel. {0}: number of tide or current stations in it.</comment>
+  </data>
+  <data name="DatasetSummary_Points_one" xml:space="preserve">
+    <value>{0:N0} point</value>
+    <comment>Part of the line under a dataset's name in the Datasets panel. {0}: number of positions it has data for.</comment>
+  </data>
+  <data name="DatasetSummary_Points_other" xml:space="preserve">
+    <value>{0:N0} points</value>
+    <comment>Part of the line under a dataset's name in the Datasets panel. {0}: number of positions it has data for.</comment>
+  </data>
+  <data name="DatasetSummary_GridFormat" xml:space="preserve">
+    <value>{0:N0} × {1:N0} grid</value>
+    <comment>Part of the line under a dataset's name in the Datasets panel: the size of its grid of values. {0}: columns; {1}: rows.</comment>
+  </data>
+  <data name="DatasetSummary_Times_one" xml:space="preserve">
+    <value>{0:N0} time</value>
+    <comment>Part of the line under a dataset's name in the Datasets panel. {0}: how many points in time it has data for, e.g. "24 times" for hourly data over a day. Not "twenty-four times as much".</comment>
+  </data>
+  <data name="DatasetSummary_Times_other" xml:space="preserve">
+    <value>{0:N0} times</value>
+    <comment>Part of the line under a dataset's name in the Datasets panel. {0}: how many points in time it has data for, e.g. "24 times" for hourly data over a day. Not "twenty-four times as much".</comment>
+  </data>
+  <data name="NothingDrawn_NoFeatures" xml:space="preserve">
+    <value>It has no features.</value>
+    <comment>Safety: Shown when a file is opened and in the Datasets panel, to say why the chart shows nothing from it. "It" is the file.</comment>
+  </data>
+  <data name="NothingDrawn_NoWarningInForce" xml:space="preserve">
+    <value>None of its warnings is in force at the time shown.</value>
+    <comment>Safety: Shown when a file is opened and in the Datasets panel, to say why the chart shows nothing from it. The weather warnings in the file don't apply at the time the chart shows; they may at another time.</comment>
+  </data>
+  <data name="NothingDrawn_WarningsHidden" xml:space="preserve">
+    <value>None of its warnings is drawn: they aren't in force at the time shown, or they're turned off.</value>
+    <comment>Safety: Shown when a file is opened and in the Datasets panel, to say why the chart shows nothing from it. The file has navigational warnings.</comment>
+  </data>
+  <data name="NothingDrawn_NotYetIssued" xml:space="preserve">
+    <value>It was issued after the time shown.</value>
+    <comment>Safety: Shown when a file is opened and in the Datasets panel, to say why the chart shows nothing from it. "It" is an ice chart; the chart shows an earlier time.</comment>
+  </data>
+  <data name="NothingDrawn_NoDataAtTime" xml:space="preserve">
+    <value>It has no data at the time shown.</value>
+    <comment>Safety: Shown when a file is opened and in the Datasets panel, to say why the chart shows nothing from it. "It" is the file; it has data for other times.</comment>
+  </data>
+  <data name="NothingDrawn_NothingToPortray" xml:space="preserve">
+    <value>It has no data that SoundCharts can draw.</value>
+    <comment>Safety: Shown when a file is opened and in the Datasets panel, to say why the chart shows nothing from it. "It" is the file.</comment>
+  </data>
+  <data name="NothingDrawn_HiddenByDisplaySettings" xml:space="preserve">
+    <value>All its layers are turned off in Display controls.</value>
+    <comment>Safety: Shown when a file is opened and in the Datasets panel, to say why the chart shows nothing from it. "Display controls" is a panel.</comment>
+  </data>
+  <data name="NothingDrawn_ProductNotPortrayed" xml:space="preserve">
+    <value>SoundCharts recognises this kind of data but doesn't draw it.</value>
+    <comment>Safety: Shown when a file is opened and in the Datasets panel, to say why the chart shows nothing from it.</comment>
   </data>
   <data name="Toast_DatasetCancelled" xml:space="preserve">
     <value>Load Cancelled</value>

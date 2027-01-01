@@ -149,7 +149,7 @@ public sealed class AmlClbRenderingTests
             Product = "S-101",
             Spec = new SpecRef("S-101", new SpecVersion(2, 0, 0)),
             SourceDatasetId = "chart",
-            Info = "A test chart",
+            Summary = new PortrayalSummary(),
             LayerNames = ["chart"],
         };
     }
@@ -189,7 +189,7 @@ public sealed class AmlClbRenderingTests
         Product = result.Product,
         Spec = result.Spec,
         SourceDatasetId = result.SourceDatasetId,
-        Info = result.Info,
+        Summary = result.Summary,
         SymbolProvider = result.SymbolProvider,
         LineStyleProvider = result.LineStyleProvider,
         LayerNames = result.LayerNames,

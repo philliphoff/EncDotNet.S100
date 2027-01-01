@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <data name="SND2102" xml:space="preserve">
+    <value>Non c’è alcun permit per questi dati.</value>
+    <comment>machine 27b51a1a</comment>
+  </data>
+  <data name="SND2103" xml:space="preserve">
+    <value>Il permit non è firmato o non corrisponde alla sua firma.</value>
+    <comment>machine ee4f7774</comment>
+  </data>
+  <data name="SND2104" xml:space="preserve">
+    <value>L’emittente del permit non è attendibile.</value>
+    <comment>machine 0472ef4a</comment>
+  </data>
+  <data name="SND2105" xml:space="preserve">
+    <value>Il permit è scaduto prima dell’emissione di questi dati.</value>
+    <comment>machine e341d827</comment>
+  </data>
+  <data name="SND2106" xml:space="preserve">
+    <value>Il permit è per un’altra edizione di questi dati.</value>
+    <comment>machine 396136c7</comment>
+  </data>
+  <data name="SND2107" xml:space="preserve">
+    <value>Il permit è stato emesso per un altro sistema.</value>
+    <comment>machine 1494dd59</comment>
+  </data>
+  <data name="SND2108" xml:space="preserve">
+    <value>La chiave del permit non apre questi dati. Probabilmente l’ID di sistema è errato.</value>
+    <comment>machine 49aa8ab9</comment>
+  </data>
+  <data name="SND2109" xml:space="preserve">
+    <value>Il file protetto è danneggiato o incompleto.</value>
+    <comment>machine 59052edc</comment>
+  </data>
+</root>

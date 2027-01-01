@@ -1,4 +1,5 @@
 using System.Globalization;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.ExchangeSets;
 using EncDotNet.S100.ExchangeSets.Protection;
 using EncDotNet.S100.Viewer.Resources;
@@ -51,11 +52,11 @@ internal sealed partial class ExchangeSetService
 
     /// <summary>Tells of a protected dataset that stays closed, with the button that leads to the fix (D14).</summary>
     private void NotifyClosed(ProtectedDataProblem problem, string message) =>
-        ShowWithAction(NotificationSeverity.Warning, Strings.Toast_Warning, message, _guide?.ActionFor(problem));
+        ShowWithAction(NotificationSeverity.Warning, Strings.Toast_Warning, message, _guide?.ActionFor(problem), ProtectedDataProblems.CodeOf(problem));
 
-    private void ShowWithAction(NotificationSeverity severity, string title, string message, (string Label, Action Invoke)? action)
+    private void ShowWithAction(NotificationSeverity severity, string title, string message, (string Label, Action Invoke)? action, ErrorCode? code = null)
     {
-        var notification = _notifications.Create(title).WithSeverity(severity).WithContent(message);
+        var notification = _notifications.Create(title).WithSeverity(severity).WithContent(message).WithErrorCode(code);
         if (action is { } button)
             notification = notification.WithAction(button.Label, button.Invoke).AutoDismiss(FixDelay);
         notification.Show();

@@ -547,6 +547,8 @@ public class ProtectionTests
             () => provider.GetCellKeys("101AA00000000004.001"));
 
         Assert.Equal(PermitEvaluationOutcome.IssuedAfterExpiry, exception.Evaluation.Outcome);
+        Assert.Same(ProtectionErrors.PermitExpired, exception.ErrorCode);
+        Assert.Equal($"SND2105: {exception.Evaluation.Detail}", exception.Message);
     }
 
     [Fact]

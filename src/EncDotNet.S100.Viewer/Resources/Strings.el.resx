@@ -2284,42 +2284,6 @@
     <value>Παραλείφθηκε {0}: μη υποστηριζόμενη προδιαγραφή προϊόντος «{1}».</value>
     <comment>machine 14c3ec12</comment>
   </data>
-  <data name="ProtectedData_NoSystem" xml:space="preserve">
-    <value>Το SoundCharts δεν έχει ID συστήματος για το άνοιγμα προστατευμένων δεδομένων.</value>
-    <comment>machine ee932372</comment>
-  </data>
-  <data name="ProtectedData_PermitMissing" xml:space="preserve">
-    <value>Δεν υπάρχει άδεια για αυτά τα δεδομένα.</value>
-    <comment>machine 27b51a1a</comment>
-  </data>
-  <data name="ProtectedData_PermitInvalid" xml:space="preserve">
-    <value>Η άδεια δεν είναι υπογεγραμμένη ή δεν αντιστοιχεί στην υπογραφή της.</value>
-    <comment>machine ee4f7774</comment>
-  </data>
-  <data name="ProtectedData_PermitUntrusted" xml:space="preserve">
-    <value>Ο εκδότης της άδειας δεν είναι αξιόπιστος.</value>
-    <comment>machine 0472ef4a</comment>
-  </data>
-  <data name="ProtectedData_PermitExpired" xml:space="preserve">
-    <value>Η άδεια έληξε πριν από την έκδοση αυτών των δεδομένων.</value>
-    <comment>machine e341d827</comment>
-  </data>
-  <data name="ProtectedData_PermitNotApplicable" xml:space="preserve">
-    <value>Η άδεια αφορά άλλη έκδοση αυτών των δεδομένων.</value>
-    <comment>machine 396136c7</comment>
-  </data>
-  <data name="ProtectedData_PermitForAnotherSystem" xml:space="preserve">
-    <value>Η άδεια εκδόθηκε για άλλο σύστημα.</value>
-    <comment>machine 1494dd59</comment>
-  </data>
-  <data name="ProtectedData_WrongKey" xml:space="preserve">
-    <value>Το κλειδί της άδειας δεν ανοίγει αυτά τα δεδομένα. Το ID συστήματος είναι πιθανώς λανθασμένο.</value>
-    <comment>machine 49aa8ab9</comment>
-  </data>
-  <data name="ProtectedData_DataCorrupt" xml:space="preserve">
-    <value>Το προστατευμένο αρχείο είναι κατεστραμμένο ή ελλιπές.</value>
-    <comment>machine 59052edc</comment>
-  </data>
   <data name="ProtectedData_NoSystemShort" xml:space="preserve">
     <value>δεν υπάρχει ID συστήματος</value>
     <comment>machine 50a9572c</comment>

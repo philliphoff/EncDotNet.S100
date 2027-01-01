@@ -1,6 +1,7 @@
 using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines.Catalog;
 using EncDotNet.S100.Datasets.Pipelines.Interoperability;
+using EncDotNet.S100.Datasets.Pipelines.Portrayal;
 using EncDotNet.S100.Datasets.S412;
 using EncDotNet.S100.Datasets.S412.DataModel;
 using EncDotNet.S100.Datasets.S412.Validation;
@@ -43,8 +44,6 @@ public sealed class S412DatasetProcessor : VectorDatasetProcessor<S412Feature>, 
     private readonly S412MarineWeatherWarnings _warnings;
     private readonly TimeSemantics _timeSemantics;
 
-    /// <inheritdoc />
-    protected override string ProductDescription => "Marine Weather Warnings";
     /// <inheritdoc />
     protected override IReadOnlyList<S412Feature> Features => _dataset.Features;
 
@@ -175,8 +174,8 @@ public sealed class S412DatasetProcessor : VectorDatasetProcessor<S412Feature>, 
 
     /// <summary>Draws nothing, with a status line, when no warning is in force at the time step.</summary>
     /// <param name="context">The render context, if any.</param>
-    /// <returns>The status line, or <c>null</c> to render.</returns>
-    protected override string? GetSuppressionInfo(RenderContext? context)
+    /// <returns>The reason, or <c>null</c> to render.</returns>
+    protected override NothingDrawnReason? GetNothingDrawnReason(RenderContext? context)
     {
         if (context?.TimeStep is not { } step || _dataset.Features.Count == 0)
             return null;
@@ -184,7 +183,7 @@ public sealed class S412DatasetProcessor : VectorDatasetProcessor<S412Feature>, 
         if (UndrawnAt(step).Count < _dataset.Features.Count)
             return null;
 
-        return $"S-412 Marine Weather Warnings — {FileName}\nHidden (no warning in force at {step:u})";
+        return NothingDrawnReason.NoWarningInForce;
     }
 
     /// <inheritdoc />

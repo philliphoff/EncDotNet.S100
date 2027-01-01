@@ -100,7 +100,7 @@ public sealed partial class ExchangeSetServiceProtectedTests : IDisposable
 
         var result = await service.OpenAsync(folder, cancellationToken: Ct);
 
-        Assert.Contains(Strings.ProtectedData_PermitMissing, Assert.Single(result.SkipMessages), StringComparison.Ordinal);
+        Assert.Contains(ProtectedDataProblems.Describe(ProtectedDataProblem.PermitMissing), Assert.Single(result.SkipMessages), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -114,7 +114,7 @@ public sealed partial class ExchangeSetServiceProtectedTests : IDisposable
         var result = await service.OpenAsync(folder, cancellationToken: Ct);
 
         Assert.DoesNotContain(_datasets.Entries, e => e.RelativePath == Coastal);
-        Assert.Contains(Strings.ProtectedData_PermitUntrusted, Assert.Single(result.SkipMessages), StringComparison.Ordinal);
+        Assert.Contains(ProtectedDataProblems.Describe(ProtectedDataProblem.PermitUntrusted), Assert.Single(result.SkipMessages), StringComparison.Ordinal);
     }
 
     [Theory]
@@ -149,7 +149,7 @@ public sealed partial class ExchangeSetServiceProtectedTests : IDisposable
 
         Assert.Equal(Plain, Assert.Single(_datasets.Entries).RelativePath);
         Assert.Equal((1, 1), (result.Loaded, result.SkippedUnsupported));
-        Assert.Contains(Strings.ProtectedData_NoSystem, Assert.Single(result.SkipMessages), StringComparison.Ordinal);
+        Assert.Contains(ProtectedDataProblems.Describe(ProtectedDataProblem.NoSystem), Assert.Single(result.SkipMessages), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -174,7 +174,7 @@ public sealed partial class ExchangeSetServiceProtectedTests : IDisposable
         var result = await service.OpenAsync(folder, cancellationToken: Ct);
 
         Assert.Equal(1, result.Loaded);
-        Assert.Contains(Strings.ProtectedData_PermitUntrusted, Assert.Single(result.SkipMessages), StringComparison.Ordinal);
+        Assert.Contains(ProtectedDataProblems.Describe(ProtectedDataProblem.PermitUntrusted), Assert.Single(result.SkipMessages), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -207,7 +207,7 @@ public sealed partial class ExchangeSetServiceProtectedTests : IDisposable
             _datasets.Entries.Select(e => Path.GetFileName(e.RelativePath!)).Order(StringComparer.Ordinal));
         Assert.Equal(4, result.SkippedUnsupported);
         Assert.Equal(3, result.SkipMessages.Count);
-        foreach (var reason in new[] { Strings.ProtectedData_PermitMissing, Strings.ProtectedData_PermitNotApplicable, Strings.ProtectedData_PermitExpired })
+        foreach (var reason in new[] { ProtectedDataProblems.Describe(ProtectedDataProblem.PermitMissing), ProtectedDataProblems.Describe(ProtectedDataProblem.PermitNotApplicable), ProtectedDataProblems.Describe(ProtectedDataProblem.PermitExpired) })
             Assert.Single(result.SkipMessages, m => m.Contains(reason, StringComparison.Ordinal));
     }
 

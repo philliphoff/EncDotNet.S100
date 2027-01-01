@@ -230,7 +230,6 @@ public sealed class CapDatasetProcessor :
         cancellationToken.ThrowIfCancellationRequested();
         var (drawn, instructions) = Portray(context);
         var palette = CapStyle.Palette.GetColorPalette(context?.Palette ?? PaletteType.Day);
-        var info = $"CAP {_fileName}: {drawn.Count} of {_warnings.Areas.Count} warning areas in force. {NotForNavigationNotice}";
 
         var subLayer = new VectorSubLayer
         {
@@ -250,7 +249,17 @@ public sealed class CapDatasetProcessor :
             Spec = Spec,
             SourceDatasetId = _fileName,
             ContentScope = _contentHash is null ? null : $"ds:{_contentHash}|{CapStyle.ContentScope}",
-            Info = info,
+            Summary = new PortrayalSummary
+            {
+                FeatureCount = _warnings.Areas.Count,
+                DrawnFeatureCount = drawn.Count,
+                IsNotForNavigation = true,
+                NothingDrawn = drawn.Count > 0 || _warnings.Areas.Count == 0
+                    ? null
+                    : _warnings.Areas.Any(a => a.IsDrawable)
+                        ? NothingDrawnReason.NoWarningInForce
+                        : NothingDrawnReason.NothingToPortray,
+            },
             SymbolScale = context?.SymbolScale ?? 1.0,
             TextScale = context?.TextScale ?? 1.0,
             SymbolProvider = CapStyle.Symbols.Provider,

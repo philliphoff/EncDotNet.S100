@@ -49,7 +49,7 @@ public class DisplayListJsonWriterTests
             Product = "S-101",
             Spec = new SpecRef("S-101", default),
             SourceDatasetId = "ds",
-            Info = "test",
+            Summary = new PortrayalSummary(),
         };
 
     private static JsonElement Root(params DrawingInstruction[] instructions)

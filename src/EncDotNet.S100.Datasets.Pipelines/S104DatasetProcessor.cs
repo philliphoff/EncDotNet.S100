@@ -347,12 +347,6 @@ public sealed class S104DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
 
         var metadata = source.Metadata;
         int crs = dataset.HorizontalCRS ?? 4326;
-        var geoId = dataset.GeographicIdentifier ?? _fileName;
-        var timeInfo = source.AvailableTimes.Count > 1
-            ? $", time: {selectedTime:u} ({source.AvailableTimes.Count} steps)"
-            : "";
-        var info = $"{geoId} — {metadata.GridMetadata.NumColumns}×{metadata.GridMetadata.NumRows} grid, CRS: EPSG:{crs}{timeInfo}";
-
         return Task.FromResult(new CoveragePortrayalResult
         {
             // S-104 isolines → OnDemandSurface (S-98 Main §9.2.1 layer 6
@@ -360,7 +354,12 @@ public sealed class S104DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
             SubLayers = new CoverageSubLayerBase[] { subLayer },
             Spec = Spec,
             SourceDatasetId = _fileName,
-            Info = info,
+            Summary = new PortrayalSummary
+            {
+                GridColumns = metadata.GridMetadata.NumColumns,
+                GridRows = metadata.GridMetadata.NumRows,
+                TimeStepCount = source.AvailableTimes.Count > 1 ? source.AvailableTimes.Count : null,
+            },
             CellMinimumDisplayScale = GridDisplayScale.FromGrid(metadata.GridMetadata, geographic: crs == 4326),
         });
     }
@@ -630,9 +629,6 @@ public sealed class S104DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
             ? (MercatorBounds?)null
             : new MercatorBounds(mercMinX, mercMinY, mercMaxX, mercMaxY);
 
-        var info = $"{ds.GeographicIdentifier ?? _fileName} — {ds.Stations.Count} stations, " +
-                   $"time: {selectedTime:u}";
-
         return new CoveragePortrayalResult
         {
             // S-104 station gauges are point overlays drawn above coverage but
@@ -661,7 +657,11 @@ public sealed class S104DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
             },
             Spec = Spec,
             SourceDatasetId = _fileName,
-            Info = info,
+            Summary = new PortrayalSummary
+            {
+                StationCount = ds.Stations.Count,
+                TimeStepCount = AvailableTimes.Count > 1 ? AvailableTimes.Count : null,
+            },
             ContentScope = _contentScope,
         };
     }

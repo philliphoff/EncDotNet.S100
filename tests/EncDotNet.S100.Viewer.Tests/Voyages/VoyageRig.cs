@@ -36,7 +36,7 @@ internal sealed class VoyageRig : IAsyncDisposable
             BoundMmsi = AuroraMmsi,
             Name = "MV AURORA",
         });
-        Notifications = new NotificationService(new ImmediateUiDispatcher(), Traffic.Clock);
+        Notifications = new NotificationService(new ImmediateUiDispatcher(), Traffic.Clock, new RecordingUrls());
         Saved = saved;
         Service = Create(saved);
     }

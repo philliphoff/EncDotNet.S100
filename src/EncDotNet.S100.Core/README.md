@@ -563,6 +563,25 @@ edition with the editions the application supports.
   `DatasetIdentificationInformation/productEdition` (S-100 GML 5.0 or the
   legacy 1.0 profile).
 
+### Error codes
+
+An `ErrorCode` is a kind of error with a fixed code such as `SND2102`, listed in
+[Error codes](../../docs/error-codes.md). `Message` is English whatever the
+thread's culture. `GetMessage(culture)` returns the text in a language you ask
+for. An exception that has a code implements `ICodedException`, and its message
+starts with the code.
+
+To add an error to a library:
+
+1. Take the next free number in its area: 1xxx for files, 2xxx for permits and
+   data protection, 3xxx for connections. Never reuse or renumber a code.
+2. Add the English sentence to the library's `ErrorText.resx`, named by the
+   code. The translation workflow adds the other languages.
+3. Define the `ErrorCode` beside the library's others, such as in
+   `ProtectionErrors`.
+4. Describe its cause and fix in `docs/error-codes.md`. A test fails if the
+   entry is missing.
+
 ### Geodesy
 
 `Wgs84Geodesy` (namespace `EncDotNet.S100.Geodesy`) measures distances and

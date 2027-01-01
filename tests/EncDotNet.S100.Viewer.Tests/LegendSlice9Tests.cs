@@ -144,7 +144,7 @@ public sealed class LegendSlice9Tests : IDisposable
             Product = "S-101",
             Spec = new SpecRef("S-101", default),
             SourceDatasetId = datasetId,
-            Info = "test",
+            Summary = new PortrayalSummary(),
             SymbolProvider = _ => Svg,
             SymbolTitleProvider = name => name == "BOYCAN01" ? "can buoy, paper-chart" : null,
         };

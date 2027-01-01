@@ -23,6 +23,9 @@ public sealed class RouteFeedTests : IAsyncLifetime
         MaxRetryDelay = TimeSpan.FromMilliseconds(100),
     };
 
+    /// <summary>Longest a test waits for something: a busy CI machine can take over 5 seconds to connect.</summary>
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
+
     private readonly ScriptedRoutes _provider = new();
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "s100-routes-" + Guid.NewGuid().ToString("N")[..8]);
     private WebApplication? _app;
@@ -216,7 +219,7 @@ public sealed class RouteFeedTests : IAsyncLifetime
         try
         {
             if (condition()) return;
-            await tcs.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+            await tcs.Task.WaitAsync(Patience, TestContext.Current.CancellationToken);
         }
         finally
         {
@@ -230,7 +233,7 @@ public sealed class RouteFeedTests : IAsyncLifetime
         private Channel<RouteServerEvent> _outbound = Channel.CreateUnbounded<RouteServerEvent>();
 
         public Task<RouteClientCommand> NextCommandAsync() =>
-            _commands.Reader.ReadAsync(TestContext.Current.CancellationToken).AsTask().WaitAsync(TimeSpan.FromSeconds(5));
+            _commands.Reader.ReadAsync(TestContext.Current.CancellationToken).AsTask().WaitAsync(Patience);
 
         public void Send(RouteServerEvent evt) => _outbound.Writer.TryWrite(evt);
 

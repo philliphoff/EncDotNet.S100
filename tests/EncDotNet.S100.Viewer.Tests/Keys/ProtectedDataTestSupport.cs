@@ -4,6 +4,7 @@ using EncDotNet.S100.ExchangeSets.Protection;
 using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.ProtectedData;
 using EncDotNet.S100.Viewer.Services.Secrets;
+using EncDotNet.S100.Viewer.Tests.Notifications;
 using EncDotNet.S100.Viewer.ViewModels.Keys;
 
 namespace EncDotNet.S100.Viewer.Tests.Keys;
@@ -49,7 +50,10 @@ internal sealed class ProtectedDataTestSupport : IDisposable
     public static UserPermit UserPermitOf(string hardwareId) =>
         UserPermit.Create(HardwareId.Parse(hardwareId), Convert.FromHexString(ManufacturerKeyText), "ZZTEST");
 
-    public ProtectedDataTabViewModel Tab() => new(Keyring, Permits, SchemeAdministrators, Keys.Dialogs, Keys.Time, post: a => a(), () => SchemeAdministratorsOpened++);
+    public ProtectedDataTabViewModel Tab() => new(Keyring, Permits, SchemeAdministrators, Keys.Dialogs, Keys.Time, post: a => a(), () => SchemeAdministratorsOpened++, Urls);
+
+    /// <summary>The web pages opened.</summary>
+    public RecordingUrls Urls { get; } = new();
 
     /// <summary>How often the tab asked for the Scheme administrators tab.</summary>
     public int SchemeAdministratorsOpened { get; private set; }
@@ -58,7 +62,7 @@ internal sealed class ProtectedDataTestSupport : IDisposable
         new(Keys.Identities, Keys.Authorities, Keys.Dialogs, Keys.Time, post: a => a(), SchemeAdministrators, Tab());
 
     public AddPermitDialogViewModel PermitDialog() =>
-        new(Keyring, Permits, SchemeAdministrators, Keys.Dialogs.PickPermitFileAsync, Keys.Time);
+        new(Keyring, Permits, SchemeAdministrators, Keys.Dialogs.PickPermitFileAsync, Keys.Time, Urls);
 
     /// <summary>Adds the test system, with its user permit.</summary>
     public ProtectedSystemReference AddSystem(string name = "Bridge") =>

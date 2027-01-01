@@ -1,3 +1,4 @@
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Aml.Families;
 using EncDotNet.S100.Datasets.Pipelines.Interoperability;
 using EncDotNet.S100.Datasets.Pipelines.Portrayal;
@@ -23,7 +24,9 @@ public sealed class AmlPortrayalTests
         var radar = Assert.Single(Ral.Features, f => f.FeatureType == "RADSTA");
         Assert.Equal(S100GeometryType.Point, radar.GeometryType);
         Assert.DoesNotContain(Ral.Instructions.Values.SelectMany(i => i), i => i.FeatureReference == radar.Id);
-        Assert.Contains("not drawn: RADSTA", Ral.Info, StringComparison.Ordinal);
+
+        var summary = Ral.ToVectorPortrayalResult(new SpecRef("AML", new SpecVersion(1, 0, 0)), "ral").Summary;
+        Assert.Equal(new PortrayalSummary { FeatureCount = 13, DrawnFeatureCount = 12, IsNotForNavigation = true }, summary);
     }
 
     [Fact]

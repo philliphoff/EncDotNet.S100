@@ -22,8 +22,8 @@ public sealed class MapsuiDatasetResult
     /// <summary>The dataset's EPSG:3857 extent.</summary>
     public required MRect Extent { get; init; }
 
-    /// <summary>Human-readable status line describing the dataset.</summary>
-    public required string Info { get; init; }
+    /// <summary>What the portrayal holds, for a host to describe the dataset with.</summary>
+    public required Datasets.Pipelines.Portrayal.PortrayalSummary Summary { get; init; }
 
     /// <summary>The product specification (name + edition) of the rendered dataset.</summary>
     public required SpecRef Spec { get; init; }

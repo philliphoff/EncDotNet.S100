@@ -428,7 +428,7 @@ public class ChartCompositorTests
             Product = "S-101",
             Spec = new SpecRef("S-101", default),
             SourceDatasetId = datasetId,
-            Info = "test",
+            Summary = new PortrayalSummary(),
         };
 
         return ChartCompositeInput.ForVector(result, active);
@@ -524,7 +524,7 @@ public class ChartCompositorTests
             SubLayers = new[] { grid },
             Spec = new SpecRef("S-104", default),
             SourceDatasetId = "s104.h5",
-            Info = "test",
+            Summary = new PortrayalSummary(),
         };
         return ChartCompositeInput.ForCoverage(result);
     }
@@ -582,7 +582,7 @@ public class ChartCompositorTests
                 SubLayers = [grid],
                 Spec = new SpecRef("S-104", default),
                 SourceDatasetId = "grid.h5",
-                Info = "test",
+                Summary = new PortrayalSummary(),
             });
     }
 
@@ -636,7 +636,7 @@ public class ChartCompositorTests
                 SubLayers = [grid],
                 Spec = new SpecRef("S-102", default),
                 SourceDatasetId = "projected.h5",
-                Info = "test",
+                Summary = new PortrayalSummary(),
             });
     }
 
@@ -672,7 +672,7 @@ public class ChartCompositorTests
             Product = "S-101",
             Spec = new SpecRef("S-101", default),
             SourceDatasetId = "s101-cell.000",
-            Info = "test",
+            Summary = new PortrayalSummary(),
             FeatureTags = new Dictionary<long, VectorFeatureTag> { [1] = new VectorFeatureTag("LandArea", null) },
         };
 

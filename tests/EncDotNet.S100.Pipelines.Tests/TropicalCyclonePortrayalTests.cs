@@ -41,7 +41,8 @@ public sealed class TropicalCyclonePortrayalTests
         Assert.Equal(5, areas.Legend!.Count);
         Assert.Equal(8, track.Legend!.Count);
         Assert.Equal(WeatherPalette.Palette.GetColorPalette(PaletteType.Dusk).Name, result.Palette.Name);
-        Assert.Contains("not for navigation", result.Info, StringComparison.Ordinal);
+        Assert.True(result.Summary.IsNotForNavigation);
+        Assert.Null(result.Summary.NothingDrawn);
 
         // Every instruction draws a part the geometry provider knows.
         Assert.All(result.SubLayers.SelectMany(l => l.Instructions), i => Assert.NotNull(result.GeometryProvider.GetGeometry(i.FeatureReference)));

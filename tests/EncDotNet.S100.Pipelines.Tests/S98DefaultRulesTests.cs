@@ -229,7 +229,7 @@ public class S98DefaultRulesTests
             Product = "S-101",
             Spec = new SpecRef("S-101", default),
             SourceDatasetId = "s101-cell.000",
-            Info = "test",
+            Summary = new PortrayalSummary(),
             FeatureTags = tags,
         };
         var areaItem = new SubLayerStackItem(
@@ -404,7 +404,7 @@ public class S98DefaultRulesTests
             SubLayers = [isolines],
             Spec = new SpecRef("S-104", default),
             SourceDatasetId = "s104.h5",
-            Info = "test",
+            Summary = new PortrayalSummary(),
         };
         var s104 = new SubLayerStackItem(
             new CoverageStackPayload(result, isolines), S98DisplayPlane.OnDemandSurface, 0, "s104.h5");
@@ -794,7 +794,7 @@ public class S98DefaultRulesTests
             Product = "S-101",
             Spec = new SpecRef("S-101", default),
             SourceDatasetId = "s101-cell.000",
-            Info = "test",
+            Summary = new PortrayalSummary(),
             FeatureTags = tags,
         };
 
@@ -913,7 +913,7 @@ public class S98DefaultRulesTests
             Product = "S-101",
             Spec = new SpecRef("S-101", default),
             SourceDatasetId = datasetId,
-            Info = "test",
+            Summary = new PortrayalSummary(),
             FeatureTags = tags,
         };
 
@@ -949,7 +949,7 @@ public class S98DefaultRulesTests
             Product = "S-101",
             Spec = new SpecRef("S-101", default),
             SourceDatasetId = "s101-cell.000",
-            Info = "test",
+            Summary = new PortrayalSummary(),
             FeatureTags = tags,
         };
 
@@ -1011,7 +1011,7 @@ public class S98DefaultRulesTests
             SubLayers = new[] { grid },
             Spec = new SpecRef(spec, default),
             SourceDatasetId = datasetId,
-            Info = "test",
+            Summary = new PortrayalSummary(),
             CoverageExtent = coverageExtent,
         };
         return new SubLayerStackItem(new CoverageStackPayload(result, grid), plane, 0, datasetId);
@@ -1088,7 +1088,7 @@ public class S98DefaultRulesTests
             SubLayers = new[] { arrows },
             Spec = new SpecRef("NetCDF", default),
             SourceDatasetId = datasetId,
-            Info = "test",
+            Summary = new PortrayalSummary(),
         };
         return new SubLayerStackItem(new CoverageStackPayload(result, arrows), S98DisplayPlane.DynamicArrows, 20, datasetId);
     }

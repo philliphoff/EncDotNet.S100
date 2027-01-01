@@ -1,4 +1,5 @@
 using EncDotNet.S100.Datasets.Pipelines.Query;
+using EncDotNet.S100.ExchangeSets.Protection;
 using EncDotNet.S100.Pipelines.Vector;
 using EncDotNet.S100.Renderers.Mapsui;
 using EncDotNet.S100.Timing;
@@ -458,13 +459,14 @@ public sealed class ViewerStateToolsTests
     public async Task Notifications_are_listed_and_dismissed()
     {
         var service = TestNotifications.Create();
-        service.Create("Viewer recovered").WithSeverity(NotificationSeverity.Warning).Persistent().Show();
+        service.Create("Viewer recovered").WithSeverity(NotificationSeverity.Warning).WithErrorCode(ProtectionErrors.PermitExpired).Persistent().Show();
         service.Create("Downloaded 3 tiles").Show();
         var controller = new ViewerNotificationController(service, Immediate);
 
         Assert.True((await new ListNotificationsTool(controller).InvokeAsync(TestContext.Current.CancellationToken)).TryGetValue(out var listed));
         Assert.Equal(["Viewer recovered", "Downloaded 3 tiles"], listed!.Notifications.Select(n => n.Title));
         Assert.Equal("warning", listed.Notifications[0].Severity);
+        Assert.Equal(["SND2105", null], listed.Notifications.Select(n => n.ErrorCode));
 
         var dismiss = new DismissNotificationTool(controller);
         Assert.True((await dismiss.InvokeAsync(new DismissNotificationRequest(listed.Notifications[0].Id.ToString()), TestContext.Current.CancellationToken)).TryGetValue(out var one));

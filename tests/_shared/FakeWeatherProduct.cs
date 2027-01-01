@@ -125,7 +125,7 @@ internal static class FakeWeatherProduct
                 Product = FakeWeatherProduct.Spec,
                 Spec = SpecRef,
                 SourceDatasetId = fileName,
-                Info = "Fake GRIB2",
+                Summary = new PortrayalSummary(),
             };
             return Task.FromResult(result);
         }

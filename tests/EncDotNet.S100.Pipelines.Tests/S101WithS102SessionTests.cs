@@ -361,7 +361,7 @@ public sealed class S101WithS102SessionTests
                 ],
                 Spec = Spec,
                 SourceDatasetId = datasetId,
-                Info = "test",
+                Summary = new PortrayalSummary(),
                 CoverageExtent = extent,
             });
         }
