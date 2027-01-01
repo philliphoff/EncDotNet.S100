@@ -48,4 +48,48 @@
     <value>Trasa ma mniej niż dwa punkty zwrotu.</value>
     <comment>machine 427865f9</comment>
   </data>
+  <data name="SND3001" xml:space="preserve">
+    <value>Nie znaleziono komputera o nazwie {0}. Sprawdź adres.</value>
+    <comment>machine 185938c6</comment>
+  </data>
+  <data name="SND3002" xml:space="preserve">
+    <value>Brak odpowiedzi pod adresem {0}. Sprawdź, czy źródło danych działa i czy adres jest poprawny.</value>
+    <comment>machine 4e464889</comment>
+  </data>
+  <data name="SND3003" xml:space="preserve">
+    <value>Host {0} nie odpowiedział na czas.</value>
+    <comment>machine ca960d9b</comment>
+  </data>
+  <data name="SND3004" xml:space="preserve">
+    <value>Host {0} jest osiągalny, ale ten komputer nie ufa jego certyfikatowi.</value>
+    <comment>machine fb1909e9</comment>
+  </data>
+  <data name="SND3005" xml:space="preserve">
+    <value>Host {0} odpowiedział, ale nie przez bezpieczne połączenie. Sprawdź port.</value>
+    <comment>machine 5bf8fe70</comment>
+  </data>
+  <data name="SND3006" xml:space="preserve">
+    <value>Punkt końcowy nie oferuje funkcji {0}.</value>
+    <comment>machine 2bd606e9</comment>
+  </data>
+  <data name="SND3007" xml:space="preserve">
+    <value>Klucz został odrzucony. Podaj inny.</value>
+    <comment>machine 0a365d41</comment>
+  </data>
+  <data name="SND3010" xml:space="preserve">
+    <value>Połączenie nie powiodło się. Szczegóły są w dziennikach.</value>
+    <comment>machine a2e63d86</comment>
+  </data>
+  <data name="SND3014" xml:space="preserve">
+    <value>Na tym komputerze nie ma miejsca do bezpiecznego przechowywania haseł i kluczy, więc nie można ich zapisać.</value>
+    <comment>machine b8a84414</comment>
+  </data>
+  <data name="SND3016" xml:space="preserve">
+    <value>Nie ustawiono opcji: {0}.</value>
+    <comment>machine 3c4a5ae5</comment>
+  </data>
+  <data name="SND3018" xml:space="preserve">
+    <value>Dla innego komputera użyj https. http działa tylko z localhost.</value>
+    <comment>machine 8550043b</comment>
+  </data>
 </root>

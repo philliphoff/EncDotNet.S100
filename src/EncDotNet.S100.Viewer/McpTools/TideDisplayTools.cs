@@ -162,7 +162,7 @@ internal sealed class TideDisplayTools
                 _list.Activity.ToString().ToLowerInvariant(),
                 progress?.CompletedStations,
                 progress?.TotalStations,
-                _list.LastError,
+                _list.LastError?.ToString(),
                 _list.DownloadingFrom?.ToString().ToLowerInvariant(),
                 _list.IsUpToDate),
             _overlay.AreCurrentsVisible,

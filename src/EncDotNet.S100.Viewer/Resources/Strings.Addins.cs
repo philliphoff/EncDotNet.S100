@@ -70,9 +70,6 @@ internal static partial class Strings
     public static string AisInputs_State_NeedsReview => Get(nameof(AisInputs_State_NeedsReview));
     public static string AisInputs_State_Changed => Get(nameof(AisInputs_State_Changed));
     public static string AisInputs_State_Blocked => Get(nameof(AisInputs_State_Blocked));
-    public static string AisInputs_Problem_NeedsReview => Get(nameof(AisInputs_Problem_NeedsReview));
-    public static string AisInputs_Problem_Changed => Get(nameof(AisInputs_Problem_Changed));
-    public static string AisInputs_Problem_Blocked => Get(nameof(AisInputs_Problem_Blocked));
     public static string AisInputs_Review => Get(nameof(AisInputs_Review));
     public static string AisInputs_ReviewTooltip => Get(nameof(AisInputs_ReviewTooltip));
 }

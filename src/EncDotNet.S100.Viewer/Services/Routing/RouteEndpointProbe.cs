@@ -1,9 +1,8 @@
-using System.Globalization;
 using EncDotNet.S100.Addins.Host;
 using EncDotNet.S100.Addins.Protocol;
 using EncDotNet.S100.Addins.Protocol.Routes.V1;
 using EncDotNet.S100.Addins.Protocol.V1;
-using EncDotNet.S100.Viewer.Resources;
+using EncDotNet.S100.Core;
 using Grpc.Core;
 
 namespace EncDotNet.S100.Viewer.Services;
@@ -17,8 +16,8 @@ internal sealed record RouteEndpointProbeResult
     /// <summary>The endpoint's route provider capabilities when available.</summary>
     public RouteProviderCapabilities? Capabilities { get; init; }
 
-    /// <summary>Localized failure reason, or <see langword="null"/> on success.</summary>
-    public string? Error { get; init; }
+    /// <summary>Why it failed, or <see langword="null"/> on success.</summary>
+    public CodedError? Error { get; init; }
 }
 
 /// <summary>Connects once to a remote route provider endpoint to inspect its manifest and options without sending secrets.</summary>
@@ -46,10 +45,7 @@ internal static class RouteEndpointProbe
             {
                 return new RouteEndpointProbeResult
                 {
-                    Error = string.Format(
-                        CultureInfo.CurrentCulture,
-                        Strings.RouteSources_Error_UnsupportedCapabilityFormat,
-                        AddinCapabilities.RouteProviderV1),
+                    Error = new CodedError(ConnectionErrors.NotOffered, AddinCapabilities.RouteProviderV1),
                 };
             }
 
@@ -62,8 +58,8 @@ internal static class RouteEndpointProbe
         {
             cancellationToken.ThrowIfCancellationRequested();
             var error = deadline.IsCancellationRequested
-                ? Strings.RouteSources_Error_Timeout
-                : ErrorText(ex);
+                ? ConnectionErrors.Of(ConnectionErrors.TimedOut, address.AbsoluteUri)
+                : AddinErrors.FromCall(ex, address.AbsoluteUri, AddinCapabilities.RouteProviderV1);
             return new RouteEndpointProbeResult { Error = error };
         }
     }
@@ -75,14 +71,4 @@ internal static class RouteEndpointProbe
         return manifest.ProtocolVersion == AddinCapabilities.CurrentProtocolVersion
             && manifest.Capabilities.Contains(AddinCapabilities.RouteProviderV1, StringComparer.OrdinalIgnoreCase);
     }
-
-    private static string ErrorText(Exception exception) => exception is RpcException rpc
-        ? rpc.StatusCode == StatusCode.Unimplemented
-            ? string.Format(CultureInfo.CurrentCulture, Strings.RouteSources_Error_UnsupportedCapabilityFormat, AddinCapabilities.RouteProviderV1)
-            : rpc.Status.DebugException is { } inner && rpc.StatusCode == StatusCode.Unavailable
-                ? inner.GetBaseException().Message
-                : rpc.Status.Detail is { Length: > 0 } detail
-                    ? detail
-                    : rpc.Message
-        : exception.Message;
 }

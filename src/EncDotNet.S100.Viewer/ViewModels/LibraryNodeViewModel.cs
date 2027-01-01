@@ -5,6 +5,7 @@ using EncDotNet.S100.Collections.Indexing;
 using EncDotNet.S100.Collections.Library;
 using EncDotNet.S100.Viewer.Library;
 using EncDotNet.S100.Viewer.Resources;
+using EncDotNet.S100.Viewer.Services;
 using FluentIcons.Common;
 
 namespace EncDotNet.S100.Viewer.ViewModels;
@@ -420,7 +421,7 @@ internal sealed class LibraryNodeViewModel : ViewModelBase
                         lines.Add(Strings.Library_Problems.Format(problems));
                 }
                 if (source.Error is { } error)
-                    lines.Add(error);
+                    lines.Add(ErrorText.WithCode(error));
             }
 
             return string.Join(Environment.NewLine, lines);

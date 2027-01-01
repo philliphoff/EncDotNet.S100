@@ -275,8 +275,8 @@ handlers first, so no report arrives before a handler is there to receive it.
 `AisDynamicFeatureSource` and `AggregatedAisFeatureSource` do this for you.
 
 Every `IAisSubscription` also exposes `ConnectionStatus` (`AisConnectionStatus`
-with `AisConnectionState`, error message, `AisConnectionFailure` classification
-and `RetryAt`) and `ConnectionStatusChanged`, so a host can distinguish a
+with `AisConnectionState`, error message, its [error code](error-codes.md) in
+`Failure`, and `RetryAt`) and `ConnectionStatusChanged`, so a host can distinguish a
 quiet feed from an unreachable or misconfigured one.
 
 Drivers collapse AIS wire "not available" sentinels (`511` heading, `360.0`

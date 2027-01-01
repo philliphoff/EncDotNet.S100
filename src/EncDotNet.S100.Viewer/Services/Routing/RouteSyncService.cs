@@ -2,6 +2,7 @@ using System.Globalization;
 using EncDotNet.S100.Addins.Host;
 using EncDotNet.S100.Addins.Protocol;
 using EncDotNet.S100.Addins.Routes;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Routing;
@@ -55,7 +56,7 @@ internal interface IRouteFeed : IAsyncDisposable
     AddinRouteFeedState State { get; }
 
     /// <summary>Latest transport or provider error, if any.</summary>
-    string? Error { get; }
+    CodedError? Error { get; }
 
     /// <summary>Latest reported provider capabilities, if connected.</summary>
     AddinRouteCapabilities? Capabilities { get; }
@@ -224,20 +225,15 @@ internal sealed class RouteSyncService : IDisposable
     }
 
     /// <summary>Returns a localized problem message when a local add-in source cannot currently run, or <see langword="null"/> when runnable.</summary>
-    public string? AddinProblem(SavedRouteSource source)
+    public CodedError? AddinProblem(SavedRouteSource source)
     {
         ArgumentNullException.ThrowIfNull(source);
         if (source.Kind != RouteProviderSourceKind.LocalAddin)
             return null;
 
-        return FindAddin(source) switch
-        {
-            null => Strings.AisInput_AddinMissing,
-            { IsAllowed: true } => null,
-            { TrustState: AddinTrustState.Changed } => Strings.AisInputs_Problem_Changed,
-            { TrustState: AddinTrustState.Denied } => Strings.AisInputs_Problem_Blocked,
-            _ => Strings.AisInputs_Problem_NeedsReview,
-        };
+        return FindAddin(source) is { } addin
+            ? AddinErrors.Of(addin.TrustState) is { } code ? new CodedError(code) : null
+            : new CodedError(AddinErrors.Missing);
     }
 
     /// <summary>Returns option fields and defaults for a discovered local route provider add-in.</summary>
@@ -501,7 +497,7 @@ internal sealed class RouteSyncService : IDisposable
             if (AddinProblem(source) is { } problem)
             {
                 StopFeed(source.Id, markStale: true);
-                _statuses[source.Id] = BuildOfflineStatus(source, RouteSourceState.Error, problem);
+                _statuses[source.Id] = BuildOfflineStatus(source, RouteSourceState.Error, ErrorText.WithCode(problem));
                 return;
             }
         }
@@ -517,7 +513,7 @@ internal sealed class RouteSyncService : IDisposable
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
         {
             MarkProviderStale(source.Id);
-            _statuses[source.Id] = BuildOfflineStatus(source, RouteSourceState.Error, ex.Message);
+            _statuses[source.Id] = BuildOfflineStatus(source, RouteSourceState.Error, ErrorText.WithCode(CodedError.From(ex)));
             return;
         }
 
@@ -537,22 +533,21 @@ internal sealed class RouteSyncService : IDisposable
         var logger = _loggerFactory?.CreateLogger<AddinRouteFeed>();
         if (source.Kind == RouteProviderSourceKind.RemoteEndpoint)
         {
-            if (!TryValidateEndpointUrl(source.EndpointUrl, out var uri, out var error) || uri is null)
-                throw new InvalidOperationException(error ?? Strings.RouteSources_Error_EndpointInvalid);
+            if (!TryValidateEndpointUrl(source.EndpointUrl, out var uri, out _) || uri is null)
+                throw new CodedException(new CodedError(ConnectionErrors.AddressInvalid));
             var config = ResolveRemoteConfig(source);
             return new AddinRouteFeedAdapter(AddinRouteFeed.ForEndpoint(uri, config, _time, logger: logger));
         }
 
         if (AddinProblem(source) is { } problem || FindAddin(source)?.Manifest is not { } manifest)
-            throw new InvalidOperationException(AddinProblem(source) ?? Strings.AisInput_AddinMissing);
+            throw new CodedException(AddinProblem(source) ?? new CodedError(AddinErrors.Missing));
 
         var resolved = ResolveLocalConfig(manifest, source);
         var missing = AddinOptionSchemaMapper.ToSourceOptionFields(manifest)
             .FirstOrDefault(f => f.Required && string.IsNullOrWhiteSpace(resolved.GetValueOrDefault(f.Name)));
         if (missing is not null)
         {
-            throw new InvalidOperationException(
-                string.Format(CultureInfo.CurrentCulture, Strings.AisInput_OptionMissingFormat, missing.Label));
+            throw new CodedException(new CodedError(ConnectionErrors.SettingMissing, missing.Label));
         }
 
         return new AddinRouteFeedAdapter(AddinRouteFeed.ForAddin(
@@ -610,7 +605,7 @@ internal sealed class RouteSyncService : IDisposable
                     _statuses[source.Id] = BuildOfflineStatus(
                         source,
                         RouteSourceState.Error,
-                        feed.Error ?? snap.StatusMessage,
+                        feed.Error is { } error ? ErrorText.WithCode(error) : snap.StatusMessage,
                         caps?.IsSimulated ?? false);
                     break;
                 }
@@ -837,7 +832,7 @@ internal sealed class RouteSyncService : IDisposable
                 continue;
 
             if (_secrets is null)
-                throw new SecretStoreException(Strings.RouteSources_Error_NoSecretStore);
+                throw new SecretStoreException();
 
             var secretName = source.Kind == RouteProviderSourceKind.LocalAddin && !string.IsNullOrWhiteSpace(source.AddinId)
                 ? AddinSecretScope.SecretName(source.AddinId, key)
@@ -976,7 +971,7 @@ internal sealed class RouteSyncService : IDisposable
 
         public AddinRouteFeedState State => inner.State;
 
-        public string? Error => inner.Error;
+        public CodedError? Error => inner.Error;
 
         public AddinRouteCapabilities? Capabilities => inner.Capabilities;
 

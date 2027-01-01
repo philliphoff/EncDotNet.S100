@@ -1,5 +1,7 @@
 using System.Collections.Immutable;
 using System.Globalization;
+using System.Net.Sockets;
+using System.Security.Authentication;
 using System.Text;
 using System.Text.Json;
 using System.Xml;
@@ -17,7 +19,7 @@ namespace EncDotNet.S100.Core;
 /// for logs and tools. An app that shows another language uses
 /// <see cref="GetMessage"/>, and adds <see cref="Detail"/> where it helps.
 /// </remarks>
-public sealed class CodedError
+public sealed class CodedError : IEquatable<CodedError>
 {
     private readonly string? _line;
 
@@ -38,6 +40,11 @@ public sealed class CodedError
         Detail = detail;
         _line = line;
     }
+
+    /// <summary>The same error with a technical reason.</summary>
+    /// <param name="detail">The reason in English, or <see langword="null"/> or blank for none.</param>
+    public CodedError WithDetail(string? detail) =>
+        new(Code, Values, string.IsNullOrWhiteSpace(detail) ? null : Printable(detail.Trim()), line: null);
 
     /// <summary>What kind of error it is.</summary>
     public ErrorCode Code { get; }
@@ -61,15 +68,16 @@ public sealed class CodedError
     /// <summary>The English line for logs and tools, which starts with the code.</summary>
     public override string ToString() => _line
         ?? (Detail is null ? $"{Code}: {Message}"
-            // A reader's reason for refusing bytes means little without the sentence.
-            : Code == FileErrors.Damaged ? $"{Code}: {Message} ({Detail})"
+            // A reader's reason for refusing bytes, or a socket's for failing, means little without the sentence.
+            : Code == FileErrors.Damaged || Code.Id[3] == '3' ? $"{Code}: {Message} ({Detail})"
             : $"{Code}: {Detail}");
 
     /// <summary>
     /// Gives an exception a code. An <see cref="ICodedException"/> in the chain
     /// of inner exceptions, the innermost one, says what it is. Otherwise the
-    /// kind of exception does, and one that isn't about a file is
-    /// <see cref="FileErrors.Unexpected"/>.
+    /// kind of exception does, and one that isn't about a file or a connection
+    /// is <see cref="FileErrors.Unexpected"/>. <see cref="ConnectionErrors.From"/>
+    /// says more about a connection whose address is known.
     /// </summary>
     /// <param name="exception">The exception.</param>
     public static CodedError From(Exception exception)
@@ -80,7 +88,7 @@ public sealed class CodedError
         for (var current = exception; current is not null; current = current.InnerException)
             coded = current as ICodedException ?? coded;
         if (coded is not null)
-            return new CodedError(coded.ErrorCode, coded.ErrorValues, detail: null, Printable(((Exception)coded).Message));
+            return new CodedError(coded.ErrorCode, coded.ErrorValues, coded.ErrorDetail is { } detail ? Printable(detail) : null, Printable(((Exception)coded).Message));
 
         // The exception around it, such as an InvalidOperationException, says less.
         for (var current = exception; current is not null && !IsAboutTheApp(current); current = current.InnerException)
@@ -91,6 +99,16 @@ public sealed class CodedError
         return new CodedError(FileErrors.Unexpected, [], Printable(exception.Message), line: null);
     }
 
+    /// <inheritdoc />
+    public bool Equals(CodedError? other) =>
+        other is not null && Code == other.Code && Detail == other.Detail && Values.SequenceEqual(other.Values) && ToString() == other.ToString();
+
+    /// <inheritdoc />
+    public override bool Equals(object? obj) => Equals(obj as CodedError);
+
+    /// <inheritdoc />
+    public override int GetHashCode() => HashCode.Combine(Code, Detail, Values.Length);
+
     private static ErrorCode? CodeOf(Exception exception) => exception switch
     {
         FileNotFoundException or DirectoryNotFoundException => FileErrors.NotFound,
@@ -98,6 +116,7 @@ public sealed class CodedError
         InvalidDataException or EndOfStreamException or FormatException or XmlException or JsonException => FileErrors.Damaged,
         IOException => FileErrors.ReadWriteFailed,
         NotSupportedException => FileErrors.NotSupported,
+        HttpRequestException or SocketException or AuthenticationException => ConnectionErrors.Failed,
         _ => null,
     };
 

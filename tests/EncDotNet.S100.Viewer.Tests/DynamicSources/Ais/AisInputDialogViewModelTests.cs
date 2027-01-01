@@ -1,5 +1,5 @@
 using EncDotNet.S100.Addins.Ais;
-using EncDotNet.S100.DynamicSources.Ais;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 using EncDotNet.S100.Viewer.Services.Secrets;
@@ -33,7 +33,7 @@ public sealed class AisInputDialogViewModelTests
         await using var context = new AisInputsTestContext();
         var dialog = new AisInputDialogViewModel(context.Service, AisInputKind.Remote, null, NoProbe) { Address = address };
 
-        Assert.Equal(allowed ? null : Strings.AisInput_HttpsNeeded, dialog.AddressError);
+        Assert.Equal(allowed ? null : "Use https for another computer. http works only with localhost. (SND3018)", dialog.AddressError);
         Assert.Equal(allowed, dialog.SaveCommand.CanExecute(null));
         Assert.Equal(allowed, dialog.TestCommand.CanExecute(null));
     }
@@ -109,7 +109,7 @@ public sealed class AisInputDialogViewModelTests
         await using var context = new AisInputsTestContext();
         var dialog = new AisInputDialogViewModel(
             context.Service, AisInputKind.Remote, null,
-            (_, _) => Task.FromResult(new AisEndpointProbeResult { Failure = AisConnectionFailure.UntrustedCertificate, Error = "raw" }))
+            (_, _) => Task.FromResult(new AisEndpointProbeResult { Failure = new CodedError(ConnectionErrors.CertificateUntrusted, "boat-pi.local") }))
         {
             Address = "https://boat-pi.local:7443",
             UseInput = false,
@@ -118,6 +118,7 @@ public sealed class AisInputDialogViewModelTests
         await dialog.TestCommand.ExecuteAsync(null);
 
         Assert.Contains("boat-pi.local", dialog.AddressError, StringComparison.Ordinal);
+        Assert.EndsWith("(SND3004)", dialog.AddressError, StringComparison.Ordinal);
         Assert.Equal(Strings.AisInputs_Problem_CertificateHint, dialog.AddressHint);
         Assert.Equal(Strings.AisInputDialog_TestAgain, dialog.TestText);
         await dialog.SaveCommand.ExecuteAsync(null);

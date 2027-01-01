@@ -2,6 +2,7 @@ using EncDotNet.S100.Addins.Host;
 using EncDotNet.S100.Addins.Protocol;
 using EncDotNet.S100.Addins.Protocol.Sonar.V1;
 using EncDotNet.S100.Addins.Protocol.V1;
+using EncDotNet.S100.Core;
 using Grpc.Core;
 
 namespace EncDotNet.S100.Addins.Sonar;
@@ -16,7 +17,7 @@ public sealed record SonarEndpointProbeResult
     public SonarProviderCapabilities? Capabilities { get; init; }
 
     /// <summary>Why it can't be used, or <see langword="null"/>.</summary>
-    public string? Error { get; init; }
+    public CodedError? Error { get; init; }
 }
 
 /// <summary>Asks an endpoint once what it is, without sending it any option or secret.</summary>
@@ -41,7 +42,7 @@ public static class SonarEndpointProbe
                 .GetManifestAsync(new GetManifestRequest(), cancellationToken: deadline.Token).ConfigureAwait(false);
             if (!IsSonarProvider(manifest))
             {
-                return new SonarEndpointProbeResult { Error = $"It doesn't offer {AddinCapabilities.SonarProviderV1}." };
+                return new SonarEndpointProbeResult { Error = new CodedError(ConnectionErrors.NotOffered, AddinCapabilities.SonarProviderV1) };
             }
 
             var capabilities = await new SonarProvider.SonarProviderClient(channel)
@@ -51,7 +52,12 @@ public static class SonarEndpointProbe
         catch (Exception ex) when (ex is RpcException or OperationCanceledException)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            return new SonarEndpointProbeResult { Error = deadline.IsCancellationRequested ? "It didn't answer in time." : GrpcSonarSource.ErrorText(ex) };
+            return new SonarEndpointProbeResult
+            {
+                Error = deadline.IsCancellationRequested
+                    ? ConnectionErrors.Of(ConnectionErrors.TimedOut, address.AbsoluteUri)
+                    : AddinErrors.FromCall(ex, address.AbsoluteUri, AddinCapabilities.SonarProviderV1),
+            };
         }
     }
 

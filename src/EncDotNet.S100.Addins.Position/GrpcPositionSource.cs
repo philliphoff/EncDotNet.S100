@@ -1,6 +1,8 @@
 using System.Threading.Channels;
 using EncDotNet.S100.Addins.Host;
+using EncDotNet.S100.Addins.Protocol;
 using EncDotNet.S100.Addins.Protocol.Position.V1;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Position;
 using EncDotNet.S100.Quantities;
@@ -365,6 +367,9 @@ public sealed class GrpcPositionSource : IPositionSource
             }
         }
 
+        /// <summary>What an error names: the address, or a local add-in's name.</summary>
+        private string Address => _host is null && _channelAccessor() is { } channel ? channel.Target : _displayName;
+
         public PositionConnectionStatus ConnectionStatus => _host?.Status switch
         {
             { State: OutOfProcAddinState.Restarting } restarting => new PositionConnectionStatus
@@ -372,14 +377,16 @@ public sealed class GrpcPositionSource : IPositionSource
                 State = PositionConnectionState.Restarting,
                 RestartAttempt = restarting.RestartAttempt,
                 MaxRestartAttempts = restarting.MaxRestartAttempts,
-                Error = restarting.Error,
+                Error = restarting.Error?.Detail ?? restarting.Error?.Message,
+                Failure = restarting.Error,
             },
             { State: OutOfProcAddinState.Faulted or OutOfProcAddinState.Stopped } ended => new PositionConnectionStatus
             {
                 State = PositionConnectionState.Stopped,
                 RestartAttempt = ended.RestartAttempt,
                 MaxRestartAttempts = ended.MaxRestartAttempts,
-                Error = ended.Error,
+                Error = ended.Error?.Detail ?? ended.Error?.Message,
+                Failure = ended.Error,
             },
             { State: OutOfProcAddinState.Starting } => PositionConnectionStatus.Connecting,
             _ => _streamStatus,
@@ -456,7 +463,7 @@ public sealed class GrpcPositionSource : IPositionSource
                     {
                         State = PositionConnectionState.WaitingToRetry,
                         Error = reported?.Error ?? PositionEndpointProbe.ErrorText(ex),
-                        Failure = PositionEndpointProbe.Classify(ex),
+                        Failure = reported?.Failure ?? AddinErrors.FromCall(ex, Address, AddinCapabilities.PositionProviderV1),
                         IsAuthenticationFailure = reported?.IsAuthenticationFailure == true
                             || rpcStatus is StatusCode.Unauthenticated or StatusCode.PermissionDenied,
                         RetryAt = _timeProvider.GetRealTime().GetUtcNow() + wait,
@@ -547,24 +554,26 @@ public sealed class GrpcPositionSource : IPositionSource
                 {
                     State = PositionConnectionState.PermissionDenied,
                     Error = message,
-                    Failure = PositionConnectionFailure.PermissionDenied,
+                    Failure = new CodedError(ConnectionErrors.NoPermission).WithDetail(message),
                 },
                 PositionStreamState.Unavailable => new PositionConnectionStatus
                 {
                     State = PositionConnectionState.Unavailable,
                     Error = message,
-                    Failure = PositionConnectionFailure.Unavailable,
+                    Failure = new CodedError(ConnectionErrors.Unavailable).WithDetail(message),
                 },
                 PositionStreamState.AuthFailed => new PositionConnectionStatus
                 {
                     State = PositionConnectionState.WaitingToRetry,
                     Error = message,
+                    Failure = new CodedError(ConnectionErrors.KeyRefused).WithDetail(message),
                     IsAuthenticationFailure = true,
                 },
                 PositionStreamState.Reconnecting or PositionStreamState.Error => new PositionConnectionStatus
                 {
                     State = PositionConnectionState.WaitingToRetry,
                     Error = message,
+                    Failure = new CodedError(ConnectionErrors.ReportedBySource).WithDetail(message),
                 },
                 _ => null,
             };

@@ -2,6 +2,7 @@ using System.Threading.Channels;
 using EncDotNet.S100.Addins.Fleet;
 using EncDotNet.S100.Addins.Host;
 using EncDotNet.S100.Addins.Protocol.Fleet.V1;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Tracking.Fleet;
 using Google.Protobuf;
 using Grpc.Core;
@@ -184,7 +185,8 @@ public sealed class FleetFeedTests : IAsyncLifetime
             Status = new FleetStreamStatusProto { State = FleetStreamState.Error, Message = "Upstream timeout" },
         });
         await WaitForAsync(feed, () => feed.State == AddinFleetFeedState.Waiting);
-        Assert.Equal("Upstream timeout", feed.Error);
+        Assert.Equal(ConnectionErrors.ReportedBySource, feed.Error?.Code);
+        Assert.Equal("Upstream timeout", feed.Error?.Detail);
 
         _provider.Send(new FleetServerEvent
         {

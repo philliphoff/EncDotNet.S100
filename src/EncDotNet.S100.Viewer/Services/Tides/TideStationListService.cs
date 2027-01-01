@@ -1,3 +1,4 @@
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Tides.Stations;
 using EncDotNet.S100.Tides.Stations.Mirror;
 using EncDotNet.S100.Tides.Stations.Noaa;
@@ -139,7 +140,7 @@ internal sealed class TideStationListService
     public NoaaDownloadProgress? DownloadProgress { get; private set; }
 
     /// <summary>Why the last download failed, or <c>null</c>.</summary>
-    public string? LastError { get; private set; }
+    public CodedError? LastError { get; private set; }
 
     /// <summary>
     /// Whether the last refresh found nothing newer than the list, so kept
@@ -295,7 +296,7 @@ internal sealed class TideStationListService
         catch (Exception ex) when (ex is HttpRequestException or IOException or UnauthorizedAccessException or System.Text.Json.JsonException or InvalidOperationException)
         {
             _logger?.LogWarning(ex, "Downloading the NOAA tide station list failed");
-            Raise(() => LastError = ex.Message);
+            Raise(() => LastError = ConnectionErrors.From(ex, (_noaa?.BaseAddress ?? NoaaTideStationClientOptions.DefaultBaseAddress).AbsoluteUri));
             return false;
         }
         finally

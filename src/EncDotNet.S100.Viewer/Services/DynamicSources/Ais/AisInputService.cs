@@ -5,6 +5,7 @@ using EncDotNet.S100.Addins.Protocol;
 using EncDotNet.S100.Addins.Protocol.V1;
 using EncDotNet.S100.Collections;
 using EncDotNet.S100.Collections.Library;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Ais;
@@ -877,12 +878,12 @@ internal sealed class AisInputService : IInputSetHost, IAsyncDisposable, IDispos
         {
             _logger.LogInformation("Blocked launch of untrusted add-in {Id} ({State}).", id, ex.TrustState);
             var state = MapTrustState(ex.TrustState);
-            SetProblem(connection, cancellationToken, new Problem(state, ex.Message));
+            SetProblem(connection, cancellationToken, new Problem(state, CodedError.From(ex)));
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             _logger.LogWarning(ex, "The AIS input {Id} couldn't be started.", id);
-            SetProblem(connection, cancellationToken, new Problem(AisInputState.Stopped, ex.Message));
+            SetProblem(connection, cancellationToken, new Problem(AisInputState.Stopped, CodedError.From(ex)));
         }
 
         lock (_gate)
@@ -920,7 +921,7 @@ internal sealed class AisInputService : IInputSetHost, IAsyncDisposable, IDispos
                 var receiverAddress = AddressOf(input);
                 if ((_nmeaHub?.GetOrCreate(receiverAddress) ?? NmeaInput.Parse(receiverAddress, _time)) is not { } lines)
                 {
-                    SetProblem(connection, cancellationToken, new Problem(AisInputState.NeedsSettings, Strings.AisInput_AddressMissing));
+                    SetProblem(connection, cancellationToken, new Problem(AisInputState.NeedsSettings, new CodedError(ConnectionErrors.AddressInvalid), Strings.AisInput_AddressMissing));
                     return;
                 }
 
@@ -932,7 +933,7 @@ internal sealed class AisInputService : IInputSetHost, IAsyncDisposable, IDispos
                 {
                     if (!TryEndpointOf(input, out var endpoint))
                     {
-                        SetProblem(connection, cancellationToken, new Problem(AisInputState.NeedsSettings, Strings.AisInput_EndpointInvalid));
+                        SetProblem(connection, cancellationToken, new Problem(AisInputState.NeedsSettings, new CodedError(ConnectionErrors.AddressInvalid), Strings.AisInput_EndpointInvalid));
                         return;
                     }
 
@@ -940,7 +941,7 @@ internal sealed class AisInputService : IInputSetHost, IAsyncDisposable, IDispos
                     var key = ResolveKey(input);
                     if (key is null && endpoint is null)
                     {
-                        SetProblem(connection, cancellationToken, new Problem(AisInputState.KeyNeeded, Strings.AisInput_KeyMissing));
+                        SetProblem(connection, cancellationToken, new Problem(AisInputState.KeyNeeded, new CodedError(ConnectionErrors.SettingMissing, "API key"), Strings.AisInput_KeyMissing));
                         return;
                     }
 
@@ -956,7 +957,7 @@ internal sealed class AisInputService : IInputSetHost, IAsyncDisposable, IDispos
                 {
                     if (!TryEndpointOf(input, out var endpoint))
                     {
-                        SetProblem(connection, cancellationToken, new Problem(AisInputState.NeedsSettings, Strings.AisInput_EndpointInvalid));
+                        SetProblem(connection, cancellationToken, new Problem(AisInputState.NeedsSettings, new CodedError(ConnectionErrors.AddressInvalid), Strings.AisInput_EndpointInvalid));
                         return;
                     }
 
@@ -975,13 +976,13 @@ internal sealed class AisInputService : IInputSetHost, IAsyncDisposable, IDispos
             case AisInputKind.Remote:
                 if (!Uri.TryCreate(AddressOf(input), UriKind.Absolute, out var address))
                 {
-                    SetProblem(connection, cancellationToken, new Problem(AisInputState.NeedsSettings, Strings.AisInput_AddressMissing));
+                    SetProblem(connection, cancellationToken, new Problem(AisInputState.NeedsSettings, new CodedError(ConnectionErrors.AddressInvalid), Strings.AisInput_AddressMissing));
                     return;
                 }
 
                 if (!AddinChannelFactory.IsAllowedRemoteAddress(address))
                 {
-                    SetProblem(connection, cancellationToken, new Problem(AisInputState.NeedsHttps, Strings.AisInput_HttpsNeeded));
+                    SetProblem(connection, cancellationToken, new Problem(AisInputState.NeedsHttps, new CodedError(ConnectionErrors.HttpsNeeded)));
                     return;
                 }
 
@@ -1027,14 +1028,14 @@ internal sealed class AisInputService : IInputSetHost, IAsyncDisposable, IDispos
 
         if (discovered is null || discovered.Manifest is null)
         {
-            SetProblem(connection, cancellationToken, new Problem(AisInputState.Stopped, Strings.AisInput_AddinMissing));
+            SetProblem(connection, cancellationToken, new Problem(AisInputState.Stopped, new CodedError(AddinErrors.Missing)));
             return null;
         }
 
         if (!discovered.IsAllowed)
         {
             var state = MapTrustState(discovered.TrustState);
-            SetProblem(connection, cancellationToken, new Problem(state, ProblemTextForTrustState(discovered.TrustState)));
+            SetProblem(connection, cancellationToken, new Problem(state, new CodedError(AddinErrors.Of(discovered.TrustState) ?? AddinErrors.NeedsReview)));
             return null;
         }
 
@@ -1045,7 +1046,7 @@ internal sealed class AisInputService : IInputSetHost, IAsyncDisposable, IDispos
         {
             SetProblem(connection, cancellationToken, new Problem(
                 missingStatic.Kind == SourceOptionKind.Secret ? AisInputState.KeyNeeded : AisInputState.NeedsSettings,
-                string.Format(CultureInfo.CurrentCulture, Strings.AisInput_OptionMissingFormat, missingStatic.Label)));
+                new CodedError(ConnectionErrors.SettingMissing, missingStatic.Label)));
             return null;
         }
 
@@ -1064,7 +1065,7 @@ internal sealed class AisInputService : IInputSetHost, IAsyncDisposable, IDispos
         {
             SetProblem(connection, cancellationToken, new Problem(
                 missing.Kind == SourceOptionKind.Secret ? AisInputState.KeyNeeded : AisInputState.NeedsSettings,
-                string.Format(CultureInfo.CurrentCulture, Strings.AisInput_OptionMissingFormat, missing.Label)));
+                new CodedError(ConnectionErrors.SettingMissing, missing.Label)));
             return null;
         }
 
@@ -1201,6 +1202,7 @@ internal sealed class AisInputService : IInputSetHost, IAsyncDisposable, IDispos
             Settings = input,
             Name = name,
             State = state,
+            Advice = input.IsOn ? connection?.Problem?.Advice : null,
             Address = AddressOf(input),
             Manifest = connection?.Manifest,
             Addin = addin,
@@ -1284,14 +1286,6 @@ internal sealed class AisInputService : IInputSetHost, IAsyncDisposable, IDispos
         _ => AisInputState.Stopped,
     };
 
-    private static string ProblemTextForTrustState(AddinTrustState trustState) => trustState switch
-    {
-        AddinTrustState.PendingReview => Strings.AisInputs_Problem_NeedsReview,
-        AddinTrustState.Changed => Strings.AisInputs_Problem_Changed,
-        AddinTrustState.Denied => Strings.AisInputs_Problem_Blocked,
-        _ => Strings.AisInput_AddinMissing,
-    };
-
     private static AisConnectionStatus? HostConnection(OutOfProcAddinStatus? status) => status?.State switch
     {
         null => null,
@@ -1302,14 +1296,16 @@ internal sealed class AisInputService : IInputSetHost, IAsyncDisposable, IDispos
             State = AisConnectionState.Restarting,
             RestartAttempt = status.RestartAttempt,
             MaxRestartAttempts = status.MaxRestartAttempts,
-            Error = status.Error,
+            Error = status.Error?.Detail ?? status.Error?.Message,
+            Failure = status.Error,
         },
         _ => new AisConnectionStatus
         {
             State = AisConnectionState.Stopped,
             RestartAttempt = status.RestartAttempt,
             MaxRestartAttempts = status.MaxRestartAttempts,
-            Error = status.Error,
+            Error = status.Error?.Detail ?? status.Error?.Message,
+            Failure = status.Error,
         },
     };
 
@@ -1489,12 +1485,7 @@ internal sealed class AisInputService : IInputSetHost, IAsyncDisposable, IDispos
 
             if (_secrets is not { IsAvailable: true } store)
             {
-                throw new SecretStoreException(input.Kind switch
-                {
-                    AisInputKind.AisStream => string.Format(CultureInfo.CurrentCulture, Strings.AisInput_NoSecretStoreFormat, AisFeedOptions.KeyEnvironmentVariable),
-                    AisInputKind.OpenWaters => string.Format(CultureInfo.CurrentCulture, Strings.AisInput_NoSecretStoreFormat, OpenWatersFeedOptions.TokenEnvironmentVariable),
-                    _ => Strings.AisInput_NoSecretStore,
-                });
+                throw new SecretStoreException();
             }
 
             var name = SecretName(input, field.Name);
@@ -1713,12 +1704,16 @@ internal sealed class AisInputService : IInputSetHost, IAsyncDisposable, IDispos
     }
 
     /// <summary>Why an input that's on isn't connected, when no connection can say.</summary>
-    private sealed record Problem(AisInputState State, string Error)
+    /// <param name="State">The input's state.</param>
+    /// <param name="Error">What's wrong.</param>
+    /// <param name="Advice">What to do about it, in the UI language, when that's more than the error's own text says.</param>
+    private sealed record Problem(AisInputState State, CodedError Error, string? Advice = null)
     {
         public AisConnectionStatus ToConnection(OutOfProcAddinStatus? host) => new()
         {
             State = AisConnectionState.Stopped,
-            Error = Error,
+            Error = Error.Detail ?? Error.Message,
+            Failure = Error,
             IsAuthenticationFailure = State == AisInputState.KeyNeeded,
             RestartAttempt = host?.RestartAttempt ?? 0,
             MaxRestartAttempts = host?.MaxRestartAttempts ?? 0,

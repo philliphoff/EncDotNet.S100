@@ -94,7 +94,7 @@ public sealed class HeadlessLibrary : ILibraryReader, ILibraryEditor
         LibraryNodeText.SourceName(source, collection),
         LibraryNodeText.KindOf(source.Definition),
         source.State.ToString().ToLowerInvariant(),
-        source.Error,
+        source.Error?.ToString(),
         source.Index?.Items.Count ?? 0,
         source.Index?.IndexedAt,
         LibraryNodeText.Status(StatusInput(collection, [source])).Line,

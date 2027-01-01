@@ -65,7 +65,7 @@ internal static class SonarText
     private static string Failure(SonarSnapshot sonar)
     {
         var failed = sonar.Inputs.FirstOrDefault(static i => i.State == SonarInputState.Failed);
-        return string.Format(Culture, Strings.Sonar_Status_InputFailed, failed?.Input.DisplayName, failed?.Error);
+        return string.Format(Culture, Strings.Sonar_Status_InputFailed, failed?.Input.DisplayName, failed?.Error is { } error ? ErrorText.WithCode(error) : null);
     }
 
     /// <summary>A finding in a few words: "Too little water: 0.3 m under the keel".</summary>

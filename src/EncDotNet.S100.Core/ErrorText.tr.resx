@@ -48,4 +48,48 @@
     <value>Rotada ikiden az rota noktası var.</value>
     <comment>machine 427865f9</comment>
   </data>
+  <data name="SND3001" xml:space="preserve">
+    <value>{0} adlı bir bilgisayar bulunamadı. Adresi kontrol edin.</value>
+    <comment>machine 185938c6</comment>
+  </data>
+  <data name="SND3002" xml:space="preserve">
+    <value>{0} adresinden yanıt yok. Çalıştığını ve adresin doğru olduğunu kontrol edin.</value>
+    <comment>machine 4e464889</comment>
+  </data>
+  <data name="SND3003" xml:space="preserve">
+    <value>{0} zamanında yanıt vermedi.</value>
+    <comment>machine ca960d9b</comment>
+  </data>
+  <data name="SND3004" xml:space="preserve">
+    <value>{0} sunucusuna ulaşıldı ancak bu bilgisayar sunucunun sertifikasına güvenmiyor.</value>
+    <comment>machine fb1909e9</comment>
+  </data>
+  <data name="SND3005" xml:space="preserve">
+    <value>{0} yanıt verdi ancak güvenli bağlantı kurmadı. Portu kontrol edin.</value>
+    <comment>machine 5bf8fe70</comment>
+  </data>
+  <data name="SND3006" xml:space="preserve">
+    <value>Uç nokta şunu sunmuyor: {0}.</value>
+    <comment>machine 2bd606e9</comment>
+  </data>
+  <data name="SND3007" xml:space="preserve">
+    <value>Anahtar reddedildi. Başka bir anahtar girin.</value>
+    <comment>machine 0a365d41</comment>
+  </data>
+  <data name="SND3010" xml:space="preserve">
+    <value>Bağlantı kurulamadı. Ayrıntılar günlüklerde.</value>
+    <comment>machine a2e63d86</comment>
+  </data>
+  <data name="SND3014" xml:space="preserve">
+    <value>Bu bilgisayarda parolaları ve anahtarları güvenle saklayacak bir yer olmadığından bunlar kaydedilemiyor.</value>
+    <comment>machine b8a84414</comment>
+  </data>
+  <data name="SND3016" xml:space="preserve">
+    <value>{0} ayarlanmamış.</value>
+    <comment>machine 3c4a5ae5</comment>
+  </data>
+  <data name="SND3018" xml:space="preserve">
+    <value>Başka bir bilgisayar için https kullanın. http yalnızca localhost ile çalışır.</value>
+    <comment>machine 8550043b</comment>
+  </data>
 </root>

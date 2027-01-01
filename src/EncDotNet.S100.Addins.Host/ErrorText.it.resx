@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <data name="SND3101" xml:space="preserve">
+    <value>Questo componente aggiuntivo non è ancora stato controllato. Controllalo e consentilo perché SoundCharts possa avviarlo.</value>
+    <comment>machine caa273cd</comment>
+  </data>
+  <data name="SND3102" xml:space="preserve">
+    <value>Alcuni file di questo componente aggiuntivo sono cambiati dall’ultima volta che è stato consentito. Ricontrollalo perché SoundCharts possa avviarlo.</value>
+    <comment>machine 87aba891</comment>
+  </data>
+  <data name="SND3103" xml:space="preserve">
+    <value>Hai scelto di non eseguire questo componente aggiuntivo. Controllalo se vuoi consentirlo.</value>
+    <comment>machine 9202b31f</comment>
+  </data>
+  <data name="SND3104" xml:space="preserve">
+    <value>Il componente aggiuntivo non è nella cartella dei componenti aggiuntivi.</value>
+    <comment>machine 8f136593</comment>
+  </data>
+</root>

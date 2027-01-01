@@ -6,7 +6,7 @@ using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using EncDotNet.S100.Addins.Ais;
 using EncDotNet.S100.Addins.Host;
-using EncDotNet.S100.DynamicSources.Ais;
+using EncDotNet.S100.Core;
 
 namespace EncDotNet.S100.Addins.Tests;
 
@@ -39,7 +39,7 @@ public sealed class AisEndpointProbeTests
 
             var result = await AisEndpointProbe.TryAsync(address, SampleAddinCollection.WaitTimeout, ct);
 
-            Assert.True(result.Manifest is not null, $"The probe failed: {result.Failure}, {result.Error}");
+            Assert.True(result.Manifest is not null, $"The probe failed: {result.Failure}");
             Assert.Equal("sample.ais.simulator", result.Manifest.Id);
             Assert.Equal(2, AddinOptionSchemaMapper.ToSourceOptionFields(result.Manifest).Count);
         }
@@ -57,7 +57,7 @@ public sealed class AisEndpointProbeTests
             new Uri($"http://127.0.0.1:{FreePort()}"), SampleAddinCollection.WaitTimeout, TestContext.Current.CancellationToken);
 
         Assert.Null(result.Manifest);
-        Assert.Equal(AisConnectionFailure.Unreachable, result.Failure);
+        Assert.Equal(ConnectionErrors.Unreachable, result.Failure?.Code);
     }
 
     [Fact]
@@ -69,7 +69,7 @@ public sealed class AisEndpointProbeTests
         var address = new Uri($"http://127.0.0.1:{((IPEndPoint)silent.LocalEndpoint).Port}");
 
         var result = await AisEndpointProbe.TryAsync(address, TimeSpan.FromMilliseconds(200), ct);
-        Assert.Equal(AisConnectionFailure.TimedOut, result.Failure);
+        Assert.Equal(ConnectionErrors.TimedOut, result.Failure?.Code);
 
         using var cancel = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => AisEndpointProbe.TryAsync(address, cancellationToken: cancel.Token));
@@ -105,7 +105,7 @@ public sealed class AisEndpointProbeTests
             new Uri($"https://localhost:{((IPEndPoint)listener.LocalEndpoint).Port}"), SampleAddinCollection.WaitTimeout, ct);
 
         Assert.Null(result.Manifest);
-        Assert.Equal(AisConnectionFailure.UntrustedCertificate, result.Failure);
+        Assert.Equal(ConnectionErrors.CertificateUntrusted, result.Failure?.Code);
         await server.WaitAsync(SampleAddinCollection.WaitTimeout, ct);
     }
 

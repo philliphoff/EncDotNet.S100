@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Threading.Channels;
 using EncDotNet.S100.Collections.Indexing;
 using EncDotNet.S100.Collections.Persistence;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.S128;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -484,7 +485,7 @@ public sealed class CollectionLibrary : IDisposable
         RaiseChanged();
 
         SourceIndex? index = null;
-        string? error = null;
+        CodedError? error = null;
         // Name the source by display name and kind only: its location can
         // carry credentials (e.g. a signed URL).
         var sourceName = source.DisplayName ?? sourceId.ToString();
@@ -505,7 +506,7 @@ public sealed class CollectionLibrary : IDisposable
         }
         catch (Exception ex)
         {
-            error = ex.Message;
+            error = ConnectionErrors.From(ex, sourceName);
             _logger.LogWarning(ex, "Indexing collection source {Source} ({Kind}) failed: {Reason}",
                 sourceName, sourceKind, ex.Message);
         }
@@ -683,7 +684,7 @@ public sealed class CollectionLibrary : IDisposable
 
         public LibrarySourceState State { get; set; } = LibrarySourceState.Pending;
 
-        public string? Error { get; set; }
+        public CodedError? Error { get; set; }
     }
 
     private sealed record SessionCatalogue(S128CatalogueSource Source, SourceIndex Index);

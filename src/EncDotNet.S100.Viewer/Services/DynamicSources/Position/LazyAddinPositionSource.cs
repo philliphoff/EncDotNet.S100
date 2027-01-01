@@ -168,7 +168,7 @@ internal sealed class LazyAddinPositionSource : IPositionSource
                     {
                         State = PositionConnectionState.Stopped,
                         Error = ex.Message,
-                        Failure = PositionConnectionFailures.Classify(ex),
+                        Failure = AddinErrors.FromStart(ex),
                     };
                 }
 

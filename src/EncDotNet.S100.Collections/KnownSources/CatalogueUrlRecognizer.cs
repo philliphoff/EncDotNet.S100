@@ -1,3 +1,5 @@
+using EncDotNet.S100.Core;
+
 namespace EncDotNet.S100.Collections.KnownSources;
 
 /// <summary>
@@ -49,7 +51,10 @@ public sealed class CatalogueUrlRecognizer
         }
         catch (Exception ex) when (ex is HttpRequestException or IOException or TaskCanceledException)
         {
-            return new CatalogueUrlRecognition(null, CatalogueUrlProblem.Unreadable, ex.Message);
+            return new CatalogueUrlRecognition(null, CatalogueUrlProblem.Unreadable, null)
+            {
+                Error = ConnectionErrors.From(ex, uri.AbsoluteUri),
+            };
         }
 
         if (probe.Format is { } format)
@@ -63,8 +68,12 @@ public sealed class CatalogueUrlRecognizer
 /// <summary>What <see cref="CatalogueUrlRecognizer.RecognizeAsync"/> found.</summary>
 /// <param name="Source">The recognised catalogue or feed, or <see langword="null"/>.</param>
 /// <param name="Problem">Why nothing was recognised, or <see langword="null"/> when <paramref name="Source"/> is set.</param>
-/// <param name="Detail">The error's message (<see cref="CatalogueUrlProblem.Unreadable"/>) or the root element (<see cref="CatalogueUrlProblem.UnsupportedRoot"/>).</param>
-public sealed record CatalogueUrlRecognition(KnownCatalogueSource? Source, CatalogueUrlProblem? Problem, string? Detail);
+/// <param name="Detail">The root element (<see cref="CatalogueUrlProblem.UnsupportedRoot"/>).</param>
+public sealed record CatalogueUrlRecognition(KnownCatalogueSource? Source, CatalogueUrlProblem? Problem, string? Detail)
+{
+    /// <summary>Why the URL couldn't be read (<see cref="CatalogueUrlProblem.Unreadable"/>).</summary>
+    public CodedError? Error { get; init; }
+}
 
 /// <summary>Why a URL is not a catalogue or feed that can be added.</summary>
 public enum CatalogueUrlProblem

@@ -11,6 +11,7 @@ internal sealed record PositionInput
     public required string Name { get; init; }
     public required PositionInputState State { get; init; }
     public required PositionProviderStatus Status { get; init; }
+    public string? Advice { get; init; }
     public AddinManifest? Manifest { get; init; }
     public DiscoveredAddin? Addin { get; init; }
     public string? Address { get; init; }

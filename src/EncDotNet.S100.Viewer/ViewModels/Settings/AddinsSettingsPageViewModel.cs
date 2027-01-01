@@ -67,7 +67,7 @@ internal sealed class AddinSettingsItemViewModel : ViewModelBase
     public string Location => _addin.Manifest?.ManifestDirectory ?? _addin.ManifestPath;
 
     /// <summary>Validation error for invalid manifests.</summary>
-    public string? Error => _addin.Error;
+    public string? Error => _addin.Error is { } error ? ErrorText.WithCode(error) : null;
 
     /// <summary>Whether <see cref="Error"/> is present.</summary>
     public bool HasError => !string.IsNullOrWhiteSpace(Error);

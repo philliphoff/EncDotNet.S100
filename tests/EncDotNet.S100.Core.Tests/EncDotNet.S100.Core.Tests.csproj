@@ -25,4 +25,8 @@
     <Compile Include="..\_shared\TestContentKinds.cs" Link="TestSupport\TestContentKinds.cs" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\_shared\HelpPage.cs" Link="HelpPage.cs" />
+  </ItemGroup>
+
 </Project>

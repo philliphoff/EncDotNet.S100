@@ -9863,14 +9863,6 @@
     <value>{0} antwortet nicht. Sie sehen die früher empfangenen Warnungen.</value>
     <comment>machine bd77a8f9</comment>
   </data>
-  <data name="Received_NotARoute" xml:space="preserve">
-    <value>Diese Datei ist keine RTZ- oder S-421-Route.</value>
-    <comment>machine 80a281fc</comment>
-  </data>
-  <data name="Received_TooFewWaypoints" xml:space="preserve">
-    <value>Die Route hat weniger als zwei Wegpunkte.</value>
-    <comment>machine 427865f9</comment>
-  </data>
   <data name="Received_OlderEditionFormat" xml:space="preserve">
     <value>Nicht als Route angezeigt: Ausgabe {0} dieser Route ist bereits geöffnet.</value>
     <comment>machine d0eae9e5</comment>
@@ -12740,33 +12732,13 @@
     <value>aisstream.io benötigt einen API-Schlüssel. Geben Sie einen ein oder den Endpunkt eines anderen Dienstes, der dasselbe Protokoll verwendet.</value>
     <comment>machine a91ed181</comment>
   </data>
-  <data name="AisInput_KeyRefused" xml:space="preserve">
-    <value>Der Schlüssel wurde abgelehnt. Geben Sie einen anderen ein.</value>
-    <comment>machine 0a365d41</comment>
-  </data>
   <data name="AisInput_EndpointInvalid" xml:space="preserve">
     <value>Geben Sie für den Endpunkt eine Adresse mit ws:// oder wss:// ein oder lassen Sie das Feld leer.</value>
     <comment>machine bdd532dc</comment>
   </data>
-  <data name="AisInput_HttpsNeeded" xml:space="preserve">
-    <value>Verwenden Sie für einen anderen Computer https. http funktioniert nur mit localhost.</value>
-    <comment>machine 8550043b</comment>
-  </data>
-  <data name="AisInput_AddinMissing" xml:space="preserve">
-    <value>Das Add-in ist nicht im Add-in-Ordner.</value>
-    <comment>machine 8f136593</comment>
-  </data>
-  <data name="AisInput_OptionMissingFormat" xml:space="preserve">
-    <value>{0} ist nicht festgelegt.</value>
-    <comment>machine 3c4a5ae5</comment>
-  </data>
   <data name="AisInput_NoSecretStoreFormat" xml:space="preserve">
     <value>Dieser Computer hat keinen sicheren Speicherort für den Schlüssel, daher kann er nicht gespeichert werden. Setzen Sie stattdessen die Umgebungsvariable {0}.</value>
     <comment>machine 8ed5d080</comment>
-  </data>
-  <data name="AisInput_NoSecretStore" xml:space="preserve">
-    <value>Dieser Computer hat keinen sicheren Speicherort für Passwörter und Schlüssel, daher können sie nicht gespeichert werden.</value>
-    <comment>machine b8a84414</comment>
   </data>
   <data name="AisInputs_Header" xml:space="preserve">
     <value>EINGÄNGE</value>
@@ -13064,41 +13036,17 @@
     <value>{0} s</value>
     <comment>machine dae58fb2</comment>
   </data>
-  <data name="AisInputs_Problem_HostNotFoundFormat" xml:space="preserve">
-    <value>Kein Computer mit dem Namen {0} gefunden. Prüfen Sie die Adresse.</value>
-    <comment>machine 185938c6</comment>
-  </data>
-  <data name="AisInputs_Problem_UnreachableFormat" xml:space="preserve">
-    <value>Unter {0} antwortet nichts. Prüfen Sie, ob die Gegenstelle läuft und die Adresse stimmt.</value>
-    <comment>machine 4e464889</comment>
-  </data>
-  <data name="AisInputs_Problem_TimedOutFormat" xml:space="preserve">
-    <value>{0} hat nicht rechtzeitig geantwortet.</value>
-    <comment>machine ca960d9b</comment>
-  </data>
   <data name="AisInputs_Problem_Certificate" xml:space="preserve">
     <value>Dieser Computer vertraut dem Zertifikat nicht. Installieren Sie das Zertifikat des Ausstellers oder verwenden Sie eine Adresse mit vertrauenswürdigem Zertifikat.</value>
     <comment>machine b8b9fb93</comment>
-  </data>
-  <data name="AisInputs_Problem_CertificateFormat" xml:space="preserve">
-    <value>{0} wurde erreicht, aber dieser Computer vertraut dem Zertifikat nicht.</value>
-    <comment>machine fb1909e9</comment>
   </data>
   <data name="AisInputs_Problem_CertificateHint" xml:space="preserve">
     <value>Installieren Sie das Zertifikat des Ausstellers im Zertifikatspeicher des Systems oder verwenden Sie eine Adresse mit vertrauenswürdigem Zertifikat.</value>
     <comment>machine 78ac0622</comment>
   </data>
-  <data name="AisInputs_Problem_SecureFormat" xml:space="preserve">
-    <value>{0} hat geantwortet, aber nicht mit einer sicheren Verbindung. Prüfen Sie den Port.</value>
-    <comment>machine 5bf8fe70</comment>
-  </data>
   <data name="AisInputs_Problem_NotOfferedFormat" xml:space="preserve">
     <value>{0} hat geantwortet, stellt aber kein AIS für SoundCharts bereit.</value>
     <comment>machine b2c4fd3f</comment>
-  </data>
-  <data name="AisInputs_Problem_Unknown" xml:space="preserve">
-    <value>Die Verbindung ist fehlgeschlagen. Details stehen in den Protokollen.</value>
-    <comment>machine a2e63d86</comment>
   </data>
   <data name="AisInputDialog_AddReceiver" xml:space="preserve">
     <value>Empfänger hinzufügen</value>
@@ -15675,18 +15623,6 @@
   <data name="AisInputs_State_Blocked" xml:space="preserve">
     <value>Blockiert · wird nicht ausgeführt</value>
     <comment>machine 76e571c1</comment>
-  </data>
-  <data name="AisInputs_Problem_NeedsReview" xml:space="preserve">
-    <value>Dieses Add-in wurde noch nicht geprüft. Prüfen und erlauben Sie es, damit SoundCharts es starten kann.</value>
-    <comment>machine caa273cd</comment>
-  </data>
-  <data name="AisInputs_Problem_Changed" xml:space="preserve">
-    <value>Dateien in diesem Add-in wurden geändert, seit es zuletzt erlaubt wurde. Prüfen Sie es erneut, damit SoundCharts es starten kann.</value>
-    <comment>machine 87aba891</comment>
-  </data>
-  <data name="AisInputs_Problem_Blocked" xml:space="preserve">
-    <value>Sie haben entschieden, dieses Add-in nicht auszuführen. Prüfen Sie es, wenn Sie es erlauben möchten.</value>
-    <comment>machine 9202b31f</comment>
   </data>
   <data name="AisInputs_Review" xml:space="preserve">
     <value>Prüfen…</value>
@@ -19430,10 +19366,6 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <value>Geben Sie eine Adresse wie https://boat-pi.local:7443 ein, ohne Benutzernamen, Passwort oder Pfad. http funktioniert nur mit localhost.</value>
     <comment>machine ddab01a6</comment>
   </data>
-  <data name="SonarInputs_Error_NoSecretStore" xml:space="preserve">
-    <value>Auf diesem Computer können keine Schlüssel gespeichert werden, daher wurde dieser nicht übernommen.</value>
-    <comment>machine c307232c</comment>
-  </data>
   <data name="SonarInputs_Tested_SimulatedFormat" xml:space="preserve">
     <value>Verbunden: {0}. Dies ist ein Simulator: Seine Tiefen sind erfunden, daher wird er nur für sich allein verwendet.</value>
     <comment>machine 8c951844</comment>
@@ -21029,18 +20961,6 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   <data name="FleetSources_Error_EndpointPlain" xml:space="preserve">
     <value>Die Endpunkt-URL darf weder Anmeldedaten noch einen Pfad oder eine Abfrage enthalten.</value>
     <comment>machine 291065fd</comment>
-  </data>
-  <data name="FleetSources_Error_NoSecretStore" xml:space="preserve">
-    <value>Dieses Geheimnis konnte nicht gespeichert werden, da kein Geheimnisspeicher verfügbar ist.</value>
-    <comment>machine 36098343</comment>
-  </data>
-  <data name="FleetSources_Error_UnsupportedCapabilityFormat" xml:space="preserve">
-    <value>Der Endpunkt bietet {0} nicht an.</value>
-    <comment>machine 2bd606e9</comment>
-  </data>
-  <data name="FleetSources_Error_Timeout" xml:space="preserve">
-    <value>Der Endpunkt hat nicht rechtzeitig geantwortet.</value>
-    <comment>machine 824104c2</comment>
   </data>
   <data name="NotLive_Title" xml:space="preserve">
     <value>Nicht das aktuelle Geschehen</value>

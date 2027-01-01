@@ -1,6 +1,7 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.Input;
 using EncDotNet.S100.Viewer.Resources;
+using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.Tides;
 
 namespace EncDotNet.S100.Viewer.ViewModels;
@@ -58,7 +59,7 @@ internal sealed class TideStationListViewModel : ViewModelBase
 
     /// <summary>Why the last download failed, the stale notice, or that a refresh found nothing newer; empty when none.</summary>
     public string Note => _list.LastError is { } error
-        ? string.Format(CultureInfo.CurrentCulture, Strings.Tides_List_FailedFormat, error)
+        ? string.Format(CultureInfo.CurrentCulture, Strings.Tides_List_FailedFormat, ErrorText.WithCode(error))
         : _list.IsStale ? Strings.Tides_List_Stale
         : _list.IsUpToDate ? Strings.Tides_List_UpToDate
         : string.Empty;

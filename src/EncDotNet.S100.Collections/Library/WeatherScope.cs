@@ -1,6 +1,7 @@
 using System.Globalization;
 using EncDotNet.S100.Collections.KnownSources;
 using EncDotNet.S100.Collections.Weather;
+using EncDotNet.S100.Core;
 
 namespace EncDotNet.S100.Collections.Library;
 
@@ -98,7 +99,7 @@ public sealed class WeatherScope : LibraryCatalogueScope
     private IEnumerable<LibraryChoice> DatasetChoices => GroupOptions(DatasetsKey);
 
     /// <inheritdoc />
-    public override Task<string?> LoadAsync(CancellationToken cancellationToken = default) => TryLoadAsync(async () =>
+    public override Task<CodedError?> LoadAsync(CancellationToken cancellationToken = default) => TryLoadAsync(async () =>
     {
         _area = _service.Kind is WeatherServiceKind.GribIndex or WeatherServiceKind.WpcBulletins or WeatherServiceKind.NhcStorms
             ? null

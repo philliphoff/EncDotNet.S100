@@ -1,4 +1,5 @@
 using EncDotNet.S100.Addins.Sonar;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Sonar;
 using EncDotNet.S100.DynamicSources.Sonar.Transport;
@@ -223,7 +224,7 @@ public sealed partial class SonarServiceTests
         Assert.IsType<NmeaDepthSonarSource>(Open(SonarInputKind.Nmea, "tcp://boat:10110"));
         Assert.IsType<GrpcSonarSource>(Open(SonarInputKind.Remote, "https://boat:7443"));
         Assert.Null(Open(SonarInputKind.PingFrames, "10120"));
-        Assert.Throws<InvalidOperationException>(() => Open(SonarInputKind.Addin, "not.there"));
+        Assert.Equal("SND3104", Assert.Throws<CodedException>(() => Open(SonarInputKind.Addin, "not.there")).Error.Code.Id);
 
         // Its depths would be placed where own ship is now.
         Assert.Null(Open(SonarInputKind.Nmea, "/logs/depth.nmea"));

@@ -22,6 +22,7 @@ internal sealed class AisInputsViewModel : ViewModelBase, IDisposable
     private readonly AisInputService _service;
     private readonly IAisInputsShell _shell;
     private readonly Action<Action> _dispatch;
+    private readonly IUrlOpener _urls;
     private readonly TimeProvider _time;
     private readonly ITimeFormatProvider? _timeFormat;
     private readonly Func<Uri, CancellationToken, Task<AisEndpointProbeResult>> _probe;
@@ -34,6 +35,7 @@ internal sealed class AisInputsViewModel : ViewModelBase, IDisposable
     /// <param name="service">The inputs.</param>
     /// <param name="shell">The dialogs, Logs and the map.</param>
     /// <param name="dispatch">Runs an action on the UI thread.</param>
+    /// <param name="urls">Opens the help page for a problem's code.</param>
     /// <param name="timeProvider">The clock.</param>
     /// <param name="timeFormat">How times are shown.</param>
     /// <param name="probe">Tries an endpoint; <see langword="null"/> for <see cref="AisEndpointProbe"/>.</param>
@@ -41,6 +43,7 @@ internal sealed class AisInputsViewModel : ViewModelBase, IDisposable
         AisInputService service,
         IAisInputsShell shell,
         Action<Action> dispatch,
+        IUrlOpener urls,
         TimeProvider? timeProvider = null,
         ITimeFormatProvider? timeFormat = null,
         Func<Uri, CancellationToken, Task<AisEndpointProbeResult>>? probe = null)
@@ -48,9 +51,11 @@ internal sealed class AisInputsViewModel : ViewModelBase, IDisposable
         ArgumentNullException.ThrowIfNull(service);
         ArgumentNullException.ThrowIfNull(shell);
         ArgumentNullException.ThrowIfNull(dispatch);
+        ArgumentNullException.ThrowIfNull(urls);
         _service = service;
         _shell = shell;
         _dispatch = dispatch;
+        _urls = urls;
         _time = timeProvider ?? TimeProvider.System;
         _timeFormat = timeFormat;
         _probe = probe ?? (static (address, cancellation) => AisEndpointProbe.TryAsync(address, cancellationToken: cancellation));
@@ -249,7 +254,7 @@ internal sealed class AisInputsViewModel : ViewModelBase, IDisposable
             var item = Items.FirstOrDefault(x => x.Id == inputs[i].Id);
             if (item is null)
             {
-                Items.Insert(i, new AisInputItemViewModel(inputs[i], now, realNow, TimeFormat, _service.SetOn, ReviewAddin));
+                Items.Insert(i, new AisInputItemViewModel(inputs[i], now, realNow, TimeFormat, _service.SetOn, _urls, ReviewAddin));
                 continue;
             }
 

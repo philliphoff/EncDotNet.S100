@@ -60,7 +60,8 @@ public sealed class AddinCommandTests : IDisposable
 
         Assert.Equal(AddinValidateCommand.AddinFailedExitCode, exit);
         Assert.Contains("Warning: version is '9.9.9' in addin.json but '1.0.0' in the add-in.", stdout);
-        Assert.Contains("Error: Add-in 'example.other' reported mismatched runtime id 'sample.ais.simulator'.", stdout);
+        Assert.Contains("Error: SND3107: ", stdout);
+        Assert.Contains("Add-in 'example.other' reported mismatched runtime id 'sample.ais.simulator'.", stdout);
         Assert.Contains("  Not valid.", stdout);
     }
 

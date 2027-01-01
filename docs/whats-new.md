@@ -6,6 +6,13 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **Error codes for connections and add-ins.** When a live source, a download, an
+  online catalogue or an add-in fails, SoundCharts now says why in its own
+  language, with a code from `SND3001` to `SND3107`. `s100`, MCP and the logs give
+  the same code in English. See [Error codes](error-codes.md). In the libraries,
+  `ConnectionErrors.From` gives a failed connection a code, `AddinErrors` has the
+  add-ins' codes, and connection statuses hold a `CodedError` instead of a
+  message. A failed `import_route` over MCP is now always in English.
 - **Error codes for files.** When a file can't be opened or saved, SoundCharts
   now says why in its own language, with a code and a **Help** link. `s100` and
   the logs give the same code. Files have `SND1001` to `SND1013`, and anything

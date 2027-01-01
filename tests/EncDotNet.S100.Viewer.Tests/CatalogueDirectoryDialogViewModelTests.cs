@@ -400,7 +400,7 @@ public class CatalogueDirectoryDialogViewModelTests
         vm.CatalogueUrl = "https://example.test/c.xml";
         await ((CommunityToolkit.Mvvm.Input.IAsyncRelayCommand)vm.AddUrlCommand).ExecuteAsync(null);
 
-        Assert.Equal("offline", vm.UrlError);
+        Assert.Equal("The connection failed. Logs have the details. Technical reason: offline (SND3010)", vm.UrlError);
         Assert.False(vm.IsChecking);
     }
 

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using EncDotNet.S100.Collections.Feeds;
+using EncDotNet.S100.Core;
 
 namespace EncDotNet.S100.Cli.Infrastructure.Feeds;
 
@@ -74,7 +75,7 @@ internal static partial class FeedExporter
             {
                 TryDelete(temp);
                 failed.Add(id);
-                progress?.Report($"{item.Name}: {ex.Message}");
+                progress?.Report($"{item.Name}: {CodedError.From(ex)}");
             }
         }
 

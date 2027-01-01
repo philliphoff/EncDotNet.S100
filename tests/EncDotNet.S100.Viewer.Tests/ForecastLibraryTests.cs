@@ -2,6 +2,7 @@ using EncDotNet.S100.Collections;
 using EncDotNet.S100.Collections.Indexing;
 using EncDotNet.S100.Collections.KnownSources;
 using EncDotNet.S100.Collections.Library;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Mcp.Tools.Library;
 using EncDotNet.S100.Viewer.Library;
 using EncDotNet.S100.Viewer.ViewModels;
@@ -191,7 +192,7 @@ public sealed class ForecastLibraryTests : IDisposable
             {
                 TileBounds = [new GeoBounds(33.6, -81.6, 38.4, -76.8), new GeoBounds(33.6, -76.8, 38.4, -72)],
             },
-            "dbofs" => new ForecastModelSummary(m, null, 0, null, null, null, "404 Not Found"),
+            "dbofs" => new ForecastModelSummary(m, null, 0, null, null, null, new CodedError(ConnectionErrors.NothingThere, "noaa-s100-pds.s3.amazonaws.com")),
             "tbofs" => new ForecastModelSummary(m, Run, 13, 5_000_000, 3_000_000, new GeoBounds(27, -83, 28.5, -82))
             {
                 TileBounds = [new GeoBounds(27.5, -82.8, 27.8, -82.5)],

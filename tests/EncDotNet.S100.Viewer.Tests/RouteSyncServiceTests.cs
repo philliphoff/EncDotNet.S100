@@ -3,6 +3,7 @@ using EncDotNet.S100.Addins.Protocol;
 using EncDotNet.S100.Addins.Protocol.Routes.V1;
 using EncDotNet.S100.Addins.Protocol.V1;
 using EncDotNet.S100.Addins.Routes;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Viewer.Routing;
 using EncDotNet.S100.Viewer.Routing.Persistence;
@@ -290,7 +291,7 @@ public sealed class RouteSyncServiceTests : IDisposable
         public event EventHandler? Changed;
         public string DisplayName { get; } = displayName;
         public AddinRouteFeedState State { get; private set; } = AddinRouteFeedState.Stopped;
-        public string? Error { get; private set; }
+        public CodedError? Error { get; private set; }
         public AddinRouteCapabilities? Capabilities { get; private set; } = new("Puget Catalog", IsSimulated: false, SupportsRefreshCommand: true, RecommendedSyncInterval: null);
         public AddinRouteSnapshot Snapshot { get; private set; } = AddinRouteSnapshot.Empty;
         public int RefreshRequests { get; private set; }
@@ -322,7 +323,7 @@ public sealed class RouteSyncServiceTests : IDisposable
             string? error = null)
         {
             State = state;
-            Error = error;
+            Error = error is null ? null : new CodedError(ConnectionErrors.ReportedBySource).WithDetail(error);
             Snapshot = new AddinRouteSnapshot(routes, state, error, syncedAt);
             Changed?.Invoke(this, EventArgs.Empty);
         }

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Resources;
+using EncDotNet.S100.Core;
 
 namespace EncDotNet.S100.Collections.Library;
 
@@ -30,6 +31,15 @@ public static class LibraryText
 
     /// <summary>The string named <paramref name="name"/>, or the name itself when there is none.</summary>
     internal static string Get(string name) => Find(name) ?? name;
+
+    /// <summary>An error as a short status line says it: what's wrong, and the code to search for.</summary>
+    /// <param name="error">The error.</param>
+    internal static string Describe(CodedError error)
+    {
+        var culture = CultureInfo.CurrentUICulture;
+        var text = PseudoLanguage.Localize(error.Code.GetMessage(culture), culture);
+        return $"{string.Format(CultureInfo.CurrentCulture, text, [.. error.Values])} ({error.Code})";
+    }
 
     /// <summary>The text named <paramref name="name"/> about a number of things.</summary>
     /// <param name="name">The resource key without its plural category, e.g. <c>Library_StatusLine_Updates</c>.</param>

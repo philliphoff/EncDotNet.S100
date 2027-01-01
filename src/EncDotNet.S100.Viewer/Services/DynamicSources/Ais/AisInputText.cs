@@ -1,5 +1,6 @@
 using System.Globalization;
 using EncDotNet.S100.Collections.Library;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.DynamicSources.Ais;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services.InputSets;
@@ -61,52 +62,39 @@ internal static class AisInputText
         _ => Strings.AisInputs_State_Off,
     };
 
-    /// <summary>What's wrong with an input and what to do about it, or <see langword="null"/> when nothing is.</summary>
+    /// <summary>The error that keeps an input from receiving, or <see langword="null"/> when nothing is wrong.</summary>
     /// <param name="input">The input.</param>
-    public static string? Problem(AisInput input)
+    public static CodedError? Error(AisInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
-        var link = input.Status.Connection;
-        switch (input.State)
+        var failure = input.Status.Connection.Failure;
+        return input.State switch
         {
             // Subscribed, so it had a key and the service refused it.
-            case AisInputState.KeyNeeded when input.Status.IsSubscribed:
-                return Strings.AisInput_KeyRefused;
-            case AisInputState.KeyNeeded or AisInputState.NeedsSettings or AisInputState.NeedsHttps:
-                return link.Error;
-            case AisInputState.NeedsReview:
-                return Strings.AisInputs_Problem_NeedsReview;
-            case AisInputState.Changed:
-                return Strings.AisInputs_Problem_Changed;
-            case AisInputState.Blocked:
-                return Strings.AisInputs_Problem_Blocked;
-            case AisInputState.Retrying or AisInputState.Restarting or AisInputState.Stopped:
-                return link.Failure == AisConnectionFailure.UntrustedCertificate
-                    ? Strings.AisInputs_Problem_Certificate
-                    : Failure(link.Failure, link.Error, input.Address ?? input.Name);
-            default:
-                return null;
-        }
+            AisInputState.KeyNeeded when input.Status.IsSubscribed => failure ?? new CodedError(ConnectionErrors.KeyRefused),
+            AisInputState.KeyNeeded or AisInputState.NeedsSettings or AisInputState.NeedsHttps => failure,
+            AisInputState.NeedsReview or AisInputState.Changed or AisInputState.Blocked => failure,
+            AisInputState.Retrying or AisInputState.Restarting or AisInputState.Stopped => failure ?? new CodedError(ConnectionErrors.Failed),
+            _ => null,
+        };
     }
 
+    /// <summary>What's wrong with an input and what to do about it, or <see langword="null"/> when nothing is.</summary>
+    /// <param name="input">The input.</param>
+    public static string? Problem(AisInput input) => Error(input) is not { } error ? null
+        : input.Advice
+            ?? (error.Code == ConnectionErrors.CertificateUntrusted ? Strings.AisInputs_Problem_Certificate : Failure(error, input.Address ?? input.Name));
+
     /// <summary>Why a connection failed, in a sentence.</summary>
-    /// <param name="failure">The kind of failure.</param>
-    /// <param name="error">The failure in the transport's words, used when the kind isn't known.</param>
+    /// <param name="error">The error.</param>
     /// <param name="address">The address, or a name for what was tried.</param>
-    public static string Failure(AisConnectionFailure failure, string? error, string address)
+    public static string Failure(CodedError error, string address)
     {
+        ArgumentNullException.ThrowIfNull(error);
         ArgumentNullException.ThrowIfNull(address);
-        var host = Uri.TryCreate(address, UriKind.Absolute, out var uri) && uri.Host.Length > 0 ? uri.Host : address;
-        return failure switch
-        {
-            AisConnectionFailure.HostNotFound => Format(Strings.AisInputs_Problem_HostNotFoundFormat, host),
-            AisConnectionFailure.Unreachable => Format(Strings.AisInputs_Problem_UnreachableFormat, address.TrimEnd('/')),
-            AisConnectionFailure.TimedOut => Format(Strings.AisInputs_Problem_TimedOutFormat, host),
-            AisConnectionFailure.UntrustedCertificate => Format(Strings.AisInputs_Problem_CertificateFormat, host),
-            AisConnectionFailure.SecureConnection => Format(Strings.AisInputs_Problem_SecureFormat, host),
-            AisConnectionFailure.NotOffered => Format(Strings.AisInputs_Problem_NotOfferedFormat, host),
-            _ => string.IsNullOrWhiteSpace(error) ? Strings.AisInputs_Problem_Unknown : error,
-        };
+        return error.Code == ConnectionErrors.NotOffered
+            ? Format(Strings.AisInputs_Problem_NotOfferedFormat, Uri.TryCreate(address, UriKind.Absolute, out var uri) && uri.Host.Length > 0 ? uri.Host : address)
+            : ErrorText.WithDetail(error);
     }
 
     /// <summary>One line for all inputs, such as "2 of 5 inputs receiving · 1 not connecting".</summary>

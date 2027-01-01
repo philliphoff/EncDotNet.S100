@@ -9863,14 +9863,6 @@
     <value>{0} svarer ikke. Du ser varslene som ble mottatt tidligere.</value>
     <comment>machine bd77a8f9</comment>
   </data>
-  <data name="Received_NotARoute" xml:space="preserve">
-    <value>Denne filen er ikke en RTZ- eller S-421-rute.</value>
-    <comment>machine 80a281fc</comment>
-  </data>
-  <data name="Received_TooFewWaypoints" xml:space="preserve">
-    <value>Ruten har færre enn to veipunkter.</value>
-    <comment>machine 427865f9</comment>
-  </data>
   <data name="Received_OlderEditionFormat" xml:space="preserve">
     <value>Ikke vist som rute: Utgave {0} av denne ruten er allerede åpen.</value>
     <comment>machine d0eae9e5</comment>
@@ -12740,33 +12732,13 @@
     <value>aisstream.io krever en API-nøkkel. Skriv inn en, eller endepunktet til en annen tjeneste som bruker samme protokoll.</value>
     <comment>machine a91ed181</comment>
   </data>
-  <data name="AisInput_KeyRefused" xml:space="preserve">
-    <value>Nøkkelen ble avvist. Skriv inn en annen.</value>
-    <comment>machine 0a365d41</comment>
-  </data>
   <data name="AisInput_EndpointInvalid" xml:space="preserve">
     <value>Skriv inn en ws://- eller wss://-adresse for endepunktet, eller la feltet stå tomt.</value>
     <comment>machine bdd532dc</comment>
   </data>
-  <data name="AisInput_HttpsNeeded" xml:space="preserve">
-    <value>Bruk https for en annen datamaskin. http fungerer bare med localhost.</value>
-    <comment>machine 8550043b</comment>
-  </data>
-  <data name="AisInput_AddinMissing" xml:space="preserve">
-    <value>Tillegget er ikke i mappen for tillegg.</value>
-    <comment>machine 8f136593</comment>
-  </data>
-  <data name="AisInput_OptionMissingFormat" xml:space="preserve">
-    <value>{0} er ikke angitt.</value>
-    <comment>machine 3c4a5ae5</comment>
-  </data>
   <data name="AisInput_NoSecretStoreFormat" xml:space="preserve">
     <value>Denne datamaskinen har ikke noe trygt sted å oppbevare nøkkelen, så den kan ikke lagres. Angi miljøvariabelen {0} i stedet.</value>
     <comment>machine 8ed5d080</comment>
-  </data>
-  <data name="AisInput_NoSecretStore" xml:space="preserve">
-    <value>Denne datamaskinen har ikke noe trygt sted å oppbevare passord og nøkler, så de kan ikke lagres.</value>
-    <comment>machine b8a84414</comment>
   </data>
   <data name="AisInputs_Header" xml:space="preserve">
     <value>KILDER</value>
@@ -13064,41 +13036,17 @@
     <value>{0} s</value>
     <comment>machine dae58fb2</comment>
   </data>
-  <data name="AisInputs_Problem_HostNotFoundFormat" xml:space="preserve">
-    <value>Fant ingen datamaskin med navnet {0}. Kontroller adressen.</value>
-    <comment>machine 185938c6</comment>
-  </data>
-  <data name="AisInputs_Problem_UnreachableFormat" xml:space="preserve">
-    <value>Ingenting svarer på {0}. Kontroller at det kjører, og at adressen er riktig.</value>
-    <comment>machine 4e464889</comment>
-  </data>
-  <data name="AisInputs_Problem_TimedOutFormat" xml:space="preserve">
-    <value>{0} svarte ikke i tide.</value>
-    <comment>machine ca960d9b</comment>
-  </data>
   <data name="AisInputs_Problem_Certificate" xml:space="preserve">
     <value>Denne datamaskinen stoler ikke på sertifikatet. Installer utstederen, eller bruk en adresse med et klarert sertifikat.</value>
     <comment>machine b8b9fb93</comment>
-  </data>
-  <data name="AisInputs_Problem_CertificateFormat" xml:space="preserve">
-    <value>Fikk kontakt med {0}, men denne datamaskinen stoler ikke på sertifikatet.</value>
-    <comment>machine fb1909e9</comment>
   </data>
   <data name="AisInputs_Problem_CertificateHint" xml:space="preserve">
     <value>Installer sertifikatets utsteder i systemets sertifikatlager for klarerte utstedere, eller bruk en adresse med et klarert sertifikat.</value>
     <comment>machine 78ac0622</comment>
   </data>
-  <data name="AisInputs_Problem_SecureFormat" xml:space="preserve">
-    <value>{0} svarte, men ikke med en sikker tilkobling. Kontroller porten.</value>
-    <comment>machine 5bf8fe70</comment>
-  </data>
   <data name="AisInputs_Problem_NotOfferedFormat" xml:space="preserve">
     <value>{0} svarte, men leverer ikke AIS til SoundCharts.</value>
     <comment>machine b2c4fd3f</comment>
-  </data>
-  <data name="AisInputs_Problem_Unknown" xml:space="preserve">
-    <value>Tilkoblingen mislyktes. Du finner detaljer i loggene.</value>
-    <comment>machine a2e63d86</comment>
   </data>
   <data name="AisInputDialog_AddReceiver" xml:space="preserve">
     <value>Legg til mottaker</value>
@@ -15675,18 +15623,6 @@
   <data name="AisInputs_State_Blocked" xml:space="preserve">
     <value>Blokkert · kjøres ikke</value>
     <comment>machine 76e571c1</comment>
-  </data>
-  <data name="AisInputs_Problem_NeedsReview" xml:space="preserve">
-    <value>Dette tillegget er ikke gjennomgått ennå. Gjennomgå og tillat det før SoundCharts kan starte det.</value>
-    <comment>machine caa273cd</comment>
-  </data>
-  <data name="AisInputs_Problem_Changed" xml:space="preserve">
-    <value>Filer i dette tillegget er endret siden det sist ble tillatt. Gjennomgå det på nytt før SoundCharts kan starte det.</value>
-    <comment>machine 87aba891</comment>
-  </data>
-  <data name="AisInputs_Problem_Blocked" xml:space="preserve">
-    <value>Du valgte å ikke kjøre dette tillegget. Gjennomgå det hvis du vil tillate det.</value>
-    <comment>machine 9202b31f</comment>
   </data>
   <data name="AisInputs_Review" xml:space="preserve">
     <value>Gjennomgå …</value>
@@ -19430,10 +19366,6 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <value>Skriv inn en adresse som https://boat-pi.local:7443, uten brukernavn, passord eller bane. http fungerer bare med localhost.</value>
     <comment>machine ddab01a6</comment>
   </data>
-  <data name="SonarInputs_Error_NoSecretStore" xml:space="preserve">
-    <value>Nøkler kan ikke lagres på denne datamaskinen, så denne ble ikke tatt vare på.</value>
-    <comment>machine c307232c</comment>
-  </data>
   <data name="SonarInputs_Tested_SimulatedFormat" xml:space="preserve">
     <value>Tilkoblet: {0}. Dette er en simulator: Dybdene er oppdiktet, så den brukes alene.</value>
     <comment>machine 8c951844</comment>
@@ -21029,18 +20961,6 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   <data name="FleetSources_Error_EndpointPlain" xml:space="preserve">
     <value>URL-en for endepunktet kan ikke inneholde påloggingsinformasjon, bane eller spørring.</value>
     <comment>machine 291065fd</comment>
-  </data>
-  <data name="FleetSources_Error_NoSecretStore" xml:space="preserve">
-    <value>Hemmeligheten kunne ikke lagres fordi det ikke finnes noe tilgjengelig hemmelighetslager.</value>
-    <comment>machine 36098343</comment>
-  </data>
-  <data name="FleetSources_Error_UnsupportedCapabilityFormat" xml:space="preserve">
-    <value>Endepunktet tilbyr ikke {0}.</value>
-    <comment>machine 2bd606e9</comment>
-  </data>
-  <data name="FleetSources_Error_Timeout" xml:space="preserve">
-    <value>Endepunktet svarte ikke i tide.</value>
-    <comment>machine 824104c2</comment>
   </data>
   <data name="NotLive_Title" xml:space="preserve">
     <value>Skjer ikke nå</value>

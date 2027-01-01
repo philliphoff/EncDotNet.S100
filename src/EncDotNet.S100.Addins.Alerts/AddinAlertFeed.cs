@@ -2,6 +2,7 @@ using System.Threading.Channels;
 using EncDotNet.S100.Addins.Host;
 using EncDotNet.S100.Addins.Protocol;
 using EncDotNet.S100.Addins.Protocol.Alerts.V1;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Timing;
 using Grpc.Core;
@@ -56,7 +57,7 @@ public sealed class AddinAlertFeed : IAsyncDisposable
     private CancellationTokenSource? _stop;
     private Task? _run;
     private AddinAlertFeedState _state;
-    private string? _error;
+    private CodedError? _error;
 
     private AddinAlertFeed(Func<Connection> createConnection, string displayName, TimeProvider timeProvider, AddinAlertFeedOptions? options, ILogger? logger)
     {
@@ -87,7 +88,7 @@ public sealed class AddinAlertFeed : IAsyncDisposable
     }
 
     /// <summary>Why it's <see cref="AddinAlertFeedState.Waiting"/>, or <see langword="null"/>.</summary>
-    public string? Error
+    public CodedError? Error
     {
         get
         {
@@ -305,23 +306,17 @@ public sealed class AddinAlertFeed : IAsyncDisposable
         return (new AddinAlert(alert.Id, known, alert.Title.Trim(), alert.Text.Trim(), position, time), null);
     }
 
-    private static string ErrorText(Exception exception) => exception is RpcException rpc
-        ? rpc.StatusCode == StatusCode.Unimplemented ? $"It doesn't offer {AddinCapabilities.AlertsProviderV1}."
-            : rpc.Status.DebugException is { } inner && rpc.StatusCode == StatusCode.Unavailable ? inner.GetBaseException().Message
-            : rpc.Status.Detail is { Length: > 0 } detail ? detail : rpc.Message
-        : exception.Message;
-
     private async Task RunAsync(CancellationToken cancellationToken)
     {
         await using var connection = _createConnection();
         var delay = _options.FirstRetryDelay;
         while (!cancellationToken.IsCancellationRequested)
         {
-            string? failure;
+            CodedError? failure;
             try
             {
                 await ReadAsync(connection, cancellationToken).ConfigureAwait(false);
-                failure = "The add-in ended the call.";
+                failure = new CodedError(ConnectionErrors.Failed).WithDetail("The add-in ended the call.");
                 delay = _options.FirstRetryDelay;
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -336,7 +331,7 @@ public sealed class AddinAlertFeed : IAsyncDisposable
             catch (Exception ex)
 #pragma warning restore CA1031
             {
-                failure = ErrorText(ex);
+                failure = AddinErrors.FromCall(ex, DisplayName, AddinCapabilities.AlertsProviderV1);
                 _logger.LogWarning(ex, "Alerts from {Feed} failed: {Error}", DisplayName, failure);
                 await connection.ResetAsync().ConfigureAwait(false);
             }
@@ -438,7 +433,7 @@ public sealed class AddinAlertFeed : IAsyncDisposable
                         break;
                     case AlertsStreamState.Error:
                         _state = AddinAlertFeedState.Waiting;
-                        _error = status.Message is { Length: > 0 } text ? text : "The add-in reported an error.";
+                        _error = new CodedError(ConnectionErrors.ReportedBySource).WithDetail(status.Message is { Length: > 0 } text ? text : null);
                         break;
                 }
             }
@@ -520,7 +515,7 @@ public sealed class AddinAlertFeed : IAsyncDisposable
             // would take the process away from its other capabilities.
             if (_lease is { Host.Status: { State: OutOfProcAddinState.Restarting or OutOfProcAddinState.Starting } status })
             {
-                throw new InvalidOperationException(status.Error ?? "The add-in is being started again.");
+                throw new CodedException(status.Error ?? new CodedError(AddinErrors.Stopped).WithDetail("The add-in is being started again."));
             }
 
             if (_lease is not { Host: { IsRunning: true, Channel: not null } })

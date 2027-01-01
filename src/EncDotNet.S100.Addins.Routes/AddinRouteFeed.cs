@@ -2,6 +2,7 @@ using System.Threading.Channels;
 using EncDotNet.S100.Addins.Host;
 using EncDotNet.S100.Addins.Protocol;
 using EncDotNet.S100.Addins.Protocol.Routes.V1;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Timing;
 using Grpc.Core;
@@ -66,7 +67,7 @@ public sealed class AddinRouteFeed : IAsyncDisposable
     private CancellationTokenSource? _stop;
     private Task? _run;
     private AddinRouteFeedState _state;
-    private string? _error;
+    private CodedError? _error;
     private string? _statusMessage;
     private DateTimeOffset? _lastSyncedAt;
     private AddinRouteCapabilities? _capabilities;
@@ -106,7 +107,7 @@ public sealed class AddinRouteFeed : IAsyncDisposable
     }
 
     /// <summary>Why it's <see cref="AddinRouteFeedState.Waiting"/>, or <see langword="null"/>.</summary>
-    public string? Error
+    public CodedError? Error
     {
         get
         {
@@ -643,23 +644,17 @@ public sealed class AddinRouteFeed : IAsyncDisposable
     private static string Clamp(string value, int maxLength) =>
         value.Length <= maxLength ? value : value[..maxLength];
 
-    private static string ErrorText(Exception exception) => exception is RpcException rpc
-        ? rpc.StatusCode == StatusCode.Unimplemented ? $"It doesn't offer {AddinCapabilities.RouteProviderV1}."
-            : rpc.Status.DebugException is { } inner && rpc.StatusCode == StatusCode.Unavailable ? inner.GetBaseException().Message
-            : rpc.Status.Detail is { Length: > 0 } detail ? detail : rpc.Message
-        : exception.Message;
-
     private async Task RunAsync(CancellationToken cancellationToken)
     {
         await using var connection = _createConnection();
         var delay = _options.FirstRetryDelay;
         while (!cancellationToken.IsCancellationRequested)
         {
-            string? failure;
+            CodedError? failure;
             try
             {
                 await ReadAsync(connection, cancellationToken).ConfigureAwait(false);
-                failure = "The add-in ended the call.";
+                failure = new CodedError(ConnectionErrors.Failed).WithDetail("The add-in ended the call.");
                 delay = _options.FirstRetryDelay;
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -674,7 +669,7 @@ public sealed class AddinRouteFeed : IAsyncDisposable
             catch (Exception ex)
 #pragma warning restore CA1031
             {
-                failure = ErrorText(ex);
+                failure = AddinErrors.FromCall(ex, DisplayName, AddinCapabilities.RouteProviderV1);
                 _logger.LogWarning(ex, "Route feed from {Feed} failed: {Error}", DisplayName, failure);
                 await connection.ResetAsync().ConfigureAwait(false);
             }
@@ -685,7 +680,7 @@ public sealed class AddinRouteFeed : IAsyncDisposable
                 _refreshes = null;
                 _state = AddinRouteFeedState.Waiting;
                 _error = failure;
-                _statusMessage = failure;
+                _statusMessage = failure.Detail ?? failure.Message;
                 RebuildSnapshotLocked();
             }
 
@@ -857,8 +852,8 @@ public sealed class AddinRouteFeed : IAsyncDisposable
                         break;
                     case RouteStreamState.Error:
                         _state = AddinRouteFeedState.Waiting;
-                        _error = status.Message is { Length: > 0 } text ? Clamp(text, MaxTextLength) : "The add-in reported an error.";
-                        _statusMessage = _error;
+                        _error = new CodedError(ConnectionErrors.ReportedBySource).WithDetail(status.Message is { Length: > 0 } text ? Clamp(text, MaxTextLength) : null);
+                        _statusMessage = _error.Detail ?? _error.Message;
                         break;
                 }
             }
@@ -924,7 +919,7 @@ public sealed class AddinRouteFeed : IAsyncDisposable
         {
             if (_lease is { Host.Status: { State: OutOfProcAddinState.Restarting or OutOfProcAddinState.Starting } status })
             {
-                throw new InvalidOperationException(status.Error ?? "The add-in is being started again.");
+                throw new CodedException(status.Error ?? new CodedError(AddinErrors.Stopped).WithDetail("The add-in is being started again."));
             }
 
             if (_lease is not { Host: { IsRunning: true, Channel: not null } })

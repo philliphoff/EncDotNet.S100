@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Quantities;
 using EncDotNet.S100.Timing;
 using Microsoft.Extensions.Logging;
@@ -26,6 +27,9 @@ public sealed class GpsdPositionSource : IPositionSource
         Encoding.ASCII.GetBytes("?WATCH={\"enable\":true,\"json\":true}\n");
 
     private readonly Func<CancellationToken, ValueTask<Stream>> _openStream;
+
+    // What an error names.
+    private readonly string _address;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<GpsdPositionSource> _logger;
     private readonly TimeSpan _reconnectDelay;
@@ -56,6 +60,7 @@ public sealed class GpsdPositionSource : IPositionSource
             reconnectDelay,
             auxiliaryFieldTtl)
     {
+        _address = $"{host}:{port}";
         ArgumentException.ThrowIfNullOrWhiteSpace(host);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(port);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(port, IPEndPoint.MaxPort);
@@ -81,6 +86,7 @@ public sealed class GpsdPositionSource : IPositionSource
         ArgumentNullException.ThrowIfNull(openStream);
         ArgumentException.ThrowIfNullOrWhiteSpace(displayName);
         _openStream = openStream;
+        _address = displayName;
         _timeProvider = timeProvider ?? TimeProvider.System;
         _logger = (loggerFactory ?? NullLoggerFactory.Instance).CreateLogger<GpsdPositionSource>();
         _reconnectDelay = reconnectDelay ?? TimeSpan.FromSeconds(5);
@@ -106,6 +112,7 @@ public sealed class GpsdPositionSource : IPositionSource
         ArgumentNullException.ThrowIfNull(request);
         return new GpsdSubscription(
             _openStream,
+            _address,
             Metadata.DisplayName,
             _timeProvider,
             _logger,
@@ -168,6 +175,7 @@ public sealed class GpsdPositionSource : IPositionSource
     private sealed class GpsdSubscription : IPositionSubscription
     {
         private readonly Func<CancellationToken, ValueTask<Stream>> _openStream;
+        private readonly string _address;
         private readonly string _displayName;
         private readonly TimeProvider _timeProvider;
         private readonly ILogger _logger;
@@ -185,6 +193,7 @@ public sealed class GpsdPositionSource : IPositionSource
 
         public GpsdSubscription(
             Func<CancellationToken, ValueTask<Stream>> openStream,
+            string address,
             string displayName,
             TimeProvider timeProvider,
             ILogger logger,
@@ -192,6 +201,7 @@ public sealed class GpsdPositionSource : IPositionSource
             TimeSpan auxTtl)
         {
             _openStream = openStream;
+            _address = address;
             _displayName = displayName;
             _timeProvider = timeProvider;
             _logger = logger;
@@ -305,6 +315,7 @@ public sealed class GpsdPositionSource : IPositionSource
                     {
                         State = PositionConnectionState.WaitingToRetry,
                         Error = "gpsd closed the connection.",
+                        Failure = new CodedError(ConnectionErrors.Failed).WithDetail("gpsd closed the connection."),
                         RetryAt = _timeProvider.GetRealTime().GetUtcNow() + _reconnectDelay,
                     });
                 }
@@ -319,7 +330,7 @@ public sealed class GpsdPositionSource : IPositionSource
                     {
                         State = PositionConnectionState.WaitingToRetry,
                         Error = ex.Message,
-                        Failure = PositionConnectionFailures.Classify(ex),
+                        Failure = ConnectionErrors.From(ex, _address),
                         RetryAt = _timeProvider.GetRealTime().GetUtcNow() + _reconnectDelay,
                     });
                 }

@@ -1,3 +1,4 @@
+using EncDotNet.S100.Core;
 using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Position;
 using EncDotNet.S100.Quantities;
@@ -198,18 +199,19 @@ internal sealed class DeviceLocationPositionSource : IPositionSource
             PlatformLocationStatus.PermissionDenied => new PositionConnectionStatus
             {
                 State = PositionConnectionState.PermissionDenied,
-                Failure = PositionConnectionFailure.PermissionDenied,
+                Failure = new CodedError(ConnectionErrors.NoPermission).WithDetail(detail),
                 Error = message,
             },
             PlatformLocationStatus.Unavailable => new PositionConnectionStatus
             {
                 State = PositionConnectionState.Unavailable,
-                Failure = PositionConnectionFailure.Unavailable,
+                Failure = new CodedError(ConnectionErrors.Unavailable).WithDetail(detail),
                 Error = message,
             },
             PlatformLocationStatus.Error => new PositionConnectionStatus
             {
                 State = PositionConnectionState.NoFix,
+                Failure = new CodedError(ConnectionErrors.ReportedBySource).WithDetail(detail),
                 Error = detail,
             },
             _ => PositionConnectionStatus.AcquiringFix,

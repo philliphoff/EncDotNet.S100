@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Timing;
 using Microsoft.Extensions.Logging;
 
@@ -37,7 +38,7 @@ public abstract class ReconnectingSonarSubscription(
 {
     private readonly Lock _gate = new();
     private SonarConnectionState _state;
-    private string? _error;
+    private CodedError? _error;
     private long _received;
     private long _rejected;
     private int _reading;
@@ -71,7 +72,7 @@ public abstract class ReconnectingSonarSubscription(
             while (true)
             {
                 SetState(SonarConnectionState.Connecting, null);
-                var error = "The connection was closed.";
+                var error = new CodedError(ConnectionErrors.Failed).WithDetail("The connection was closed.");
                 var batches = ReadMessagesAsync(cancellationToken).GetAsyncEnumerator(cancellationToken);
                 await using (batches.ConfigureAwait(false))
                 {
@@ -131,10 +132,10 @@ public abstract class ReconnectingSonarSubscription(
     /// <summary>What to show the user for a failure.</summary>
     /// <param name="exception">The failure.</param>
     /// <returns>The text.</returns>
-    protected virtual string Describe(Exception exception)
+    protected virtual CodedError Describe(Exception exception)
     {
         ArgumentNullException.ThrowIfNull(exception);
-        return exception.Message;
+        return ConnectionErrors.From(exception, description);
     }
 
     /// <summary>Counts a message in <see cref="Status"/>.</summary>
@@ -151,11 +152,11 @@ public abstract class ReconnectingSonarSubscription(
     /// <summary>Changes the state in <see cref="Status"/>.</summary>
     /// <param name="state">The state.</param>
     /// <param name="error">Why it failed, or <c>null</c>.</param>
-    protected void SetState(SonarConnectionState state, string? error)
+    protected void SetState(SonarConnectionState state, CodedError? error)
     {
         lock (_gate)
         {
-            if (_state == state && _error == error)
+            if (_state == state && Equals(_error, error))
             {
                 return;
             }

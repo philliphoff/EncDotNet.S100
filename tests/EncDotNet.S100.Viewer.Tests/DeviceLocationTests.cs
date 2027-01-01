@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using System.Xml.Linq;
 using EncDotNet.S100.Addins.Host;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Position;
 using EncDotNet.S100.Nmea;
@@ -336,12 +337,12 @@ public sealed class DeviceLocationTests
 
         backend.EmitStatus(PlatformLocationStatus.PermissionDenied);
         Assert.Equal(PositionConnectionState.PermissionDenied, sub.ConnectionStatus.State);
-        Assert.Equal(PositionConnectionFailure.PermissionDenied, sub.ConnectionStatus.Failure);
+        Assert.Equal(ConnectionErrors.NoPermission, sub.ConnectionStatus.Failure?.Code);
         Assert.Contains("System Settings", sub.ConnectionStatus.Error, StringComparison.Ordinal);
 
         backend.EmitStatus(PlatformLocationStatus.Unavailable);
         Assert.Equal(PositionConnectionState.Unavailable, sub.ConnectionStatus.State);
-        Assert.Equal(PositionConnectionFailure.Unavailable, sub.ConnectionStatus.Failure);
+        Assert.Equal(ConnectionErrors.Unavailable, sub.ConnectionStatus.Failure?.Code);
         Assert.Contains("Location Services", sub.ConnectionStatus.Error, StringComparison.Ordinal);
 
         backend.EmitStatus(PlatformLocationStatus.Acquiring);

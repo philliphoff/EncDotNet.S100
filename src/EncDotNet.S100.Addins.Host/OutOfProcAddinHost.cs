@@ -4,6 +4,7 @@ using System.Globalization;
 using EncDotNet.S100.Addins.Host.HostServices;
 using EncDotNet.S100.Addins.Protocol;
 using EncDotNet.S100.Addins.Protocol.V1;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
 using Grpc.Net.Client;
 using Microsoft.Extensions.Logging;
@@ -122,7 +123,7 @@ public sealed class OutOfProcAddinHost : IAsyncDisposable
             }
             catch (Exception ex)
             {
-                SetStatus(new OutOfProcAddinStatus { State = OutOfProcAddinState.Faulted, Error = ex.Message });
+                SetStatus(new OutOfProcAddinStatus { State = OutOfProcAddinState.Faulted, Error = AddinErrors.FromStart(ex) });
                 throw;
             }
 
@@ -309,7 +310,8 @@ public sealed class OutOfProcAddinHost : IAsyncDisposable
         {
             process.Dispose();
             await DisposeHostServicesAsync(hostServices).ConfigureAwait(false);
-            throw new InvalidOperationException($"Failed to start add-in process '{_manifestFile.Id}' ({startInfo.FileName}).");
+            throw new CodedException(new CodedError(AddinErrors.NotStarted).WithDetail(
+                $"Failed to start add-in process '{_manifestFile.Id}' ({startInfo.FileName})."));
         }
 
         process.BeginOutputReadLine();
@@ -375,7 +377,7 @@ public sealed class OutOfProcAddinHost : IAsyncDisposable
 
     private async Task SuperviseLoopAsync(CancellationToken ct)
     {
-        string? restartError = null;
+        CodedError? restartError = null;
         while (!ct.IsCancellationRequested)
         {
             // There's no process after a restart that failed: that counts as another exit.
@@ -415,7 +417,7 @@ public sealed class OutOfProcAddinHost : IAsyncDisposable
                     State = OutOfProcAddinState.Faulted,
                     RestartAttempt = _options.MaxConsecutiveRestarts,
                     MaxRestartAttempts = _options.MaxConsecutiveRestarts,
-                    Error = restartError ?? ex.Message,
+                    Error = restartError ?? new CodedError(AddinErrors.Stopped).WithDetail(ex.Message),
                 });
                 Faulted?.Invoke(this, ex);
                 return;
@@ -433,7 +435,8 @@ public sealed class OutOfProcAddinHost : IAsyncDisposable
                 attempt,
                 _options.MaxConsecutiveRestarts);
 
-            restartError ??= string.Create(CultureInfo.InvariantCulture, $"The add-in exited with code {exitCode}.");
+            restartError ??= new CodedError(AddinErrors.Stopped).WithDetail(
+                string.Create(CultureInfo.InvariantCulture, $"The add-in exited with code {exitCode}."));
             SetStatus(new OutOfProcAddinStatus
             {
                 State = OutOfProcAddinState.Restarting,
@@ -476,7 +479,7 @@ public sealed class OutOfProcAddinHost : IAsyncDisposable
             catch (Exception ex) when (ex is not OutOfMemoryException && !ct.IsCancellationRequested)
             {
                 _logger.LogWarning(ex, "Restart attempt {Attempt} for add-in {Id} failed.", attempt, _manifestFile.Id);
-                restartError = ex.Message;
+                restartError = AddinErrors.FromStart(ex);
                 continue;
             }
             finally
@@ -738,15 +741,15 @@ public sealed class OutOfProcAddinHost : IAsyncDisposable
         ArgumentNullException.ThrowIfNull(runtimeManifest);
         if (runtimeManifest.ProtocolVersion != AddinCapabilities.CurrentProtocolVersion)
         {
-            throw new InvalidOperationException(
-                $"Add-in '{staticManifest.Id}' reported protocol version {runtimeManifest.ProtocolVersion}, expected {AddinCapabilities.CurrentProtocolVersion}.");
+            throw new CodedException(new CodedError(AddinErrors.Mismatch).WithDetail(
+                $"Add-in '{staticManifest.Id}' reported protocol version {runtimeManifest.ProtocolVersion}, expected {AddinCapabilities.CurrentProtocolVersion}."));
         }
 
         if (!string.IsNullOrWhiteSpace(runtimeManifest.Id)
             && !string.Equals(runtimeManifest.Id.Trim(), staticManifest.Id, StringComparison.OrdinalIgnoreCase))
         {
-            throw new InvalidOperationException(
-                $"Add-in '{staticManifest.Id}' reported mismatched runtime id '{runtimeManifest.Id}'.");
+            throw new CodedException(new CodedError(AddinErrors.Mismatch).WithDetail(
+                $"Add-in '{staticManifest.Id}' reported mismatched runtime id '{runtimeManifest.Id}'."));
         }
 
         if (staticManifest.Capabilities.Count > 0)
@@ -755,15 +758,15 @@ public sealed class OutOfProcAddinHost : IAsyncDisposable
             {
                 if (!staticManifest.SupportsCapability(cap))
                 {
-                    throw new InvalidOperationException(
-                        $"Add-in '{staticManifest.Id}' reported undeclared capability '{cap}' at runtime.");
+                    throw new CodedException(new CodedError(AddinErrors.Mismatch).WithDetail(
+                        $"Add-in '{staticManifest.Id}' reported undeclared capability '{cap}' at runtime."));
                 }
             }
 
             if (runtimeManifest.Capabilities.Count == 0)
             {
-                throw new InvalidOperationException(
-                    $"Add-in '{staticManifest.Id}' reported no capabilities at runtime.");
+                throw new CodedException(new CodedError(AddinErrors.Mismatch).WithDetail(
+                    $"Add-in '{staticManifest.Id}' reported no capabilities at runtime."));
             }
         }
 
@@ -772,8 +775,8 @@ public sealed class OutOfProcAddinHost : IAsyncDisposable
         {
             if (!staticManifest.HostServices.Contains(service, StringComparer.Ordinal))
             {
-                throw new InvalidOperationException(
-                    $"Add-in '{staticManifest.Id}' reported host service '{service}' at runtime, which addin.json doesn't declare.");
+                throw new CodedException(new CodedError(AddinErrors.Mismatch).WithDetail(
+                    $"Add-in '{staticManifest.Id}' reported host service '{service}' at runtime, which addin.json doesn't declare."));
             }
         }
 
@@ -781,8 +784,8 @@ public sealed class OutOfProcAddinHost : IAsyncDisposable
         {
             if (!runtimeManifest.HostServices.Contains(service, StringComparer.Ordinal))
             {
-                throw new InvalidOperationException(
-                    $"Add-in '{staticManifest.Id}' declares host service '{service}' in addin.json, but didn't report it at runtime.");
+                throw new CodedException(new CodedError(AddinErrors.Mismatch).WithDetail(
+                    $"Add-in '{staticManifest.Id}' declares host service '{service}' in addin.json, but didn't report it at runtime."));
             }
         }
 
@@ -796,8 +799,8 @@ public sealed class OutOfProcAddinHost : IAsyncDisposable
 
             if (!declaredOptions.TryGetValue(option.Name, out var declared) || declared.Kind != SourceOptionKind.Secret)
             {
-                throw new InvalidOperationException(
-                    $"Add-in '{staticManifest.Id}' requested undeclared secret option '{option.Name}' at runtime.");
+                throw new CodedException(new CodedError(AddinErrors.Mismatch).WithDetail(
+                    $"Add-in '{staticManifest.Id}' requested undeclared secret option '{option.Name}' at runtime."));
             }
         }
     }

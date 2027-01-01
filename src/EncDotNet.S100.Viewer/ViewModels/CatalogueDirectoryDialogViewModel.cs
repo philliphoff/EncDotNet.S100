@@ -3,6 +3,7 @@ using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
 using EncDotNet.S100.Collections.KnownSources;
 using EncDotNet.S100.Collections.Secom;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Viewer.Library;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services;
@@ -278,7 +279,7 @@ internal sealed class CatalogueDirectoryDialogViewModel : ViewModelBase
         }
         catch (HttpRequestException ex)
         {
-            RegistryError = string.Format(CultureInfo.CurrentCulture, Strings.Library_RegistryErrorFormat, ex.Message);
+            RegistryError = string.Format(CultureInfo.CurrentCulture, Strings.Library_RegistryErrorFormat, ErrorText.WithCode(CodedError.From(ex)));
         }
         finally
         {

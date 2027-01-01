@@ -6,6 +6,7 @@ using EncDotNet.S100.Collections.Library;
 using EncDotNet.S100.Collections.Noaa;
 using EncDotNet.S100.Collections.RemoteCatalogues;
 using EncDotNet.S100.Collections.Usace;
+using EncDotNet.S100.Core;
 
 namespace EncDotNet.S100.Collections.Tests;
 
@@ -88,7 +89,7 @@ public sealed class LibrarySourceDraftTests
         var failing = new LibraryCatalogueReaders { NoaaEnc = (_, _) => throw new HttpRequestException("offline") };
         var draft = LibrarySourceDraft.ForCatalogue(Known("noaa-enc"), failing)!;
 
-        Assert.Equal("offline", await draft.LoadAsync(Ct));
+        Assert.Equal("offline", (await draft.LoadAsync(Ct))?.Detail);
         Assert.False(draft.CanBuild);
     }
 
@@ -242,7 +243,7 @@ public sealed class LibrarySourceDraftTests
             {
                 "cbofs" => new ForecastModelSummary(m, Run, 58, 25_000_000, 40_000_000, null),
                 "tbofs" => new ForecastModelSummary(m, Run, 12, 5_000_000, 9_000_000, null),
-                _ => new ForecastModelSummary(m, null, 0, null, null, null, "offline"),
+                _ => new ForecastModelSummary(m, null, 0, null, null, null, new CodedError(ConnectionErrors.Failed).WithDetail("offline")),
             }),
         ]);
 
@@ -305,11 +306,11 @@ public sealed class LibrarySourceDraftTests
         var readers = new LibraryCatalogueReaders
         {
             ForecastModels = (_, models, _) => Task.FromResult<IReadOnlyList<ForecastModelSummary>>(
-                [.. models.Select(m => new ForecastModelSummary(m, null, 0, null, null, null, "offline"))]),
+                [.. models.Select(m => new ForecastModelSummary(m, null, 0, null, null, null, new CodedError(ConnectionErrors.Failed).WithDetail("offline")))]),
         };
         var draft = LibrarySourceDraft.ForCatalogue(Known("noaa-s111"), readers)!;
 
-        Assert.Equal("offline", await draft.LoadAsync(Ct));
+        Assert.Equal("offline", (await draft.LoadAsync(Ct))?.Detail);
         Assert.False(draft.IsLoaded);
         Assert.False(draft.CanBuild);
     }

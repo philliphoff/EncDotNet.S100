@@ -71,11 +71,11 @@ internal sealed class SetRouteDisplayModeTool : RouteToolBase
 
 /// <summary>A file couldn't be opened as a route.</summary>
 /// <param name="Reason">Why: not_a_route, unsupported_version, too_few_waypoints or older_edition.</param>
-/// <param name="Detail">The one line the viewer's error dialog shows.</param>
-[Description("Raised when import_route can't open the file as a route; 'reason' says why and 'detail' is the line the viewer's dialog shows.")]
+/// <param name="Detail">The reason in English, with its error code.</param>
+[Description("Raised when import_route can't open the file as a route; 'reason' says why and 'detail' is the reason in English, with its error code.")]
 internal sealed record RouteImportFailed(
     [property: Description("Why: \"not_a_route\" (neither RTZ nor S-421, or no usable route in it), \"unsupported_version\", \"too_few_waypoints\" or \"older_edition\" (a newer edition of the route is open).")] string Reason,
-    [property: Description("The one-line message the viewer shows, e.g. \"This file isn't an RTZ or S-421 route.\"")] string Detail)
+    [property: Description("The reason in English, starting with its error code when it has one, e.g. \"SND1011: This file isn't an RTZ or S-421 route.\"")] string Detail)
     : ToolError("route_import_failed", Detail);
 
 /// <summary>Request for <see cref="ImportRouteTool"/>.</summary>
@@ -151,7 +151,7 @@ internal sealed class ImportRouteTool : RouteToolBase
 
     private ToolResult<ImportRouteResult> Project(RouteImportResult result) => result.Route is { } route
         ? ToolResult<ImportRouteResult>.Ok(new ImportRouteResult(result.AlreadyOpen, RouteProjection.Detail(route, Routes)))
-        : ToolResult<ImportRouteResult>.Err(new RouteImportFailed(result.ErrorCode!, result.Error!));
+        : ToolResult<ImportRouteResult>.Err(new RouteImportFailed(result.ErrorCode!, result.EnglishError!));
 }
 
 // ---------------------------------------------------------------------------

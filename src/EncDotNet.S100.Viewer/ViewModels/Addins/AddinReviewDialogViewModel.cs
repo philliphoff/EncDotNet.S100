@@ -1,7 +1,9 @@
 using CommunityToolkit.Mvvm.Input;
 using EncDotNet.S100.Addins.Host;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Viewer.Resources;
+using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.Addins;
 
 namespace EncDotNet.S100.Viewer.ViewModels.Addins;
@@ -146,7 +148,7 @@ internal sealed class AddinReviewDialogViewModel : ViewModelBase
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            Error = ex.Message;
+            Error = ErrorText.WithCode(CodedError.From(ex));
         }
     }
 
@@ -160,7 +162,7 @@ internal sealed class AddinReviewDialogViewModel : ViewModelBase
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            Error = ex.Message;
+            Error = ErrorText.WithCode(CodedError.From(ex));
         }
     }
 

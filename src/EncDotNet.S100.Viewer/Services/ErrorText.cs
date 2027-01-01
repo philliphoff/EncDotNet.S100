@@ -30,7 +30,7 @@ internal static class ErrorText
     /// </summary>
     /// <param name="error">The error.</param>
     public static string WithDetail(CodedError error) =>
-        error.Detail is not { } detail || error.Code == FileErrors.NotFound || error.Code == FileErrors.AccessDenied
+        error.Detail is not { } detail || error.Code.SaysEnough
             ? Of(error)
             : string.Format(CultureInfo.CurrentCulture, Strings.Error_WithDetailFormat, Of(error), detail);
 

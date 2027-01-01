@@ -205,7 +205,7 @@ public sealed class TidesMirrorCommandTests : IDisposable
         Assert.Equal(1, exit);
         Assert.Contains($"The mirror at {TideCatalogueMirrorClientOptions.DefaultManifestAddress} didn't answer", stderr);
         Assert.Contains(check ? "Checking NOAA instead." : "Downloading from NOAA instead.", stderr);
-        Assert.Contains("Error: NOAA's metadata API didn't answer", stderr);
+        Assert.Contains("Error: NOAA's metadata API didn't answer: SND3", stderr);
         Assert.Contains(host.Requests, uri => uri.Host == "api.tidesandcurrents.noaa.gov");
     }
 

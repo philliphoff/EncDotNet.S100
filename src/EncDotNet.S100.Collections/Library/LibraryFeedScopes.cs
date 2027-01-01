@@ -2,6 +2,7 @@ using System.Globalization;
 using EncDotNet.S100.Collections.ChartCatalogs;
 using EncDotNet.S100.Collections.Feeds;
 using EncDotNet.S100.Collections.Indexing;
+using EncDotNet.S100.Core;
 
 namespace EncDotNet.S100.Collections.Library;
 
@@ -35,7 +36,7 @@ public sealed class S100FeedScope : LibraryCatalogueScope
     public S100FeedFilter CurrentFilter => new() { ProductSpecs = Products.Where(o => o.IsSelected).Select(o => o.Value).ToArray() };
 
     /// <inheritdoc />
-    public override Task<string?> LoadAsync(CancellationToken cancellationToken = default) => TryLoadAsync(async () =>
+    public override Task<CodedError?> LoadAsync(CancellationToken cancellationToken = default) => TryLoadAsync(async () =>
     {
         var feed = await _load(CatalogUri, cancellationToken).ConfigureAwait(false);
         _groups =
@@ -116,7 +117,7 @@ public sealed class CommunityListScope : LibraryCatalogueScope
     public ChartCatalogsFilter CurrentFilter => new() { Charts = Charts.Where(o => o.IsSelected).Select(o => o.Value).ToArray() };
 
     /// <inheritdoc />
-    public override Task<string?> LoadAsync(CancellationToken cancellationToken = default) => TryLoadAsync(async () =>
+    public override Task<CodedError?> LoadAsync(CancellationToken cancellationToken = default) => TryLoadAsync(async () =>
     {
         var catalog = await _load(CatalogUri, cancellationToken).ConfigureAwait(false);
         _groups =

@@ -1,9 +1,9 @@
+using EncDotNet.S100.Core;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.DynamicSources.Sonar;
 using EncDotNet.S100.DynamicSources.Sonar.Transport;
 using EncDotNet.S100.Navigation;
 using EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
-using EncDotNet.S100.Viewer.Services.Secrets;
 using Microsoft.Extensions.Logging;
 
 namespace EncDotNet.S100.Viewer.Services.Sonar;
@@ -44,7 +44,7 @@ internal enum SonarInputState
 /// <param name="State">What it's doing.</param>
 /// <param name="Error">Why it failed, or <see langword="null"/>.</param>
 /// <param name="LastPing">When its last usable ping was taken, or <see langword="null"/> for none.</param>
-internal sealed record SonarInputStatus(SonarInput Input, SonarInputState State, string? Error = null, DateTimeOffset? LastPing = null);
+internal sealed record SonarInputStatus(SonarInput Input, SonarInputState State, CodedError? Error = null, DateTimeOffset? LastPing = null);
 
 /// <summary>
 /// One live or recorded input while it's switched on: its source, and the
@@ -59,7 +59,7 @@ internal sealed class SonarInputRun : IDisposable
     private readonly CancellationTokenSource _stop = new();
     private SonarIngestPipeline? _pipeline;
     private volatile SonarReplay? _replay;
-    private volatile string? _failure;
+    private volatile CodedError? _failure;
     private volatile bool _finished;
     private bool _stopped;
     private Task _running = Task.CompletedTask;
@@ -105,11 +105,11 @@ internal sealed class SonarInputRun : IDisposable
             if ((input.Source ?? environment.OpenSource(input)) is { } source)
                 run.Start(source, poses, TimeSpan.Zero);
             else
-                run._failure = SonarInput.AddressError(input.Kind, input.Address) ?? input.Address;
+                run._failure = new CodedError(ConnectionErrors.AddressInvalid);
         }
-        catch (Exception ex) when (ex is InvalidOperationException or SecretStoreException)
+        catch (InvalidOperationException ex)
         {
-            run._failure = ex.Message;
+            run._failure = CodedError.From(ex);
         }
 
         return run;
@@ -230,7 +230,7 @@ internal sealed class SonarInputRun : IDisposable
     private void Fail(Exception ex)
     {
         _environment.Logger.LogWarning(ex, "A sonar input stopped.");
-        _failure = ex.Message;
+        _failure = CodedError.From(ex);
     }
 }
 

@@ -2,6 +2,7 @@ using EncDotNet.S100.Collections;
 using EncDotNet.S100.Collections.Indexing;
 using EncDotNet.S100.Collections.Library;
 using EncDotNet.S100.Collections.RemoteCatalogues;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Viewer.Library;
 using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.ViewModels;
@@ -146,7 +147,7 @@ public sealed class RemoteCatalogueLibraryTests : IDisposable
     {
         _downloader.Have("102US005MA1AA", 3);
         _downloader.Have("102US005MA1AB", 2);
-        _health = new FeedHealth(DateTimeOffset.UtcNow, "Connection refused", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddHours(-2));
+        _health = new FeedHealth(DateTimeOffset.UtcNow, new CodedError(ConnectionErrors.Unreachable, "charts.example.com:443"), DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddHours(-2));
         using var panel = await PanelAsync();
 
         Assert.True(panel.List.IsBulkOffline);

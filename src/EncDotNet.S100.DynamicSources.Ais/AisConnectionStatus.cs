@@ -1,3 +1,5 @@
+using EncDotNet.S100.Core;
+
 namespace EncDotNet.S100.DynamicSources.Ais;
 
 /// <summary>What an <see cref="IAisSubscription"/>'s connection is doing.</summary>
@@ -43,8 +45,8 @@ public sealed record AisConnectionStatus
     /// <summary>The last failure, in the transport's words; <see langword="null"/> while connected.</summary>
     public string? Error { get; init; }
 
-    /// <summary>What kind of failure <see cref="Error"/> is, when that's known.</summary>
-    public AisConnectionFailure Failure { get; init; }
+    /// <summary>The last failure with its error code, for an app to show; <see langword="null"/> while connected, or when nothing says why.</summary>
+    public CodedError? Failure { get; init; }
 
     /// <summary>Whether the provider refused the credentials, so retrying won't help until they change.</summary>
     public bool IsAuthenticationFailure { get; init; }

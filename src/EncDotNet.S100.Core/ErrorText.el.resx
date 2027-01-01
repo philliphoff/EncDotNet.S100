@@ -48,4 +48,48 @@
     <value>Η διαδρομή έχει λιγότερα από δύο σημεία πορείας.</value>
     <comment>machine 427865f9</comment>
   </data>
+  <data name="SND3001" xml:space="preserve">
+    <value>Δεν βρέθηκε υπολογιστής με όνομα {0}. Ελέγξτε τη διεύθυνση.</value>
+    <comment>machine 185938c6</comment>
+  </data>
+  <data name="SND3002" xml:space="preserve">
+    <value>Καμία απάντηση από τη διεύθυνση {0}. Ελέγξτε ότι ο υπολογιστής ή ο δέκτης λειτουργεί και ότι η διεύθυνση είναι σωστή.</value>
+    <comment>machine 4e464889</comment>
+  </data>
+  <data name="SND3003" xml:space="preserve">
+    <value>Ο υπολογιστής {0} δεν απάντησε εγκαίρως.</value>
+    <comment>machine ca960d9b</comment>
+  </data>
+  <data name="SND3004" xml:space="preserve">
+    <value>Βρέθηκε ο υπολογιστής {0}, αλλά το πιστοποιητικό του δεν θεωρείται αξιόπιστο από αυτόν τον υπολογιστή.</value>
+    <comment>machine fb1909e9</comment>
+  </data>
+  <data name="SND3005" xml:space="preserve">
+    <value>Ο υπολογιστής {0} απάντησε, αλλά όχι με ασφαλή σύνδεση. Ελέγξτε τη θύρα.</value>
+    <comment>machine 5bf8fe70</comment>
+  </data>
+  <data name="SND3006" xml:space="preserve">
+    <value>Το τελικό σημείο δεν παρέχει {0}.</value>
+    <comment>machine 2bd606e9</comment>
+  </data>
+  <data name="SND3007" xml:space="preserve">
+    <value>Το κλειδί απορρίφθηκε. Εισαγάγετε άλλο.</value>
+    <comment>machine 0a365d41</comment>
+  </data>
+  <data name="SND3010" xml:space="preserve">
+    <value>Η σύνδεση απέτυχε. Λεπτομέρειες υπάρχουν στα αρχεία καταγραφής.</value>
+    <comment>machine a2e63d86</comment>
+  </data>
+  <data name="SND3014" xml:space="preserve">
+    <value>Αυτός ο υπολογιστής δεν διαθέτει ασφαλή χώρο για τη φύλαξη κωδικών πρόσβασης και κλειδιών, επομένως δεν είναι δυνατή η αποθήκευσή τους.</value>
+    <comment>machine b8a84414</comment>
+  </data>
+  <data name="SND3016" xml:space="preserve">
+    <value>Δεν έχει οριστεί: {0}.</value>
+    <comment>machine 3c4a5ae5</comment>
+  </data>
+  <data name="SND3018" xml:space="preserve">
+    <value>Χρησιμοποιήστε https για άλλον υπολογιστή. Το http λειτουργεί μόνο με localhost.</value>
+    <comment>machine 8550043b</comment>
+  </data>
 </root>

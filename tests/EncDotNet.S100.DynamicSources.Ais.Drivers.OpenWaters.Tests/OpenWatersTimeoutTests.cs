@@ -1,3 +1,4 @@
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Pipelines;
 using Microsoft.Extensions.Time.Testing;
 
@@ -69,7 +70,7 @@ public class OpenWatersTimeoutTests
         time.Advance(IdleTimeout);
 
         var status = await retry.Task.WaitAsync(FakeWebSocketTextTransport.WaitTimeout, TestContext.Current.CancellationToken);
-        Assert.Equal(AisConnectionFailure.TimedOut, status.Failure);
+        Assert.Equal(ConnectionErrors.TimedOut, status.Failure?.Code);
         await first.WaitForDisposedAsync();
         var second = await factory.NextAsync();
         second.EnqueueInbound(Welcome);

@@ -1,4 +1,5 @@
 using System.Globalization;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Viewer.Resources;
 
@@ -105,7 +106,7 @@ internal sealed record SourceStatus(SourceStatusKind Kind, string Text, string? 
                 lastUpdated is { } last
                     ? string.Format(culture, Strings.SourceStatus_FailedSinceFormat, Age(now - last))
                     : Strings.SourceStatus_Failed,
-                lastError.Message);
+                ErrorText.WithCode(CodedError.From(lastError)));
         }
         if (lastUpdated is not { } at)
             return new(SourceStatusKind.Starting, Strings.SourceStatus_Starting);

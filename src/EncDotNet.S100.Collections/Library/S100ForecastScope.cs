@@ -1,5 +1,6 @@
 using System.Globalization;
 using EncDotNet.S100.Collections.Indexing;
+using EncDotNet.S100.Core;
 
 namespace EncDotNet.S100.Collections.Library;
 
@@ -99,9 +100,9 @@ public sealed class S100ForecastScope : LibraryCatalogueScope
     private bool IsRegional => _selectedShape.Value == RegionalShape;
 
     /// <inheritdoc />
-    public override Task<string?> LoadAsync(CancellationToken cancellationToken = default) => LoadModelsAsync(cancellationToken);
+    public override Task<CodedError?> LoadAsync(CancellationToken cancellationToken = default) => LoadModelsAsync(cancellationToken);
 
-    private async Task<string?> LoadModelsAsync(CancellationToken cancellationToken)
+    private async Task<CodedError?> LoadModelsAsync(CancellationToken cancellationToken)
     {
         IReadOnlyList<ForecastModelSummary>? read = null;
         var error = await TryLoadAsync(async () => read = await _load(CatalogUri, _models, cancellationToken).ConfigureAwait(false))

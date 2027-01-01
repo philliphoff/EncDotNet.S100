@@ -1,7 +1,7 @@
 using EncDotNet.S100.Addins.Host;
 using EncDotNet.S100.Addins.Protocol;
 using EncDotNet.S100.Addins.Protocol.V1;
-using EncDotNet.S100.DynamicSources.Ais;
+using EncDotNet.S100.Core;
 using Grpc.Core;
 
 namespace EncDotNet.S100.Addins.Ais;
@@ -36,15 +36,16 @@ public static class AisEndpointProbe
                 .ConfigureAwait(false);
             return IsAisProvider(manifest)
                 ? new AisEndpointProbeResult { Manifest = manifest }
-                : new AisEndpointProbeResult { Failure = AisConnectionFailure.NotOffered };
+                : new AisEndpointProbeResult { Failure = new CodedError(ConnectionErrors.NotOffered, AddinCapabilities.AisProviderV1) };
         }
         catch (Exception ex) when (ex is RpcException or OperationCanceledException)
         {
             cancellationToken.ThrowIfCancellationRequested();
             return new AisEndpointProbeResult
             {
-                Failure = deadline.IsCancellationRequested ? AisConnectionFailure.TimedOut : Classify(ex),
-                Error = ErrorText(ex),
+                Failure = deadline.IsCancellationRequested
+                    ? ConnectionErrors.Of(ConnectionErrors.TimedOut, address.AbsoluteUri)
+                    : AddinErrors.FromCall(ex, address.AbsoluteUri, AddinCapabilities.AisProviderV1),
             };
         }
     }
@@ -57,14 +58,6 @@ public static class AisEndpointProbe
         return manifest.ProtocolVersion == AddinCapabilities.CurrentProtocolVersion
             && manifest.Capabilities.Contains(AddinCapabilities.AisProviderV1, StringComparer.OrdinalIgnoreCase);
     }
-
-    internal static AisConnectionFailure Classify(Exception ex) => ex switch
-    {
-        RpcException { StatusCode: StatusCode.Unimplemented } => AisConnectionFailure.NotOffered,
-        RpcException { StatusCode: StatusCode.DeadlineExceeded } => AisConnectionFailure.TimedOut,
-        RpcException rpc => AisConnectionFailures.Classify(rpc.Status.DebugException),
-        _ => AisConnectionFailures.Classify(ex),
-    };
 
     internal static string ErrorText(Exception ex) =>
         ex is RpcException { Status.Detail: { Length: > 0 } detail } ? detail : ex.Message;

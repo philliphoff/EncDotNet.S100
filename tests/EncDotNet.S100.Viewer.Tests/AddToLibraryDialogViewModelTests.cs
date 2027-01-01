@@ -562,7 +562,7 @@ public sealed class AddToLibraryDialogViewModelTests : IDisposable
         await vm.LoadCatalogAsync(TestContext.Current.CancellationToken);
 
         Assert.True(vm.HasLoadError);
-        Assert.Equal("offline", vm.LoadError);
+        Assert.Equal("The connection failed. Logs have the details. Technical reason: offline (SND3010)", vm.LoadError);
         Assert.False(vm.ConfirmCommand.CanExecute(null));
     }
 }

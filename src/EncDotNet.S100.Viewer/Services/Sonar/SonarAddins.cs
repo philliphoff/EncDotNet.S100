@@ -1,11 +1,10 @@
-using System.Globalization;
 using EncDotNet.S100.Addins.Host;
 using EncDotNet.S100.Addins.Protocol;
 using EncDotNet.S100.Addins.Protocol.Sonar.V1;
 using EncDotNet.S100.Addins.Sonar;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.DynamicSources.Sonar;
-using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services.Secrets;
 using Microsoft.Extensions.Logging;
 
@@ -84,18 +83,13 @@ internal sealed class SonarAddins : IDisposable
     /// <summary>Says why an input can't be used as it is.</summary>
     /// <param name="input">The input.</param>
     /// <returns>The reason, for the user; <see langword="null"/> when there's none, or it isn't an add-in.</returns>
-    public string? Problem(SonarInput input)
+    public CodedError? Problem(SonarInput input)
     {
         if (input.Kind != SonarInputKind.Addin)
             return null;
-        return Find(input) switch
-        {
-            null => Strings.AisInput_AddinMissing,
-            { IsAllowed: true } => null,
-            { TrustState: AddinTrustState.Changed } => Strings.AisInputs_Problem_Changed,
-            { TrustState: AddinTrustState.Denied } => Strings.AisInputs_Problem_Blocked,
-            _ => Strings.AisInputs_Problem_NeedsReview,
-        };
+        return Find(input) is { } addin
+            ? AddinErrors.Of(addin.TrustState) is { } code ? new CodedError(code) : null
+            : new CodedError(AddinErrors.Missing);
     }
 
     /// <summary>The options of an input's add-in.</summary>
@@ -125,7 +119,7 @@ internal sealed class SonarAddins : IDisposable
     /// <summary>Makes the source of an add-in or a remote endpoint.</summary>
     /// <param name="input">The input.</param>
     /// <returns>The source.</returns>
-    /// <exception cref="InvalidOperationException">It can't be used as it is; the message is for the user.</exception>
+    /// <exception cref="CodedException">It can't be used as it is.</exception>
     public ISonarSource Open(SonarInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
@@ -135,7 +129,7 @@ internal sealed class SonarAddins : IDisposable
         if (input.Kind == SonarInputKind.Remote)
         {
             if (SonarInput.RemoteAddress(input.Address) is not { } address)
-                throw new InvalidOperationException(SonarInput.AddressError(input.Kind, input.Address));
+                throw new CodedException(new CodedError(ConnectionErrors.AddressInvalid));
             var config = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (var (name, value) in input.Options ?? SonarInput.NoOptions)
             {
@@ -147,12 +141,12 @@ internal sealed class SonarAddins : IDisposable
         }
 
         if (Problem(input) is { } problem || Find(input)?.Manifest is not { } manifest)
-            throw new InvalidOperationException(Problem(input) ?? Strings.AisInput_AddinMissing);
+            throw new CodedException(Problem(input) ?? new CodedError(AddinErrors.Missing));
         var options = Config(manifest);
         if (AddinOptionSchemaMapper.ToSourceOptionFields(manifest)
                 .FirstOrDefault(f => f.Required && string.IsNullOrWhiteSpace(options.GetValueOrDefault(f.Name))) is { } missing)
         {
-            throw new InvalidOperationException(string.Format(CultureInfo.CurrentCulture, Strings.AisInput_OptionMissingFormat, missing.Label));
+            throw new CodedException(new CodedError(ConnectionErrors.SettingMissing, missing.Label));
         }
 
         return GrpcSonarSource.ForAddin(_addins, manifest.Id, metadata, Config, _time, Learn, logger: logger);
@@ -177,7 +171,7 @@ internal sealed class SonarAddins : IDisposable
             if (options.GetValueOrDefault(field.Name) is not { Length: > 0 } value || SecretReference.IsReference(value))
                 continue;
             if (_secrets is null)
-                throw new SecretStoreException(Strings.SonarInputs_Error_NoSecretStore);
+                throw new SecretStoreException();
             var name = input.Kind == SonarInputKind.Addin ? AddinSecretScope.SecretName(input.Address, field.Name) : RemoteSecret(input, field.Name);
             _secrets.Write(name, value);
             options[field.Name] = SecretReference.For(name);

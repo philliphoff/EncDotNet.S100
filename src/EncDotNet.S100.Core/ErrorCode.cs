@@ -10,8 +10,8 @@ namespace EncDotNet.S100.Core;
 /// <remarks>
 /// <para>
 /// The first digit is the area: 1 for files, 2 for permits and data protection,
-/// 3 for connections, 9 for anything else. A code is never given to another error, and keeps its
-/// number when its text changes. Each has an entry in <c>docs/error-codes.md</c>.
+/// 3 for connections and add-ins, 9 for anything else. A code is never given to
+/// another error, and keeps its number when its text changes. Each has an entry in <c>docs/error-codes.md</c>.
 /// </para>
 /// <para>
 /// The text is an entry named by the code in a <c>.resx</c> file of the library
@@ -27,17 +27,22 @@ public sealed class ErrorCode
     /// <summary>Defines an error.</summary>
     /// <param name="number">The number after <c>SND</c>, from 1000 to 9999.</param>
     /// <param name="text">The library's error text, with an entry named by the code.</param>
-    public ErrorCode(int number, ResourceManager text)
+    /// <param name="saysEnough">Whether the text says all that a user needs, so an app can leave out the technical reason.</param>
+    public ErrorCode(int number, ResourceManager text, bool saysEnough = false)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(number, 1000);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(number, 9999);
         ArgumentNullException.ThrowIfNull(text);
         Id = string.Create(CultureInfo.InvariantCulture, $"SND{number}");
         _text = text;
+        SaysEnough = saysEnough;
     }
 
     /// <summary>The code, such as <c>SND2102</c>.</summary>
     public string Id { get; }
+
+    /// <summary>Whether the text says all that a user needs, so an app can leave out the technical reason.</summary>
+    public bool SaysEnough { get; }
 
     /// <summary>
     /// What's wrong, as an English sentence. Some have placeholders such as

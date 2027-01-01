@@ -71,7 +71,7 @@ is in `EncDotNet.S100.DynamicSources.Ais`, shared with the aisstream.io driver.
   `IdleTimeout` (2 minutes by default; `null` turns it off) is dropped and
   reconnected, unless the subscription has an MMSI filter, since a few pinned
   vessels can rightly be quiet for longer. Both count as
-  `AisConnectionFailure.TimedOut`. `OpenWatersMessageSource` takes an
+  `ConnectionErrors.TimedOut`. `OpenWatersMessageSource` takes an
   optional `TimeProvider` for the timeouts and backoff.
 
 ## The Open Waters service

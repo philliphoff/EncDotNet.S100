@@ -1,5 +1,6 @@
 using System.Globalization;
 using EncDotNet.S100.Collections.Manifests;
+using EncDotNet.S100.Core;
 
 namespace EncDotNet.S100.Collections.Library;
 
@@ -70,20 +71,20 @@ public sealed class CollectionManifestScope : LibraryCatalogueScope
     public override bool CanBuild => _manifest is not null && _problems.Count == 0 && (IncludeAll || SelectedCount > 0);
 
     /// <inheritdoc />
-    public override async Task<string?> LoadAsync(CancellationToken cancellationToken = default)
+    public override async Task<CodedError?> LoadAsync(CancellationToken cancellationToken = default)
     {
         // Keep the picks across a reload (or a different file) where the ids still exist.
         var picks = PendingPicks ?? ManifestGroups.Where(o => o.IsSelected).Select(o => o.Value).ToArray();
         PendingPicks = null;
 
         var path = _path;
-        var (manifest, summary, problems) = await Task.Run(() => Read(path), cancellationToken).ConfigureAwait(false);
+        var (manifest, summary, problems, error) = await Task.Run(() => Read(path), cancellationToken).ConfigureAwait(false);
         _manifest = manifest;
         _problems = problems;
         if (manifest is null)
         {
             _groups = [];
-            return string.Join("; ", problems);
+            return error;
         }
 
         var selected = new HashSet<string>(picks, StringComparer.OrdinalIgnoreCase);
@@ -103,21 +104,22 @@ public sealed class CollectionManifestScope : LibraryCatalogueScope
         ];
         return null;
 
-        static (CollectionManifestDocument?, IReadOnlyList<CollectionManifestGroupSummary>, IReadOnlyList<string>) Read(string path)
+        static (CollectionManifestDocument?, IReadOnlyList<CollectionManifestGroupSummary>, IReadOnlyList<string>, CodedError?) Read(string path)
         {
             try
             {
                 var manifest = CollectionManifest.ReadFile(path);
-                return (manifest, CollectionManifest.Summarize(manifest, System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(path))!), []);
+                return (manifest, CollectionManifest.Summarize(manifest, System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(path))!), [], null);
             }
             catch (CollectionManifestException ex)
             {
-                return (null, [], ex.Problems.Select(Describe).ToArray());
+                return (null, [], ex.Problems.Select(Describe).ToArray(), new CodedError(FileErrors.Damaged).WithDetail(string.Join("; ", ex.Problems)));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
                 or System.Text.Json.JsonException or NotSupportedException)
             {
-                return (null, [], [ex.Message]);
+                var error = CodedError.From(ex);
+                return (null, [], [LibraryText.Describe(error)], error);
             }
         }
 

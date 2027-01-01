@@ -48,4 +48,48 @@
     <value>Die Route hat weniger als zwei Wegpunkte.</value>
     <comment>machine 427865f9</comment>
   </data>
+  <data name="SND3001" xml:space="preserve">
+    <value>Kein Computer mit dem Namen {0} gefunden. Prüfen Sie die Adresse.</value>
+    <comment>machine 185938c6</comment>
+  </data>
+  <data name="SND3002" xml:space="preserve">
+    <value>Unter {0} antwortet nichts. Prüfen Sie, ob die Gegenstelle läuft und die Adresse stimmt.</value>
+    <comment>machine 4e464889</comment>
+  </data>
+  <data name="SND3003" xml:space="preserve">
+    <value>{0} hat nicht rechtzeitig geantwortet.</value>
+    <comment>machine ca960d9b</comment>
+  </data>
+  <data name="SND3004" xml:space="preserve">
+    <value>{0} wurde erreicht, aber dieser Computer vertraut dem Zertifikat nicht.</value>
+    <comment>machine fb1909e9</comment>
+  </data>
+  <data name="SND3005" xml:space="preserve">
+    <value>{0} hat geantwortet, aber nicht mit einer sicheren Verbindung. Prüfen Sie den Port.</value>
+    <comment>machine 5bf8fe70</comment>
+  </data>
+  <data name="SND3006" xml:space="preserve">
+    <value>Der Endpunkt bietet {0} nicht an.</value>
+    <comment>machine 2bd606e9</comment>
+  </data>
+  <data name="SND3007" xml:space="preserve">
+    <value>Der Schlüssel wurde abgelehnt. Geben Sie einen anderen ein.</value>
+    <comment>machine 0a365d41</comment>
+  </data>
+  <data name="SND3010" xml:space="preserve">
+    <value>Die Verbindung ist fehlgeschlagen. Details stehen in den Protokollen.</value>
+    <comment>machine a2e63d86</comment>
+  </data>
+  <data name="SND3014" xml:space="preserve">
+    <value>Dieser Computer hat keinen sicheren Speicherort für Passwörter und Schlüssel, daher können sie nicht gespeichert werden.</value>
+    <comment>machine b8a84414</comment>
+  </data>
+  <data name="SND3016" xml:space="preserve">
+    <value>{0} ist nicht festgelegt.</value>
+    <comment>machine 3c4a5ae5</comment>
+  </data>
+  <data name="SND3018" xml:space="preserve">
+    <value>Verwenden Sie für einen anderen Computer https. http funktioniert nur mit localhost.</value>
+    <comment>machine 8550043b</comment>
+  </data>
 </root>

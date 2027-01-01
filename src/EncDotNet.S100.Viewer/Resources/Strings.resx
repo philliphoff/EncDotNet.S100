@@ -9585,12 +9585,6 @@
     <comment>Safety: Notice over warnings that may be out of date: the online service can't be reached. {0}: its name, e.g. "AMSA".</comment>
   </data>
   <!-- #960 received routes -->
-  <data name="Received_NotARoute" xml:space="preserve">
-    <value>This file isn't an RTZ or S-421 route.</value>
-  </data>
-  <data name="Received_TooFewWaypoints" xml:space="preserve">
-    <value>The route has fewer than two waypoints.</value>
-  </data>
   <data name="Received_OlderEditionFormat" xml:space="preserve">
     <value>Not shown as a route: edition {0} of this route is already open.</value>
     <comment>Warning on a route file that was opened: a newer version is already loaded. {0}: edition number of the one that is open, e.g. 3.</comment>
@@ -12349,28 +12343,12 @@
   <data name="AisInput_KeyMissing" xml:space="preserve">
     <value>aisstream.io needs an API key. Enter one, or the endpoint of another service that speaks its protocol.</value>
   </data>
-  <data name="AisInput_KeyRefused" xml:space="preserve">
-    <value>The key was refused. Enter another one.</value>
-  </data>
   <data name="AisInput_EndpointInvalid" xml:space="preserve">
     <value>Enter a ws:// or wss:// address for the endpoint, or leave it empty.</value>
-  </data>
-  <data name="AisInput_HttpsNeeded" xml:space="preserve">
-    <value>Use https for another computer. http works only with localhost.</value>
-  </data>
-  <data name="AisInput_AddinMissing" xml:space="preserve">
-    <value>The add-in isn't in the add-ins folder.</value>
-  </data>
-  <data name="AisInput_OptionMissingFormat" xml:space="preserve">
-    <value>{0} isn't set.</value>
-    <comment>{0} = option label, e.g. Serial port.</comment>
   </data>
   <data name="AisInput_NoSecretStoreFormat" xml:space="preserve">
     <value>This computer has no place to keep the key safe, so it can't be saved. Set the {0} environment variable instead.</value>
     <comment>{0} = environment variable name.</comment>
-  </data>
-  <data name="AisInput_NoSecretStore" xml:space="preserve">
-    <value>This computer has no place to keep passwords and keys safe, so they can't be saved.</value>
   </data>
   <data name="AisInputs_Header" xml:space="preserve">
     <value>INPUTS</value>
@@ -12649,38 +12627,15 @@
     <value>{0} s</value>
     <comment>{0} = number of seconds.</comment>
   </data>
-  <data name="AisInputs_Problem_HostNotFoundFormat" xml:space="preserve">
-    <value>No computer named {0} was found. Check the address.</value>
-    <comment>{0} = host name.</comment>
-  </data>
-  <data name="AisInputs_Problem_UnreachableFormat" xml:space="preserve">
-    <value>Nothing answers at {0}. Check that it's running and the address is right.</value>
-    <comment>{0} = address.</comment>
-  </data>
-  <data name="AisInputs_Problem_TimedOutFormat" xml:space="preserve">
-    <value>{0} didn't answer in time.</value>
-    <comment>{0} = host name.</comment>
-  </data>
   <data name="AisInputs_Problem_Certificate" xml:space="preserve">
     <value>The certificate isn't trusted by this computer. Install its issuer, or use an address whose certificate is trusted.</value>
-  </data>
-  <data name="AisInputs_Problem_CertificateFormat" xml:space="preserve">
-    <value>Reached {0}, but its certificate isn't trusted by this computer.</value>
-    <comment>{0} = host name.</comment>
   </data>
   <data name="AisInputs_Problem_CertificateHint" xml:space="preserve">
     <value>Install the certificate's issuer in the system's trust store, or use an address whose certificate is trusted.</value>
   </data>
-  <data name="AisInputs_Problem_SecureFormat" xml:space="preserve">
-    <value>{0} answered, but not with a secure connection. Check the port.</value>
-    <comment>{0} = host name.</comment>
-  </data>
   <data name="AisInputs_Problem_NotOfferedFormat" xml:space="preserve">
     <value>{0} answered, but doesn't serve AIS to SoundCharts.</value>
     <comment>{0} = host name.</comment>
-  </data>
-  <data name="AisInputs_Problem_Unknown" xml:space="preserve">
-    <value>The connection failed. Logs have the details.</value>
   </data>
   <data name="AisInputDialog_AddReceiver" xml:space="preserve">
     <value>Add a receiver</value>
@@ -15150,15 +15105,6 @@
   <data name="AisInputs_State_Blocked" xml:space="preserve">
     <value>Blocked · don't run</value>
     <comment>State of an add-in: the user chose "Don't run" for it, so it isn't run. Says what happens; not an instruction.</comment>
-  </data>
-  <data name="AisInputs_Problem_NeedsReview" xml:space="preserve">
-    <value>This add-in has not been reviewed yet. Review and allow it before SoundCharts can start it.</value>
-  </data>
-  <data name="AisInputs_Problem_Changed" xml:space="preserve">
-    <value>Files in this add-in changed since it was last allowed. Review it again before SoundCharts can start it.</value>
-  </data>
-  <data name="AisInputs_Problem_Blocked" xml:space="preserve">
-    <value>You chose not to run this add-in. Review it if you want to allow it.</value>
   </data>
   <data name="AisInputs_Review" xml:space="preserve">
     <value>Review…</value>
@@ -18669,9 +18615,6 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   <data name="SonarInputs_Error_Remote" xml:space="preserve">
     <value>Enter an address such as https://boat-pi.local:7443, with no user name, password or path. http works only with localhost.</value>
   </data>
-  <data name="SonarInputs_Error_NoSecretStore" xml:space="preserve">
-    <value>Keys can't be saved on this computer, so this one wasn't kept.</value>
-  </data>
   <data name="SonarInputs_Tested_SimulatedFormat" xml:space="preserve">
     <value>Connected: {0}. It's a simulator: its depths are made up, so it's used on its own.</value>
     <comment>Result of testing a sonar's address. {0}: name of the program that answered. "On its own" means not together with real sonars, as its data isn't real.</comment>
@@ -20150,16 +20093,6 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   <data name="FleetSources_Error_EndpointPlain" xml:space="preserve">
     <value>The endpoint URL must not include credentials, a path, or a query.</value>
   </data>
-  <data name="FleetSources_Error_NoSecretStore" xml:space="preserve">
-    <value>This secret could not be saved because no secret store is available.</value>
-  </data>
-  <data name="FleetSources_Error_UnsupportedCapabilityFormat" xml:space="preserve">
-    <value>The endpoint does not offer {0}.</value>
-    <comment>Error of a connection test in the Fleet sources dialog. {0}: technical name of what the service lacks, "fleet.provider.v1".</comment>
-  </data>
-  <data name="FleetSources_Error_Timeout" xml:space="preserve">
-    <value>The endpoint did not answer in time.</value>
-  </data>
   <data name="Watch_Tab_Compliance" xml:space="preserve">
     <value>Compliance</value>
   </data>
@@ -20862,15 +20795,6 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   </data>
   <data name="RouteSources_Error_EndpointPlain" xml:space="preserve">
     <value>Enter just the scheme, host, and optional port (no path or query string).</value>
-  </data>
-  <data name="RouteSources_Error_NoSecretStore" xml:space="preserve">
-    <value>Cannot save secret options because no credential store is available.</value>
-  </data>
-  <data name="RouteSources_Error_Timeout" xml:space="preserve">
-    <value>Timed out waiting for the endpoint to respond.</value>
-  </data>
-  <data name="RouteSources_Error_UnsupportedCapabilityFormat" xml:space="preserve">
-    <value>This endpoint does not offer {0}.</value>
   </data>
   <data name="RouteSources_State_Connecting" xml:space="preserve">
     <value>Connecting…</value>

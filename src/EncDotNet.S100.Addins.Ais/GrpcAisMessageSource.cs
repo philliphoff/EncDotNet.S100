@@ -1,6 +1,8 @@
 using System.Threading.Channels;
 using EncDotNet.S100.Addins.Host;
+using EncDotNet.S100.Addins.Protocol;
 using EncDotNet.S100.Addins.Protocol.Ais.V1;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Ais;
 using EncDotNet.S100.Pipelines;
@@ -223,6 +225,9 @@ public sealed class GrpcAisMessageSource : IAisMessageSource
         }
 
         /// <summary>The stream's status, unless the add-in process behind it isn't running.</summary>
+        /// <summary>What an error names: the address, or a local add-in's name.</summary>
+        private string Address => _host is null && _channelAccessor() is { } channel ? channel.Target : _displayName;
+
         public AisConnectionStatus ConnectionStatus => _host?.Status switch
         {
             { State: OutOfProcAddinState.Restarting } restarting => new AisConnectionStatus
@@ -230,14 +235,16 @@ public sealed class GrpcAisMessageSource : IAisMessageSource
                 State = AisConnectionState.Restarting,
                 RestartAttempt = restarting.RestartAttempt,
                 MaxRestartAttempts = restarting.MaxRestartAttempts,
-                Error = restarting.Error,
+                Error = restarting.Error?.Detail ?? restarting.Error?.Message,
+                Failure = restarting.Error,
             },
             { State: OutOfProcAddinState.Faulted or OutOfProcAddinState.Stopped } ended => new AisConnectionStatus
             {
                 State = AisConnectionState.Stopped,
                 RestartAttempt = ended.RestartAttempt,
                 MaxRestartAttempts = ended.MaxRestartAttempts,
-                Error = ended.Error,
+                Error = ended.Error?.Detail ?? ended.Error?.Message,
+                Failure = ended.Error,
             },
             { State: OutOfProcAddinState.Starting } => AisConnectionStatus.Connecting,
             _ => _streamStatus,
@@ -354,7 +361,7 @@ public sealed class GrpcAisMessageSource : IAisMessageSource
                         State = AisConnectionState.WaitingToRetry,
                         // What the provider said before it closed beats the transport's account of it.
                         Error = reported?.Error ?? AisEndpointProbe.ErrorText(ex),
-                        Failure = AisEndpointProbe.Classify(ex),
+                        Failure = reported?.Failure ?? AddinErrors.FromCall(ex, Address, AddinCapabilities.AisProviderV1),
                         IsAuthenticationFailure = reported?.IsAuthenticationFailure == true
                             || rpcStatus is StatusCode.Unauthenticated or StatusCode.PermissionDenied,
                         RetryAt = DateTimeOffset.UtcNow + wait,
@@ -430,12 +437,14 @@ public sealed class GrpcAisMessageSource : IAisMessageSource
                 {
                     State = AisConnectionState.WaitingToRetry,
                     Error = message,
+                    Failure = new CodedError(ConnectionErrors.KeyRefused).WithDetail(message),
                     IsAuthenticationFailure = true,
                 },
                 AisStreamState.Reconnecting or AisStreamState.RateLimited or AisStreamState.Error => new AisConnectionStatus
                 {
                     State = AisConnectionState.WaitingToRetry,
                     Error = message,
+                    Failure = new CodedError(ConnectionErrors.ReportedBySource).WithDetail(message),
                 },
                 _ => null,
             };

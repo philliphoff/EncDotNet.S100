@@ -1,4 +1,5 @@
 using EncDotNet.S100.Collections.Library;
+using EncDotNet.S100.Core;
 
 namespace EncDotNet.S100.Collections.Tests;
 
@@ -53,11 +54,11 @@ public sealed class LibraryTextTests
     public void A_failed_download_is_tagged_and_its_error_detailed()
     {
         var item = Item();
-        var failed = new LibraryDownloadItemStatus(LibraryDownloadItemState.Failed, 0, null, "HTTP 503");
+        var failed = new LibraryDownloadItemStatus(LibraryDownloadItemState.Failed, 0, null, new CodedError(ConnectionErrors.ServerError, "charts.example.com", "503 ServiceUnavailable"));
         var input = new LibraryItemTextInput(item, Source(), LibraryAvailability.Online, item) { Download = failed };
 
         Assert.Contains(LibraryItemText.Tags(input), t => t.Kind == LibraryTagKind.Failed);
-        var source = LibraryItemText.Details(input).Single(g => g.Fields.Any(f => f.Value.Contains("HTTP 503", StringComparison.Ordinal)));
+        var source = LibraryItemText.Details(input).Single(g => g.Fields.Any(f => f.Value.Contains("503 ServiceUnavailable. (SND3009)", StringComparison.Ordinal)));
         Assert.Contains(source.Fields, f => f.Label == "River miles" && f.Value == "12");
     }
 
@@ -79,7 +80,7 @@ public sealed class LibraryTextTests
         var feed = new LiveFeedSource(Guid.NewGuid(), null, "ais.aisstream");
         var source = new LibrarySource(feed, null, LibrarySourceState.Ready);
         var collection = new LibraryCollection(new DatasetCollection(Guid.NewGuid(), "Live feeds", [feed], DateTimeOffset.UnixEpoch), [source]);
-        var needs = new Indexing.FeedHealth(DateTimeOffset.UnixEpoch, "Key needed", DateTimeOffset.UnixEpoch, null);
+        var needs = new Indexing.FeedHealth(DateTimeOffset.UnixEpoch, null, DateTimeOffset.UnixEpoch, null) { Needs = "Key needed" };
 
         Assert.Equal(("Key needed", LibraryNodeStatusKind.Warning),
             LibraryNodeText.Status(new LibraryNodeStatusInput(collection, [source]) { Health = _ => needs }));

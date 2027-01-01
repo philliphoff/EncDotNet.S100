@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ic="using:FluentIcons.Avalonia"
              xmlns:vm="using:EncDotNet.S100.Viewer.ViewModels"
+             xmlns:v="using:EncDotNet.S100.Viewer.Views"
              xmlns:loc="using:EncDotNet.S100.Viewer.Resources"
              xmlns:bh="using:EncDotNet.S100.Viewer.Behaviors"
              x:Class="EncDotNet.S100.Viewer.Views.AisInputsView"
@@ -339,10 +340,15 @@
                                 BorderThickness="1" CornerRadius="6" Padding="10,8">
                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
                                 <ic:FluentIcon Classes="error" Icon="ErrorCircle" FontSize="16" VerticalAlignment="Top" />
-                                <TextBlock Grid.Column="1" Classes="error" Text="{Binding Selected.Problem, FallbackValue=''}" TextWrapping="Wrap"
-                                           FontSize="{StaticResource SecondaryFontSize}"
-                                           AutomationProperties.AutomationId="AisInputs.Details.Problem"
-                                           AutomationProperties.LiveSetting="Polite" />
+                                <StackPanel Grid.Column="1" Spacing="4">
+                                    <TextBlock Classes="error" Text="{Binding Selected.Problem, FallbackValue=''}" TextWrapping="Wrap"
+                                               FontSize="{StaticResource SecondaryFontSize}"
+                                               AutomationProperties.AutomationId="AisInputs.Details.Problem"
+                                               AutomationProperties.LiveSetting="Polite" />
+                                    <Panel IsVisible="{Binding Selected.HasErrorHelp, FallbackValue=False}">
+                                        <v:ErrorHelpView DataContext="{Binding Selected.ErrorHelp}" />
+                                    </Panel>
+                                </StackPanel>
                             </Grid>
                         </Border>
 

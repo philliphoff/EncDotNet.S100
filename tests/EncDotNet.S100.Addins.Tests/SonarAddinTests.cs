@@ -4,6 +4,7 @@ using EncDotNet.S100.Addins.Host;
 using EncDotNet.S100.Addins.Protocol;
 using EncDotNet.S100.Addins.Protocol.Sonar.V1;
 using EncDotNet.S100.Addins.Sonar;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Sonar;
@@ -84,7 +85,7 @@ public sealed class SonarAddinTests : IAsyncLifetime
         var subscription = Source(addins, DynamicSourceKind.Simulated).Subscribe();
         var read = FirstPing(subscription);
         await Until(() => subscription.Status.State == SonarConnectionState.Waiting);
-        Assert.Contains("has not been reviewed", subscription.Status.Error, StringComparison.Ordinal);
+        Assert.Equal(AddinErrors.NeedsReview, subscription.Status.Error?.Code);
         Assert.False(addins.Get(Id)?.IsRunning);
 
         addins.Allow(Id);
@@ -104,7 +105,7 @@ public sealed class SonarAddinTests : IAsyncLifetime
         var read = FirstPing(subscription, stop.Token);
         await Until(() => subscription.Status.State == SonarConnectionState.Waiting);
 
-        Assert.Contains(error, subscription.Status.Error, StringComparison.Ordinal);
+        Assert.Contains(error, subscription.Status.Error?.ToString(), StringComparison.Ordinal);
         Assert.Equal(isSimulated, reported);
         Assert.Equal(0, subscription.Status.MessagesReceived);
         await stop.CancelAsync();
@@ -121,7 +122,8 @@ public sealed class SonarAddinTests : IAsyncLifetime
         var read = FirstPing(subscription, stop.Token);
         await Until(() => subscription.Status.State == SonarConnectionState.Waiting);
 
-        Assert.Equal("The sonar is switched off.", subscription.Status.Error);
+        Assert.Equal(ConnectionErrors.ReportedBySource, subscription.Status.Error?.Code);
+        Assert.Equal("The sonar is switched off.", subscription.Status.Error?.Detail);
         Assert.True(addins.Get(Id)?.IsRunning);
         await stop.CancelAsync();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => read);
@@ -178,8 +180,8 @@ public sealed class SonarAddinTests : IAsyncLifetime
         // Port 1 is never a sonar.
         var probe = await SonarEndpointProbe.TryAsync(new Uri("http://localhost:1"), SampleAddinCollection.WaitTimeout, _stop.Token);
         Assert.Null(probe.Manifest);
-        Assert.NotEmpty(probe.Error ?? string.Empty);
-        Assert.DoesNotContain("StatusCode", probe.Error, StringComparison.Ordinal);
+        Assert.Equal(ConnectionErrors.Unreachable, probe.Error?.Code);
+        Assert.DoesNotContain("StatusCode", probe.Error!.Message, StringComparison.Ordinal);
     }
 
     [Fact]

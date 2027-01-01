@@ -1,5 +1,6 @@
 using System.Globalization;
 using EncDotNet.S100.Collections.Library;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Ais;
 using EncDotNet.S100.Viewer.Resources;
@@ -82,12 +83,21 @@ public sealed class AisInputTextTests
     [Fact]
     public void Failures_are_explained_and_unknown_ones_keep_their_own_words()
     {
-        var link = new AisConnectionStatus { State = AisConnectionState.WaitingToRetry, Error = "raw words", Failure = AisConnectionFailure.UntrustedCertificate };
+        var link = new AisConnectionStatus
+        {
+            State = AisConnectionState.WaitingToRetry,
+            Error = "raw words",
+            Failure = new CodedError(ConnectionErrors.CertificateUntrusted, "boat-pi.local"),
+        };
         Assert.Equal(Strings.AisInputs_Problem_Certificate, AisInputText.Problem(Input(AisInputState.Retrying, link: link)));
+        Assert.Equal(ConnectionErrors.CertificateUntrusted, AisInputText.Error(Input(AisInputState.Retrying, link: link))?.Code);
         Assert.Equal(
-            Format(Strings.AisInputs_Problem_HostNotFoundFormat, "boat-pi.local"),
-            AisInputText.Problem(Input(AisInputState.Retrying, link: link with { Failure = AisConnectionFailure.HostNotFound })));
-        Assert.Equal("raw words", AisInputText.Problem(Input(AisInputState.Retrying, link: link with { Failure = AisConnectionFailure.Unknown })));
+            "No computer named boat-pi.local was found. Check the address.",
+            AisInputText.Problem(Input(AisInputState.Retrying, link: link with { Failure = new CodedError(ConnectionErrors.HostNotFound, "boat-pi.local") })));
+        Assert.Contains(
+            "raw words",
+            AisInputText.Problem(Input(AisInputState.Retrying, link: link with { Failure = new CodedError(ConnectionErrors.Failed).WithDetail("raw words") })),
+            StringComparison.Ordinal);
         Assert.Null(AisInputText.Problem(Input(AisInputState.Receiving)));
         Assert.Null(AisInputText.Problem(Input(AisInputState.Off)));
     }

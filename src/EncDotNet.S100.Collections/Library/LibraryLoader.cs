@@ -1,3 +1,5 @@
+using EncDotNet.S100.Core;
+
 namespace EncDotNet.S100.Collections.Library;
 
 /// <summary>The outcome of <see cref="LibraryLoader"/>.<c>LoadAsync</c>.</summary>
@@ -222,7 +224,7 @@ public sealed class LibraryLoader : IDisposable
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
             {
                 skipped += group.Items.Count;
-                problems.Add(ex.Message);
+                problems.Add(CodedError.From(ex).ToString());
                 continue;
             }
 

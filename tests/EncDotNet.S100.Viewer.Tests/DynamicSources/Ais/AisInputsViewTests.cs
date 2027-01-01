@@ -222,7 +222,7 @@ public sealed class AisInputsViewTests
 
         host.Click(address);
         host.Type("http://192.168.4.20:7443");
-        Assert.Equal(Strings.AisInput_HttpsNeeded, host.Find<TextBlock>("AisInputDialog.AddressError").Text);
+        Assert.Equal("Use https for another computer. http works only with localhost. (SND3018)", host.Find<TextBlock>("AisInputDialog.AddressError").Text);
         Assert.False(host.Find<Button>("AisInputDialog.Test").IsEffectivelyEnabled);
         Assert.False(host.Find<Button>("AisInputDialog.Save").IsEffectivelyEnabled);
 
@@ -257,6 +257,9 @@ public sealed class AisInputsViewTests
         list.Select("gone");
         Assert.Equal(["TryNow", "Edit", "ShowInLogs"], Actions(host));
         Assert.True(host.IsShown("AisInputs.Details.Problem"));
+        Assert.Equal("SND3002", host.Find<SelectableTextBlock>("ErrorHelp.Code").Text);
+        host.Click(host.Find<Button>("ErrorHelp.Link"));
+        Assert.EndsWith("#snd3002", Assert.Single(context.Urls.Opened), StringComparison.Ordinal);
         host.Click(host.Find<Button>("AisInputs.Details.ShowInLogs"));
         Assert.Equal(["logs"], context.Asked);
         list.Select("broken");

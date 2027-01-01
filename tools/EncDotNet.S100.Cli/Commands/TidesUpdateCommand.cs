@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using EncDotNet.S100.Cli.Infrastructure;
 using EncDotNet.S100.Cli.Infrastructure.Logging;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Mcp.Tools.Tides;
 using EncDotNet.S100.Tides.Stations;
 using EncDotNet.S100.Tides.Stations.Mirror;
@@ -77,7 +78,7 @@ internal sealed class TidesUpdateCommand : AsyncCommand<TidesUpdateCommand.Setti
             }
             catch (Exception ex) when (IsMirrorFailure(ex, cancellationToken))
             {
-                var reason = ex is HttpRequestException ? $"didn't answer: {ex.Message}" : $"has a catalogue that can't be used: {ex.Message}";
+                var reason = ex is HttpRequestException ? $"didn't answer: {ConnectionErrors.From(ex, mirror.AbsoluteUri)}" : $"has a catalogue that can't be used: {CodedError.From(ex)}";
                 if (!fallBack)
                 {
                     Console.Error.WriteLine($"Error: The mirror at {mirror} {reason}");
@@ -97,7 +98,7 @@ internal sealed class TidesUpdateCommand : AsyncCommand<TidesUpdateCommand.Setti
         }
         catch (HttpRequestException ex)
         {
-            Console.Error.WriteLine($"Error: NOAA's metadata API didn't answer: {ex.Message}");
+            Console.Error.WriteLine($"Error: NOAA's metadata API didn't answer: {ConnectionErrors.From(ex, NoaaTideStationClientOptions.DefaultBaseAddress.AbsoluteUri)}");
             return 1;
         }
     }

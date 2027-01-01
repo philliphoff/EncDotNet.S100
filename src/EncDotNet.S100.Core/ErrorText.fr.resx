@@ -48,4 +48,48 @@
     <value>L’itinéraire a moins de deux points de route.</value>
     <comment>machine 427865f9</comment>
   </data>
+  <data name="SND3001" xml:space="preserve">
+    <value>Aucun ordinateur nommé {0} n’a été trouvé. Vérifiez l’adresse.</value>
+    <comment>machine 185938c6</comment>
+  </data>
+  <data name="SND3002" xml:space="preserve">
+    <value>Rien ne répond à l’adresse {0}. Vérifiez que l’appareil ou le service fonctionne et que l’adresse est correcte.</value>
+    <comment>machine 4e464889</comment>
+  </data>
+  <data name="SND3003" xml:space="preserve">
+    <value>{0} n’a pas répondu à temps.</value>
+    <comment>machine ca960d9b</comment>
+  </data>
+  <data name="SND3004" xml:space="preserve">
+    <value>{0} a été joint, mais cet ordinateur ne fait pas confiance à son certificat.</value>
+    <comment>machine fb1909e9</comment>
+  </data>
+  <data name="SND3005" xml:space="preserve">
+    <value>{0} a répondu, mais pas avec une connexion sécurisée. Vérifiez le port.</value>
+    <comment>machine 5bf8fe70</comment>
+  </data>
+  <data name="SND3006" xml:space="preserve">
+    <value>Le point d’accès ne propose pas {0}.</value>
+    <comment>machine 2bd606e9</comment>
+  </data>
+  <data name="SND3007" xml:space="preserve">
+    <value>La clé a été refusée. Saisissez-en une autre.</value>
+    <comment>machine 0a365d41</comment>
+  </data>
+  <data name="SND3010" xml:space="preserve">
+    <value>La connexion a échoué. Les journaux contiennent les détails.</value>
+    <comment>machine a2e63d86</comment>
+  </data>
+  <data name="SND3014" xml:space="preserve">
+    <value>Cet ordinateur n’a pas d’emplacement sûr pour conserver les mots de passe et les clés ; ils ne peuvent donc pas être enregistrés.</value>
+    <comment>machine b8a84414</comment>
+  </data>
+  <data name="SND3016" xml:space="preserve">
+    <value>Option non définie : {0}.</value>
+    <comment>machine 3c4a5ae5</comment>
+  </data>
+  <data name="SND3018" xml:space="preserve">
+    <value>Utilisez https pour un autre ordinateur. http ne fonctionne qu’avec localhost.</value>
+    <comment>machine 8550043b</comment>
+  </data>
 </root>

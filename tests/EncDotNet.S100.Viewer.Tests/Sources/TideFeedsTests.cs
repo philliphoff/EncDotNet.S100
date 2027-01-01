@@ -1,3 +1,4 @@
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.Pipelines.DynamicSources;
 using EncDotNet.S100.Viewer.Services;
@@ -96,15 +97,15 @@ public sealed class TideFeedsTests
             Resources.Strings.Tides_FeedStatus_WaitingForList,
             TideFeedHostExtension.StatusFor(TideStationListActivity.Idle, null, false, null, false)!.Text);
 
-        var failed = TideFeedHostExtension.StatusFor(TideStationListActivity.Idle, null, false, "Forbidden.", false)!;
+        var failed = TideFeedHostExtension.StatusFor(TideStationListActivity.Idle, null, false, new CodedError(ConnectionErrors.AccessRefused, "api.tidesandcurrents.noaa.gov"), false)!;
         Assert.Equal(Services.Sources.SourceStatusKind.Failed, failed.Kind);
-        Assert.Contains("Forbidden.", failed.Detail, StringComparison.Ordinal);
+        Assert.Contains("api.tidesandcurrents.noaa.gov refused access. (SND3008)", failed.Detail, StringComparison.Ordinal);
 
         Assert.Equal(
             Services.Sources.SourceStatusKind.WaitingForZoom,
             TideFeedHostExtension.StatusFor(TideStationListActivity.Idle, null, true, null, viewTooWide: true)!.Kind);
         Assert.Null(TideFeedHostExtension.StatusFor(TideStationListActivity.Idle, null, true, null, viewTooWide: false));
-        Assert.Null(TideFeedHostExtension.StatusFor(TideStationListActivity.Checking, null, true, "Old error.", false));
+        Assert.Null(TideFeedHostExtension.StatusFor(TideStationListActivity.Checking, null, true, new CodedError(ConnectionErrors.Failed), false));
     }
 
     [Fact]
@@ -142,7 +143,7 @@ public sealed class TideFeedsTests
         await list.EnsureAvailableAsync();
 
         Assert.Equal(Services.Sources.SourceStatusKind.Failed, status.Status!.Kind);
-        Assert.Contains("Offline in tests.", status.Status.Detail, StringComparison.Ordinal);
+        Assert.Contains("api.tidesandcurrents.noaa.gov answered with an error", status.Status.Detail, StringComparison.Ordinal);
     }
 
     [Theory]

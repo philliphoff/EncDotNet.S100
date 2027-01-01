@@ -1,5 +1,6 @@
 using EncDotNet.S100.Collections;
 using EncDotNet.S100.Collections.Library;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Viewer.Library;
 using EncDotNet.S100.Viewer.ViewModels;
 
@@ -177,13 +178,13 @@ public sealed class LibraryItemViewModelTests
         Assert.Equal("1.8 MB / 2.9 MB", row.DownloadProgressText!.Replace(',', '.'));
         Assert.Empty(row.Tags);
 
-        downloader.Status = new LibraryDownloadItemStatus(LibraryDownloadItemState.Failed, 0, null, "404");
+        downloader.Status = new LibraryDownloadItemStatus(LibraryDownloadItemState.Failed, 0, null, new CodedError(ConnectionErrors.NothingThere, "charts.example.com"));
         row.RefreshDownload();
         var failed = Assert.Single(row.Tags);
         Assert.Equal(("Failed · retry", LibraryTagKind.Failed), (failed.Text, failed.Kind));
         failed.Command!.Execute(null);
         Assert.Equal(1, retried);
-        Assert.Equal("Failed: 404", row.Details.SelectMany(g => g.Fields).Single(f => f.Label == "Last download").Value);
+        Assert.Equal("Failed: charts.example.com has nothing at this address. Check the address. (SND3019)", row.Details.SelectMany(g => g.Fields).Single(f => f.Label == "Last download").Value);
     }
 
     [Fact]

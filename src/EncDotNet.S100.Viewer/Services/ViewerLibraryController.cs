@@ -150,7 +150,7 @@ internal sealed class ViewerLibraryController : ILibraryReader
             node.Name,
             node.KindTag,
             source.State.ToString().ToLowerInvariant(),
-            source.Error,
+            source.Error?.ToString(),
             source.Index?.Items.Count ?? 0,
             source.Index?.IndexedAt,
             node.StatusLine,

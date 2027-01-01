@@ -1,3 +1,4 @@
+using EncDotNet.S100.Core;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Nmea;
 using EncDotNet.S100.Quantities;
@@ -171,7 +172,7 @@ public sealed class NmeaPositionSource : IPositionSource
                     {
                         State = PositionConnectionState.WaitingToRetry,
                         Error = ex.Message,
-                        Failure = PositionConnectionFailures.Classify(ex),
+                        Failure = ConnectionErrors.From(ex, _lineSource.Description),
                         RetryAt = _timeProvider.GetRealTime().GetUtcNow() + _retryDelay,
                     });
                     try
@@ -431,7 +432,8 @@ public sealed class NmeaPositionSource : IPositionSource
                 SetStatus(new PositionConnectionStatus
                 {
                     State = PositionConnectionState.WaitingToRetry,
-                    Error = change.Error,
+                    Error = change.Error?.Detail ?? change.Error?.Message,
+                    Failure = change.Error,
                     RetryAt = change.RetryAfter is { } wait ? _timeProvider.GetRealTime().GetUtcNow() + wait : null,
                 });
             }

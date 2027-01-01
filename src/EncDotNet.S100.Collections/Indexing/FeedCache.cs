@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using EncDotNet.S100.Core;
 
 namespace EncDotNet.S100.Collections.Indexing;
 
@@ -20,20 +21,48 @@ namespace EncDotNet.S100.Collections.Indexing;
 /// When the server could not be reached and an older copy is being served,
 /// why; otherwise <see langword="null"/>.
 /// </param>
-internal sealed record FeedSnapshot(string FilePath, string Version, DateTimeOffset FetchedAt, string? StaleReason);
+internal sealed record FeedSnapshot(string FilePath, string Version, DateTimeOffset FetchedAt, CodedError? StaleReason);
 
 /// <summary>
 /// How the last attempt to reach a feed went, for showing whether a shared
 /// feed's server is reachable (UX refinement §2).
 /// </summary>
 /// <param name="CheckedAt">When the feed was last fetched or revalidated (or tried).</param>
-/// <param name="Failure">Why the last attempt failed (e.g. <c>404 Not Found</c>), or <see langword="null"/> when it succeeded.</param>
+/// <param name="Failure">Why the last attempt failed with its error code, or <see langword="null"/> when it succeeded.</param>
 /// <param name="FailingSince">When the current run of failures began, if failing.</param>
 /// <param name="CopyFetchedAt">When the cached copy in use was fetched, if a cached copy is being served while failing.</param>
-public sealed record FeedHealth(DateTimeOffset CheckedAt, string? Failure, DateTimeOffset? FailingSince, DateTimeOffset? CopyFetchedAt)
+public sealed record FeedHealth(DateTimeOffset CheckedAt, CodedError? Failure, DateTimeOffset? FailingSince, DateTimeOffset? CopyFetchedAt)
 {
+    /// <summary>What a feed that can't start needs, in its host's words, such as "Key needed"; otherwise <see langword="null"/>.</summary>
+    public string? Needs { get; init; }
+
     /// <summary>True when the last attempt reached the server.</summary>
-    public bool IsReachable => Failure is null;
+    public bool IsReachable => Failure is null && Needs is null;
+}
+
+/// <summary>A feed couldn't be downloaded. It knows the address, which an <see cref="HttpRequestException"/> doesn't say.</summary>
+internal sealed class FeedException : HttpRequestException, ICodedException
+{
+    /// <summary>Creates the exception.</summary>
+    /// <param name="error">Why it failed.</param>
+    /// <param name="cause">What the download threw.</param>
+    public FeedException(CodedError error, Exception cause)
+        : base(error.ToString(), cause, (cause as HttpRequestException)?.StatusCode)
+    {
+        Error = error;
+    }
+
+    /// <summary>Why it failed.</summary>
+    public CodedError Error { get; }
+
+    /// <inheritdoc />
+    public ErrorCode ErrorCode => Error.Code;
+
+    /// <inheritdoc />
+    public IReadOnlyList<object> ErrorValues => Error.Values;
+
+    /// <inheritdoc />
+    public string? ErrorDetail => Error.Detail;
 }
 
 /// <summary>
@@ -99,10 +128,11 @@ internal sealed partial class FeedCache
                 : new FeedHealth(snapshot.FetchedAt, null, null, null);
             return snapshot;
         }
-        catch (HttpRequestException ex)
+        catch (Exception ex) when (ex is HttpRequestException || (ex is TaskCanceledException && !cancellationToken.IsCancellationRequested))
         {
-            _health[key] = new FeedHealth(_time.GetUtcNow(), ex.Message, previous?.FailingSince ?? _time.GetUtcNow(), null);
-            throw;
+            var failure = new FeedException(ConnectionErrors.From(ex, uri.AbsoluteUri), ex);
+            _health[key] = new FeedHealth(_time.GetUtcNow(), failure.Error, previous?.FailingSince ?? _time.GetUtcNow(), null);
+            throw failure;
         }
     }
 
@@ -143,7 +173,7 @@ internal sealed partial class FeedCache
             }
             catch (Exception ex) when (cached is not null && IsTransient(ex, cancellationToken))
             {
-                return new FeedSnapshot(dataPath, cached.Version, cached.FetchedAt, ex.Message);
+                return new FeedSnapshot(dataPath, cached.Version, cached.FetchedAt, ConnectionErrors.From(ex, uri.AbsoluteUri));
             }
 
             using (response)
@@ -157,10 +187,11 @@ internal sealed partial class FeedCache
 
                 if (!response.IsSuccessStatusCode)
                 {
-                    var reason = $"{(int)response.StatusCode} {response.ReasonPhrase}".Trim();
+                    var failure = new HttpRequestException(
+                        $"GET {uri} failed: {$"{(int)response.StatusCode} {response.ReasonPhrase}".Trim()}.", null, response.StatusCode);
                     if (cached is not null)
-                        return new FeedSnapshot(dataPath, cached.Version, cached.FetchedAt, reason);
-                    throw new HttpRequestException($"GET {uri} failed: {reason}.", null, response.StatusCode);
+                        return new FeedSnapshot(dataPath, cached.Version, cached.FetchedAt, ConnectionErrors.From(failure, uri.AbsoluteUri));
+                    throw failure;
                 }
 
                 var partialPath = dataPath + ".partial";
@@ -185,7 +216,7 @@ internal sealed partial class FeedCache
                 catch (Exception ex) when (cached is not null && IsTransient(ex, cancellationToken))
                 {
                     TryDelete(partialPath);
-                    return new FeedSnapshot(dataPath, cached.Version, cached.FetchedAt, ex.Message);
+                    return new FeedSnapshot(dataPath, cached.Version, cached.FetchedAt, ConnectionErrors.From(ex, uri.AbsoluteUri));
                 }
                 catch
                 {

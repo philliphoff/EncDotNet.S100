@@ -3,6 +3,7 @@ using EncDotNet.S100.Addins.Host.HostServices;
 using EncDotNet.S100.Addins.Protocol;
 using EncDotNet.S100.Addins.Protocol.Host.V1;
 using EncDotNet.S100.Addins.Protocol.V1;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.Quantities;
 using Grpc.Core;
@@ -80,10 +81,10 @@ public sealed class HostServicesTests : IDisposable
 
         OutOfProcAddinHost.ValidateRuntimeManifest(declared, Runtime([AddinHostServices.OwnShipV1]));
 
-        var missing = Assert.Throws<InvalidOperationException>(() => OutOfProcAddinHost.ValidateRuntimeManifest(declared, Runtime([])));
+        var missing = Assert.Throws<CodedException>(() => OutOfProcAddinHost.ValidateRuntimeManifest(declared, Runtime([])));
         Assert.Contains("didn't report it", missing.Message, StringComparison.Ordinal);
 
-        var undeclared = Assert.Throws<InvalidOperationException>(
+        var undeclared = Assert.Throws<CodedException>(
             () => OutOfProcAddinHost.ValidateRuntimeManifest(Manifest([]), Runtime([AddinHostServices.OwnShipV1])));
         Assert.Contains("doesn't declare", undeclared.Message, StringComparison.Ordinal);
     }

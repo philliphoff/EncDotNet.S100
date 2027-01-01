@@ -48,4 +48,48 @@
     <value>Ruten har færre enn to veipunkter.</value>
     <comment>machine 427865f9</comment>
   </data>
+  <data name="SND3001" xml:space="preserve">
+    <value>Fant ingen datamaskin med navnet {0}. Kontroller adressen.</value>
+    <comment>machine 185938c6</comment>
+  </data>
+  <data name="SND3002" xml:space="preserve">
+    <value>Ingenting svarer på {0}. Kontroller at det kjører, og at adressen er riktig.</value>
+    <comment>machine 4e464889</comment>
+  </data>
+  <data name="SND3003" xml:space="preserve">
+    <value>{0} svarte ikke i tide.</value>
+    <comment>machine ca960d9b</comment>
+  </data>
+  <data name="SND3004" xml:space="preserve">
+    <value>Fikk kontakt med {0}, men denne datamaskinen stoler ikke på sertifikatet.</value>
+    <comment>machine fb1909e9</comment>
+  </data>
+  <data name="SND3005" xml:space="preserve">
+    <value>{0} svarte, men ikke med en sikker tilkobling. Kontroller porten.</value>
+    <comment>machine 5bf8fe70</comment>
+  </data>
+  <data name="SND3006" xml:space="preserve">
+    <value>Endepunktet tilbyr ikke {0}.</value>
+    <comment>machine 2bd606e9</comment>
+  </data>
+  <data name="SND3007" xml:space="preserve">
+    <value>Nøkkelen ble avvist. Skriv inn en annen.</value>
+    <comment>machine 0a365d41</comment>
+  </data>
+  <data name="SND3010" xml:space="preserve">
+    <value>Tilkoblingen mislyktes. Du finner detaljer i loggene.</value>
+    <comment>machine a2e63d86</comment>
+  </data>
+  <data name="SND3014" xml:space="preserve">
+    <value>Denne datamaskinen har ikke noe trygt sted å oppbevare passord og nøkler, så de kan ikke lagres.</value>
+    <comment>machine b8a84414</comment>
+  </data>
+  <data name="SND3016" xml:space="preserve">
+    <value>{0} er ikke angitt.</value>
+    <comment>machine 3c4a5ae5</comment>
+  </data>
+  <data name="SND3018" xml:space="preserve">
+    <value>Bruk https for en annen datamaskin. http fungerer bare med localhost.</value>
+    <comment>machine 8550043b</comment>
+  </data>
 </root>

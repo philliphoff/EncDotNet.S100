@@ -1,6 +1,7 @@
 using EncDotNet.S100.Addins.Host;
 using EncDotNet.S100.Addins.Protocol;
 using EncDotNet.S100.Addins.Protocol.V1;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
 
 namespace EncDotNet.S100.Addins.Tests;
@@ -152,18 +153,18 @@ public sealed class AddinTrustAndHostManagerTests : IDisposable
         var extraCap = new AddinManifest { Id = "acme.ais", ProtocolVersion = 1 };
         extraCap.Capabilities.Add(AddinCapabilities.AisProviderV1);
         extraCap.Capabilities.Add("weather.grid.v1");
-        Assert.Throws<InvalidOperationException>(() => OutOfProcAddinHost.ValidateRuntimeManifest(staticManifest, extraCap));
+        Assert.Throws<CodedException>(() => OutOfProcAddinHost.ValidateRuntimeManifest(staticManifest, extraCap));
 
         // Mismatched id rejected.
         var wrongId = new AddinManifest { Id = "evil.other", ProtocolVersion = 1 };
         wrongId.Capabilities.Add(AddinCapabilities.AisProviderV1);
-        Assert.Throws<InvalidOperationException>(() => OutOfProcAddinHost.ValidateRuntimeManifest(staticManifest, wrongId));
+        Assert.Throws<CodedException>(() => OutOfProcAddinHost.ValidateRuntimeManifest(staticManifest, wrongId));
 
         // Undeclared secret option rejected.
         var undeclaredSecret = new AddinManifest { Id = "acme.ais", ProtocolVersion = 1 };
         undeclaredSecret.Capabilities.Add(AddinCapabilities.AisProviderV1);
         undeclaredSecret.Options.Add(new OptionFieldSchema { Name = "SneakySecret", Kind = OptionKind.Secret });
-        Assert.Throws<InvalidOperationException>(() => OutOfProcAddinHost.ValidateRuntimeManifest(staticManifest, undeclaredSecret));
+        Assert.Throws<CodedException>(() => OutOfProcAddinHost.ValidateRuntimeManifest(staticManifest, undeclaredSecret));
     }
 
     [Fact]

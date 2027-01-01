@@ -110,7 +110,7 @@ public sealed class TideStationListServiceTests : IDisposable
 
         Assert.Equal([TideStationListSource.Mirror, TideStationListSource.Noaa], sources.Distinct());
         Assert.Contains(mirror.Requests, uri => uri.Host == "api.tidesandcurrents.noaa.gov");
-        Assert.NotNull(list.LastError);
+        Assert.StartsWith("SND3", list.LastError?.ToString(), StringComparison.Ordinal);
         Assert.Null(list.Catalogue);
         Assert.False(System.IO.File.Exists(ListPath));
     }

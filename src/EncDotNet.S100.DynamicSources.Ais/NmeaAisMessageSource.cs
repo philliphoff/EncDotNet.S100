@@ -1,3 +1,4 @@
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Nmea;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Timing;
@@ -198,7 +199,7 @@ public sealed class NmeaAisMessageSource : IAisMessageSource
                     {
                         State = AisConnectionState.WaitingToRetry,
                         Error = ex.Message,
-                        Failure = AisConnectionFailures.Classify(ex),
+                        Failure = ConnectionErrors.From(ex, _lineSource.Description),
                         RetryAt = _timeProvider.GetRealTime().GetUtcNow() + _retryDelay,
                     });
                     try
@@ -219,7 +220,8 @@ public sealed class NmeaAisMessageSource : IAisMessageSource
                 : new AisConnectionStatus
                 {
                     State = AisConnectionState.WaitingToRetry,
-                    Error = change.Error,
+                    Error = change.Error?.Detail ?? change.Error?.Message,
+                    Failure = change.Error,
                     RetryAt = change.RetryAfter is { } wait ? _timeProvider.GetRealTime().GetUtcNow() + wait : null,
                 });
 
