@@ -350,8 +350,23 @@ public sealed partial class ReferenceExportCommandTests(ReferenceExportFixture f
         }
     }
 
+    [Fact]
+    public void Export_with_paper_chart_theme_changes_symbol_glyphs()
+    {
+        var output = Path.Combine(fixture.Root, "paper");
+        var exit = CliApp.Build().Run(
+            ["reference", "export", "--spec", "S-101", "--palette", "day", "--chart-theme", "paper", "--no-probes", "--out", output],
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(0, exit);
+        var ecdisGlyph = File.ReadAllBytes(Path.Combine(fixture.WithoutProbes, "glyphs", "day", "symbols", "BCNLAT21.png"));
+        var paperGlyph = File.ReadAllBytes(Path.Combine(output, "glyphs", "day", "symbols", "BCNLAT21.png"));
+        Assert.False(ecdisGlyph.AsSpan().SequenceEqual(paperGlyph), "Expected paper-chart reference glyph to differ from ECDIS glyph.");
+    }
+
     [Theory]
     [InlineData("--palette", "sepia")]
+    [InlineData("--chart-theme", "sepia")]
     [InlineData("--catalogue", "/no/such/catalogue")]
     public void Export_refuses_bad_options(string option, string value)
     {

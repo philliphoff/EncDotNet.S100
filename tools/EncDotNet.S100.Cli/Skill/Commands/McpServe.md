@@ -10,8 +10,8 @@ datasets without a GUI. It hosts:
   `list_specs`, `list_time_steps`); and
 - the mutating session tools (**mutable by default**): `open_dataset`,
   `close_dataset`, `close_all_datasets`, `set_palette`, `set_display_category`,
-  `set_display_mode`, `set_catalogue_version`, `set_time_step`, and
-  `render_to_image` (a headless PNG of
+  `set_display_mode`, `set_catalogue_version`, `set_chart_theme`,
+  `set_time_step`, and `render_to_image` (a headless PNG of
   the current state, returned as an MCP image block). These drive an in-process
   headless Skia session — no GUI. `open_dataset` accepts the same file,
   exchange-set and folder paths as the up-front form and adds them to the live
@@ -76,3 +76,9 @@ catalogue edition draws the product's charts and reopens them under the same
 ids; its result lists each chart's `drawnWith` edition and a `description`
 such as `S-101 2.0.0 (made for 2.1.0)`. `--catalogue-version` sets the value at
 startup, with the same values as `render`.
+
+`set_chart_theme` (`chartTheme`: `ecdis` or `paper`) switches S-101 and S-57
+portrayal between standard ECDIS symbology and the IHO S-4 / INT 1 paper-chart
+overlay, reopening open S-101 and S-57 charts under the same ids.
+`--chart-theme` sets the starting value at startup, with the same values as
+`render`.

@@ -31,17 +31,23 @@ internal sealed class S100PipelineHost : IDisposable
     private readonly FeatureCatalogueManager _featureManager;
     private readonly DatasetPipelineFactory _factory;
     private readonly CatalogueEditions _catalogueEditions;
+    private readonly bool _hasPortrayalOverride;
+    private ChartTheme _chartTheme;
     private bool _disposed;
 
     private S100PipelineHost(
         PortrayalCatalogueManager portrayalManager,
         FeatureCatalogueManager featureManager,
         LuaEngineKind luaEngine,
-        CatalogueEditions catalogueEditions)
+        CatalogueEditions catalogueEditions,
+        ChartTheme chartTheme,
+        bool hasPortrayalOverride)
     {
         _portrayalManager = portrayalManager;
         _featureManager = featureManager;
         _catalogueEditions = catalogueEditions;
+        _chartTheme = chartTheme;
+        _hasPortrayalOverride = hasPortrayalOverride;
         _factory = new DatasetPipelineFactory(
             portrayalManager,
             LuaEngineFactory.Create(luaEngine),
@@ -124,7 +130,13 @@ internal sealed class S100PipelineHost : IDisposable
                 portrayalCatalogue: portrayalOverride?.CustomSource is not null);
         }
 
-        return new S100PipelineHost(portrayalManager, featureManager, luaEngine, editions);
+        return new S100PipelineHost(
+            portrayalManager,
+            featureManager,
+            luaEngine,
+            editions,
+            chartTheme,
+            hasPortrayalOverride: overrideSpec is not null && portrayalOverride?.CustomSource is not null);
     }
 
     /// <summary>Creates the dataset processor for the file at <paramref name="path"/>.</summary>
@@ -181,6 +193,45 @@ internal sealed class S100PipelineHost : IDisposable
             ObjectDisposedException.ThrowIf(_disposed, this);
             return _catalogueEditions;
         }
+    }
+
+    /// <summary>The chart theme applied to bundled S-101 portrayal catalogues.</summary>
+    internal ChartTheme ChartTheme
+    {
+        get
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            return _chartTheme;
+        }
+    }
+
+    /// <summary>
+    /// Switches the chart theme on the bundled S-101 portrayal catalogues
+    /// (latest and older bundled editions). Datasets created afterwards use
+    /// the new theme.
+    /// </summary>
+    /// <returns><see langword="true"/> when the theme changed.</returns>
+    internal bool SetChartTheme(ChartTheme theme)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        if (_chartTheme == theme)
+            return false;
+
+        _chartTheme = theme;
+        if (!_hasPortrayalOverride)
+        {
+            foreach (var spec in Specification.AvailableSpecs)
+            {
+                if (Specification.HasPortrayalCatalogue(spec) && ChartThemeOverlay.SupportsTheme(spec))
+                {
+                    var source = ChartThemeOverlay.Apply(Specification.CreatePortrayalCatalogueSource(spec), theme);
+                    _portrayalManager.SetSource(spec, source);
+                }
+            }
+        }
+
+        _catalogueEditions.SetTheme(theme);
+        return true;
     }
 
     /// <summary>

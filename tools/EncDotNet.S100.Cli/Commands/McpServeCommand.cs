@@ -188,6 +188,11 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
         [DefaultValue(CatalogueVersionOption.Default)]
         public string CatalogueVersion { get; init; } = CatalogueVersionOption.Default;
 
+        [CommandOption(ChartThemeOption.Template)]
+        [Description(ChartThemeOption.Description + " set_chart_theme changes it for the session.")]
+        [DefaultValue(ChartThemeOption.Default)]
+        public string ChartTheme { get; init; } = ChartThemeOption.Default;
+
         [CommandOption(LuaEngineOption.Template)]
         [Description(LuaEngineOption.Description)]
         [DefaultValue(LuaEngineOption.Default)]
@@ -246,6 +251,8 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
                 return luaEngineError;
             if (CatalogueVersionOption.Validate(CatalogueVersion) is { Successful: false } catalogueVersionError)
                 return catalogueVersionError;
+            if (ChartThemeOption.Validate(ChartTheme) is { Successful: false } chartThemeError)
+                return chartThemeError;
             if (Toolsets is not null && !McpToolsets.TryParse(Toolsets, out _, out var toolsetError))
                 return ValidationResult.Error($"--toolsets: {toolsetError}");
 
@@ -298,7 +305,9 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
             // and an open render handle (headless renderer), and is what
             // open_dataset / close_dataset and the Library's loads mutate.
             using var processors = BundledDatasetProcessorFactory.Create(
-                LuaEngineOption.Resolve(settings.LuaEngine), CatalogueVersionOption.Resolve(settings.CatalogueVersion));
+                LuaEngineOption.Resolve(settings.LuaEngine),
+                CatalogueVersionOption.Resolve(settings.CatalogueVersion),
+                ChartThemeOption.Resolve(settings.ChartTheme));
             using var catalog = new HeadlessMutableCatalog(new ProjNetCrsTransformFactory(), processors, keys);
 
             // Ownership of any opened exchange set transfers to the catalog, which
@@ -388,7 +397,9 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
                 // Adding a source fetches from the network or opens a port, like opening a path.
                 liveSources: allowChanges ? liveSources : null,
                 catalogueEditions: new StaticCapabilityAccessor<ICatalogueEditionController>(
-                    new HeadlessCatalogueEditions(processors.CatalogueEditions, catalog)))
+                    new HeadlessCatalogueEditions(processors.CatalogueEditions, catalog)),
+                chartTheme: new StaticCapabilityAccessor<IChartThemeController>(
+                    new HeadlessChartThemeController(processors, catalog)))
                 .Concat(LibraryMcpTools.Create(
                     library,
                     allowChanges ? library : null,

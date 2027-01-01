@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
+using EncDotNet.S100.Cli.Infrastructure;
 using EncDotNet.S100.Cli.Infrastructure.Logging;
 using EncDotNet.S100.Cli.Reference;
 using EncDotNet.S100.Core;
@@ -9,6 +10,7 @@ using EncDotNet.S100.Datasets.Pipelines.Reference;
 using EncDotNet.S100.Features;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Portrayals;
+using EncDotNet.S100.Portrayals.Themes;
 using EncDotNet.S100.Specifications;
 using Spectre.Console;
 using Spectre.Console.Cli;
@@ -33,6 +35,11 @@ internal sealed class ReferenceExportCommand : AsyncCommand<ReferenceExportComma
         [CommandOption("--palette <PALETTE>")]
         [Description("The palette the glyphs are drawn in and the pages follow: day, dusk or night. Symbol pages show all three. Defaults to day.")]
         public string Palette { get; init; } = "day";
+
+        [CommandOption(ChartThemeOption.Template)]
+        [Description(ChartThemeOption.Description)]
+        [DefaultValue(ChartThemeOption.Default)]
+        public string ChartTheme { get; init; } = ChartThemeOption.Default;
 
         [CommandOption("-o|--out <DIR>")]
         [Description("The folder to write the site to. It must be empty, or an earlier export, which is replaced.")]
@@ -60,6 +67,8 @@ internal sealed class ReferenceExportCommand : AsyncCommand<ReferenceExportComma
                 return ValidationResult.Error("--out is required: the folder to write the site to.");
             if (ParsePalette(Palette) is null)
                 return ValidationResult.Error($"--palette {Palette} isn't a palette; use day, dusk or night.");
+            if (ChartThemeOption.Validate(ChartTheme) is { Successful: false } chartThemeError)
+                return chartThemeError;
             if (Catalogue is null && !Specification.HasPortrayalCatalogue(Spec))
                 return ValidationResult.Error($"{Spec} has no bundled portrayal catalogue; pass --catalogue.");
             if (Catalogue is not null && !Directory.Exists(Catalogue) && !File.Exists(Catalogue))
@@ -91,6 +100,9 @@ internal sealed class ReferenceExportCommand : AsyncCommand<ReferenceExportComma
             : File.Exists(settings.Catalogue)
                 ? ZipAssetSource.Create(Path.GetFullPath(settings.Catalogue))
                 : FileSystemAssetSource.Create(Path.GetFullPath(settings.Catalogue));
+        var chartTheme = ChartThemeOption.Resolve(settings.ChartTheme);
+        if (ChartThemeOverlay.SupportsTheme(settings.Spec))
+            portrayalSource = ChartThemeOverlay.Apply(portrayalSource, chartTheme);
         // The effective catalogue places viewing groups where the renderer
         // shows them, with portrayal workarounds' overlays applied.
         using var portrayals = new PortrayalCatalogueManager(ProductRegistry.Default.ResolveEffectiveCatalogueAsync);

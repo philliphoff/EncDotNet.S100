@@ -3184,6 +3184,18 @@
     <value>Palette</value>
     <comment>Heading above the choice of day, dusk or night colours.</comment>
   </data>
+  <data name="DisplaySettings_ChartThemeHeader" xml:space="preserve">
+    <value>Chart style</value>
+    <comment>Heading above the choice of ECDIS or paper-chart symbology in Display settings.</comment>
+  </data>
+  <data name="Segment_ChartThemeEcdis" xml:space="preserve">
+    <value>ECDIS</value>
+    <comment>Short segment label in Display settings for standard electronic navigational chart symbology (IHO S-101 / ECDIS).</comment>
+  </data>
+  <data name="Segment_ChartThemePaperChart" xml:space="preserve">
+    <value>Paper chart</value>
+    <comment>Short segment label in Display settings for traditional nautical paper-chart symbology (IHO S-4 / INT 1).</comment>
+  </data>
   <data name="DisplaySettings_WarningsHeader" xml:space="preserve">
     <value>Navigational warnings</value>
     <comment>Display settings section for S-124 navigational warnings (#993).</comment>
