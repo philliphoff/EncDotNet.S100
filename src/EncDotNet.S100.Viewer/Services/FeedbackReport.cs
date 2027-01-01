@@ -1,253 +1,250 @@
 using System.Globalization;
 using System.Text;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using EncDotNet.S100.Viewer.Diagnostics;
+using Microsoft.Extensions.Logging;
 
 namespace EncDotNet.S100.Viewer.Services;
 
+/// <summary>What the user wants to say.</summary>
+internal enum FeedbackKind
+{
+    /// <summary>Something went wrong.</summary>
+    Problem,
+
+    /// <summary>Something could be better.</summary>
+    Idea,
+
+    /// <summary>The user wants to know something.</summary>
+    Question,
+}
+
 /// <summary>
-/// Read-only snapshot of the diagnostic data the feedback reporter
-/// collects automatically. Everything the dialog lists under what the report
-/// contains, everything in the issue link and everything written to the
-/// feedback bundle comes from this record — there is no hidden collection.
+/// What SoundCharts knows that could help with a report, before it's cut down
+/// and worded by <see cref="FeedbackReport.From"/>.
+/// </summary>
+internal sealed record FeedbackSnapshot
+{
+    /// <summary>The app's name and full version.</summary>
+    public required string Application { get; init; }
+
+    /// <summary>The operating system and its version.</summary>
+    public required string OperatingSystem { get; init; }
+
+    /// <summary>The process architecture, such as <c>Arm64</c>.</summary>
+    public required string Architecture { get; init; }
+
+    /// <summary>The .NET runtime.</summary>
+    public required string Framework { get; init; }
+
+    /// <summary>The language of the app.</summary>
+    public required string Language { get; init; }
+
+    /// <summary>What draws the map, such as <c>Metal</c>; null before the first frame.</summary>
+    public string? GraphicsBackend { get; init; }
+
+    /// <summary>The bounds of the active map; null before it's laid out.</summary>
+    public FeedbackMapArea? MapArea { get; init; }
+
+    /// <summary>The loaded datasets.</summary>
+    public IReadOnlyList<FeedbackDataset> Datasets { get; init; } = [];
+
+    /// <summary>Catalogues that aren't the built-in ones, or that failed, each on a line of its own.</summary>
+    public IReadOnlyList<string> UnusualCatalogues { get; init; } = [];
+
+    /// <summary>The latest unhandled error of this session.</summary>
+    public LastErrorRecord? LastError { get; init; }
+
+    /// <summary>The versions of earlier sessions that ended in a crash, oldest first; null for an unknown one.</summary>
+    public IReadOnlyList<string?> CrashedVersions { get; init; } = [];
+
+    /// <summary>The end of the crash log, when there were crashes.</summary>
+    public string? CrashLogTail { get; init; }
+
+    /// <summary>The end of the newest crashed session's log.</summary>
+    public string? CrashedSessionLogTail { get; init; }
+
+    /// <summary>This session's log messages, oldest first.</summary>
+    public IReadOnlyList<LogEntry> Logs { get; init; } = [];
+}
+
+/// <summary>The bounds of a map, in WGS-84 decimal degrees.</summary>
+internal sealed record FeedbackMapArea(double South, double West, double North, double East);
+
+/// <summary>A loaded dataset.</summary>
+/// <param name="Name">Its name in the Datasets panel.</param>
+/// <param name="Product">Its product, such as <c>S-101</c>.</param>
+/// <param name="IsVisible">Whether the active map shows it.</param>
+internal sealed record FeedbackDataset(string Name, string Product, bool IsVisible);
+
+/// <summary>
+/// The texts a feedback report can have. The dialog shows each of them for the
+/// user to change, and nothing that isn't shown there is sent or saved.
 /// </summary>
 /// <remarks>
-/// <para>
-/// The screenshot is deliberately <b>not</b> part of this model: it is a
-/// separate, optional PNG that the user can preview and exclude. This
-/// record contains only textual diagnostics.
-/// </para>
-/// <para>
-/// <see cref="RecentLogs"/> is shown in the raw-data section and written to
-/// the bundle as <c>logs.txt</c> (<see cref="LogsToText"/>), but is left out
-/// of <see cref="ToJson"/>. Only <see cref="ToIssueText"/> goes in the issue
-/// URL; the rest stays on the computer unless the user attaches the bundle.
-/// Paths in the report have the user's home directory replaced with <c>~</c>.
-/// </para>
+/// Error and log text goes through <see cref="FeedbackRedactor"/>. It's always
+/// English, like the logs, because the project's maintainers read it.
 /// </remarks>
 internal sealed partial record FeedbackReport
 {
-    /// <summary>When the report was generated (UTC, ISO-8601).</summary>
-    public required DateTimeOffset GeneratedUtc { get; init; }
+    /// <summary>How many log messages <see cref="Logs"/> has at most, from each of this session and a crashed one.</summary>
+    internal const int MaxLogEntries = 200;
 
-    /// <summary>Application identity / build information.</summary>
-    public required FeedbackAppInfo Application { get; init; }
+    /// <summary>The app and its version: all that an idea or a question needs.</summary>
+    public required string Version { get; init; }
 
-    /// <summary>Operating-system and .NET runtime information.</summary>
-    public required FeedbackRuntimeInfo Runtime { get; init; }
+    /// <summary>What a problem needs: versions, the kinds of data loaded, and the latest error and crash.</summary>
+    public required string ProblemDetails { get; init; }
 
-    /// <summary>Current map viewport, or <see langword="null"/> when the
-    /// map has no laid-out viewport yet.</summary>
-    public FeedbackViewportInfo? Viewport { get; init; }
+    /// <summary>The map area, rounded outwards to tenths of a degree; null when there's no map yet.</summary>
+    public string? MapArea { get; init; }
 
-    /// <summary>Currently-loaded datasets (may be empty).</summary>
-    public required IReadOnlyList<FeedbackDatasetInfo> Datasets { get; init; }
+    /// <summary>The names of the loaded datasets; null when none is loaded.</summary>
+    public string? DatasetNames { get; init; }
 
-    /// <summary>
-    /// Every product's catalogues and where they come from, as Help › About
-    /// shows them (catalogue-panels §6.5). Empty when not collected.
-    /// </summary>
-    public IReadOnlyList<FeedbackCatalogueInfo> Catalogues { get; init; } = Array.Empty<FeedbackCatalogueInfo>();
+    /// <summary>Recent warnings and errors; null when there are none.</summary>
+    public string? Logs { get; init; }
 
-    /// <summary>The most recent unhandled error this session, or
-    /// <see langword="null"/> when none was recorded.</summary>
-    public FeedbackErrorInfo? LastError { get; init; }
-
-    /// <summary>
-    /// Unclean shutdowns detected from previous runs (oldest first), or an
-    /// empty list when the previous run(s) exited cleanly. A crash is a far
-    /// stronger signal than a recovered-from runtime error, so this channel
-    /// is captured once at startup and never evicted — it is always carried
-    /// in the bundle when present, independent of <see cref="LastError"/>.
-    /// </summary>
-    public IReadOnlyList<FeedbackCrashInfo> PreviousCrashes { get; init; } =
-        Array.Empty<FeedbackCrashInfo>();
-
-    /// <summary>
-    /// Best-effort tail of the shared crash log captured when the crashes in
-    /// <see cref="PreviousCrashes"/> were detected, or <see langword="null"/>
-    /// when none was available or no crash was detected.
-    /// </summary>
-    public string? CrashLogTail { get; init; }
-
-    /// <summary>
-    /// Best-effort tail of the rolling viewer log written by the most recent
-    /// session in <see cref="PreviousCrashes"/>, with the home directory
-    /// replaced by <c>~</c>, or <see langword="null"/> when none was
-    /// available or no crash was detected.
-    /// </summary>
-    public string? PreviousSessionLogTail { get; init; }
-
-    /// <summary>
-    /// The viewer's recent log entries (#1080), oldest first, from the Logs
-    /// panel's buffer; empty when nothing was logged. Not serialised by
-    /// <see cref="ToJson"/>: <see cref="LogsToText"/> writes them to
-    /// <c>logs.txt</c> in the bundle instead.
-    /// </summary>
-    [JsonIgnore]
-    public IReadOnlyList<LogEntry> RecentLogs { get; init; } = Array.Empty<LogEntry>();
-
-    private static readonly ReportJsonContext ReportJson = new(new JsonSerializerOptions
+    /// <summary>Words a report, leaving out what it must never carry.</summary>
+    /// <param name="snapshot">What SoundCharts knows.</param>
+    public static FeedbackReport From(FeedbackSnapshot snapshot)
     {
-        WriteIndented = true,
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-    });
+        ArgumentNullException.ThrowIfNull(snapshot);
+        return new FeedbackReport
+        {
+            Version = snapshot.Application,
+            ProblemDetails = DescribeProblem(snapshot),
+            MapArea = snapshot.MapArea is { } area ? DescribeArea(area) : null,
+            DatasetNames = snapshot.Datasets.Count == 0
+                ? null
+                : string.Join('\n', snapshot.Datasets.Select(d =>
+                    $"{d.Product} {FeedbackRedactor.Redact(d.Name)}{(d.IsVisible ? "" : " (hidden)")}")),
+            Logs = DescribeLogs(snapshot),
+        };
+    }
 
-    /// <summary>
-    /// Serialises the report to indented JSON — exactly the text shown in
-    /// the dialog and written to the bundle.
-    /// </summary>
-    public string ToJson() => JsonSerializer.Serialize(this, ReportJson.FeedbackReport);
-
-    /// <summary>
-    /// Formats <see cref="RecentLogs"/> as plain text, one entry per line —
-    /// exactly the text written to <c>logs.txt</c> in the bundle. Entries are
-    /// redacted when the report is built, not here.
-    /// </summary>
-    public string LogsToText() => LogEntry.ToText(RecentLogs);
-
-    /// <summary>
-    /// The short technical summary filled in on the public GitHub page: the
-    /// app, system and products loaded, then the latest error and crash. It
-    /// leaves out the map view, dataset names and logs. An error's own text
-    /// can still name a file. Always English, like the logs.
-    /// </summary>
-    public string ToIssueText()
+    private static string DescribeProblem(FeedbackSnapshot snapshot)
     {
         var sb = new StringBuilder();
-        sb.Append(Application.Name).Append(' ').Append(Application.Version)
-            .Append(" (").Append(Application.Theme).Append(", ").Append(Application.Palette).Append(")\n");
-        sb.Append(Runtime.OperatingSystem).Append(", ").Append(Runtime.Architecture).Append(", ")
-            .Append(Runtime.FrameworkDescription).Append(", ").Append(Runtime.Culture).Append('\n');
+        sb.Append(snapshot.Application).Append('\n')
+            .AppendJoin(", ", snapshot.OperatingSystem, snapshot.Architecture, snapshot.Framework, snapshot.Language);
+        if (snapshot.GraphicsBackend is { } graphics)
+            sb.Append("\nGraphics: ").Append(graphics);
 
-        var products = Datasets
-            .GroupBy(d => d.ProductSpec, StringComparer.Ordinal)
+        var products = snapshot.Datasets
+            .GroupBy(d => d.Product, StringComparer.Ordinal)
             .OrderBy(g => g.Key, StringComparer.Ordinal)
             .Select(g => string.Create(CultureInfo.InvariantCulture, $"{g.Key} x{g.Count()}"))
             .ToArray();
-        sb.Append("Loaded: ").Append(products.Length == 0 ? "nothing" : string.Join(", ", products));
+        sb.Append("\nLoaded: ").Append(products.Length == 0 ? "nothing" : string.Join(", ", products));
 
-        if (LastError is { } error)
+        foreach (var catalogue in snapshot.UnusualCatalogues)
+            sb.Append("\nCatalogue: ").Append(catalogue);
+
+        if (snapshot.LastError is { } error)
         {
+            sb.Append("\n\nLast error");
+            if (error.Code is { } code)
+                sb.Append(' ').Append(code);
+
             // StackTrace is the exception's full text, so it starts with the
             // type and message.
-            sb.Append("\n\nLast error (").Append(error.Source).Append("):\n")
-                .Append(error.StackTrace
-                    ?? (error.ExceptionType is null ? error.Message : $"{error.ExceptionType}: {error.Message}"));
+            sb.Append(" (").Append(error.Source).Append("):\n")
+                .Append(FeedbackRedactor.Redact(error.StackTrace
+                    ?? (error.ExceptionType is null ? error.Message : $"{error.ExceptionType}: {error.Message}")).Trim());
         }
 
-        if (PreviousCrashes.Count > 0)
+        if (snapshot.CrashedVersions.Count > 0)
         {
             sb.Append("\n\nCrashed before: ")
-                .AppendJoin(", ", PreviousCrashes.Select(c => c.Version ?? "unknown version"));
-            if (CrashLogTail is { } tail)
-                sb.Append("\nEnd of the crash log:\n").Append(LastCrashLogEntry(tail));
+                .AppendJoin(", ", snapshot.CrashedVersions.Select(v => v ?? "unknown version"));
+            if (snapshot.CrashLogTail is { } tail)
+                sb.Append("\nEnd of the crash log:\n").Append(FeedbackRedactor.Redact(LastCrashLogEntry(tail)).Trim());
         }
 
-        // The text goes in a Markdown code block.
-        return sb.ToString().Trim().Replace("```", "'''", StringComparison.Ordinal);
+        return sb.ToString();
+    }
+
+    private static string DescribeArea(FeedbackMapArea area)
+    {
+        return string.Create(
+            CultureInfo.InvariantCulture,
+            $"{Down(area.South):0.0} to {Up(area.North):0.0} latitude, {Down(area.West):0.0} to {Up(area.East):0.0} longitude");
+
+        static double Down(double degrees) => Math.Floor(degrees * 10) / 10;
+        static double Up(double degrees) => Math.Ceiling(degrees * 10) / 10;
+    }
+
+    private static string? DescribeLogs(FeedbackSnapshot snapshot)
+    {
+        var sb = new StringBuilder();
+        if (snapshot.CrashedSessionLogTail is { } crashed)
+        {
+            var entries = Entries(crashed, LogFileEntryStart())
+                .Where(e => e.Contains("] ", StringComparison.Ordinal) && IsProblem(e))
+                .TakeLast(MaxLogEntries)
+                .ToArray();
+            if (entries.Length > 0)
+                sb.Append("Before the crash:\n").Append(FeedbackRedactor.Redact(string.Concat(entries)).Trim()).Append("\n\n");
+        }
+
+        LogEntry[] current = [.. snapshot.Logs.Where(e => e.Level >= LogLevel.Warning).TakeLast(MaxLogEntries)];
+        if (current.Length > 0)
+        {
+            if (sb.Length > 0)
+                sb.Append("This session:\n");
+            sb.Append(LogEntry.ToText(current, FeedbackRedactor.Redact));
+        }
+
+        var text = sb.ToString().Trim();
+        return text.Length == 0 ? null : text;
+
+        static bool IsProblem(string entry) =>
+            LogFileEntryStart().Match(entry).Groups["level"].Value is "Warning" or "Error" or "Critical";
     }
 
     /// <summary>The newest entry in the end of a crash log, or all of it when no entry starts there.</summary>
-    private static string LastCrashLogEntry(string tail)
+    private static string LastCrashLogEntry(string tail) => Entries(tail, CrashLogEntryStart()).LastOrDefault() ?? tail;
+
+    /// <summary>Splits a log where entries start; text before the first start, the rest of a cut entry, is left out.</summary>
+    private static IEnumerable<string> Entries(string log, Regex start)
     {
-        var starts = CrashLogEntryStart().Matches(tail);
-        return starts.Count == 0 ? tail : tail[starts[^1].Index..];
+        var starts = start.Matches(log);
+        for (var i = 0; i < starts.Count; i++)
+            yield return log[starts[i].Index..(i + 1 < starts.Count ? starts[i + 1].Index : log.Length)];
     }
 
     /// <summary>How <see cref="CrashLog.Append"/> starts an entry.</summary>
     [GeneratedRegex(@"^\d{4}-\d{2}-\d{2}T\S+ \[", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
     private static partial Regex CrashLogEntryStart();
 
-    [JsonSerializable(typeof(FeedbackReport))]
-    private sealed partial class ReportJsonContext : JsonSerializerContext;
+    /// <summary>How <see cref="FileLoggerProvider.FormatLine"/> starts an entry.</summary>
+    [GeneratedRegex(@"^\d{4}-\d{2}-\d{2}T\S+ \[(?<level>[A-Za-z]+)\] ", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
+    private static partial Regex LogFileEntryStart();
 }
 
-/// <summary>A product's catalogues as in effect (catalogue-panels §6.5).</summary>
-/// <param name="Spec">The product, e.g. <c>S-101</c>.</param>
-/// <param name="FeatureVersion">The feature catalogue's version; null when missing or unreadable.</param>
-/// <param name="FeatureSource">BuiltIn, Custom or CommandLine; null when missing.</param>
-/// <param name="FeatureStatus">InUse, Error, Missing or NotRequired.</param>
-/// <param name="PortrayalVersion">The portrayal catalogue's version; null when missing or unreadable.</param>
-/// <param name="PortrayalSource">BuiltIn, Custom or CommandLine; null when missing.</param>
-/// <param name="PortrayalStatus">InUse, Error, Missing or NotRequired.</param>
-internal sealed record FeedbackCatalogueInfo(
-    string Spec,
-    string? FeatureVersion,
-    string? FeatureSource,
-    string FeatureStatus,
-    string? PortrayalVersion,
-    string? PortrayalSource,
-    string PortrayalStatus);
-
-/// <summary>Application identity / build information.</summary>
-/// <param name="Name">Product name.</param>
-/// <param name="Version">Informational/assembly version string.</param>
-/// <param name="Theme">Active chrome theme (e.g. <c>Dark</c>).</param>
-/// <param name="Palette">Active S-100 portrayal palette (e.g. <c>Day</c>).</param>
-internal sealed record FeedbackAppInfo(
-    string Name,
-    string Version,
-    string Theme,
-    string Palette);
-
-/// <summary>Operating-system and .NET runtime information.</summary>
-/// <param name="OperatingSystem">OS description string.</param>
-/// <param name="Architecture">Process architecture (e.g. <c>Arm64</c>).</param>
-/// <param name="FrameworkDescription">.NET runtime description.</param>
-/// <param name="Culture">Current UI culture name.</param>
-internal sealed record FeedbackRuntimeInfo(
-    string OperatingSystem,
-    string Architecture,
-    string FrameworkDescription,
-    string Culture);
-
-/// <summary>Map viewport bounds, in WGS-84 decimal degrees.</summary>
-/// <param name="MinLatitude">South edge.</param>
-/// <param name="MinLongitude">West edge.</param>
-/// <param name="MaxLatitude">North edge.</param>
-/// <param name="MaxLongitude">East edge.</param>
-internal sealed record FeedbackViewportInfo(
-    double MinLatitude,
-    double MinLongitude,
-    double MaxLatitude,
-    double MaxLongitude);
-
-/// <summary>Summary of a single loaded dataset.</summary>
-/// <param name="DisplayName">User-facing dataset name (no full path).</param>
-/// <param name="ProductSpec">S-1xx product spec code.</param>
-/// <param name="IsVisible">Whether the dataset layer is currently shown.</param>
-/// <param name="ValidationCriticalCount">Validation findings of critical severity, not counting expected ones.</param>
-/// <param name="ValidationErrorCount">Validation findings of error severity, not counting expected ones.</param>
-/// <param name="ValidationWarningCount">Validation findings of warning severity.</param>
-internal sealed record FeedbackDatasetInfo(
-    string DisplayName,
-    string ProductSpec,
-    bool IsVisible,
-    int ValidationCriticalCount,
-    int ValidationErrorCount,
-    int ValidationWarningCount);
-
-/// <summary>The most recent unhandled error.</summary>
-/// <param name="TimestampUtc">When the error occurred (UTC).</param>
-/// <param name="Source">Short origin label.</param>
-/// <param name="ExceptionType">CLR exception type, when known.</param>
-/// <param name="Message">Error message.</param>
-/// <param name="StackTrace">Full exception text / stack trace.</param>
-internal sealed record FeedbackErrorInfo(
-    DateTimeOffset TimestampUtc,
-    string Source,
-    string? ExceptionType,
+/// <summary>A report as the user left it in the dialog: exactly what's sent, copied or saved.</summary>
+/// <param name="Kind">What the user wants to say.</param>
+/// <param name="Message">The user's own words.</param>
+/// <param name="Details">The technical details, with the map area and dataset names if chosen.</param>
+/// <param name="Logs">Recent warnings and errors, if chosen. They're too long for the GitHub link, so they go in a file.</param>
+/// <param name="ScreenshotPng">The screenshot, if chosen.</param>
+internal sealed record FeedbackDraft(
+    FeedbackKind Kind,
     string Message,
-    string? StackTrace);
-
-/// <summary>A previous session that terminated without a clean shutdown.</summary>
-/// <param name="StartedUtc">When the crashed session started (UTC).</param>
-/// <param name="Pid">Process id of the crashed session.</param>
-/// <param name="Version">Application version string of the crashed session.</param>
-internal sealed record FeedbackCrashInfo(
-    DateTimeOffset StartedUtc,
-    int Pid,
-    string? Version);
+    string Details,
+    string? Logs,
+    byte[]? ScreenshotPng)
+{
+    /// <summary>The whole report as text, apart from the screenshot.</summary>
+    public string ToText()
+    {
+        var sb = new StringBuilder();
+        sb.Append(Kind).Append("\n\n").Append(Message.Trim());
+        if (!string.IsNullOrWhiteSpace(Details))
+            sb.Append("\n\n--- Technical details ---\n").Append(Details.Trim());
+        if (!string.IsNullOrWhiteSpace(Logs))
+            sb.Append("\n\n--- Recent warnings and errors ---\n").Append(Logs.Trim());
+        return sb.Append('\n').ToString();
+    }
+}

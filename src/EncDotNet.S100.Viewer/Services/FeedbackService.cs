@@ -1,12 +1,12 @@
 using System.Diagnostics;
 using System.Globalization;
-using System.IO.Compression;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
 using Avalonia.Threading;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Viewer.Diagnostics;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.ViewModels;
@@ -14,10 +14,8 @@ using EncDotNet.S100.Viewer.ViewModels;
 namespace EncDotNet.S100.Viewer.Services;
 
 /// <summary>
-/// Default <see cref="IFeedbackService"/>. Gathers diagnostics from the
-/// live view-models/services, captures an application screenshot, writes
-/// a feedback bundle (zip) to a temp folder, and opens a prefilled
-/// GitHub new-issue page.
+/// Default <see cref="IFeedbackService"/>. Reads the live view-models and
+/// services for the report, and opens a prefilled GitHub new-issue page.
 /// </summary>
 internal sealed class FeedbackService : IFeedbackService
 {
@@ -41,17 +39,17 @@ internal sealed class FeedbackService : IFeedbackService
     private const int MaxEscapedMessageLength = 2000;
 
     /// <summary>Ends a text that was cut to fit the issue URL.</summary>
-    private const string CutMarker = "\n… (shortened; the full text is in the report ZIP)";
+    private const string CutMarker = "\n… (shortened)";
 
     private readonly DatasetsViewModel _datasets;
     private readonly IMapViewportNotifier _viewport;
     private readonly IActiveMap _activeMap;
     private readonly ILastErrorTracker _errors;
     private readonly ICrashHistory _crashes;
-    private readonly IThemeService _theme;
-    private readonly ViewerSettingsService _settings;
     private readonly IAppScreenshotProvider _screenshot;
     private readonly ICapabilityAccessor<IImageRenderer> _mapRendererAccessor;
+    private readonly IFileDialogService _files;
+    private readonly IUrlOpener _urls;
     private readonly LogBuffer? _logs;
     private readonly CatalogueRegistry? _catalogues;
 
@@ -61,10 +59,10 @@ internal sealed class FeedbackService : IFeedbackService
         IActiveMap activeMap,
         ILastErrorTracker errors,
         ICrashHistory crashes,
-        IThemeService theme,
-        ViewerSettingsService settings,
         IAppScreenshotProvider screenshot,
         ICapabilityAccessor<IImageRenderer> mapRendererAccessor,
+        IFileDialogService files,
+        IUrlOpener urls,
         LogBuffer? logs,
         CatalogueRegistry? catalogues = null)
     {
@@ -73,38 +71,37 @@ internal sealed class FeedbackService : IFeedbackService
         ArgumentNullException.ThrowIfNull(activeMap);
         ArgumentNullException.ThrowIfNull(errors);
         ArgumentNullException.ThrowIfNull(crashes);
-        ArgumentNullException.ThrowIfNull(theme);
-        ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(screenshot);
         ArgumentNullException.ThrowIfNull(mapRendererAccessor);
+        ArgumentNullException.ThrowIfNull(files);
+        ArgumentNullException.ThrowIfNull(urls);
 
         _datasets = datasets;
         _viewport = viewport;
         _activeMap = activeMap;
         _errors = errors;
         _crashes = crashes;
-        _theme = theme;
-        _settings = settings;
         _screenshot = screenshot;
         _mapRendererAccessor = mapRendererAccessor;
+        _files = files;
+        _urls = urls;
         _logs = logs;
         _catalogues = catalogues;
     }
 
+    /// <summary>Shows a saved file in the file manager. Tests replace it, so that they open no window.</summary>
+    internal Action<string> Reveal { get; init; } = RevealInFileManager;
+
     /// <inheritdoc />
     public async Task<FeedbackCollectResult> CollectAsync(CancellationToken cancellationToken = default)
     {
-        var report = BuildReport();
+        var report = FeedbackReport.From(TakeSnapshot());
         var screenshot = await CaptureScreenshotAsync(cancellationToken).ConfigureAwait(false);
         return new FeedbackCollectResult(report, screenshot);
     }
 
-    /// <summary>
-    /// Builds the textual diagnostic snapshot. Pure and synchronous so it
-    /// can be unit-tested and called on the UI thread (it only reads
-    /// view-model state).
-    /// </summary>
-    public FeedbackReport BuildReport()
+    /// <summary>Reads what SoundCharts knows now. Call it on the UI thread: it reads view-model state.</summary>
+    internal FeedbackSnapshot TakeSnapshot()
     {
         var assembly = typeof(FeedbackService).Assembly;
         var version =
@@ -112,130 +109,57 @@ internal sealed class FeedbackService : IFeedbackService
             ?? assembly.GetName().Version?.ToString()
             ?? "0.0.0";
 
-        var app = new FeedbackAppInfo(
-            Name: Strings.Window_Title,
-            Version: version,
-            Theme: _theme.Current.ToString(),
-            Palette: _settings.SelectedPalette.ToString());
-
-        var runtime = new FeedbackRuntimeInfo(
-            OperatingSystem: RuntimeInformation.OSDescription.Trim(),
-            Architecture: RuntimeInformation.ProcessArchitecture.ToString(),
-            FrameworkDescription: RuntimeInformation.FrameworkDescription.Trim(),
-            Culture: CultureInfo.CurrentUICulture.Name);
-
-        FeedbackViewportInfo? viewport = null;
-        if (_viewport.Current is { } v)
+        return new FeedbackSnapshot
         {
-            viewport = new FeedbackViewportInfo(
-                MinLatitude: v.MinLatitude,
-                MinLongitude: v.MinLongitude,
-                MaxLatitude: v.MaxLatitude,
-                MaxLongitude: v.MaxLongitude);
-        }
-
-        var datasets = new List<FeedbackDatasetInfo>();
-        foreach (var entry in _datasets.Entries)
-        {
-            datasets.Add(new FeedbackDatasetInfo(
-                DisplayName: entry.DisplayName,
-                ProductSpec: entry.ProductSpec,
-                // The map the user reports on is the active one, whose view
-                // the report carries too (split map step 2 §2.6).
-                IsVisible: _activeMap.Shows(entry),
-                ValidationCriticalCount: entry.ValidationCriticalCount,
-                ValidationErrorCount: entry.ValidationErrorCount,
-                ValidationWarningCount: entry.ValidationWarningCount));
-        }
-
-        FeedbackErrorInfo? lastError = null;
-        if (_errors.Current is { } e)
-        {
-            lastError = new FeedbackErrorInfo(
-                TimestampUtc: e.TimestampUtc,
-                Source: e.Source,
-                ExceptionType: e.ExceptionType,
-                Message: e.Message,
-                StackTrace: e.StackTrace);
-        }
-
-        var previousCrashes = new List<FeedbackCrashInfo>();
-        foreach (var crash in _crashes.Crashes)
-        {
-            previousCrashes.Add(new FeedbackCrashInfo(
-                StartedUtc: new DateTimeOffset(
-                    DateTime.SpecifyKind(crash.StartedUtc, DateTimeKind.Utc)),
-                Pid: crash.Pid,
-                Version: crash.Version));
-        }
-
-        var report = new FeedbackReport
-        {
-            GeneratedUtc = DateTimeOffset.UtcNow,
-            Application = app,
-            Runtime = runtime,
-            Viewport = viewport,
-            Datasets = datasets,
-            Catalogues = _catalogues is null ? [] : DescribeCatalogues(_catalogues),
-            LastError = lastError,
-            PreviousCrashes = previousCrashes,
+            Application = $"{Strings.Window_Title} {version}",
+            OperatingSystem = RuntimeInformation.OSDescription.Trim(),
+            Architecture = RuntimeInformation.ProcessArchitecture.ToString(),
+            Framework = RuntimeInformation.FrameworkDescription.Trim(),
+            Language = CultureInfo.CurrentUICulture.Name,
+            GraphicsBackend = GpuAccelerationProbe.LastResult?.BackendName,
+            MapArea = _viewport.Current is { } v
+                ? new FeedbackMapArea(v.MinLatitude, v.MinLongitude, v.MaxLatitude, v.MaxLongitude)
+                : null,
+            // The map the user reports on is the active one, whose area the
+            // report can carry too (split map step 2 §2.6).
+            Datasets = [.. _datasets.Entries.Select(e =>
+                new FeedbackDataset(e.DisplayName, e.ProductSpec, _activeMap.Shows(e)))],
+            UnusualCatalogues = _catalogues is null ? [] : DescribeUnusual(_catalogues.Products),
+            LastError = _errors.Current,
+            CrashedVersions = [.. _crashes.Crashes.Select(c => c.Version)],
             CrashLogTail = _crashes.HasCrashes ? _crashes.CrashLogTail : null,
-            PreviousSessionLogTail = _crashes.HasCrashes ? _crashes.PreviousSessionLogTail : null,
+            CrashedSessionLogTail = _crashes.HasCrashes ? _crashes.PreviousSessionLogTail : null,
+            Logs = _logs?.Snapshot() ?? [],
         };
-        return Redacted(report, _logs?.Snapshot() ?? Array.Empty<LogEntry>(), HomePathRedactor.Redact);
     }
 
-    /// <summary>Every product's catalogues, as Help › About lists them (catalogue-panels §6.5).</summary>
-    internal static IReadOnlyList<FeedbackCatalogueInfo> DescribeCatalogues(CatalogueRegistry registry) =>
-        [.. registry.Products.Select(p => new FeedbackCatalogueInfo(
-            p.Spec,
-            p.Feature.Source?.Metadata?.Version,
-            p.Feature.Source?.Origin.ToString(),
-            p.Feature.Status.ToString(),
-            p.Portrayal.Source?.Metadata?.Version,
-            p.Portrayal.Source?.Origin.ToString(),
-            p.Portrayal.Status.ToString()))];
-
     /// <summary>
-    /// Adds <paramref name="recentLogs"/> to <paramref name="report"/> and
-    /// runs <paramref name="redact"/> (which replaces the home directory with
-    /// <c>~</c> in the app) over every free-text field that can hold a path:
-    /// the log messages and exceptions, the last error and the crash-log tail.
+    /// The catalogues that aren't built in, are missing or didn't load, and the
+    /// editions that aren't the latest: what can explain a chart drawn
+    /// differently. Without their paths.
     /// </summary>
-    internal static FeedbackReport Redacted(
-        FeedbackReport report,
-        IReadOnlyList<LogEntry> recentLogs,
-        Func<string, string> redact)
+    internal static IReadOnlyList<string> DescribeUnusual(IEnumerable<CatalogueProductState> products)
     {
-        ArgumentNullException.ThrowIfNull(report);
-        ArgumentNullException.ThrowIfNull(recentLogs);
-        ArgumentNullException.ThrowIfNull(redact);
-
-        var logs = new LogEntry[recentLogs.Count];
-        for (var i = 0; i < logs.Length; i++)
+        ArgumentNullException.ThrowIfNull(products);
+        var lines = new List<string>();
+        foreach (var product in products)
         {
-            var entry = recentLogs[i];
-            logs[i] = entry with
-            {
-                Message = redact(entry.Message),
-                Exception = entry.Exception is null ? null : redact(entry.Exception),
-            };
+            Add(product.Spec, "feature", product.Feature);
+            Add(product.Spec, "portrayal", product.Portrayal);
+            if (product.Edition is { Policy.Kind: not CatalogueEditionPolicyKind.Latest } edition)
+                lines.Add($"{product.Spec} edition {edition.Policy}");
         }
 
-        return report with
+        return lines;
+
+        void Add(string spec, string kind, CatalogueState state)
         {
-            RecentLogs = logs,
-            Datasets = [.. report.Datasets.Select(d => d with { DisplayName = redact(d.DisplayName) })],
-            LastError = report.LastError is { } error
-                ? error with
-                {
-                    Message = redact(error.Message),
-                    StackTrace = error.StackTrace is null ? null : redact(error.StackTrace),
-                }
-                : null,
-            CrashLogTail = report.CrashLogTail is null ? null : redact(report.CrashLogTail),
-            PreviousSessionLogTail = report.PreviousSessionLogTail is null ? null : redact(report.PreviousSessionLogTail),
-        };
+            if (!state.HasProblem && state.Origin is null or CatalogueOrigin.BuiltIn)
+                return;
+            lines.Add(state.Source is { } source
+                ? $"{spec} {kind} {source.Metadata?.Version ?? "unknown version"}, {source.Origin}, {state.Status}"
+                : $"{spec} {kind} {state.Status}");
+        }
     }
 
     private async Task<byte[]?> CaptureScreenshotAsync(CancellationToken cancellationToken)
@@ -276,113 +200,93 @@ internal sealed class FeedbackService : IFeedbackService
     }
 
     /// <inheritdoc />
-    public async Task<FeedbackSubmitResult> SubmitAsync(
-        FeedbackSubmitRequest request,
-        CancellationToken cancellationToken = default)
+    public async Task<FeedbackGitHubResult> ContinueOnGitHubAsync(
+        FeedbackDraft draft, CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(draft);
 
-        var json = request.Report.ToJson();
-        var logsText = request.Report.LogsToText();
-        var userMessage = request.UserMessage?.Trim() ?? string.Empty;
-
-        var hasScreenshot = request.ScreenshotPng is { Length: > 0 };
-
-        var (bundlePath, screenshotPath) = await Task.Run(
-            () => WriteArtifacts(json, userMessage, request.ScreenshotPng, logsText),
-            cancellationToken).ConfigureAwait(false);
+        var baseName = $"soundcharts-feedback-{DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture)}";
+        var hasScreenshot = draft.ScreenshotPng is { Length: > 0 };
+        var messageShortened = IsMessageShortened(draft.Message);
 
         // A message too long for the URL goes on the clipboard, so that the
         // user can paste all of it. Otherwise the screenshot does: pasting is
         // quick, but GitHub often reports "failed to upload image.png" for a
-        // valid PNG, so the file revealed below is the dependable way.
-        var messageShortened = IsMessageShortened(userMessage);
+        // valid PNG, so the file shown below is the dependable way.
         var messageOnClipboard = messageShortened
-            && await TryCopyTextToClipboardAsync(userMessage).ConfigureAwait(false);
+            && await TryCopyTextToClipboardAsync(draft.Message).ConfigureAwait(false);
         var screenshotOnClipboard = hasScreenshot
             && !messageOnClipboard
-            && await TryCopyImageToClipboardAsync(request.ScreenshotPng!, cancellationToken).ConfigureAwait(false);
+            && await TryCopyImageToClipboardAsync(draft.ScreenshotPng!, cancellationToken).ConfigureAwait(false);
 
-        var issueUrl = BuildIssueUrl(request.Report, userMessage, screenshotPath, screenshotOnClipboard);
+        var link = BuildIssueLink(
+            draft, hasScreenshot ? ScreenshotPath(baseName + ".txt") : null, screenshotOnClipboard);
 
-        OpenInBrowser(issueUrl);
+        // Nothing is written when the page has the whole report.
+        string? reportPath = null;
+        string? screenshotPath = null;
+        if (hasScreenshot || link.IsShortened || !string.IsNullOrWhiteSpace(draft.Logs))
+        {
+            var folder = Path.Combine(Path.GetTempPath(), "SoundChartsFeedback");
+            Directory.CreateDirectory(folder);
+            var needsText = link.IsShortened || !string.IsNullOrWhiteSpace(draft.Logs);
+            (reportPath, screenshotPath) = await WriteAsync(
+                draft, Path.Combine(folder, baseName + ".txt"), needsText, cancellationToken).ConfigureAwait(false);
+        }
 
-        // Reveal the standalone screenshot so it is ready to drag into the
-        // issue; fall back to the bundle when there is no screenshot.
-        RevealInFileManager(screenshotPath ?? bundlePath);
+        _urls.Open(link.Url);
+        if ((screenshotPath ?? reportPath) is { } shown)
+            Reveal(shown);
 
-        return new FeedbackSubmitResult(
-            bundlePath, issueUrl, screenshotOnClipboard, screenshotPath, messageShortened, messageOnClipboard);
+        return new FeedbackGitHubResult(
+            link.Url, reportPath, screenshotPath, screenshotOnClipboard, messageOnClipboard);
+    }
+
+    /// <inheritdoc />
+    public Task<bool> CopyAsync(FeedbackDraft draft)
+    {
+        ArgumentNullException.ThrowIfNull(draft);
+        return TryCopyTextToClipboardAsync(draft.ToText());
+    }
+
+    /// <inheritdoc />
+    public async Task<string?> SaveAsync(FeedbackDraft draft, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(draft);
+        var topLevel = _screenshot.Target is { } target ? TopLevel.GetTopLevel(target) : null;
+        var path = await _files.SaveFeedbackAsync(topLevel, "soundcharts-feedback.txt").ConfigureAwait(false);
+        if (path is null)
+            return null;
+
+        await WriteAsync(draft, path, withText: true, cancellationToken).ConfigureAwait(false);
+        return path;
     }
 
     /// <summary>
-    /// Writes the on-disk feedback artifacts: the diagnostics/message/image
-    /// zip bundle and, when a screenshot is included, a standalone
-    /// <c>screenshot.png</c> next to it. The standalone file exists because
-    /// GitHub's clipboard paste upload is unreliable; a loose PNG can be
-    /// dragged straight into the issue form, which always succeeds.
+    /// Writes the report's text to <paramref name="path"/> and its screenshot,
+    /// if it has one, next to it.
     /// </summary>
-    /// <returns>The bundle path and the standalone screenshot path (or
-    /// <see langword="null"/> when no screenshot was provided).</returns>
-    internal static (string BundlePath, string? ScreenshotPath) WriteArtifacts(
-        string json, string userMessage, byte[]? screenshotPng, string? logsText = null)
+    /// <returns>The paths of the files written.</returns>
+    internal static async Task<(string? TextPath, string? ScreenshotPath)> WriteAsync(
+        FeedbackDraft draft, string path, bool withText, CancellationToken cancellationToken)
     {
-        var bundlePath = WriteBundle(json, userMessage, screenshotPng, logsText);
+        if (withText)
+            await File.WriteAllTextAsync(path, draft.ToText(), cancellationToken).ConfigureAwait(false);
 
         string? screenshotPath = null;
-        if (screenshotPng is { Length: > 0 })
+        if (draft.ScreenshotPng is { Length: > 0 } png)
         {
-            // Mirror the bundle's stamp so the two files sort together.
-            var fileName = Path.GetFileNameWithoutExtension(bundlePath);
-            screenshotPath = Path.Combine(
-                Path.GetDirectoryName(bundlePath)!, $"{fileName}-screenshot.png");
-            File.WriteAllBytes(screenshotPath, screenshotPng);
+            screenshotPath = ScreenshotPath(path);
+            await File.WriteAllBytesAsync(screenshotPath, png, cancellationToken).ConfigureAwait(false);
         }
 
-        return (bundlePath, screenshotPath);
+        return (withText ? path : null, screenshotPath);
     }
 
-    /// <summary>
-    /// Writes the feedback zip: <c>diagnostics.json</c>, <c>feedback.txt</c>,
-    /// <c>logs.txt</c> when <paramref name="logsText"/> is given, and
-    /// <c>screenshot.png</c> when one is included.
-    /// </summary>
-    internal static string WriteBundle(string json, string userMessage, byte[]? screenshotPng, string? logsText = null)
-    {
-        var folder = Path.Combine(Path.GetTempPath(), "S100ViewerFeedback");
-        Directory.CreateDirectory(folder);
-
-        var stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
-        var bundlePath = Path.Combine(folder, $"feedback-{stamp}.zip");
-
-        using var archive = ZipFile.Open(bundlePath, ZipArchiveMode.Create);
-
-        var jsonEntry = archive.CreateEntry("diagnostics.json", CompressionLevel.Optimal);
-        using (var writer = new StreamWriter(jsonEntry.Open(), new UTF8Encoding(false)))
-            writer.Write(json);
-
-        var messageEntry = archive.CreateEntry("feedback.txt", CompressionLevel.Optimal);
-        using (var writer = new StreamWriter(messageEntry.Open(), new UTF8Encoding(false)))
-            writer.Write(string.IsNullOrWhiteSpace(userMessage)
-                ? "(no message provided)"
-                : userMessage);
-
-        if (logsText is not null)
-        {
-            var logsEntry = archive.CreateEntry("logs.txt", CompressionLevel.Optimal);
-            using var writer = new StreamWriter(logsEntry.Open(), new UTF8Encoding(false));
-            writer.Write(logsText.Length == 0 ? "(no log entries)" : logsText);
-        }
-
-        if (screenshotPng is { Length: > 0 })
-        {
-            var imageEntry = archive.CreateEntry("screenshot.png", CompressionLevel.Optimal);
-            using var imageStream = imageEntry.Open();
-            imageStream.Write(screenshotPng, 0, screenshotPng.Length);
-        }
-
-        return bundlePath;
-    }
+    private static string ScreenshotPath(string reportPath) =>
+        Path.Combine(
+            Path.GetDirectoryName(reportPath) ?? string.Empty,
+            Path.GetFileNameWithoutExtension(reportPath) + "-screenshot.png");
 
     /// <summary>
     /// Builds a GitHub URL that opens the repository's <c>feedback.yml</c>
@@ -392,22 +296,21 @@ internal sealed class FeedbackService : IFeedbackService
     /// </summary>
     /// <remarks>
     /// GitHub receives the URL when the page opens, before the user posts
-    /// anything, so it carries only <see cref="FeedbackReport.ToIssueText"/>,
-    /// not the map view, dataset names, logs or local paths. It's never longer
-    /// than <see cref="MaxIssueUrlLength"/>.
+    /// anything, so it carries only what the dialog shows as sent. It's never
+    /// longer than <see cref="MaxIssueUrlLength"/>.
     /// </remarks>
-    internal static string BuildIssueUrl(
-        FeedbackReport report,
-        string userMessage,
-        string? screenshotPath,
-        bool screenshotOnClipboard)
+    /// <param name="draft">The report.</param>
+    /// <param name="screenshotPath">The screenshot's file, whose name the form mentions; null when there's none.</param>
+    /// <param name="screenshotOnClipboard">Whether the screenshot can be pasted.</param>
+    internal static FeedbackIssueLink BuildIssueLink(
+        FeedbackDraft draft, string? screenshotPath, bool screenshotOnClipboard)
     {
-        ArgumentNullException.ThrowIfNull(report);
-        ArgumentNullException.ThrowIfNull(userMessage);
+        ArgumentNullException.ThrowIfNull(draft);
 
+        var message = draft.Message.Trim();
         var query = new StringBuilder($"https://github.com/{GitHubRepository}/issues/new?template=feedback.yml");
-        Append("title", BuildIssueTitle(userMessage));
-        Append("feedback", CutToEscapedLength(userMessage, MaxEscapedMessageLength));
+        Append("title", BuildIssueTitle(draft.Kind, message));
+        Append("feedback", CutToEscapedLength(message, MaxEscapedMessageLength));
         if (screenshotPath is not null)
         {
             Append("screenshot", screenshotOnClipboard
@@ -420,11 +323,14 @@ internal sealed class FeedbackService : IFeedbackService
         const string name = "diagnostics";
         var room = MaxIssueUrlLength - query.Length - name.Length - 2
             - EscapedLength(open) - EscapedLength(close);
-        var details = CutToEscapedLength(report.ToIssueText(), room);
+
+        // The text goes in a Markdown code block.
+        var all = draft.Details.Trim().Replace("```", "'''", StringComparison.Ordinal);
+        var details = CutToEscapedLength(all, room);
         if (details.Length > 0)
             Append(name, open + details + close);
 
-        return query.ToString();
+        return new FeedbackIssueLink(query.ToString(), IsMessageShortened(draft.Message) || details != all);
 
         void Append(string key, string value)
         {
@@ -435,7 +341,7 @@ internal sealed class FeedbackService : IFeedbackService
 
     /// <summary>Whether <paramref name="userMessage"/> is too long for the issue URL to hold all of it.</summary>
     internal static bool IsMessageShortened(string userMessage) =>
-        EscapedLength(userMessage) > MaxEscapedMessageLength;
+        EscapedLength(userMessage.Trim()) > MaxEscapedMessageLength;
 
     /// <summary>
     /// <paramref name="text"/>, cut between characters and marked as cut when
@@ -477,9 +383,10 @@ internal sealed class FeedbackService : IFeedbackService
             ? 1
             : rune.Utf8SequenceLength * 3;
 
-    private static string BuildIssueTitle(string userMessage)
+    private static string BuildIssueTitle(FeedbackKind kind, string userMessage)
     {
-        const string prefix = "[Feedback]: ";
+        // English, like the repository's other issue forms.
+        var prefix = $"[{kind}]: ";
         if (string.IsNullOrWhiteSpace(userMessage))
             return prefix;
 
@@ -491,21 +398,14 @@ internal sealed class FeedbackService : IFeedbackService
 
         const int maxTitle = 80;
         if (firstLine.Length > maxTitle - prefix.Length)
-            firstLine = firstLine[..(maxTitle - prefix.Length - 1)] + "…";
+        {
+            var end = maxTitle - prefix.Length - 1;
+            if (char.IsHighSurrogate(firstLine[end - 1]))
+                end--;
+            firstLine = firstLine[..end] + "…";
+        }
 
         return prefix + firstLine;
-    }
-
-    private static void OpenInBrowser(string url)
-    {
-        try
-        {
-            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
-        }
-        catch
-        {
-            // Best-effort: the bundle path is still surfaced to the user.
-        }
     }
 
     private static void RevealInFileManager(string path)
@@ -654,3 +554,8 @@ internal sealed class FeedbackService : IFeedbackService
         }
     }
 }
+
+/// <summary>A filled-in GitHub issue page.</summary>
+/// <param name="Url">Its address.</param>
+/// <param name="IsShortened">Whether the address holds only the start of the message or the details.</param>
+internal sealed record FeedbackIssueLink(string Url, bool IsShortened);

@@ -1,17 +1,34 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:EncDotNet.S100.Viewer.ViewModels"
+             xmlns:views="using:EncDotNet.S100.Viewer.Views"
              xmlns:loc="using:EncDotNet.S100.Viewer.Resources"
              xmlns:ic="using:FluentIcons.Avalonia"
              x:Class="EncDotNet.S100.Viewer.Views.FeedbackDialogView"
              x:DataType="vm:FeedbackDialogViewModel"
-             Width="560"
-             Height="600">
+             Width="600"
+             Height="640">
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.note">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Opacity" Value="0.75" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style Selector="TextBox.report">
+            <Setter Property="AcceptsReturn" Value="True" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="MaxHeight" Value="150" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontFamily" Value="{StaticResource MonoFontFamily}" />
+            <Setter Property="VerticalContentAlignment" Value="Top" />
+        </Style>
+    </UserControl.Styles>
 
     <Grid Margin="24" RowDefinitions="Auto,*,Auto">
 
-        <!-- Fixed header + description -->
-        <StackPanel Grid.Row="0" Spacing="16">
+        <!-- Fixed header -->
+        <StackPanel Grid.Row="0" Spacing="12">
             <StackPanel Orientation="Horizontal" Spacing="10">
                 <ic:FluentIcon Icon="PersonFeedback" IconVariant="Regular" FontSize="22"
                                VerticalAlignment="Center"
@@ -28,14 +45,28 @@
                            FontSize="13"
                            FontWeight="SemiBold"
                            TextWrapping="Wrap" />
-                <TextBlock Text="{x:Static loc:Strings.Feedback_DataSummary}"
-                           FontSize="12"
-                           Opacity="0.75"
-                           TextWrapping="Wrap" />
+                <TextBlock Classes="note" Text="{x:Static loc:Strings.Feedback_WhatIsSent}" />
             </StackPanel>
+
+            <Border Classes="segmentTrack" HorizontalAlignment="Left">
+                <views:SegmentPanel>
+                    <RadioButton Classes="segment" GroupName="FeedbackKind"
+                                 IsChecked="{Binding IsProblem}"
+                                 AutomationProperties.AutomationId="Feedback.Kind.Problem"
+                                 Content="{x:Static loc:Strings.Feedback_KindProblem}" />
+                    <RadioButton Classes="segment" GroupName="FeedbackKind"
+                                 IsChecked="{Binding IsIdea}"
+                                 AutomationProperties.AutomationId="Feedback.Kind.Idea"
+                                 Content="{x:Static loc:Strings.Feedback_KindIdea}" />
+                    <RadioButton Classes="segment" GroupName="FeedbackKind"
+                                 IsChecked="{Binding IsQuestion}"
+                                 AutomationProperties.AutomationId="Feedback.Kind.Question"
+                                 Content="{x:Static loc:Strings.Feedback_KindQuestion}" />
+                </views:SegmentPanel>
+            </Border>
         </StackPanel>
 
-        <!-- Scrollable content -->
+        <!-- Everything that's in the report, scrollable -->
         <ScrollViewer Grid.Row="1"
                       Margin="0,16,0,0"
                       HorizontalScrollBarVisibility="Disabled"
@@ -43,7 +74,6 @@
             <!-- Right gutter keeps the overlay scrollbar off the content. -->
             <StackPanel Spacing="16" Margin="0,0,14,0">
 
-                <!-- User message -->
                 <StackPanel Spacing="6">
                     <TextBlock Text="{x:Static loc:Strings.Feedback_YourFeedbackLabel}"
                                FontSize="12"
@@ -51,7 +81,7 @@
                     <TextBox Text="{Binding UserMessage, Mode=TwoWay}"
                              AutomationProperties.Name="{x:Static loc:Strings.Feedback_YourFeedbackLabel}"
                              AutomationProperties.AutomationId="Feedback.Message"
-                             PlaceholderText="{x:Static loc:Strings.Feedback_FeedbackWatermark}"
+                             PlaceholderText="{Binding MessagePlaceholder}"
                              AcceptsReturn="True"
                              TextWrapping="Wrap"
                              MinHeight="96"
@@ -59,16 +89,51 @@
                              VerticalContentAlignment="Top" />
                 </StackPanel>
 
+                <StackPanel Spacing="6">
+                    <TextBlock Text="{x:Static loc:Strings.Feedback_DetailsLabel}"
+                               FontSize="12"
+                               FontWeight="SemiBold" />
+                    <TextBox Classes="report"
+                             Text="{Binding Details, Mode=TwoWay}"
+                             AutomationProperties.Name="{x:Static loc:Strings.Feedback_DetailsLabel}"
+                             AutomationProperties.AutomationId="Feedback.Details" />
+                </StackPanel>
+
+                <!-- What the user can add to a problem -->
+                <ItemsControl ItemsSource="{Binding Sections}"
+                              IsVisible="{Binding IsProblem}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="12" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:FeedbackSectionViewModel">
+                            <StackPanel Spacing="6">
+                                <CheckBox IsChecked="{Binding IsIncluded, Mode=TwoWay}"
+                                          AutomationProperties.AutomationId="Feedback.Section.Include"
+                                          AutomationProperties.HelpText="{Binding Note}"
+                                          Content="{Binding Title}" />
+                                <TextBlock Classes="note"
+                                           Text="{Binding Note}"
+                                           IsVisible="{Binding Note, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                <TextBox Classes="report"
+                                         Text="{Binding Text, Mode=TwoWay}"
+                                         IsVisible="{Binding IsIncluded}"
+                                         AutomationProperties.Name="{Binding Title}"
+                                         AutomationProperties.AutomationId="Feedback.Section.Text" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
                 <!-- Screenshot -->
-                <StackPanel Spacing="8" IsVisible="{Binding HasScreenshot}">
+                <StackPanel Spacing="6" IsVisible="{Binding HasScreenshot}">
                     <CheckBox IsChecked="{Binding IncludeScreenshot, Mode=TwoWay}"
                               AutomationProperties.AutomationId="Feedback.IncludeScreenshot"
                               AutomationProperties.HelpText="{x:Static loc:Strings.Feedback_ScreenshotNote}"
                               Content="{x:Static loc:Strings.Feedback_IncludeScreenshot}" />
-                    <TextBlock Text="{x:Static loc:Strings.Feedback_ScreenshotNote}"
-                               FontSize="12"
-                               Opacity="0.75"
-                               TextWrapping="Wrap" />
+                    <TextBlock Classes="note" Text="{x:Static loc:Strings.Feedback_ScreenshotNote}" />
                     <Border BorderBrush="{DynamicResource BorderColor}"
                             BorderThickness="1"
                             CornerRadius="4"
@@ -81,79 +146,25 @@
                                ToolTip.Tip="{x:Static loc:Strings.Feedback_ScreenshotPreviewTooltip}" />
                     </Border>
                 </StackPanel>
-
-                <!-- Raw data disclosure (custom toggle for precise alignment) -->
-                <StackPanel Spacing="0">
-                    <ToggleButton Classes="Ghost"
-                                  AutomationProperties.AutomationId="Feedback.ShowRawData"
-                                  AutomationProperties.Name="{x:Static loc:Strings.Feedback_ReportContentsHeader}"
-                                  Padding="4,2"
-                                  HorizontalAlignment="Left"
-                                  IsChecked="{Binding IsRawDataExpanded, Mode=TwoWay}"
-                                  ToolTip.Tip="{x:Static loc:Strings.Feedback_ReportContentsHeader}">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <ic:FluentIcon Icon="ChevronRight" IconVariant="Regular" FontSize="14"
-                                           VerticalAlignment="Center"
-                                           IsVisible="{Binding !IsRawDataExpanded}" />
-                            <ic:FluentIcon Icon="ChevronDown" IconVariant="Regular" FontSize="14"
-                                           VerticalAlignment="Center"
-                                           IsVisible="{Binding IsRawDataExpanded}" />
-                            <TextBlock Text="{x:Static loc:Strings.Feedback_ReportContentsHeader}"
-                                       VerticalAlignment="Center" />
-                        </StackPanel>
-                    </ToggleButton>
-                    <StackPanel Spacing="4"
-                                Margin="2,8,0,0"
-                                IsVisible="{Binding IsRawDataExpanded}">
-                        <TextBlock Text="{x:Static loc:Strings.Feedback_IssueDetailsHeader}"
-                                   FontSize="12"
-                                   FontWeight="SemiBold"
-                                   TextWrapping="Wrap" />
-                        <SelectableTextBlock Text="{Binding IssueDetails}"
-                                             AutomationProperties.AutomationId="Feedback.IssueDetails"
-                                             FontSize="11"
-                                             TextWrapping="Wrap"
-                                             FontFamily="{StaticResource MonoFontFamily}" />
-                        <TextBlock Text="{x:Static loc:Strings.Feedback_ZipDetailsHeader}"
-                                   Margin="0,8,0,0"
-                                   FontSize="12"
-                                   FontWeight="SemiBold"
-                                   TextWrapping="Wrap" />
-                        <SelectableTextBlock Text="{Binding RawDiagnostics}"
-                                             AutomationProperties.AutomationId="Feedback.RawDiagnostics"
-                                             FontSize="11"
-                                             TextWrapping="Wrap"
-                                             FontFamily="{StaticResource MonoFontFamily}" />
-                    </StackPanel>
-                    <!-- #1080: the recent logs, written to logs.txt in the bundle
-                         and left out of the issue text. -->
-                    <StackPanel Spacing="4"
-                                Margin="2,12,0,0">
-                        <StackPanel.IsVisible>
-                            <MultiBinding Converter="{x:Static BoolConverters.And}">
-                                <Binding Path="IsRawDataExpanded" />
-                                <Binding Path="HasRawLogs" />
-                            </MultiBinding>
-                        </StackPanel.IsVisible>
-                        <TextBlock Text="{x:Static loc:Strings.Feedback_RawLogsHeader}"
-                                   FontSize="12"
-                                   FontWeight="SemiBold" />
-                        <SelectableTextBlock Text="{Binding RawLogs}"
-                                             AutomationProperties.AutomationId="Feedback.RawLogs"
-                                             FontSize="11"
-                                             TextWrapping="Wrap"
-                                             FontFamily="{StaticResource MonoFontFamily}" />
-                    </StackPanel>
-                </StackPanel>
             </StackPanel>
         </ScrollViewer>
 
-        <!-- Fixed actions -->
-        <StackPanel Grid.Row="2"
-                    Orientation="Horizontal"
-                    HorizontalAlignment="Right"
-                    Spacing="8"
-                    Margin="0,16,0,0">
+        <!-- Fixed actions; they wrap when a translation is longer. -->
+        <WrapPanel Grid.Row="2"
+                   HorizontalAlignment="Right"
+                   ItemSpacing="8"
+                   LineSpacing="8"
+                   Margin="0,16,0,0">
+            <Button Classes="Ghost"
+                    AutomationProperties.AutomationId="Feedback.Copy"
+                    Content="{x:Static loc:Strings.Feedback_Copy}"
+                    Command="{Binding CopyCommand}"
+                    ToolTip.Tip="{x:Static loc:Strings.Feedback_CopyTooltip}" />
+            <Button Classes="Ghost"
+                    AutomationProperties.AutomationId="Feedback.Save"
+                    Content="{x:Static loc:Strings.Feedback_Save}"
+                    Command="{Binding SaveCommand}"
+                    ToolTip.Tip="{x:Static loc:Strings.Feedback_SaveTooltip}" />
             <Button Classes="Outline"
                     AutomationProperties.AutomationId="Feedback.Cancel"
                     Content="{x:Static loc:Strings.Feedback_Cancel}"
@@ -161,10 +172,10 @@
                     IsEnabled="{Binding !IsBusy}"
                     ToolTip.Tip="{x:Static loc:Strings.Feedback_CancelTooltip}" />
             <Button Classes="Primary"
-                    AutomationProperties.AutomationId="Feedback.Submit"
-                    Content="{x:Static loc:Strings.Feedback_Submit}"
-                    Command="{Binding SubmitCommand}"
-                    ToolTip.Tip="{x:Static loc:Strings.Feedback_SubmitTooltip}" />
-        </StackPanel>
+                    AutomationProperties.AutomationId="Feedback.Continue"
+                    Content="{x:Static loc:Strings.Feedback_Continue}"
+                    Command="{Binding ContinueCommand}"
+                    ToolTip.Tip="{x:Static loc:Strings.Feedback_ContinueTooltip}" />
+        </WrapPanel>
     </Grid>
 </UserControl>

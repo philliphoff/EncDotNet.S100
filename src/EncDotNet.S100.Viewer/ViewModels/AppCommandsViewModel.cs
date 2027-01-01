@@ -82,7 +82,7 @@ internal sealed class AppCommandsViewModel : ViewModelBase
         await dialog.InitializeAsync();
         _dialogManager.CreateDialog(dialog)
             .Dismissible()
-            .WithMaxWidth(620)
+            .WithMaxWidth(660)
             .Show();
     }
 

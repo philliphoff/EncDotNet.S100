@@ -6,13 +6,15 @@ month. For package versions and release assets, see
 
 ## January 2027
 
-- **Feedback reports that open reliably and share less.** **Report Feedback** now
-  says that your feedback becomes a public GitHub issue. What's sent to fill in
-  the page is your message, the app and system versions, the products loaded and
-  the latest error; the map view, dataset names and logs stay in the ZIP file on
-  your computer. The screenshot is off until you select it. The link is short
-  enough for GitHub to accept, also when you aren't signed in, and the error is
-  no longer cut off.
+- **A new Report Feedback dialog that shares less.** Say whether it's a
+  problem, an idea or a question, and change any text before it's sent. An idea
+  or a question carries only the SoundCharts version. The map area, dataset
+  names, recent warnings and errors and the screenshot are left out until you
+  select them. Folders, server addresses, credentials and positions are removed
+  from errors and logs. **Continue on GitHub** opens a filled-in page, with a
+  link short enough for GitHub to accept, and the dialog says that the issue
+  will be public. Without a GitHub account, use **Copy report** or **Save
+  report…**. The ZIP file and its `diagnostics.json` are gone.
 - **Route restrictions and rule conditions in your language.** In a route
   check's findings, SoundCharts can now translate what an area forbids or limits,
   such as "entry prohibited", what kind of area it is, and the kind of buoy,

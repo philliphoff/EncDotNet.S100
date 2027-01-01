@@ -33,7 +33,7 @@ internal static partial class Strings
     public static string Logs_Clear => Get(nameof(Logs_Clear));
     public static string Tooltip_LogsClear => Get(nameof(Tooltip_LogsClear));
     public static string Logs_SendFeedback => Get(nameof(Logs_SendFeedback));
-    public static string Tooltip_LogsSendFeedback => Get(nameof(Tooltip_LogsSendFeedback));
+    public static string Tooltip_LogsReportProblem => Get(nameof(Tooltip_LogsReportProblem));
     public static string Logs_Empty => Get(nameof(Logs_Empty));
     public static string Logs_EmptyFiltered => Get(nameof(Logs_EmptyFiltered));
     public static PluralText Logs_NewEntries => Plural(nameof(Logs_NewEntries));
@@ -55,7 +55,6 @@ internal static partial class Strings
     public static string Logs_Menu_ShowOnlyAreaFormat => Get(nameof(Logs_Menu_ShowOnlyAreaFormat));
     public static string Logs_Menu_HideAreaFormat => Get(nameof(Logs_Menu_HideAreaFormat));
     public static string Label_LogsEntries => Get(nameof(Label_LogsEntries));
-    public static string Feedback_RawLogsHeader => Get(nameof(Feedback_RawLogsHeader));
 
     /// <summary>
     /// The localized name of a log level, as the Logs panel shows it

@@ -42,9 +42,12 @@ internal interface ILastErrorTracker
 /// <param name="Message">The exception message (first line of the text
 /// when only a message was available).</param>
 /// <param name="StackTrace">The full exception text / stack trace.</param>
+/// <param name="Code">The error's code, such as <c>SND2102</c>, or
+/// <see langword="null"/> when it has none of its own.</param>
 internal sealed record LastErrorRecord(
     DateTime TimestampUtc,
     string Source,
     string? ExceptionType,
     string Message,
-    string? StackTrace);
+    string? StackTrace,
+    string? Code = null);

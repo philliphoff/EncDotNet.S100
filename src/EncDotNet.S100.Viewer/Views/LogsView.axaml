@@ -256,8 +256,8 @@
                 <Button Classes="Outline logsTool"
                         AutomationProperties.AutomationId="Logs.SendFeedback"
                         AutomationProperties.Name="{x:Static loc:Strings.Logs_SendFeedback}"
-                        AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_LogsSendFeedback}"
-                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_LogsSendFeedback}"
+                        AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_LogsReportProblem}"
+                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_LogsReportProblem}"
                         Command="{Binding SendFeedbackCommand}">
                     <StackPanel Orientation="Horizontal" Spacing="4">
                         <ic:FluentIcon Icon="PersonFeedback" IconVariant="Regular" FontSize="13" VerticalAlignment="Center" />
