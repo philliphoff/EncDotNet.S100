@@ -3034,6 +3034,12 @@ macOS System Settings. Record the state of each translation with the
 [Translations tool](../../tools/EncDotNet.S100.Translations/README.md), which
 also lists what's left to translate.
 
+The built-in online catalogues and live sources are saved under their English
+names and translated when they're shown, by `KnownSourceText` and
+`LocalizedText.OfSource`. A name the user gave is shown as it is.
+`DatasetEntry.DisplayName` identifies a dataset to the MCP tools and stays in
+English; views bind `ShownName`.
+
 A tool that returns text from `Strings` reads it inside `Strings.InEnglish`, which
 makes the text again from its facts. Text that's kept after its facts are gone,
 such as why a catalogue failed to load, is a `KeptText`, in both languages. Only

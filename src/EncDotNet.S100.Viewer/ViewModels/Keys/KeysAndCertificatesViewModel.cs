@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Security.Cryptography.X509Certificates;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
+using EncDotNet.S100.Collections.KnownSources;
 using EncDotNet.S100.Collections.Library;
 using EncDotNet.S100.Collections.Secom;
 using EncDotNet.S100.ExchangeSets;
@@ -357,7 +358,7 @@ internal sealed class KeysAndCertificatesViewModel : ViewModelBase, ISettingsPag
             : [];
         var usedBy = users
             .Select(u => new KeysUsedBy(
-                u.Definition.DisplayName ?? u.Definition.ServiceUri.Host,
+                u.Definition.DisplayName is { } name ? KnownSourceText.Of(name) : u.Definition.ServiceUri.Host,
                 u.ViaDefault ? Strings.Keys_UsedBy_ViaDefault : Strings.Keys_UsedBy_Chosen))
             .ToArray();
         var usedByLabel = usedBy.Length switch

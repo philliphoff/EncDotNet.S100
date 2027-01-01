@@ -384,7 +384,7 @@ internal sealed partial class AddToLibraryDialogViewModel : ViewModelBase
     public bool CanContinueFromScope => IsLoaded && !_isLoading && (_includeAll || IsSingleEntry || HasSelection);
 
     /// <summary>The catalogue's name.</summary>
-    public string CatalogueName => _known?.Name ?? Title;
+    public string CatalogueName => _known is not null ? KnownSourceText.Name(_known) : Title;
 
     /// <summary>"host · catalogue dated 2026-09-17", or just the host until the catalogue is read.</summary>
     public string CatalogueDetail => LibrarySourceText.CatalogueDetail(CatalogUri, _catalogueDate);

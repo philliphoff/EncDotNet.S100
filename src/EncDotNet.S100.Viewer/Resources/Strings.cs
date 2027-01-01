@@ -1064,6 +1064,41 @@ internal static partial class Strings
     public static string Settings_McpPortTooltip => Get(nameof(Settings_McpPortTooltip));
     public static string Settings_McpPort_ResetToAuto => Get(nameof(Settings_McpPort_ResetToAuto));
     public static string Settings_McpPort_ResetToAutoTooltip => Get(nameof(Settings_McpPort_ResetToAutoTooltip));
+    /// <summary>What an MCP toolset lets an agent do, or <see langword="null"/> when the app has no text for it.</summary>
+    /// <param name="toolset">The toolset's name, such as <c>query</c>.</param>
+    public static string? McpToolsetSummary(string toolset) => toolset switch
+    {
+        EncDotNet.S100.Mcp.McpToolsets.Query => McpToolset_Query,
+        EncDotNet.S100.Mcp.McpToolsets.Datasets => McpToolset_Datasets,
+        EncDotNet.S100.Mcp.McpToolsets.Presentation => McpToolset_Presentation,
+        EncDotNet.S100.Mcp.McpToolsets.Routes => McpToolset_Routes,
+        EncDotNet.S100.Mcp.McpToolsets.Passage => McpToolset_Passage,
+        EncDotNet.S100.Mcp.McpToolsets.Tides => McpToolset_Tides,
+        EncDotNet.S100.Mcp.McpToolsets.Library => McpToolset_Library,
+        EncDotNet.S100.Mcp.McpToolsets.Warnings => McpToolset_Warnings,
+        EncDotNet.S100.Mcp.McpToolsets.Watch => McpToolset_Watch,
+        EncDotNet.S100.Mcp.McpToolsets.Fleet => McpToolset_Fleet,
+        EncDotNet.S100.Mcp.McpToolsets.Display => McpToolset_Display,
+        EncDotNet.S100.Mcp.McpToolsets.Map => McpToolset_Map,
+        EncDotNet.S100.Mcp.McpToolsets.Ui => McpToolset_Ui,
+        EncDotNet.S100.Mcp.McpToolsets.Diagnostics => McpToolset_Diagnostics,
+        _ => null,
+    };
+
+    public static string McpToolset_Query => Get(nameof(McpToolset_Query));
+    public static string McpToolset_Datasets => Get(nameof(McpToolset_Datasets));
+    public static string McpToolset_Presentation => Get(nameof(McpToolset_Presentation));
+    public static string McpToolset_Routes => Get(nameof(McpToolset_Routes));
+    public static string McpToolset_Passage => Get(nameof(McpToolset_Passage));
+    public static string McpToolset_Tides => Get(nameof(McpToolset_Tides));
+    public static string McpToolset_Library => Get(nameof(McpToolset_Library));
+    public static string McpToolset_Warnings => Get(nameof(McpToolset_Warnings));
+    public static string McpToolset_Watch => Get(nameof(McpToolset_Watch));
+    public static string McpToolset_Fleet => Get(nameof(McpToolset_Fleet));
+    public static string McpToolset_Display => Get(nameof(McpToolset_Display));
+    public static string McpToolset_Map => Get(nameof(McpToolset_Map));
+    public static string McpToolset_Ui => Get(nameof(McpToolset_Ui));
+    public static string McpToolset_Diagnostics => Get(nameof(McpToolset_Diagnostics));
     public static string Settings_McpToolsets => Get(nameof(Settings_McpToolsets));
     public static string Settings_McpToolsets_Help => Get(nameof(Settings_McpToolsets_Help));
     public static string Toast_McpPortConflictTitle => Get(nameof(Toast_McpPortConflictTitle));

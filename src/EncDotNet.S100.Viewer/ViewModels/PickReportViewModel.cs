@@ -349,7 +349,7 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
             if (!string.IsNullOrEmpty(ProductSpec))
                 segments.Add(ProductSpec!);
             if (!string.IsNullOrEmpty(DatasetFileName))
-                segments.Add(DatasetFileName!);
+                segments.Add(LocalizedText.OfSource(DatasetFileName!));
             // A product bundled at several editions names the one that drew it (D10).
             if (_selectedHit.Edition is { } edition)
                 segments.Add(string.Format(CultureInfo.CurrentCulture, Strings.Pick_DrawnWithCaptionFormat, edition.DrawnWith));

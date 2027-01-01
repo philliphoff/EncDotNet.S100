@@ -320,7 +320,7 @@ internal sealed class MapPaneDatasetRow : ViewModelBase
     public ExchangeSetHeader? Header => _header;
 
     /// <summary>The row's name, and the check box's accessible name: the dataset's or exchange set's name.</summary>
-    public string Label => _header?.DisplayName ?? _entry?.DisplayName ?? string.Empty;
+    public string Label => _header?.DisplayName ?? _entry?.ShownName ?? string.Empty;
 
     /// <summary>The second line: the product ("S-101"), or for an exchange set how many of its datasets show ("3 of 12").</summary>
     public string Detail => _header is { } header

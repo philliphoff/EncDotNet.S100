@@ -65,7 +65,7 @@ internal sealed class ValidationViewModel : ViewModelBase, IActivityTabShown
     public DatasetEntry? Entry => _entry;
 
     /// <summary>The toolbar's dataset name (D2).</summary>
-    public string DatasetName => _entry?.DisplayName ?? string.Empty;
+    public string DatasetName => _entry?.ShownName ?? string.Empty;
 
     /// <summary>True while a dataset is followed.</summary>
     public bool HasDataset => _entry is not null;

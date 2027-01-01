@@ -63,6 +63,13 @@ internal sealed partial class DatasetEntry
         _sourceStatus?.Kind is SourceStatusKind.Stale or SourceStatusKind.Failed or SourceStatusKind.NeedsSettings
         || IsDrawnWithOlderEdition;
 
+    /// <summary>
+    /// The name shown: <see cref="DisplayName"/>, which also identifies the
+    /// dataset to the MCP tools, or for a built-in live source that name in the
+    /// UI language.
+    /// </summary>
+    public string ShownName => SourceId is null ? DisplayName : Services.LocalizedText.OfSource(DisplayName);
+
     /// <summary>A source's group, such as "Observations"; <see langword="null"/> for a file.</summary>
     public string? SourceGroupLabel { get; private init; }
 

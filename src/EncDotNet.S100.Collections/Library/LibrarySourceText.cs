@@ -16,7 +16,7 @@ public static class LibrarySourceText
     /// <param name="known">The known catalogue being added, if any.</param>
     /// <param name="editingManifest">True when a manifest source's groups are being chosen again.</param>
     public static string Title(LibrarySourceKind kind, KnownCatalogueSource? known, bool editingManifest = false) =>
-        known?.Name ?? kind switch
+        known is not null ? KnownSourceText.Name(known) : kind switch
         {
             LibrarySourceKind.NoaaFeed => LibraryText.Get("Library_AddNoaaTitle"),
             LibrarySourceKind.UsaceFeed => LibraryText.Get("Library_AddUsaceTitle"),
@@ -72,7 +72,7 @@ public static class LibrarySourceText
     /// <summary>The default collection name for an online catalogue (not a manifest), or null for a local source.</summary>
     /// <param name="kind">What is being added.</param>
     /// <param name="known">The known catalogue being added, if any.</param>
-    public static string? FeedName(LibrarySourceKind kind, KnownCatalogueSource? known) => known?.Name ?? kind switch
+    public static string? FeedName(LibrarySourceKind kind, KnownCatalogueSource? known) => known is not null ? KnownSourceText.Name(known) : kind switch
     {
         LibrarySourceKind.NoaaFeed => LibraryText.Get("Library_NoaaFeed"),
         LibrarySourceKind.UsaceFeed => LibraryText.Get("Library_UsaceFeed"),

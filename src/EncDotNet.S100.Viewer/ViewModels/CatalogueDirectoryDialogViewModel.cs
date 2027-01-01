@@ -550,7 +550,7 @@ internal sealed class CatalogueDirectoryDialogViewModel : ViewModelBase
         var previous = _entries.Where(e => e.IsRegistry).ToDictionary(e => e.Source.Id, StringComparer.Ordinal);
         Entries = _known
             .OrderBy(s => regionOrder.IndexOf(s.Region.FirstOrDefault() ?? string.Empty))
-            .ThenBy(s => s.Name, StringComparer.CurrentCulture)
+            .ThenBy(KnownSourceText.Name, StringComparer.CurrentCulture)
             .Select(s => new CatalogueEntryViewModel(s, _openUrl, copyText: OnCopyRequested, remove: null, openFix: null))
             .Concat(_registry
                 .OrderBy(s => s.Pilot)
@@ -661,9 +661,9 @@ internal sealed class CatalogueDirectoryDialogViewModel : ViewModelBase
             && entries[0].Source.Region.Count > 1
             && entries.All(e => e.Source.Region.Count > 1 && e.Source.Region[1] == entries[0].Source.Region[1]))
         {
-            return $"{region} · {entries[0].Source.Region[1]}";
+            return $"{KnownSourceText.Of(region)} · {KnownSourceText.Of(entries[0].Source.Region[1])}";
         }
 
-        return region;
+        return KnownSourceText.Of(region);
     }
 }

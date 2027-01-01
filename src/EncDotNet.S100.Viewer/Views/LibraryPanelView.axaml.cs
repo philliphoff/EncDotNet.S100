@@ -61,15 +61,16 @@ public partial class LibraryPanelView : UserControl
         var subscribed = feeds.Subscribed;
         foreach (var registration in feeds.Offered)
         {
+            var name = Services.LocalizedText.OfSource(registration.DisplayName);
             var item = new MenuItem
             {
                 Header = subscribed.Contains(registration.Id)
-                    ? string.Format(System.Globalization.CultureInfo.CurrentCulture, EncDotNet.S100.Viewer.Resources.Strings.Label_DataSourceAlreadyAddedFormat, registration.DisplayName)
-                    : registration.DisplayName,
+                    ? string.Format(System.Globalization.CultureInfo.CurrentCulture, EncDotNet.S100.Viewer.Resources.Strings.Label_DataSourceAlreadyAddedFormat, name)
+                    : name,
             };
-            ToolTip.SetTip(item, registration.Description);
+            ToolTip.SetTip(item, registration.Description is { } description ? Services.LocalizedText.OfSource(description) : null);
             Avalonia.Automation.AutomationProperties.SetAutomationId(item, "Library.AddMenu.LiveFeed." + registration.Id);
-            Avalonia.Automation.AutomationProperties.SetName(item, registration.DisplayName);
+            Avalonia.Automation.AutomationProperties.SetName(item, name);
             item.Click += (_, _) =>
             {
                 feeds.Subscribe(registration);

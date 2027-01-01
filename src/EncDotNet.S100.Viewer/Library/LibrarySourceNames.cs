@@ -1,4 +1,6 @@
+using EncDotNet.S100.Collections;
 using EncDotNet.S100.Collections.Library;
+using EncDotNet.S100.Viewer.Services;
 
 namespace EncDotNet.S100.Viewer.Library;
 
@@ -30,11 +32,25 @@ internal sealed class LibrarySourceNames
             foreach (var source in collection.Sources)
             {
                 if (source.Id == sourceId)
-                    return LibraryNodeText.SourceName(source, collection);
+                    return NameOf(source, collection);
             }
         }
 
         return sourceId.ToString("N")[..8];
+    }
+
+    /// <summary>
+    /// The name of <paramref name="source"/> in <paramref name="collection"/>.
+    /// A live feed is saved under its English name, which is shown in the UI
+    /// language; a name the user gave is shown as it is.
+    /// </summary>
+    /// <param name="source">The source.</param>
+    /// <param name="collection">The collection it's in.</param>
+    public static string NameOf(LibrarySource source, LibraryCollection collection)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        var name = LibraryNodeText.SourceName(source, collection);
+        return source.Definition is LiveFeedSource ? LocalizedText.OfSource(name) : name;
     }
 
     /// <summary>The label that opens <paramref name="source"/>'s datasets under one Datasets row.</summary>

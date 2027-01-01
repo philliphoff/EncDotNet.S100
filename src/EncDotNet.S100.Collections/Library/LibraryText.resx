@@ -1193,4 +1193,532 @@
     <value>Cells</value>
     <comment>Details of the Additional Military Layers group header: how many cells it holds</comment>
   </data>
+  <data name="KnownSource_Region_SecomRegistry" xml:space="preserve">
+    <value>SECOM service registry</value>
+    <comment>Where a source comes from: the public list (registry) of SECOM services.</comment>
+  </data>
+  <data name="KnownSource_Region_North_America" xml:space="preserve">
+    <value>North America</value>
+    <comment>Part of the world or country that an online source covers, as a heading and beside the source's name.</comment>
+  </data>
+  <data name="KnownSource_Region_United_States" xml:space="preserve">
+    <value>United States</value>
+    <comment>Part of the world or country that an online source covers, as a heading and beside the source's name.</comment>
+  </data>
+  <data name="KnownSource_Region_Worldwide" xml:space="preserve">
+    <value>Worldwide</value>
+    <comment>Part of the world or country that an online source covers, as a heading and beside the source's name.</comment>
+  </data>
+  <data name="KnownSource_Region_Atlantic" xml:space="preserve">
+    <value>Atlantic</value>
+    <comment>Part of the world or country that an online source covers, as a heading and beside the source's name.</comment>
+  </data>
+  <data name="KnownSource_Region_Pacific" xml:space="preserve">
+    <value>Pacific</value>
+    <comment>Part of the world or country that an online source covers, as a heading and beside the source's name.</comment>
+  </data>
+  <data name="KnownSource_Region_Canada" xml:space="preserve">
+    <value>Canada</value>
+    <comment>Part of the world or country that an online source covers, as a heading and beside the source's name.</comment>
+  </data>
+  <data name="KnownSource_Region_Europe" xml:space="preserve">
+    <value>Europe</value>
+    <comment>Part of the world or country that an online source covers, as a heading and beside the source's name.</comment>
+  </data>
+  <data name="KnownSource_Region_Austria" xml:space="preserve">
+    <value>Austria</value>
+    <comment>Part of the world or country that an online source covers, as a heading and beside the source's name.</comment>
+  </data>
+  <data name="KnownSource_Region_Bulgaria" xml:space="preserve">
+    <value>Bulgaria</value>
+    <comment>Part of the world or country that an online source covers, as a heading and beside the source's name.</comment>
+  </data>
+  <data name="KnownSource_Region_South_America" xml:space="preserve">
+    <value>South America</value>
+    <comment>Part of the world or country that an online source covers, as a heading and beside the source's name.</comment>
+  </data>
+  <data name="KnownSource_Region_Brazil" xml:space="preserve">
+    <value>Brazil</value>
+    <comment>Part of the world or country that an online source covers, as a heading and beside the source's name.</comment>
+  </data>
+  <data name="KnownSource_Region_Switzerland" xml:space="preserve">
+    <value>Switzerland</value>
+    <comment>Part of the world or country that an online source covers, as a heading and beside the source's name.</comment>
+  </data>
+  <data name="KnownSource_Region_European_Union" xml:space="preserve">
+    <value>European Union</value>
+    <comment>Part of the world or country that an online source covers, as a heading and beside the source's name.</comment>
+  </data>
+  <data name="KnownSource_Region_France" xml:space="preserve">
+    <value>France</value>
+    <comment>Part of the world or country that an online source covers, as a heading and beside the source's name.</comment>
+  </data>
+  <data name="KnownSource_Region_Croatia" xml:space="preserve">
+    <value>Croatia</value>
+    <comment>Part of the world or country that an online source covers, as a heading and beside the source's name.</comment>
+  </data>
+  <data name="KnownSource_Region_Hungary" xml:space="preserve">
+    <value>Hungary</value>
+    <comment>Part of the world or country that an online source covers, as a heading and beside the source's name.</comment>
+  </data>
+  <data name="KnownSource_Region_Netherlands" xml:space="preserve">
+    <value>Netherlands</value>
+    <comment>Part of the world or country that an online source covers, as a heading and beside the source's name.</comment>
+  </data>
+  <data name="KnownSource_Region_Poland" xml:space="preserve">
+    <value>Poland</value>
+    <comment>Part of the world or country that an online source covers, as a heading and beside the source's name.</comment>
+  </data>
+  <data name="KnownSource_Region_Romania" xml:space="preserve">
+    <value>Romania</value>
+    <comment>Part of the world or country that an online source covers, as a heading and beside the source's name.</comment>
+  </data>
+  <data name="KnownSource_Region_Serbia" xml:space="preserve">
+    <value>Serbia</value>
+    <comment>Part of the world or country that an online source covers, as a heading and beside the source's name.</comment>
+  </data>
+  <data name="KnownSource_Region_Slovakia" xml:space="preserve">
+    <value>Slovakia</value>
+    <comment>Part of the world or country that an online source covers, as a heading and beside the source's name.</comment>
+  </data>
+  <data name="KnownSource_Provider_chartcatalogs" xml:space="preserve">
+    <value>chartcatalogs community list</value>
+    <comment>Who provides a source: volunteers who keep a list of charts called "chartcatalogs". Keep that name.</comment>
+  </data>
+  <data name="KnownSource_Name_noaa_enc" xml:space="preserve">
+    <value>NOAA ENC — all U.S. waters</value>
+    <comment>Name of an online source of charts or weather, in a list to choose from. The names of organisations, services and models stay as they are; translate the words that say what it has and where.</comment>
+  </data>
+  <data name="KnownSource_Name_usace_ienc_rivers" xml:space="preserve">
+    <value>USACE Inland ENC — rivers</value>
+    <comment>Name of an online source of charts or weather, in a list to choose from. The names of organisations, services and models stay as they are; translate the words that say what it has and where.</comment>
+  </data>
+  <data name="KnownSource_Name_usace_ienc_buoys" xml:space="preserve">
+    <value>USACE Inland ENC — buoy overlay</value>
+    <comment>Name of an online source of charts or weather, in a list to choose from. The names of organisations, services and models stay as they are; translate the words that say what it has and where. A "buoy overlay" is a chart with buoys only, drawn on top of other charts.</comment>
+  </data>
+  <data name="KnownSource_Name_noaa_s102" xml:space="preserve">
+    <value>NOAA S-102 Bathymetry</value>
+    <comment>Name of an online source of charts or weather, in a list to choose from. The names of organisations, services and models stay as they are; translate the words that say what it has and where.</comment>
+  </data>
+  <data name="KnownSource_Name_noaa_s111" xml:space="preserve">
+    <value>NOAA S-111 Surface currents</value>
+    <comment>Name of an online source of charts or weather, in a list to choose from. The names of organisations, services and models stay as they are; translate the words that say what it has and where.</comment>
+  </data>
+  <data name="KnownSource_Name_noaa_s104" xml:space="preserve">
+    <value>NOAA S-104 Water level</value>
+    <comment>Name of an online source of charts or weather, in a list to choose from. The names of organisations, services and models stay as they are; translate the words that say what it has and where.</comment>
+  </data>
+  <data name="KnownSource_Name_noaa_nomads_gfswave" xml:space="preserve">
+    <value>GFS-Wave wave forecast — NOMADS GRIB filter</value>
+    <comment>Name of an online source of charts or weather, in a list to choose from. The names of organisations, services and models stay as they are; translate the words that say what it has and where.</comment>
+  </data>
+  <data name="KnownSource_Name_noaa_nomads_gfs" xml:space="preserve">
+    <value>GFS wind and pressure — NOMADS GRIB filter</value>
+    <comment>Name of an online source of charts or weather, in a list to choose from. The names of organisations, services and models stay as they are; translate the words that say what it has and where.</comment>
+  </data>
+  <data name="KnownSource_Name_noaa_aws_gfswave" xml:space="preserve">
+    <value>GFS-Wave wave forecast — AWS, whole globe</value>
+    <comment>Name of an online source of charts or weather, in a list to choose from. The names of organisations, services and models stay as they are; translate the words that say what it has and where.</comment>
+  </data>
+  <data name="KnownSource_Name_noaa_aws_gfs" xml:space="preserve">
+    <value>GFS wind and pressure — AWS, whole globe</value>
+    <comment>Name of an online source of charts or weather, in a list to choose from. The names of organisations, services and models stay as they are; translate the words that say what it has and where.</comment>
+  </data>
+  <data name="KnownSource_Name_nws_marine_alerts" xml:space="preserve">
+    <value>NWS marine weather alerts</value>
+    <comment>Name of an online source of charts or weather, in a list to choose from. The names of organisations, services and models stay as they are; translate the words that say what it has and where.</comment>
+  </data>
+  <data name="KnownSource_Name_noaa_nhc_storms" xml:space="preserve">
+    <value>Tropical cyclones — NHC</value>
+    <comment>Name of an online source of charts or weather, in a list to choose from. The names of organisations, services and models stay as they are; translate the words that say what it has and where.</comment>
+  </data>
+  <data name="KnownSource_Name_noaa_wpc_surface" xml:space="preserve">
+    <value>Surface analysis — WPC</value>
+    <comment>Name of an online source of charts or weather, in a list to choose from. The names of organisations, services and models stay as they are; translate the words that say what it has and where.</comment>
+  </data>
+  <data name="KnownSource_Name_noaa_erddap_ww3" xml:space="preserve">
+    <value>WAVEWATCH III global waves — NOAA ERDDAP</value>
+    <comment>Name of an online source of charts or weather, in a list to choose from. The names of organisations, services and models stay as they are; translate the words that say what it has and where.</comment>
+  </data>
+  <data name="KnownSource_Name_noaa_erddap_sst" xml:space="preserve">
+    <value>Sea surface temperature — NOAA ERDDAP</value>
+    <comment>Name of an online source of charts or weather, in a list to choose from. The names of organisations, services and models stay as they are; translate the words that say what it has and where.</comment>
+  </data>
+  <data name="KnownSource_Name_noaa_erddap_currents" xml:space="preserve">
+    <value>Surface currents, altimetry — NOAA AOML ERDDAP</value>
+    <comment>Name of an online source of charts or weather, in a list to choose from. The names of organisations, services and models stay as they are; translate the words that say what it has and where.</comment>
+  </data>
+  <data name="KnownSource_Name_ioos_erddap_hfradar" xml:space="preserve">
+    <value>Surface currents, HF radar — NOAA ERDDAP</value>
+    <comment>Name of an online source of charts or weather, in a list to choose from. The names of organisations, services and models stay as they are; translate the words that say what it has and where.</comment>
+  </data>
+  <data name="KnownSource_Name_hycom_ncss_currents" xml:space="preserve">
+    <value>Surface currents, forecast — HYCOM</value>
+    <comment>Name of an online source of charts or weather, in a list to choose from. The names of organisations, services and models stay as they are; translate the words that say what it has and where.</comment>
+  </data>
+  <data name="KnownSource_Name_ccg_s124_secom" xml:space="preserve">
+    <value>S-124 Navigational warnings — Canada</value>
+    <comment>Name of an online source of charts or weather, in a list to choose from. The names of organisations, services and models stay as they are; translate the words that say what it has and where.</comment>
+  </data>
+  <data name="KnownSource_Name_chartcatalogs_at_ienc" xml:space="preserve">
+    <value>Inland ENC — Austria (Danube)</value>
+    <comment>Name of an online source of charts or weather, in a list to choose from. The names of organisations, services and models stay as they are; translate the words that say what it has and where.</comment>
+  </data>
+  <data name="KnownSource_Name_chartcatalogs_bg_ienc" xml:space="preserve">
+    <value>Inland ENC — Bulgaria (Danube)</value>
+    <comment>Name of an online source of charts or weather, in a list to choose from. The names of organisations, services and models stay as they are; translate the words that say what it has and where.</comment>
+  </data>
+  <data name="KnownSource_Name_chartcatalogs_br_ienc" xml:space="preserve">
+    <value>Inland ENC — Brazil</value>
+    <comment>Name of an online source of charts or weather, in a list to choose from. The names of organisations, services and models stay as they are; translate the words that say what it has and where.</comment>
+  </data>
+  <data name="KnownSource_Name_chartcatalogs_ch_ienc" xml:space="preserve">
+    <value>Inland ENC — Switzerland (Rhine)</value>
+    <comment>Name of an online source of charts or weather, in a list to choose from. The names of organisations, services and models stay as they are; translate the words that say what it has and where.</comment>
+  </data>
+  <data name="KnownSource_Name_chartcatalogs_euris_ienc" xml:space="preserve">
+    <value>Inland ENC — EuRIS (European waterways)</value>
+    <comment>Name of an online source of charts or weather, in a list to choose from. The names of organisations, services and models stay as they are; translate the words that say what it has and where.</comment>
+  </data>
+  <data name="KnownSource_Name_chartcatalogs_fr_ienc" xml:space="preserve">
+    <value>Inland ENC — France</value>
+    <comment>Name of an online source of charts or weather, in a list to choose from. The names of organisations, services and models stay as they are; translate the words that say what it has and where.</comment>
+  </data>
+  <data name="KnownSource_Name_chartcatalogs_fr_ienc_rhone" xml:space="preserve">
+    <value>Inland ENC — France (Rhône)</value>
+    <comment>Name of an online source of charts or weather, in a list to choose from. The names of organisations, services and models stay as they are; translate the words that say what it has and where.</comment>
+  </data>
+  <data name="KnownSource_Name_chartcatalogs_hr_ienc" xml:space="preserve">
+    <value>Inland ENC — Croatia</value>
+    <comment>Name of an online source of charts or weather, in a list to choose from. The names of organisations, services and models stay as they are; translate the words that say what it has and where.</comment>
+  </data>
+  <data name="KnownSource_Name_chartcatalogs_hu_ienc" xml:space="preserve">
+    <value>Inland ENC — Hungary (Danube)</value>
+    <comment>Name of an online source of charts or weather, in a list to choose from. The names of organisations, services and models stay as they are; translate the words that say what it has and where.</comment>
+  </data>
+  <data name="KnownSource_Name_chartcatalogs_nl_ienc" xml:space="preserve">
+    <value>Inland ENC — Netherlands</value>
+    <comment>Name of an online source of charts or weather, in a list to choose from. The names of organisations, services and models stay as they are; translate the words that say what it has and where.</comment>
+  </data>
+  <data name="KnownSource_Name_chartcatalogs_pl_ienc" xml:space="preserve">
+    <value>Inland ENC — Poland</value>
+    <comment>Name of an online source of charts or weather, in a list to choose from. The names of organisations, services and models stay as they are; translate the words that say what it has and where.</comment>
+  </data>
+  <data name="KnownSource_Name_chartcatalogs_ro_ienc" xml:space="preserve">
+    <value>Inland ENC — Romania (Danube)</value>
+    <comment>Name of an online source of charts or weather, in a list to choose from. The names of organisations, services and models stay as they are; translate the words that say what it has and where.</comment>
+  </data>
+  <data name="KnownSource_Name_chartcatalogs_rs_ienc" xml:space="preserve">
+    <value>Inland ENC — Serbia</value>
+    <comment>Name of an online source of charts or weather, in a list to choose from. The names of organisations, services and models stay as they are; translate the words that say what it has and where.</comment>
+  </data>
+  <data name="KnownSource_Name_chartcatalogs_sk_ienc" xml:space="preserve">
+    <value>Inland ENC — Slovakia (Danube)</value>
+    <comment>Name of an online source of charts or weather, in a list to choose from. The names of organisations, services and models stay as they are; translate the words that say what it has and where.</comment>
+  </data>
+  <data name="KnownSource_Note_noaa_enc" xml:space="preserve">
+    <value>Choose states, Coast Guard districts or regions next.</value>
+    <comment>About an online source, shown when it's chosen from the list. "Next": in the next step of adding it.</comment>
+  </data>
+  <data name="KnownSource_Note_usace_ienc_rivers" xml:space="preserve">
+    <value>Inland waterway cells; choose rivers next.</value>
+    <comment>About an online source, shown when it's chosen from the list. "Next": in the next step of adding it.</comment>
+  </data>
+  <data name="KnownSource_Note_usace_ienc_buoys" xml:space="preserve">
+    <value>A single overlay cell of inland buoy positions, updated frequently.</value>
+    <comment>About an online source, shown when it's chosen from the list. "Next": in the next step of adding it.</comment>
+  </data>
+  <data name="KnownSource_Note_noaa_s102" xml:space="preserve">
+    <value>High-resolution bathymetry tiles from AWS Open Data, in port (4 m) and transit (16 m) resolutions. The catalogue is regenerated daily. Choose regions and areas next.</value>
+    <comment>About an online source, shown when it's chosen from the list. "Next": in the next step of adding it.</comment>
+  </data>
+  <data name="KnownSource_Note_noaa_s111" xml:space="preserve">
+    <value>Current guidance from NOAA's operational forecast models, one per water body. Each run covers the next two to five days, and each model's catalogue lists only its latest run. Choose models next.</value>
+    <comment>About an online source, shown when it's chosen from the list. "Next": in the next step of adding it.</comment>
+  </data>
+  <data name="KnownSource_Note_noaa_s104" xml:space="preserve">
+    <value>Pilot · Charleston only. Water level forecasts from NOAA's S-104 pilot; the catalogue lists one forecast run, which may be long past.</value>
+    <comment>Safety: A test service for one harbour. "May be long past": the forecast shown can be old, so don't make it sound current.</comment>
+  </data>
+  <data name="KnownSource_Note_noaa_nomads_gfswave" xml:space="preserve">
+    <value>WAVEWATCH III wave height, period and direction at 0.25°, cut to the map view. The model runs every 6 hours; each refresh lists its latest run, downloaded as one GRIB2 file. Choose parameters and forecast days next.</value>
+    <comment>About an online source, shown when it's chosen from the list. "Next": in the next step of adding it.</comment>
+  </data>
+  <data name="KnownSource_Note_noaa_nomads_gfs" xml:space="preserve">
+    <value>GFS 10 m wind, gusts, mean sea level pressure, visibility, air temperature, precipitation rate and amount, thunderstorm risk and cloud cover at 0.25°, cut to the map view. The model runs every 6 hours; each refresh lists its latest run, downloaded as one GRIB2 file. Choose parameters and forecast days next.</value>
+    <comment>About an online source, shown when it's chosen from the list. "Next": in the next step of adding it.</comment>
+  </data>
+  <data name="KnownSource_Note_noaa_aws_gfswave" xml:space="preserve">
+    <value>The global 0.25° WAVEWATCH III grid from NOAA Open Data on AWS, for larger areas: only the chosen parameters are read from each file, by byte range, about 0.5 MB per parameter and hour. Each refresh lists the latest run.</value>
+    <comment>About an online source, shown when it's chosen from the list. "Next": in the next step of adding it.</comment>
+  </data>
+  <data name="KnownSource_Note_noaa_aws_gfs" xml:space="preserve">
+    <value>The global 0.5° GFS grid from NOAA Open Data on AWS, for larger areas: only the chosen parameters are read from each file, by byte range, about 0.3 MB per parameter and hour. Each refresh lists the latest run.</value>
+    <comment>About an online source, shown when it's chosen from the list. "Next": in the next step of adding it.</comment>
+  </data>
+  <data name="KnownSource_Note_nws_marine_alerts" xml:space="preserve">
+    <value>Gale, storm and other marine warnings in force for the marine zones in the map view, from api.weather.gov (CAP, as GeoJSON). Each refresh reads the alerts in force.</value>
+    <comment>Safety: Warnings in force now for the sea areas on the map. "Marine zones": the sea areas the weather service warns for.</comment>
+  </data>
+  <data name="KnownSource_Note_noaa_nhc_storms" xml:space="preserve">
+    <value>The storms NHC is issuing advisories for in the Atlantic, East and Central Pacific, one item each, from its active-storm list. An item downloads the latest advisory's GIS files: the cone, the forecast track and points, the wind radii and the best track. A new advisory, usually every 6 hours, replaces the download; a storm is stale 7 hours after its advisory, and a new advisory for a loaded storm is announced. The list is empty between storms.</value>
+    <comment>Safety: The hurricane center's numbered bulletins about storms in these oceans. "Stale": too old to rely on. "Issuing advisories": publishing bulletins.</comment>
+  </data>
+  <data name="KnownSource_Note_noaa_wpc_surface" xml:space="preserve">
+    <value>Fronts, troughs and pressure centres from WPC's coded surface bulletins: the latest high-resolution surface analysis, issued every 3 hours, and, when chosen, the coded forecast fronts 12 to 48 hours ahead. They cover WPC's domain, North America and adjacent waters, only. An analysis is stale after 6 hours, and a loaded one is replaced by the next every 3 hours.</value>
+    <comment>Safety: Maps of weather fronts. They cover only part of the world. "Stale": too old to rely on. "Domain": the area the center covers.</comment>
+  </data>
+  <data name="KnownSource_Note_noaa_erddap_ww3" xml:space="preserve">
+    <value>NOAA's WAVEWATCH III global wave model on ERDDAP (dataset NWW3_Global_Best), fetched as a NetCDF subset of the map view from now to the chosen hours.</value>
+    <comment>About an online source, shown when it's chosen from the list. "Next": in the next step of adding it.</comment>
+  </data>
+  <data name="KnownSource_Note_noaa_erddap_sst" xml:space="preserve">
+    <value>Daily sea surface temperature analyses on ERDDAP, fetched as a NetCDF subset of the map view for the latest day: NASA JPL MUR (1 km, thinned out over large areas), NOAA OISST (0.25°) and the NOAA Geo-polar Blended analysis (5 km, served from NOAA CoastWatch's central ERDDAP). Analyses, not forecasts.</value>
+    <comment>Safety: Maps of how warm the sea's surface is. "Analyses, not forecasts": they say how it was, not how it will be.</comment>
+  </data>
+  <data name="KnownSource_Note_noaa_erddap_currents" xml:space="preserve">
+    <value>Near-real-time geostrophic surface currents from satellite altimetry (0.2°, daily, 65°S to 65°N), fetched as a NetCDF subset of the map view for the latest day. They show the large ocean currents and eddies, such as the Gulf Stream, but not wind-driven or tidal flow. Analyses, not forecasts.</value>
+    <comment>Safety: Maps of ocean currents worked out from the height of the sea. They leave out currents from wind and tides. "Analyses, not forecasts": they say how it was, not how it will be.</comment>
+  </data>
+  <data name="KnownSource_Note_ioos_erddap_hfradar" xml:space="preserve">
+    <value>Hourly surface currents measured by the US IOOS network of coastal HF radars (the top metre of the sea, out to about 150 km offshore), fetched as a NetCDF subset of the map view for the last day. Observations, not forecasts: coverage changes hour by hour with the radars' range.</value>
+    <comment>Safety: Currents measured by radar stations on the coast. "Observations, not forecasts": they say how it was, not how it will be.</comment>
+  </data>
+  <data name="KnownSource_Note_hycom_ncss_currents" xml:space="preserve">
+    <value>The global HYCOM ocean model's surface current forecast (ESPC-D-V02, 0.08° by 0.04°, 3-hourly, 80°S to 90°N), fetched from HYCOM's THREDDS NetCDF Subset Service as a NetCDF subset of the map view from now to the chosen days. The server keeps about two weeks, runs are published days after their start, and a request can take a minute. An area across 0° comes as two downloads, one each side.</value>
+    <comment>Safety: A forecast of ocean currents. "Runs are published days after their start": the forecast is days old when it arrives.</comment>
+  </data>
+  <data name="KnownSource_Note_ccg_s124_secom" xml:space="preserve">
+    <value>Current NAVAREA, coastal and local warnings over SECOM (IEC 63173-2), signed by the Coast Guard. Warnings have no outlines until downloaded.</value>
+    <comment>Safety: Warnings to ships about dangers. "Have no outlines until downloaded": the map can't show where a warning is before then. "NAVAREA" is an international name.</comment>
+  </data>
+  <data name="KnownSource_Note_chartcatalogs" xml:space="preserve">
+    <value>A community-maintained (CC0) list of the authority's downloads; entries may hold several cells, shown on the map once downloaded.</value>
+    <comment>About an online source: a list of an authority's chart downloads that volunteers keep. "CC0" is a licence: free for any use. "Entries": downloads in the list. "Cells": charts.</comment>
+  </data>
+  <data name="KnownSource_Model_cbofs" xml:space="preserve">
+    <value>Chesapeake Bay</value>
+    <comment>Waters a forecast covers, to choose from. Use the usual name on charts in your language.</comment>
+  </data>
+  <data name="KnownSource_Model_dbofs" xml:space="preserve">
+    <value>Delaware Bay</value>
+    <comment>Waters a forecast covers, to choose from. Use the usual name on charts in your language.</comment>
+  </data>
+  <data name="KnownSource_Model_gomofs" xml:space="preserve">
+    <value>Gulf of Maine</value>
+    <comment>Waters a forecast covers, to choose from. Use the usual name on charts in your language.</comment>
+  </data>
+  <data name="KnownSource_Model_leofs" xml:space="preserve">
+    <value>Lake Erie</value>
+    <comment>Waters a forecast covers, to choose from. Use the usual name on charts in your language.</comment>
+  </data>
+  <data name="KnownSource_Model_lmhofs" xml:space="preserve">
+    <value>Lake Michigan &amp; Lake Huron</value>
+    <comment>Waters a forecast covers, to choose from. Use the usual name on charts in your language.</comment>
+  </data>
+  <data name="KnownSource_Model_loofs" xml:space="preserve">
+    <value>Lake Ontario</value>
+    <comment>Waters a forecast covers, to choose from. Use the usual name on charts in your language.</comment>
+  </data>
+  <data name="KnownSource_Model_lsofs" xml:space="preserve">
+    <value>Lake Superior</value>
+    <comment>Waters a forecast covers, to choose from. Use the usual name on charts in your language.</comment>
+  </data>
+  <data name="KnownSource_Model_ngofs2" xml:space="preserve">
+    <value>Northern Gulf of Mexico</value>
+    <comment>Waters a forecast covers, to choose from. Use the usual name on charts in your language.</comment>
+  </data>
+  <data name="KnownSource_Model_nyofs" xml:space="preserve">
+    <value>Port of New York and New Jersey</value>
+    <comment>Waters a forecast covers, to choose from. Use the usual name on charts in your language.</comment>
+  </data>
+  <data name="KnownSource_Model_rtofs_east" xml:space="preserve">
+    <value>US East</value>
+    <comment>Waters a forecast covers, to choose from. Use the usual name on charts in your language.</comment>
+  </data>
+  <data name="KnownSource_Model_rtofs_west" xml:space="preserve">
+    <value>US West</value>
+    <comment>Waters a forecast covers, to choose from. Use the usual name on charts in your language.</comment>
+  </data>
+  <data name="KnownSource_Model_sfbofs" xml:space="preserve">
+    <value>San Francisco Bay</value>
+    <comment>Waters a forecast covers, to choose from. Use the usual name on charts in your language.</comment>
+  </data>
+  <data name="KnownSource_Model_tbofs" xml:space="preserve">
+    <value>Tampa Bay</value>
+    <comment>Waters a forecast covers, to choose from. Use the usual name on charts in your language.</comment>
+  </data>
+  <data name="KnownSource_Model_wcofs" xml:space="preserve">
+    <value>West Coast</value>
+    <comment>Waters a forecast covers, to choose from. Use the usual name on charts in your language.</comment>
+  </data>
+  <data name="KnownSource_Model_charleston" xml:space="preserve">
+    <value>Charleston Harbor</value>
+    <comment>Waters a forecast covers, to choose from. Use the usual name on charts in your language.</comment>
+  </data>
+  <data name="KnownSource_Parameter_HTSGW_surface" xml:space="preserve">
+    <value>Significant wave height</value>
+    <comment>Something a weather model forecasts, to choose from.</comment>
+  </data>
+  <data name="KnownSource_Parameter_PERPW_surface" xml:space="preserve">
+    <value>Peak wave period</value>
+    <comment>Something a weather model forecasts, to choose from.</comment>
+  </data>
+  <data name="KnownSource_Parameter_DIRPW_surface" xml:space="preserve">
+    <value>Peak wave direction</value>
+    <comment>Something a weather model forecasts, to choose from.</comment>
+  </data>
+  <data name="KnownSource_Parameter_WVHGT_surface" xml:space="preserve">
+    <value>Wind-sea height</value>
+    <comment>Something a weather model forecasts, to choose from. "Wind sea": waves made by the wind here and now, not swell from far away.</comment>
+  </data>
+  <data name="KnownSource_Parameter_WVDIR_surface" xml:space="preserve">
+    <value>Wind-sea direction</value>
+    <comment>Something a weather model forecasts, to choose from. "Wind sea": waves made by the wind here and now, not swell from far away.</comment>
+  </data>
+  <data name="KnownSource_Parameter_UGRD_surface" xml:space="preserve">
+    <value>Wind, east component</value>
+    <comment>Something a weather model forecasts, to choose from. The part of the wind along one axis, as weather data stores it: the east component is positive toward the east.</comment>
+  </data>
+  <data name="KnownSource_Parameter_VGRD_surface" xml:space="preserve">
+    <value>Wind, north component</value>
+    <comment>Something a weather model forecasts, to choose from. The part of the wind along one axis, as weather data stores it: the east component is positive toward the east.</comment>
+  </data>
+  <data name="KnownSource_Parameter_UGRD_10_m_above_ground" xml:space="preserve">
+    <value>10 m wind, east component</value>
+    <comment>Something a weather model forecasts, to choose from. The part of the wind along one axis, as weather data stores it: the east component is positive toward the east.</comment>
+  </data>
+  <data name="KnownSource_Parameter_VGRD_10_m_above_ground" xml:space="preserve">
+    <value>10 m wind, north component</value>
+    <comment>Something a weather model forecasts, to choose from. The part of the wind along one axis, as weather data stores it: the east component is positive toward the east.</comment>
+  </data>
+  <data name="KnownSource_Parameter_GUST_surface" xml:space="preserve">
+    <value>Wind gust</value>
+    <comment>Something a weather model forecasts, to choose from.</comment>
+  </data>
+  <data name="KnownSource_Parameter_PRMSL_mean_sea_level" xml:space="preserve">
+    <value>Mean sea level pressure</value>
+    <comment>Something a weather model forecasts, to choose from.</comment>
+  </data>
+  <data name="KnownSource_Parameter_VIS_surface" xml:space="preserve">
+    <value>Visibility</value>
+    <comment>Something a weather model forecasts, to choose from.</comment>
+  </data>
+  <data name="KnownSource_Parameter_TMP_2_m_above_ground" xml:space="preserve">
+    <value>2 m air temperature</value>
+    <comment>Something a weather model forecasts, to choose from.</comment>
+  </data>
+  <data name="KnownSource_Parameter_TMP_surface" xml:space="preserve">
+    <value>Surface temperature, for freezing spray</value>
+    <comment>Something a weather model forecasts, to choose from. Used to work out where spray freezes on the ship (icing).</comment>
+  </data>
+  <data name="KnownSource_Parameter_LAND_surface" xml:space="preserve">
+    <value>Land mask, for freezing spray</value>
+    <comment>Something a weather model forecasts, to choose from. Used to work out where spray freezes on the ship (icing).</comment>
+  </data>
+  <data name="KnownSource_Parameter_PRATE_surface" xml:space="preserve">
+    <value>Precipitation rate</value>
+    <comment>Something a weather model forecasts, to choose from.</comment>
+  </data>
+  <data name="KnownSource_Parameter_APCP_surface" xml:space="preserve">
+    <value>Precipitation amount</value>
+    <comment>Something a weather model forecasts, to choose from.</comment>
+  </data>
+  <data name="KnownSource_Parameter_CAPE_surface" xml:space="preserve">
+    <value>Thunderstorm risk (CAPE)</value>
+    <comment>Safety: Something a weather model forecasts, to choose from. "CAPE" is a measure of energy in the air; keep it.</comment>
+  </data>
+  <data name="KnownSource_Parameter_TCDC_entire_atmosphere" xml:space="preserve">
+    <value>Total cloud cover</value>
+    <comment>Something a weather model forecasts, to choose from.</comment>
+  </data>
+  <data name="KnownSource_Model_alerts" xml:space="preserve">
+    <value>NWS marine alerts</value>
+    <comment>Name of a weather or ocean service, as it is listed in the Library. Keep the names of services and models.</comment>
+  </data>
+  <data name="KnownSource_Model_nhc_storms" xml:space="preserve">
+    <value>Tropical cyclones · NHC</value>
+    <comment>Name of a weather or ocean service, as it is listed in the Library. Keep the names of services and models.</comment>
+  </data>
+  <data name="KnownSource_Model_wpc_surface" xml:space="preserve">
+    <value>Surface analysis · WPC</value>
+    <comment>Name of a weather or ocean service, as it is listed in the Library. Keep the names of services and models.</comment>
+  </data>
+  <data name="KnownSource_Dataset_wpc_forecast" xml:space="preserve">
+    <value>Forecast fronts · WPC</value>
+    <comment>Safety: A set of weather or ocean data, to choose from. Keep the names of services and models. Weather fronts as forecast, not as they are now.</comment>
+  </data>
+  <data name="KnownSource_Model_erddap" xml:space="preserve">
+    <value>WAVEWATCH III (ERDDAP)</value>
+    <comment>Name of a weather or ocean service, as it is listed in the Library. Keep the names of services and models.</comment>
+  </data>
+  <data name="KnownSource_Dataset_NWW3_Global_Best" xml:space="preserve">
+    <value>WAVEWATCH III global, best time series</value>
+    <comment>A set of weather or ocean data, to choose from. Keep the names of services and models. "Best time series": the newest forecast for each hour, joined together.</comment>
+  </data>
+  <data name="KnownSource_Model_erddap_sst" xml:space="preserve">
+    <value>Sea surface temperature (ERDDAP)</value>
+    <comment>Name of a weather or ocean service, as it is listed in the Library. Keep the names of services and models.</comment>
+  </data>
+  <data name="KnownSource_Dataset_jplMURSST41" xml:space="preserve">
+    <value>NASA JPL MUR SST, 1 km, daily</value>
+    <comment>A set of weather or ocean data, to choose from. Keep the names of services and models.</comment>
+  </data>
+  <data name="KnownSource_Dataset_ncdcOisst21NrtAgg_LonPM180" xml:space="preserve">
+    <value>NOAA OISST v2.1, 0.25°, daily (near real time)</value>
+    <comment>A set of weather or ocean data, to choose from. Keep the names of services and models.</comment>
+  </data>
+  <data name="KnownSource_Dataset_nesdisBLENDEDsstDNDaily" xml:space="preserve">
+    <value>NOAA Geo-polar Blended SST, 5 km, daily</value>
+    <comment>A set of weather or ocean data, to choose from. Keep the names of services and models.</comment>
+  </data>
+  <data name="KnownSource_Model_erddap_currents" xml:space="preserve">
+    <value>Geostrophic currents (ERDDAP)</value>
+    <comment>Name of a weather or ocean service, as it is listed in the Library. Keep the names of services and models.</comment>
+  </data>
+  <data name="KnownSource_Dataset_miamicurrents" xml:space="preserve">
+    <value>NOAA AOML geostrophic currents, 0.2°, daily</value>
+    <comment>A set of weather or ocean data, to choose from. Keep the names of services and models.</comment>
+  </data>
+  <data name="KnownSource_Model_erddap_hfradar" xml:space="preserve">
+    <value>HF radar currents (ERDDAP)</value>
+    <comment>Name of a weather or ocean service, as it is listed in the Library. Keep the names of services and models.</comment>
+  </data>
+  <data name="KnownSource_Dataset_ucsdHfrE2" xml:space="preserve">
+    <value>US East Coast and Gulf of Mexico, 2 km, hourly</value>
+    <comment>A set of weather or ocean data, to choose from. Keep the names of services and models.</comment>
+  </data>
+  <data name="KnownSource_Dataset_ucsdHfrE6" xml:space="preserve">
+    <value>US East Coast and Gulf of Mexico, 6 km, hourly (longer range)</value>
+    <comment>A set of weather or ocean data, to choose from. Keep the names of services and models. "Longer range": the radars see farther out.</comment>
+  </data>
+  <data name="KnownSource_Dataset_ucsdHfrW6" xml:space="preserve">
+    <value>US West Coast, 6 km, hourly</value>
+    <comment>A set of weather or ocean data, to choose from. Keep the names of services and models.</comment>
+  </data>
+  <data name="KnownSource_Dataset_ucsdHfrH1" xml:space="preserve">
+    <value>Hawaiʻi, 1 km, hourly</value>
+    <comment>A set of weather or ocean data, to choose from. Keep the names of services and models.</comment>
+  </data>
+  <data name="KnownSource_Dataset_ucsdHfrP6" xml:space="preserve">
+    <value>Puerto Rico and the US Virgin Islands, 6 km, hourly</value>
+    <comment>A set of weather or ocean data, to choose from. Keep the names of services and models.</comment>
+  </data>
+  <data name="KnownSource_Model_hycom" xml:space="preserve">
+    <value>HYCOM currents (ESPC-D-V02)</value>
+    <comment>Name of a weather or ocean service, as it is listed in the Library. Keep the names of services and models.</comment>
+  </data>
+  <data name="KnownSource_Dataset_FMRC_ESPC_D_V02_uv3z_best_ncd" xml:space="preserve">
+    <value>HYCOM ESPC-D-V02 global currents, 0.08°, best time series</value>
+    <comment>A set of weather or ocean data, to choose from. Keep the names of services and models. "Best time series": the newest forecast for each hour, joined together.</comment>
+  </data>
+  <data name="KnownSourceFormat_West" xml:space="preserve">
+    <value>{0} (west of 0°)</value>
+    <comment>Name of a download that is one half of an area cut at the 0° meridian. {0}: name of the data.</comment>
+  </data>
+  <data name="KnownSourceFormat_East" xml:space="preserve">
+    <value>{0} (east of 0°)</value>
+    <comment>Name of a download that is one half of an area cut at the 0° meridian. {0}: name of the data.</comment>
+  </data>
 </root>

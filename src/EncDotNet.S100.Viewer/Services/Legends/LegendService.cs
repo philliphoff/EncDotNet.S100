@@ -391,7 +391,7 @@ internal sealed class LegendService : IDisposable
 
         var datasets = section.Datasets;
         var source = datasets.Count == 1
-            ? datasets[0].Entry?.DisplayName ?? datasets[0].Id
+            ? datasets[0].Entry?.ShownName ?? datasets[0].Id
             : Strings.Legend_SourceCount.Format(datasets.Count);
 
         // A time-aware product draws when any dataset has data at the view

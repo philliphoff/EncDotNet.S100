@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <data name="AisStream_Name" xml:space="preserve">
+    <value>AIS targets</value>
+    <comment>Name of a live source: ships seen by AIS, from the service aisstream.io.</comment>
+  </data>
+  <data name="AisStream_Description" xml:space="preserve">
+    <value>Live vessel positions for the area in view from aisstream.io, which needs an API key, or another service that speaks its protocol.</value>
+    <comment>What a live source shows. "API key": a secret code that lets an app use a service. "Speaks its protocol": sends data in the same way.</comment>
+  </data>
+  <data name="OpenWaters_Name" xml:space="preserve">
+    <value>AIS targets (Open Waters)</value>
+    <comment>Name of a live source: ships seen by AIS, from the service Open Waters.</comment>
+  </data>
+  <data name="OpenWaters_Description" xml:space="preserve">
+    <value>Live vessel positions for the area in view from Open Waters AIS (https://openwaters.io/ais/). Needs no key.</value>
+    <comment>What a live source shows. Keep the names, the web address and the licence. "Key": a secret code that lets an app use a service.</comment>
+  </data>
+  <data name="Ndbc_Name" xml:space="preserve">
+    <value>NDBC observations</value>
+    <comment>Name of a live source: weather and waves measured by NDBC's buoys.</comment>
+  </data>
+  <data name="Ndbc_Description" xml:space="preserve">
+    <value>Latest wind, wave and weather observations from NOAA NDBC buoys and C-MAN stations. Not for navigation.</value>
+    <comment>Safety: What a live source shows. "C-MAN" is the name of a network of coastal stations.</comment>
+  </data>
+  <data name="NmeaWeather_Name" xml:space="preserve">
+    <value>Own-ship weather (NMEA)</value>
+    <comment>Name of a live source: weather measured by the ship's own instruments. "Own ship" is the user's ship.</comment>
+  </data>
+  <data name="NmeaWeather_Description" xml:space="preserve">
+    <value>Wind, temperature, pressure and humidity from the vessel's own instruments over NMEA 0183.</value>
+    <comment>What a live source shows.</comment>
+  </data>
+  <data name="Option_NmeaInput" xml:space="preserve">
+    <value>NMEA input</value>
+    <comment>Label of a setting: where the instruments' data comes from.</comment>
+  </data>
+  <data name="Option_NmeaInput_Description" xml:space="preserve">
+    <value>udp, udp:PORT, udp://ADDRESS:PORT, tcp://HOST:PORT, or a recording's path.</value>
+    <comment>What can be typed in the setting "NMEA input". Keep the codes as they are. "Recording": a file with saved data.</comment>
+  </data>
+  <data name="Option_ApiKey" xml:space="preserve">
+    <value>API key</value>
+    <comment>Label of a setting: the secret code that lets the app use a service.</comment>
+  </data>
+  <data name="Option_ApiKey_Description" xml:space="preserve">
+    <value>aisstream.io needs a key. Another service may not.</value>
+    <comment>Under the setting "API key".</comment>
+  </data>
+  <data name="Option_Endpoint" xml:space="preserve">
+    <value>Endpoint</value>
+    <comment>Label of a setting: the web address of the service to connect to.</comment>
+  </data>
+  <data name="Option_AisStreamEndpoint_Description" xml:space="preserve">
+    <value>Address of a service that speaks the aisstream.io protocol, such as wss://ais.openwaters.io/v0/stream. Empty for aisstream.io.</value>
+    <comment>Under the setting "Endpoint". "Empty for": leave it empty to use.</comment>
+  </data>
+  <data name="Option_LocalAisInput" xml:space="preserve">
+    <value>Local NMEA AIS input</value>
+    <comment>Label of a setting: where the data of an AIS receiver on board comes from.</comment>
+  </data>
+  <data name="Option_LocalAisInput_Description" xml:space="preserve">
+    <value>Optional local receiver or replay: udp:PORT, tcp://HOST:PORT, or a recording path.</value>
+    <comment>Under the setting "Local NMEA AIS input". Keep the codes as they are. "Replay": a file with saved data, played again.</comment>
+  </data>
+  <data name="Option_ActivationSpan" xml:space="preserve">
+    <value>Runs in views narrower than (degrees)</value>
+    <comment>Label of a setting for a number: the source runs only when the map shows a narrower area than this.</comment>
+  </data>
+  <data name="Option_AisStreamActivationSpan_Description" xml:space="preserve">
+    <value>Wider views would subscribe to an ocean's worth of targets. 0 runs it in any view.</value>
+    <comment>Under the setting "Runs in views narrower than (degrees)". "Targets": ships.</comment>
+  </data>
+  <data name="Option_OpenWatersActivationSpan_Description" xml:space="preserve">
+    <value>Wider views are shrunk to the area the stream allows. 0 runs it in any view.</value>
+    <comment>Under the setting "Runs in views narrower than (degrees)". In a wider view only part of the map gets data.</comment>
+  </data>
+  <data name="Option_OpenWatersToken" xml:space="preserve">
+    <value>Open Waters token</value>
+    <comment>Label of a setting: the secret code from the service Open Waters.</comment>
+  </data>
+  <data name="Option_OpenWatersToken_Description" xml:space="preserve">
+    <value>Optional. Without one the stream covers up to 100 square degrees; a free personal token from openwaters.io raises that.</value>
+    <comment>Under the setting "Open Waters token". "Square degrees": the size of the area on the map, in degrees of latitude and longitude.</comment>
+  </data>
+  <data name="Option_OpenWatersEndpoint_Description" xml:space="preserve">
+    <value>Empty for wss://ais.openwaters.io/v1/stream.</value>
+    <comment>Under the setting "Endpoint": leave it empty to use this address.</comment>
+  </data>
+</root>

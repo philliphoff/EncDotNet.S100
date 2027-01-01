@@ -215,7 +215,8 @@ public sealed class LibrarySourceDraft
             LibrarySourceKind.ExchangeSet => new ExchangeSetSource(id, null, Path!),
             LibrarySourceKind.S128Catalogue => new S128CatalogueSource(id, null, Path!),
             LibrarySourceKind.LocalManifest => Scope!.Build(id, newCollectionName),
-            _ => Scope!.Build(id, LibrarySourceText.FeedName(Kind, Known)),
+            // A known catalogue's own name is saved in English and translated when shown.
+            _ => Scope!.Build(id, Known?.Name ?? LibrarySourceText.FeedName(Kind, Known)),
         };
         // A SECOM scope builds its own sync choice.
         if (CanKeepDownloaded && Scope is not SecomScope && KeepDownloaded)

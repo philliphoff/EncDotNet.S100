@@ -136,17 +136,17 @@ public static partial class LibraryNodeText
         ArgumentNullException.ThrowIfNull(collection);
         var definition = source.Definition;
         var catalogue = CatalogueUri(definition) is { } uri
-            ? KnownCatalogueSources.All.FirstOrDefault(k => k.CatalogUri == uri)?.Name
+            ? KnownCatalogueSources.All.FirstOrDefault(k => k.CatalogUri == uri)
             : null;
         var generic = definition.DisplayName is { } name
             && CatalogueUri(definition) is not null
-            && (LegacyGenericNames.Contains(name) || name == collection.Definition.Name || name == catalogue);
+            && (LegacyGenericNames.Contains(name) || name == collection.Definition.Name || name == catalogue?.Name);
         if (definition.DisplayName is { } display && !generic)
             return display;
 
         if (definition is ChartCatalogsFeedSource && SinglePackageTitle(source.Index) is { } package)
             return package;
-        return catalogue ?? Describe(definition with { DisplayName = null });
+        return catalogue is not null ? KnownSourceText.Name(catalogue) : Describe(definition with { DisplayName = null });
     }
 
     /// <summary>A catalogue's URL, as the directory lists it (a shared feed is not one).</summary>
@@ -194,7 +194,7 @@ public static partial class LibraryNodeText
         S100CatalogueFeedSource r => r.CatalogUri.Host,
         S100ForecastFeedSource f => f.ModelsUri.Host,
         SecomSource s => s.ServiceUri.Host,
-        WeatherFeedSource w => w.Service.ModelName ?? w.ServiceUri.Host,
+        WeatherFeedSource w => w.Service.ModelName is { } model ? KnownSourceText.Of(model) : w.ServiceUri.Host,
         LiveFeedSource l => l.RegistrationId,
         _ => source.GetType().Name,
     };

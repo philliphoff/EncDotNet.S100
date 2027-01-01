@@ -36,6 +36,16 @@ month. For package versions and release assets, see
   now all in English. In the libraries, `LibraryText.InEnglish` reads the
   Library's text in English. See
   [Language of the output](mcp-server.md#language-of-the-output).
+- **Online catalogues, live sources and MCP toolsets in your language.** When
+  you add to the **Library**, SoundCharts can now translate the names, notes and
+  regions of the built-in online catalogues, and the forecast models, parameters
+  and datasets to choose from. The names and settings of live sources, such as
+  **NDBC observations**, and what each MCP toolset in **Settings** >
+  **Integrations** does can be translated too. The names of organisations,
+  services and models stay as they are, and so do names you gave yourself.
+  Searching the catalogues finds both the translated and the English names.
+  `s100` and MCP stay in English. In the libraries, `KnownSourceText` and
+  `SourceText` have the words.
 - **Legends and map labels in your language.** SoundCharts can now translate the
   rows, captions and group names it words itself in the **Legend** tab: weather
   layers, tropical cyclones, fronts and surface analyses, bathymetry, water

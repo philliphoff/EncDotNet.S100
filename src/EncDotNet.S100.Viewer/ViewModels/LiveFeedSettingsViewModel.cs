@@ -37,10 +37,13 @@ internal sealed class LiveFeedOptionViewModel : ViewModelBase
     public string AutomationId { get; set; }
 
     /// <summary>Its label.</summary>
-    public string Label => Field.Required ? Field.Label + " *" : Field.Label;
+    public string Label => Field.Required ? Name + " *" : Name;
+
+    /// <summary>Its label without the mark of a required option: the editor's accessible name.</summary>
+    public string Name => LocalizedText.OfSource(Field.Label);
 
     /// <summary>What it does, or <see langword="null"/>.</summary>
-    public string? Description => Field.Description;
+    public string? Description => Field.Description is { } description ? LocalizedText.OfSource(description) : null;
 
     /// <summary>Whether it's a secret: masked, and never shown back.</summary>
     public bool IsSecret => Field.Kind == SourceOptionKind.Secret;
@@ -65,8 +68,8 @@ internal sealed class LiveFeedOptionViewModel : ViewModelBase
 
     /// <summary>What to say when it isn't <see cref="IsValid"/>.</summary>
     public string InvalidText => Field.Required && string.IsNullOrWhiteSpace(Text)
-        ? ErrorText.Of(new CodedError(ConnectionErrors.SettingMissing, Field.Label))
-        : string.Format(CultureInfo.CurrentCulture, Strings.LiveFeed_InvalidFormat, Field.Label);
+        ? ErrorText.Of(new CodedError(ConnectionErrors.SettingMissing, Name))
+        : string.Format(CultureInfo.CurrentCulture, Strings.LiveFeed_InvalidFormat, Name);
 
     /// <summary>The text being edited.</summary>
     public string Text
@@ -156,7 +159,7 @@ internal sealed class LiveFeedSettingsViewModel : ViewModelBase
     public string Name { get; private set; } = string.Empty;
 
     /// <summary>What the feed shows.</summary>
-    public string? Description => _registration?.Description;
+    public string? Description => _registration?.Description is { } description ? LocalizedText.OfSource(description) : null;
 
     /// <summary>The options.</summary>
     public ObservableCollection<LiveFeedOptionViewModel> Options { get; } = [];
@@ -213,7 +216,7 @@ internal sealed class LiveFeedSettingsViewModel : ViewModelBase
         Message = null;
         if (_feed is { } feed && _collection is not null)
         {
-            Name = feed.DisplayName ?? _registration?.DisplayName ?? feed.RegistrationId;
+            Name = LocalizedText.OfSource(feed.DisplayName ?? _registration?.DisplayName ?? feed.RegistrationId);
             if (_registration is null)
             {
                 Message = string.Format(CultureInfo.CurrentCulture, Strings.LiveFeed_UnknownFormat, feed.RegistrationId);
@@ -252,7 +255,7 @@ internal sealed class LiveFeedSettingsViewModel : ViewModelBase
             return;
         if (Options.FirstOrDefault(o => !o.IsValid && !(o.Field.Required && IsBlank(o))) is { } bad)
         {
-            Message = string.Format(CultureInfo.CurrentCulture, Strings.LiveFeed_InvalidFormat, bad.Field.Label);
+            Message = string.Format(CultureInfo.CurrentCulture, Strings.LiveFeed_InvalidFormat, bad.Name);
             return;
         }
 

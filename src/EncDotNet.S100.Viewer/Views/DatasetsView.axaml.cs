@@ -96,15 +96,16 @@ public partial class DatasetsView : UserControl
             if (registration.OptionsType is not null && registration.DefaultOptions is null)
                 continue; // Needs settings first (slice 9's settings pages).
             var added = vm.FindSource(registration.Id) is not null;
+            var name = Services.LocalizedText.OfSource(registration.DisplayName);
             var item = new MenuItem
             {
                 Header = added
-                    ? string.Format(System.Globalization.CultureInfo.CurrentCulture, Strings.Label_DataSourceAlreadyAddedFormat, registration.DisplayName)
-                    : registration.DisplayName,
+                    ? string.Format(System.Globalization.CultureInfo.CurrentCulture, Strings.Label_DataSourceAlreadyAddedFormat, name)
+                    : name,
             };
-            ToolTip.SetTip(item, registration.Description);
+            ToolTip.SetTip(item, registration.Description is { } description ? Services.LocalizedText.OfSource(description) : null);
             Avalonia.Automation.AutomationProperties.SetAutomationId(item, "Datasets.Toolbar.AddSource." + registration.Id);
-            Avalonia.Automation.AutomationProperties.SetName(item, registration.DisplayName);
+            Avalonia.Automation.AutomationProperties.SetName(item, name);
             // D8: subscribing puts it in the Library's Live feeds, which puts it on the map.
             item.Click += (_, _) => add(registration);
             flyout.Items.Add(item);

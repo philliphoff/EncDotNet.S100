@@ -487,8 +487,8 @@ public sealed class WeatherFeedIndexer : ICollectionSourceIndexer
             var (key, title) = parts.Count < 2
                 ? (name, dataset.Name)
                 : i == 0
-                    ? (name + WestSuffix, dataset.Name + " (west of 0°)")
-                    : (name + EastSuffix, dataset.Name + " (east of 0°)");
+                    ? (name + WestSuffix, dataset.Name + WestTitleSuffix)
+                    : (name + EastSuffix, dataset.Name + EastTitleSuffix);
             var uri = WeatherRequests.NcssGridUri(feed.ServiceUri, dataset, info, part, start, end);
             var properties = Stamp(feed, run, run is null ? null : end);
             if (run is null)
@@ -523,6 +523,12 @@ public sealed class WeatherFeedIndexer : ICollectionSourceIndexer
 
     private const string WestSuffix = "-west";
     private const string EastSuffix = "-east";
+
+    /// <summary>Ends the title of an area's western half; <see cref="KnownSources.KnownSourceText.ItemTitle"/> translates it.</summary>
+    internal const string WestTitleSuffix = " (west of 0°)";
+
+    /// <summary>Ends the title of an area's eastern half.</summary>
+    internal const string EastTitleSuffix = " (east of 0°)";
 
     internal async Task<NcssDatasetInfo> ReadNcssInfoAsync(Uri ncssUri, string datasetPath, CancellationToken cancellationToken)
     {

@@ -309,7 +309,7 @@
                                       ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                                 <TreeView.Styles>
                                     <Style Selector="TreeViewItem">
-                                        <Setter Property="AutomationProperties.Name" Value="{ReflectionBinding DisplayName}" />
+                                        <Setter Property="AutomationProperties.Name" Value="{ReflectionBinding ShownName}" />
                                     </Style>
                                 </TreeView.Styles>
                                 <TreeView.DataTemplates>
@@ -468,7 +468,7 @@
                                                     </Panel>
                                                 </Button>
                                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                    <TextBlock Text="{Binding DisplayName}"
+                                                    <TextBlock Text="{Binding ShownName}"
                                                                IsVisible="{Binding !IsAml}"
                                                                Opacity="{Binding RowOpacity}"
                                                                TextTrimming="CharacterEllipsis" />
@@ -635,7 +635,7 @@
                                 <ListBox.Styles>
                                     <!-- Rows are named after their dataset, not DatasetEntry (#784). -->
                                     <Style Selector="ListBoxItem" x:DataType="vm:DatasetEntry">
-                                        <Setter Property="AutomationProperties.Name" Value="{Binding DisplayName}" />
+                                        <Setter Property="AutomationProperties.Name" Value="{Binding ShownName}" />
                                     </Style>
                                 </ListBox.Styles>
                                 <ListBox.ItemTemplate>
@@ -737,7 +737,7 @@
                                                 <StackPanel Grid.Column="1"
                                                             VerticalAlignment="Center"
                                                             Opacity="{Binding RowOpacity}">
-                                                    <TextBlock Text="{Binding DisplayName}"
+                                                    <TextBlock Text="{Binding ShownName}"
                                                                Classes="accentListTitle"
                                                                FontWeight="SemiBold"
                                                                TextTrimming="CharacterEllipsis" />
@@ -1072,7 +1072,7 @@
                                 Padding="10,6,6,6">
                             <Grid ColumnDefinitions="*,Auto">
                                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding SelectedEntry.DisplayName}"
+                                    <TextBlock Text="{Binding SelectedEntry.ShownName}"
                                                FontSize="12.5"
                                                FontWeight="SemiBold"
                                                TextTrimming="CharacterEllipsis" />

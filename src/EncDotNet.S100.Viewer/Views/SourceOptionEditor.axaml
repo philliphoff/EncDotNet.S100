@@ -13,14 +13,14 @@
                  PlaceholderText="{Binding Description}"
                  Classes.invalid="{Binding !IsValid}"
                  AutomationProperties.AutomationId="{Binding AutomationId}"
-                 AutomationProperties.Name="{Binding Field.Label}"
+                 AutomationProperties.Name="{Binding Name}"
                  AutomationProperties.HelpText="{Binding Description}" />
         <CheckBox Content="{Binding Label}" IsChecked="{Binding IsChecked, Mode=TwoWay}" IsVisible="{Binding IsBoolean}"
                   AutomationProperties.AutomationId="{Binding AutomationId}"
-                  AutomationProperties.Name="{Binding Field.Label}" />
+                  AutomationProperties.Name="{Binding Name}" />
         <ComboBox ItemsSource="{Binding Choices}" SelectedItem="{Binding Text, Mode=TwoWay}" IsVisible="{Binding IsChoice}"
                   AutomationProperties.AutomationId="{Binding AutomationId}"
-                  AutomationProperties.Name="{Binding Field.Label}" />
+                  AutomationProperties.Name="{Binding Name}" />
         <TextBlock Text="{Binding Hint}" IsVisible="{Binding HasHint}" TextWrapping="Wrap"
                    FontSize="{StaticResource SecondaryFontSize}" Opacity="0.6" />
     </StackPanel>

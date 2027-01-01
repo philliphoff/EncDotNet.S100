@@ -209,15 +209,15 @@
   "keep": [
     {
       "reason": "Names of products, programs and services",
-      "words": ["aisstream.io", "Avalonia", "EncDotNet", "GeoClue2", "GeographicLib", "GFS", "GFS-Wave", "GitHub", "libsecret", "Lua", "Lua-CSharp", "Maritime Connectivity Platform", "MoonSharp", "Natural Earth", "Open Waters", "OpenStreetMap", "SoundCharts", "Windows Credential Manager"]
+      "words": ["aisstream.io", "api.weather.gov", "Avalonia", "AWS Open Data", "C-MAN", "chartcatalogs", "CoastWatch", "EncDotNet", "ERDDAP", "ESPC-D-V02", "EuRIS", "GeoClue2", "GeographicLib", "GFS", "GFS-Wave", "GitHub", "HYCOM", "libsecret", "Lua", "Lua-CSharp", "Maritime Connectivity Platform", "MoonSharp", "MUR SST", "Natural Earth", "NOMADS", "NWW3_Global_Best", "OISST", "Open Waters", "OpenStreetMap", "openwaters.io", "SoundCharts", "THREDDS", "WAVEWATCH III", "Windows Credential Manager"]
     },
     {
       "reason": "Organisations",
-      "words": ["CO-OPS", "Deutscher Wetterdienst", "DWD", "ECMWF", "IEC", "IHO", "IMO", "ISO", "IUCN", "MCC", "NATO", "NCEP", "NDBC", "NHC", "NOAA", "NWS", "USACE", "WMO", "WPC"]
+      "words": ["AOML", "CO-OPS", "Deutscher Wetterdienst", "DWD", "ECMWF", "IEC", "IHO", "IMO", "IOOS", "ISO", "IUCN", "JPL", "MCC", "NASA", "NATO", "NCEP", "NDBC", "NHC", "NOAA", "NWS", "USACE", "WMO", "WPC"]
     },
     {
       "reason": "Standards, products and data formats",
-      "words": ["AML", "CAP", "CC BY 4.0", "CCRP", "CLB", "CODSUS", "CSV", "DBT", "DPT", "ECDIS", "ENC", "GML", "GRIB2", "IDO", "IENC", "INT 1", "JSON", "MCP", "MRN", "NetCDF", "NMEA", "PEM", "PKCS", "POLARIS", "RIO", "RTZ", "S-4", "SECOM", "SIGRID-3", "WGS-84", "XML", "ZIP"]
+      "words": ["AML", "CAP", "CC BY 4.0", "CC0", "CCRP", "CLB", "CODSUS", "CSV", "DBT", "DPT", "ECDIS", "ENC", "GeoJSON", "GML", "GRIB2", "IDO", "IENC", "INT 1", "JSON", "MCP", "MRN", "NetCDF", "NMEA", "NMEA 0183", "PEM", "PKCS", "POLARIS", "RIO", "RTZ", "S-4", "SECOM", "SIGRID-3", "WGS-84", "XML", "ZIP"]
     },
     {
       "reason": "Computing abbreviations and settings values",

@@ -449,6 +449,12 @@ SoundCharts Library panel is built on it, and a headless host such as the
   reads it in English for logs and tools, whatever the host's language.
   `PseudoLanguage` is a made-up culture (`qps-ploc`) that shows which text isn't
   localizable or doesn't fit; it is made from the English text on lookup.
+- `KnownSourceText` gives the words of the built-in online catalogues (names,
+  notes, regions, forecast models, parameters and datasets) in the UI culture.
+  The list and everything saved from it are English, so text is looked up by its
+  English when it's shown. A catalogue the user added, a registry service or a
+  provider's own title is given back as it is. When you add an entry to
+  `known-sources.json`, add its text to `LibraryText.resx` as `KnownSource_*`.
 - `DisplayCase` changes capitals by the rules of the UI language, not
   `CurrentCulture`, which is how the user writes numbers and can be another
   language.
@@ -525,8 +531,14 @@ SoundCharts Library panel is built on it, and a headless host such as the
 offers under **Browse online sources…** in the Library. The list is
 maintained in this repository, under its MIT licence.
 
+The list is in English. `KnownSourceText.Name`, `Provider`, `Note` and `Of` give
+its words in `CultureInfo.CurrentUICulture`.
+
 To add a catalogue:
 
+- Add its name, note and any new region, model, parameter or dataset name to
+  `Library/LibraryText.resx` as `KnownSource_*`, word for word. A test fails
+  when one is missing.
 - Point at the provider's own catalogue URL. Don't copy entries or data from
   other projects' source lists, and never from GPL-licensed ones such as
   OpenCPN's.
