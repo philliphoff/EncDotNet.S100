@@ -114,6 +114,15 @@ internal sealed class ViewerFindingFormatter : RouteFindingFormatter
         _ => base.AreaKindLabel(kind),
     };
 
+    protected override string RestrictionLabel(int code) =>
+        RouteFindingText.GetRestriction(code) is { } text ? LocalizedText.Of(text) : base.RestrictionLabel(code);
+
+    protected override string CategoryLabel(RouteAreaKind kind, int code) =>
+        RouteFindingText.GetCategory(kind, code) is { } text ? LocalizedText.Of(text) : base.CategoryLabel(kind, code);
+
+    protected override string HazardKind(string featureType) =>
+        RouteFindingText.GetHazardKind(featureType) is { } text ? LocalizedText.Of(text) : base.HazardKind(featureType);
+
     protected override string WarningInsideAreaFormat => Strings.Findings_WarningInsideFormat;
     protected override string WarningCrossesLineFormat => Strings.Findings_WarningCrossesFormat;
     protected override string WarningNearFormat => Strings.Findings_WarningNearFormat;

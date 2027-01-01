@@ -617,6 +617,7 @@ there's no translation. A value in the text can be a `LocalizableText` too.
 | `VerticalDatums.GetText(code)` | The name of a vertical datum (S-100 `verticalDatum`). |
 | `LegendEntry.LabelText` | A legend row. `Label` is its English, and names the row. |
 | `LegendCaptionText` and `LegendTitleText` of `CoverageSubLayerBase` and `VectorSubLayer` | The caption and the name of a sub-layer's legend. |
+| `RouteFindingText.GetRestriction`, `GetCategory` and `GetHazardKind` (Navigation) | What an area restricts, its category and a hazard's kind, from their codes. |
 
 They are `null` for names and values from a dataset or an official catalogue,
 which stay as they are:

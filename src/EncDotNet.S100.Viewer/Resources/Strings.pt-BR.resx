@@ -13328,14 +13328,6 @@
     <value>Nenhuma regra de representação desenha este símbolo.</value>
     <comment>machine a8a353e8</comment>
   </data>
-  <data name="ChartReference_Condition_On" xml:space="preserve">
-    <value>{0}: ativado</value>
-    <comment>machine 567046a6</comment>
-  </data>
-  <data name="ChartReference_Condition_Off" xml:space="preserve">
-    <value>{0}: desativado</value>
-    <comment>machine b555a106</comment>
-  </data>
   <data name="Catalogues_Refused_NoPortrayalXmlInFolder" xml:space="preserve">
     <value>Não há portrayal_catalogue.xml nesta pasta.</value>
     <comment>machine b8790374</comment>

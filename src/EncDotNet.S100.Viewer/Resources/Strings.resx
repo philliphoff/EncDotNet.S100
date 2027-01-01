@@ -12911,14 +12911,6 @@
   <data name="ChartReference_UnreachedNote" xml:space="preserve">
     <value>No portrayal rule draws this symbol.</value>
   </data>
-  <data name="ChartReference_Condition_On" xml:space="preserve">
-    <value>{0} is on</value>
-    <comment>A display setting condition, such as 'Simplified symbols is on'</comment>
-  </data>
-  <data name="ChartReference_Condition_Off" xml:space="preserve">
-    <value>{0} is off</value>
-    <comment>Condition for drawing a symbol: a display setting is turned off. {0}: name of the setting, e.g. "Simplified symbols".</comment>
-  </data>
   <data name="Catalogues_Refused_NoPortrayalXmlInFolder" xml:space="preserve">
     <value>There's no portrayal_catalogue.xml in this folder.</value>
   </data>

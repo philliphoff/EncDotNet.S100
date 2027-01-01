@@ -12775,14 +12775,6 @@
     <value>没有图示表达规则绘制此符号。</value>
     <comment>machine a8a353e8</comment>
   </data>
-  <data name="ChartReference_Condition_On" xml:space="preserve">
-    <value>{0}已开启</value>
-    <comment>machine 567046a6</comment>
-  </data>
-  <data name="ChartReference_Condition_Off" xml:space="preserve">
-    <value>{0}已关闭</value>
-    <comment>machine b555a106</comment>
-  </data>
   <data name="Catalogues_Refused_NoPortrayalXmlInFolder" xml:space="preserve">
     <value>此文件夹中没有portrayal_catalogue.xml。</value>
     <comment>machine b8790374</comment>

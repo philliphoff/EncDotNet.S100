@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
+using EncDotNet.S100.Collections.Library;
 using EncDotNet.S100.Datasets.Pipelines.Reference;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services.ChartReference;
@@ -245,7 +246,7 @@ internal sealed class FeatureTypeEntryViewModel : ReferenceEntryViewModel
                 .Select(g => string.Format(
                     CultureInfo.CurrentCulture,
                     Strings.ChartReference_CategoryByGeometry,
-                    g.Key is null ? Strings.ChartReference_OtherCases : Capitalise(RuleConditionText.Geometry(g.Key)),
+                    g.Key is null ? Strings.ChartReference_OtherCases : DisplayCase.UpperFirst(RuleConditionText.Geometry(g.Key, ViewerRuleConditionWording.Instance)),
                     string.Join(" / ", g.Select(p => p.Mode).Distinct(StringComparer.Ordinal)))),
         ];
     }
@@ -293,7 +294,7 @@ internal sealed class FeatureTypeEntryViewModel : ReferenceEntryViewModel
     internal static List<TermText> CasesOf(IEnumerable<RuleUse> uses, ChartReferenceIndex index, bool geometry, int max)
     {
         var cases = MergeOnOff(uses
-            .Select(u => RuleConditionText.DescribeParts(u.Conditions, index, geometry).ToList())
+            .Select(u => RuleConditionText.DescribeParts(u.Conditions, index, geometry, ViewerRuleConditionWording.Instance).ToList())
             .DistinctBy(c => TermText.Join(RuleConditionText.Separator, c))
             .ToList());
 
@@ -305,7 +306,7 @@ internal sealed class FeatureTypeEntryViewModel : ReferenceEntryViewModel
             if (common.Count > 0)
             {
                 var shared = TermText.Join(RuleConditionText.Separator, common);
-                lead.Add(TermText.Format(Strings.Reference_CasesWhen, shared.LowerFirst()));
+                lead.Add(TermText.Format(Strings.Reference_CasesWhen, ViewerRuleConditionWording.Instance.LowerFirst(shared)));
                 cases =
                 [
                     .. parts
@@ -336,8 +337,8 @@ internal sealed class FeatureTypeEntryViewModel : ReferenceEntryViewModel
     /// <returns>The cases, each once.</returns>
     internal static List<TermText> MergeOnOff(List<List<TermText>> cases)
     {
-        var on = Affix(Strings.ChartReference_Condition_On);
-        var off = Affix(Strings.ChartReference_Condition_Off);
+        var on = Affix(ViewerRuleConditionWording.Instance.On);
+        var off = Affix(ViewerRuleConditionWording.Instance.Off);
         bool merged;
         do
         {
@@ -425,9 +426,6 @@ internal sealed class FeatureTypeEntryViewModel : ReferenceEntryViewModel
 
     private static string Counted(string heading, int count) =>
         string.Format(CultureInfo.CurrentCulture, Strings.Reference_HeadingCount, heading, count);
-
-    private static string Capitalise(string text) =>
-        text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text[1..];
 
     // The symbol style a Drawn with item is drawn in.
     private enum SymbolStyle

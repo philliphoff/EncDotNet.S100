@@ -1,4 +1,3 @@
-using System.Globalization;
 using EncDotNet.S100.Features;
 
 namespace EncDotNet.S100.Datasets.Pipelines.Reference;
@@ -28,12 +27,13 @@ public static partial class RuleConditionText
     /// <param name="conditions">The conditions, outermost first.</param>
     /// <param name="index">The index whose entries name the attributes, values and settings.</param>
     /// <param name="includeGeometry">Whether to include tests of the feature's geometry.</param>
+    /// <param name="wording">The words to use, in the language they are wanted in; English when <see langword="null"/>.</param>
     /// <returns>The sentence, or an empty string when there is nothing to say.</returns>
-    public static string Describe(IEnumerable<RuleCondition> conditions, ChartReferenceIndex index, bool includeGeometry = true) =>
-        TermText.Join(Separator, DescribeParts(conditions, index, includeGeometry)).Text;
+    public static string Describe(IEnumerable<RuleCondition> conditions, ChartReferenceIndex index, bool includeGeometry = true, RuleConditionWording? wording = null) =>
+        TermText.Join(Separator, DescribeParts(conditions, index, includeGeometry, wording)).Text;
 
     /// <summary>
-    /// The conditions in words as <see cref="Describe(IEnumerable{RuleCondition}, ChartReferenceIndex, bool)"/>
+    /// The conditions in words as <see cref="Describe(IEnumerable{RuleCondition}, ChartReferenceIndex, bool, RuleConditionWording?)"/>
     /// says them, one part per condition that must hold, with the names of
     /// attributes, listed values, display settings and feature types as
     /// terms (R8, #1651): in "Colour is red", "Colour" names the attribute
@@ -42,9 +42,11 @@ public static partial class RuleConditionText
     /// <param name="conditions">The conditions, outermost first.</param>
     /// <param name="index">The index whose entries name the attributes, values and settings.</param>
     /// <param name="includeGeometry">Whether to include tests of the feature's geometry.</param>
+    /// <param name="wording">The words to use, in the language they are wanted in; English when <see langword="null"/>.</param>
     /// <returns>The parts, none empty.</returns>
-    public static IReadOnlyList<TermText> DescribeParts(IEnumerable<RuleCondition> conditions, ChartReferenceIndex index, bool includeGeometry = true)
+    public static IReadOnlyList<TermText> DescribeParts(IEnumerable<RuleCondition> conditions, ChartReferenceIndex index, bool includeGeometry = true, RuleConditionWording? wording = null)
     {
+        wording ??= RuleConditionWording.English;
         ArgumentNullException.ThrowIfNull(conditions);
         ArgumentNullException.ThrowIfNull(index);
 
@@ -69,7 +71,7 @@ public static partial class RuleConditionText
                 {
                     var attribute = Attribute(index, condition.Subject);
                     parts.Add(Format(
-                        Strings.ChartReference_Condition_Is,
+                        wording.Is,
                         AttributeName(attribute, condition.Subject),
                         TermText.Join(", ", run.Select(c => ValueLabel(attribute, c.Value)))));
                     continue;
@@ -77,7 +79,7 @@ public static partial class RuleConditionText
             }
 
             // An expression read as "a · b" is two parts.
-            parts.AddRange(DescribeTerms(condition, index).Split(Separator));
+            parts.AddRange(DescribeTerms(condition, index, wording).Split(Separator));
         }
 
         return parts;
@@ -86,15 +88,19 @@ public static partial class RuleConditionText
     /// <summary>One condition in words.</summary>
     /// <param name="condition">The condition.</param>
     /// <param name="index">The index whose entries name the attributes, values and settings.</param>
+    /// <param name="wording">The words to use; English when <see langword="null"/>.</param>
     /// <returns>The condition as a short sentence without a full stop.</returns>
-    public static string Describe(RuleCondition condition, ChartReferenceIndex index) => DescribeTerms(condition, index).Text;
+    public static string Describe(RuleCondition condition, ChartReferenceIndex index, RuleConditionWording? wording = null) =>
+        DescribeTerms(condition, index, wording).Text;
 
     /// <summary>One condition in words, with its names as terms (R8, #1651).</summary>
     /// <param name="condition">The condition.</param>
     /// <param name="index">The index whose entries name the attributes, values and settings.</param>
+    /// <param name="wording">The words to use; English when <see langword="null"/>.</param>
     /// <returns>The condition as a short sentence without a full stop.</returns>
-    public static TermText DescribeTerms(RuleCondition condition, ChartReferenceIndex index)
+    public static TermText DescribeTerms(RuleCondition condition, ChartReferenceIndex index, RuleConditionWording? wording = null)
     {
+        wording ??= RuleConditionWording.English;
         ArgumentNullException.ThrowIfNull(condition);
         ArgumentNullException.ThrowIfNull(index);
 
@@ -104,14 +110,14 @@ public static partial class RuleConditionText
                 {
                     var attribute = Attribute(index, condition.Subject);
                     var name = AttributeName(attribute, condition.Subject);
-                    var value = WithArticle(attribute, ValueLabel(attribute, condition.Value));
-                    return Compare(condition.Operator, name, value);
+                    var value = WithArticle(wording, attribute, ValueLabel(attribute, condition.Value));
+                    return Compare(wording, condition.Operator, name, value);
                 }
 
             case RuleConditionKind.ContextParameter:
                 {
                     var name = SettingName(index, condition.Subject);
-                    return Compare(condition.Operator, name, condition.Value ?? string.Empty);
+                    return Compare(wording, condition.Operator, name, condition.Value ?? string.Empty);
                 }
 
             case RuleConditionKind.FeatureType:
@@ -119,22 +125,22 @@ public static partial class RuleConditionText
                     var name = index.TryGet(new ReferenceKey(index.Spec, ReferenceKind.FeatureType, condition.Value ?? string.Empty), out var entry)
                         ? TermText.Term(entry.Name, entry.Key)
                         : TermText.Plain(condition.Value);
-                    return Compare(condition.Operator, Strings.ChartReference_Condition_FeatureType, name);
+                    return Compare(wording, condition.Operator, wording.FeatureType, name);
                 }
 
             case RuleConditionKind.Primitive:
-                return Compare(condition.Operator, Strings.ChartReference_Condition_Geometry, Geometry(condition.Value));
+                return Compare(wording, condition.Operator, wording.Geometry, Geometry(condition.Value, wording));
 
             case RuleConditionKind.Otherwise:
-                return Strings.ChartReference_Condition_Otherwise;
+                return wording.Otherwise;
 
             default:
                 // A test the reader couldn't break down: read the common Lua
                 // forms with the catalogue's names; never show the code (#1650).
-                return Expression(condition.Text, condition.Operator == ConditionOperator.DoesNotHold, index)
+                return Expression(condition.Text, condition.Operator == ConditionOperator.DoesNotHold, index, wording)
                     ?? (condition.Operator == ConditionOperator.DoesNotHold
-                        ? Strings.ChartReference_Condition_ExpressionFails
-                        : Strings.ChartReference_Condition_Expression);
+                        ? wording.ExpressionFails
+                        : wording.Expression);
         }
     }
 
@@ -143,30 +149,31 @@ public static partial class RuleConditionText
     /// "point", <c>Curve</c> as "line", <c>Surface</c> as "area".
     /// </summary>
     /// <param name="primitive">The primitive as the rules name it.</param>
+    /// <param name="wording">The words to use; English when <see langword="null"/>.</param>
     /// <returns>The name, or the primitive as given when it isn't one of these.</returns>
-    public static string Geometry(string? primitive) => primitive?.ToLowerInvariant() switch
+    public static string Geometry(string? primitive, RuleConditionWording? wording = null) => primitive?.ToLowerInvariant() switch
     {
-        "point" => Strings.ChartReference_Geometry_Point,
-        "multipoint" => Strings.ChartReference_Geometry_MultiPoint,
-        "curve" or "line" => Strings.ChartReference_Geometry_Curve,
-        "surface" or "area" => Strings.ChartReference_Geometry_Surface,
+        "point" => (wording ?? RuleConditionWording.English).PointGeometry,
+        "multipoint" => (wording ?? RuleConditionWording.English).MultiPointGeometry,
+        "curve" or "line" => (wording ?? RuleConditionWording.English).CurveGeometry,
+        "surface" or "area" => (wording ?? RuleConditionWording.English).SurfaceGeometry,
         _ => primitive ?? string.Empty,
     };
 
-    private static TermText Compare(ConditionOperator op, TermText subject, TermText value) => op switch
+    private static TermText Compare(RuleConditionWording wording, ConditionOperator op, TermText subject, TermText value) => op switch
     {
-        ConditionOperator.Equal => Format(Strings.ChartReference_Condition_Is, subject, value),
-        ConditionOperator.NotEqual => Format(Strings.ChartReference_Condition_IsNot, subject, value),
-        ConditionOperator.LessThan => Format(Strings.ChartReference_Condition_LessThan, subject, value),
-        ConditionOperator.LessThanOrEqual => Format(Strings.ChartReference_Condition_AtMost, subject, value),
-        ConditionOperator.GreaterThan => Format(Strings.ChartReference_Condition_GreaterThan, subject, value),
-        ConditionOperator.GreaterThanOrEqual => Format(Strings.ChartReference_Condition_AtLeast, subject, value),
-        ConditionOperator.Present => Format(Strings.ChartReference_Condition_Given, subject),
-        ConditionOperator.Absent => Format(Strings.ChartReference_Condition_NotGiven, subject),
-        ConditionOperator.IsTrue => Format(Strings.ChartReference_Condition_On, subject),
-        ConditionOperator.IsFalse => Format(Strings.ChartReference_Condition_Off, subject),
-        ConditionOperator.DoesNotHold => Format(Strings.ChartReference_Condition_IsNot, subject, value),
-        _ => Format(Strings.ChartReference_Condition_Is, subject, value),
+        ConditionOperator.Equal => Format(wording.Is, subject, value),
+        ConditionOperator.NotEqual => Format(wording.IsNot, subject, value),
+        ConditionOperator.LessThan => Format(wording.LessThan, subject, value),
+        ConditionOperator.LessThanOrEqual => Format(wording.AtMost, subject, value),
+        ConditionOperator.GreaterThan => Format(wording.GreaterThan, subject, value),
+        ConditionOperator.GreaterThanOrEqual => Format(wording.AtLeast, subject, value),
+        ConditionOperator.Present => Format(wording.Given, subject),
+        ConditionOperator.Absent => Format(wording.NotGiven, subject),
+        ConditionOperator.IsTrue => Format(wording.On, subject),
+        ConditionOperator.IsFalse => Format(wording.Off, subject),
+        ConditionOperator.DoesNotHold => Format(wording.IsNot, subject, value),
+        _ => Format(wording.Is, subject, value),
     };
 
     private static bool IsIndexedEquality(RuleCondition c) =>
@@ -206,7 +213,8 @@ public static partial class RuleConditionText
     /// <summary>
     /// A listed value's label in running text, as a term: "Red" as "red", and
     /// "Stake, Pole, Perch, Post" as "stake, pole, perch or post". A code the
-    /// attribute doesn't list stays as it is.
+    /// attribute doesn't list stays as it is. The label is the catalogue's own,
+    /// so it is the same in every language.
     /// </summary>
     /// <param name="attribute">The attribute's entry, or <see langword="null"/>.</param>
     /// <param name="value">One listed value's code.</param>
@@ -225,16 +233,17 @@ public static partial class RuleConditionText
         var label = string.Join(' ', words);
         int last = label.LastIndexOf(", ", StringComparison.Ordinal);
         if (last >= 0)
-            label = string.Format(CultureInfo.CurrentCulture, Strings.ChartReference_Condition_OrJoin, label[..last], label[(last + 2)..]);
+            label = label[..last] + " or " + label[(last + 2)..];
         return TermText.Term(label, attribute!.Key, value);
     }
 
     // "Beacon shape is a withy", "Category of landmark is a tower": a
     // listed value that names a thing takes an article; a colour or a
-    // number doesn't.
-    private static TermText WithArticle(AttributeEntry? attribute, TermText value)
+    // number doesn't. Only in English: what article another language needs
+    // depends on a word the catalogue gives in English.
+    private static TermText WithArticle(RuleConditionWording wording, AttributeEntry? attribute, TermText value)
     {
-        if (attribute is null || attribute.ListedValues.Count == 0 || value.IsEmpty)
+        if (!wording.IsEnglish || attribute is null || attribute.ListedValues.Count == 0 || value.IsEmpty)
             return value;
         var name = attribute.Name.ToLowerInvariant();
         bool names = name.EndsWith("shape", StringComparison.Ordinal)
@@ -244,8 +253,8 @@ public static partial class RuleConditionText
             return value;
         return Format(
             "aeiou".Contains(char.ToLowerInvariant(value.Text[0]), StringComparison.Ordinal)
-                ? Strings.ChartReference_Condition_ArticleAn
-                : Strings.ChartReference_Condition_ArticleA,
+                ? "an {0}"
+                : "a {0}",
             value);
     }
 

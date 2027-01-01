@@ -12775,14 +12775,6 @@
     <value>이 심벌을 그리는 묘화 규칙이 없습니다.</value>
     <comment>machine a8a353e8</comment>
   </data>
-  <data name="ChartReference_Condition_On" xml:space="preserve">
-    <value>{0} 켜짐</value>
-    <comment>machine 567046a6</comment>
-  </data>
-  <data name="ChartReference_Condition_Off" xml:space="preserve">
-    <value>{0} 꺼짐</value>
-    <comment>machine b555a106</comment>
-  </data>
   <data name="Catalogues_Refused_NoPortrayalXmlInFolder" xml:space="preserve">
     <value>이 폴더에 portrayal_catalogue.xml이 없습니다.</value>
     <comment>machine b8790374</comment>

@@ -51,4 +51,444 @@
     <value>the leg has no speed, so there is no ETA at the span</value>
     <comment>Safety: Reason, in lower case, why the water level wasn't applied to a clearance under a bridge or cable. From a route check: without a speed, the time of passing under the bridge ("span") isn't known.</comment>
   </data>
+  <data name="Restriction_1" xml:space="preserve">
+    <value>anchoring prohibited</value>
+    <comment>Safety: What a charted area forbids or limits, in a route finding. Part of a list, in lower case: "S-101 restricted area · entry prohibited, no wake". "Prohibited" is never allowed; "restricted" is allowed with limits.</comment>
+  </data>
+  <data name="Restriction_2" xml:space="preserve">
+    <value>anchoring restricted</value>
+    <comment>Safety: What a charted area forbids or limits, in a route finding. Part of a list, in lower case: "S-101 restricted area · entry prohibited, no wake". "Prohibited" is never allowed; "restricted" is allowed with limits.</comment>
+  </data>
+  <data name="Restriction_3" xml:space="preserve">
+    <value>fishing prohibited</value>
+    <comment>Safety: What a charted area forbids or limits, in a route finding. Part of a list, in lower case: "S-101 restricted area · entry prohibited, no wake". "Prohibited" is never allowed; "restricted" is allowed with limits.</comment>
+  </data>
+  <data name="Restriction_4" xml:space="preserve">
+    <value>fishing restricted</value>
+    <comment>Safety: What a charted area forbids or limits, in a route finding. Part of a list, in lower case: "S-101 restricted area · entry prohibited, no wake". "Prohibited" is never allowed; "restricted" is allowed with limits.</comment>
+  </data>
+  <data name="Restriction_5" xml:space="preserve">
+    <value>trawling prohibited</value>
+    <comment>Safety: What a charted area forbids or limits, in a route finding. Part of a list, in lower case: "S-101 restricted area · entry prohibited, no wake". "Prohibited" is never allowed; "restricted" is allowed with limits. Trawling is fishing with a net pulled behind the ship.</comment>
+  </data>
+  <data name="Restriction_6" xml:space="preserve">
+    <value>trawling restricted</value>
+    <comment>Safety: What a charted area forbids or limits, in a route finding. Part of a list, in lower case: "S-101 restricted area · entry prohibited, no wake". "Prohibited" is never allowed; "restricted" is allowed with limits. Trawling is fishing with a net pulled behind the ship.</comment>
+  </data>
+  <data name="Restriction_7" xml:space="preserve">
+    <value>entry prohibited</value>
+    <comment>Safety: What a charted area forbids or limits, in a route finding. Part of a list, in lower case: "S-101 restricted area · entry prohibited, no wake". "Prohibited" is never allowed; "restricted" is allowed with limits.</comment>
+  </data>
+  <data name="Restriction_8" xml:space="preserve">
+    <value>entry restricted</value>
+    <comment>Safety: What a charted area forbids or limits, in a route finding. Part of a list, in lower case: "S-101 restricted area · entry prohibited, no wake". "Prohibited" is never allowed; "restricted" is allowed with limits.</comment>
+  </data>
+  <data name="Restriction_9" xml:space="preserve">
+    <value>dredging prohibited</value>
+    <comment>Safety: What a charted area forbids or limits, in a route finding. Part of a list, in lower case: "S-101 restricted area · entry prohibited, no wake". "Prohibited" is never allowed; "restricted" is allowed with limits. Dredging is digging up the seabed.</comment>
+  </data>
+  <data name="Restriction_10" xml:space="preserve">
+    <value>dredging restricted</value>
+    <comment>Safety: What a charted area forbids or limits, in a route finding. Part of a list, in lower case: "S-101 restricted area · entry prohibited, no wake". "Prohibited" is never allowed; "restricted" is allowed with limits. Dredging is digging up the seabed.</comment>
+  </data>
+  <data name="Restriction_11" xml:space="preserve">
+    <value>diving prohibited</value>
+    <comment>Safety: What a charted area forbids or limits, in a route finding. Part of a list, in lower case: "S-101 restricted area · entry prohibited, no wake". "Prohibited" is never allowed; "restricted" is allowed with limits.</comment>
+  </data>
+  <data name="Restriction_12" xml:space="preserve">
+    <value>diving restricted</value>
+    <comment>Safety: What a charted area forbids or limits, in a route finding. Part of a list, in lower case: "S-101 restricted area · entry prohibited, no wake". "Prohibited" is never allowed; "restricted" is allowed with limits.</comment>
+  </data>
+  <data name="Restriction_13" xml:space="preserve">
+    <value>no wake</value>
+    <comment>Safety: What a charted area forbids or limits, in a route finding. Part of a list, in lower case: "S-101 restricted area · entry prohibited, no wake". "Prohibited" is never allowed; "restricted" is allowed with limits. Ships must go slowly enough not to make waves that could do damage.</comment>
+  </data>
+  <data name="Restriction_14" xml:space="preserve">
+    <value>area to be avoided</value>
+    <comment>Safety: What a charted area forbids or limits, in a route finding. Part of a list, in lower case: "S-101 restricted area · entry prohibited, no wake". "Prohibited" is never allowed; "restricted" is allowed with limits. Official ship routeing term for an area that ships, or some ships, should stay out of.</comment>
+  </data>
+  <data name="Restriction_15" xml:space="preserve">
+    <value>construction prohibited</value>
+    <comment>Safety: What a charted area forbids or limits, in a route finding. Part of a list, in lower case: "S-101 restricted area · entry prohibited, no wake". "Prohibited" is never allowed; "restricted" is allowed with limits.</comment>
+  </data>
+  <data name="Restriction_16" xml:space="preserve">
+    <value>discharging prohibited</value>
+    <comment>Safety: What a charted area forbids or limits, in a route finding. Part of a list, in lower case: "S-101 restricted area · entry prohibited, no wake". "Prohibited" is never allowed; "restricted" is allowed with limits. Discharging is letting waste or ballast water out into the sea.</comment>
+  </data>
+  <data name="Restriction_17" xml:space="preserve">
+    <value>discharging restricted</value>
+    <comment>Safety: What a charted area forbids or limits, in a route finding. Part of a list, in lower case: "S-101 restricted area · entry prohibited, no wake". "Prohibited" is never allowed; "restricted" is allowed with limits. Discharging is letting waste or ballast water out into the sea.</comment>
+  </data>
+  <data name="Restriction_18" xml:space="preserve">
+    <value>industrial or mineral exploration/development prohibited</value>
+    <comment>Safety: What a charted area forbids or limits, in a route finding. Part of a list, in lower case: "S-101 restricted area · entry prohibited, no wake". "Prohibited" is never allowed; "restricted" is allowed with limits.</comment>
+  </data>
+  <data name="Restriction_19" xml:space="preserve">
+    <value>industrial or mineral exploration/development restricted</value>
+    <comment>Safety: What a charted area forbids or limits, in a route finding. Part of a list, in lower case: "S-101 restricted area · entry prohibited, no wake". "Prohibited" is never allowed; "restricted" is allowed with limits.</comment>
+  </data>
+  <data name="Restriction_20" xml:space="preserve">
+    <value>drilling prohibited</value>
+    <comment>Safety: What a charted area forbids or limits, in a route finding. Part of a list, in lower case: "S-101 restricted area · entry prohibited, no wake". "Prohibited" is never allowed; "restricted" is allowed with limits.</comment>
+  </data>
+  <data name="Restriction_21" xml:space="preserve">
+    <value>drilling restricted</value>
+    <comment>Safety: What a charted area forbids or limits, in a route finding. Part of a list, in lower case: "S-101 restricted area · entry prohibited, no wake". "Prohibited" is never allowed; "restricted" is allowed with limits.</comment>
+  </data>
+  <data name="Restriction_22" xml:space="preserve">
+    <value>removal of historical artefacts prohibited</value>
+    <comment>Safety: What a charted area forbids or limits, in a route finding. Part of a list, in lower case: "S-101 restricted area · entry prohibited, no wake". "Prohibited" is never allowed; "restricted" is allowed with limits.</comment>
+  </data>
+  <data name="Restriction_23" xml:space="preserve">
+    <value>cargo transhipment (lightening) prohibited</value>
+    <comment>Safety: What a charted area forbids or limits, in a route finding. Part of a list, in lower case: "S-101 restricted area · entry prohibited, no wake". "Prohibited" is never allowed; "restricted" is allowed with limits. Transhipment is moving cargo from one ship to another. "Lightening" is doing so to make a ship float higher.</comment>
+  </data>
+  <data name="Restriction_24" xml:space="preserve">
+    <value>dragging prohibited</value>
+    <comment>Safety: What a charted area forbids or limits, in a route finding. Part of a list, in lower case: "S-101 restricted area · entry prohibited, no wake". "Prohibited" is never allowed; "restricted" is allowed with limits. Dragging is pulling gear, such as a net or an anchor, along the seabed.</comment>
+  </data>
+  <data name="Restriction_25" xml:space="preserve">
+    <value>stopping prohibited</value>
+    <comment>Safety: What a charted area forbids or limits, in a route finding. Part of a list, in lower case: "S-101 restricted area · entry prohibited, no wake". "Prohibited" is never allowed; "restricted" is allowed with limits.</comment>
+  </data>
+  <data name="Restriction_26" xml:space="preserve">
+    <value>landing prohibited</value>
+    <comment>Safety: What a charted area forbids or limits, in a route finding. Part of a list, in lower case: "S-101 restricted area · entry prohibited, no wake". "Prohibited" is never allowed; "restricted" is allowed with limits. Landing is going ashore.</comment>
+  </data>
+  <data name="Restriction_27" xml:space="preserve">
+    <value>speed restricted</value>
+    <comment>Safety: What a charted area forbids or limits, in a route finding. Part of a list, in lower case: "S-101 restricted area · entry prohibited, no wake". "Prohibited" is never allowed; "restricted" is allowed with limits. There is a speed limit.</comment>
+  </data>
+  <data name="Restriction_39" xml:space="preserve">
+    <value>swimming prohibited</value>
+    <comment>Safety: What a charted area forbids or limits, in a route finding. Part of a list, in lower case: "S-101 restricted area · entry prohibited, no wake". "Prohibited" is never allowed; "restricted" is allowed with limits.</comment>
+  </data>
+  <data name="Restriction_42" xml:space="preserve">
+    <value>power-driven vessels prohibited</value>
+    <comment>Safety: What a charted area forbids or limits, in a route finding. Part of a list, in lower case: "S-101 restricted area · entry prohibited, no wake". "Prohibited" is never allowed; "restricted" is allowed with limits. Ships with an engine may not enter.</comment>
+  </data>
+  <data name="RestrictedAreaCategory_1" xml:space="preserve">
+    <value>offshore safety zone</value>
+    <comment>Safety: What kind of restricted area a route meets, in a route finding. Part of a list, in lower case. Zone around an offshore installation, such as a platform, that ships must keep out of.</comment>
+  </data>
+  <data name="RestrictedAreaCategory_4" xml:space="preserve">
+    <value>nature reserve</value>
+    <comment>Safety: What kind of restricted area a route meets, in a route finding. Part of a list, in lower case.</comment>
+  </data>
+  <data name="RestrictedAreaCategory_5" xml:space="preserve">
+    <value>bird sanctuary</value>
+    <comment>Safety: What kind of restricted area a route meets, in a route finding. Part of a list, in lower case.</comment>
+  </data>
+  <data name="RestrictedAreaCategory_6" xml:space="preserve">
+    <value>game reserve</value>
+    <comment>Safety: What kind of restricted area a route meets, in a route finding. Part of a list, in lower case.</comment>
+  </data>
+  <data name="RestrictedAreaCategory_7" xml:space="preserve">
+    <value>seal sanctuary</value>
+    <comment>Safety: What kind of restricted area a route meets, in a route finding. Part of a list, in lower case.</comment>
+  </data>
+  <data name="RestrictedAreaCategory_8" xml:space="preserve">
+    <value>degaussing range</value>
+    <comment>Safety: What kind of restricted area a route meets, in a route finding. Part of a list, in lower case. Place where a ship's magnetic field is measured or reduced.</comment>
+  </data>
+  <data name="RestrictedAreaCategory_9" xml:space="preserve">
+    <value>military area</value>
+    <comment>Safety: What kind of restricted area a route meets, in a route finding. Part of a list, in lower case.</comment>
+  </data>
+  <data name="RestrictedAreaCategory_10" xml:space="preserve">
+    <value>historic wreck area</value>
+    <comment>Safety: What kind of restricted area a route meets, in a route finding. Part of a list, in lower case.</comment>
+  </data>
+  <data name="RestrictedAreaCategory_12" xml:space="preserve">
+    <value>navigational aid safety zone</value>
+    <comment>Safety: What kind of restricted area a route meets, in a route finding. Part of a list, in lower case. Zone around a buoy, light or other aid to navigation.</comment>
+  </data>
+  <data name="RestrictedAreaCategory_14" xml:space="preserve">
+    <value>minefield</value>
+    <comment>Safety: What kind of restricted area a route meets, in a route finding. Part of a list, in lower case. Area with explosive mines in the sea.</comment>
+  </data>
+  <data name="RestrictedAreaCategory_18" xml:space="preserve">
+    <value>swimming area</value>
+    <comment>Safety: What kind of restricted area a route meets, in a route finding. Part of a list, in lower case.</comment>
+  </data>
+  <data name="RestrictedAreaCategory_19" xml:space="preserve">
+    <value>waiting area</value>
+    <comment>Safety: What kind of restricted area a route meets, in a route finding. Part of a list, in lower case. Ships wait here.</comment>
+  </data>
+  <data name="RestrictedAreaCategory_20" xml:space="preserve">
+    <value>research area</value>
+    <comment>Safety: What kind of restricted area a route meets, in a route finding. Part of a list, in lower case.</comment>
+  </data>
+  <data name="RestrictedAreaCategory_21" xml:space="preserve">
+    <value>dredging area</value>
+    <comment>Safety: What kind of restricted area a route meets, in a route finding. Part of a list, in lower case.</comment>
+  </data>
+  <data name="RestrictedAreaCategory_22" xml:space="preserve">
+    <value>fish sanctuary</value>
+    <comment>Safety: What kind of restricted area a route meets, in a route finding. Part of a list, in lower case.</comment>
+  </data>
+  <data name="RestrictedAreaCategory_23" xml:space="preserve">
+    <value>ecological reserve</value>
+    <comment>Safety: What kind of restricted area a route meets, in a route finding. Part of a list, in lower case.</comment>
+  </data>
+  <data name="RestrictedAreaCategory_24" xml:space="preserve">
+    <value>no wake area</value>
+    <comment>Safety: What kind of restricted area a route meets, in a route finding. Part of a list, in lower case. Ships must go slowly enough not to make waves that could do damage.</comment>
+  </data>
+  <data name="RestrictedAreaCategory_25" xml:space="preserve">
+    <value>swinging area</value>
+    <comment>Safety: What kind of restricted area a route meets, in a route finding. Part of a list, in lower case. Room for anchored ships to swing round their anchor.</comment>
+  </data>
+  <data name="RestrictedAreaCategory_27" xml:space="preserve">
+    <value>environmentally sensitive sea area</value>
+    <comment>Safety: What kind of restricted area a route meets, in a route finding. Part of a list, in lower case.</comment>
+  </data>
+  <data name="RestrictedAreaCategory_28" xml:space="preserve">
+    <value>particularly sensitive sea area</value>
+    <comment>Safety: What kind of restricted area a route meets, in a route finding. Part of a list, in lower case. Official term of the International Maritime Organization (PSSA).</comment>
+  </data>
+  <data name="RestrictedAreaCategory_29" xml:space="preserve">
+    <value>disengagement area</value>
+    <comment>Safety: What kind of restricted area a route meets, in a route finding. Part of a list, in lower case. Area for ships that are stopping or separating, such as from tugs.</comment>
+  </data>
+  <data name="RestrictedAreaCategory_30" xml:space="preserve">
+    <value>port security area</value>
+    <comment>Safety: What kind of restricted area a route meets, in a route finding. Part of a list, in lower case.</comment>
+  </data>
+  <data name="RestrictedAreaCategory_31" xml:space="preserve">
+    <value>coral sanctuary</value>
+    <comment>Safety: What kind of restricted area a route meets, in a route finding. Part of a list, in lower case.</comment>
+  </data>
+  <data name="RestrictedAreaCategory_32" xml:space="preserve">
+    <value>recreation area</value>
+    <comment>Safety: What kind of restricted area a route meets, in a route finding. Part of a list, in lower case.</comment>
+  </data>
+  <data name="MilitaryPracticeAreaCategory_2" xml:space="preserve">
+    <value>torpedo exercise area</value>
+    <comment>Safety: What kind of military practice area a route meets, in a route finding. Part of a list, in lower case.</comment>
+  </data>
+  <data name="MilitaryPracticeAreaCategory_3" xml:space="preserve">
+    <value>submarine exercise area</value>
+    <comment>Safety: What kind of military practice area a route meets, in a route finding. Part of a list, in lower case.</comment>
+  </data>
+  <data name="MilitaryPracticeAreaCategory_4" xml:space="preserve">
+    <value>firing danger area</value>
+    <comment>Safety: What kind of military practice area a route meets, in a route finding. Part of a list, in lower case. Guns are fired or missiles launched over or into this area.</comment>
+  </data>
+  <data name="MilitaryPracticeAreaCategory_5" xml:space="preserve">
+    <value>mine-laying practice area</value>
+    <comment>Safety: What kind of military practice area a route meets, in a route finding. Part of a list, in lower case. Ships practise laying mines here.</comment>
+  </data>
+  <data name="MilitaryPracticeAreaCategory_6" xml:space="preserve">
+    <value>small arms firing range</value>
+    <comment>Safety: What kind of military practice area a route meets, in a route finding. Part of a list, in lower case. Rifles and other small guns are fired here.</comment>
+  </data>
+  <data name="AnchorageCategory_1" xml:space="preserve">
+    <value>unrestricted anchorage</value>
+    <comment>What kind of anchorage a route meets, in a route finding. Part of a list, in lower case. Any ship may anchor here.</comment>
+  </data>
+  <data name="AnchorageCategory_2" xml:space="preserve">
+    <value>deep water anchorage</value>
+    <comment>What kind of anchorage a route meets, in a route finding. Part of a list, in lower case.</comment>
+  </data>
+  <data name="AnchorageCategory_3" xml:space="preserve">
+    <value>tanker anchorage</value>
+    <comment>What kind of anchorage a route meets, in a route finding. Part of a list, in lower case.</comment>
+  </data>
+  <data name="AnchorageCategory_5" xml:space="preserve">
+    <value>quarantine anchorage</value>
+    <comment>What kind of anchorage a route meets, in a route finding. Part of a list, in lower case. Ships wait here for health clearance.</comment>
+  </data>
+  <data name="AnchorageCategory_6" xml:space="preserve">
+    <value>seaplane anchorage</value>
+    <comment>What kind of anchorage a route meets, in a route finding. Part of a list, in lower case.</comment>
+  </data>
+  <data name="AnchorageCategory_7" xml:space="preserve">
+    <value>small craft anchorage</value>
+    <comment>What kind of anchorage a route meets, in a route finding. Part of a list, in lower case. For small boats.</comment>
+  </data>
+  <data name="AnchorageCategory_9" xml:space="preserve">
+    <value>anchorage for periods up to 24 hours</value>
+    <comment>What kind of anchorage a route meets, in a route finding. Part of a list, in lower case.</comment>
+  </data>
+  <data name="AnchorageCategory_10" xml:space="preserve">
+    <value>anchorage for a limited period of time</value>
+    <comment>What kind of anchorage a route meets, in a route finding. Part of a list, in lower case.</comment>
+  </data>
+  <data name="AnchorageCategory_14" xml:space="preserve">
+    <value>waiting anchorage</value>
+    <comment>What kind of anchorage a route meets, in a route finding. Part of a list, in lower case. Ships wait here, such as for a berth.</comment>
+  </data>
+  <data name="AnchorageCategory_15" xml:space="preserve">
+    <value>reported anchorage</value>
+    <comment>What kind of anchorage a route meets, in a route finding. Part of a list, in lower case. Reported to be used for anchoring, but not confirmed.</comment>
+  </data>
+  <data name="Hazard_LateralBuoy" xml:space="preserve">
+    <value>Lateral buoy</value>
+    <comment>Safety: Charted object near a planned route, put first in a title such as "… on the track". Buoy that marks the left or right side of a channel.</comment>
+  </data>
+  <data name="Hazard_CardinalBuoy" xml:space="preserve">
+    <value>Cardinal buoy</value>
+    <comment>Safety: Charted object near a planned route, put first in a title such as "… on the track". Buoy that shows on which side, north, east, south or west, the safe water is.</comment>
+  </data>
+  <data name="Hazard_IsolatedDangerBuoy" xml:space="preserve">
+    <value>Isolated danger buoy</value>
+    <comment>Safety: Charted object near a planned route, put first in a title such as "… on the track". Buoy above a small danger with safe water all around it.</comment>
+  </data>
+  <data name="Hazard_SafeWaterBuoy" xml:space="preserve">
+    <value>Safe water buoy</value>
+    <comment>Safety: Charted object near a planned route, put first in a title such as "… on the track". Buoy with safe water all around it.</comment>
+  </data>
+  <data name="Hazard_SpecialPurposeGeneralBuoy" xml:space="preserve">
+    <value>Special purpose general buoy</value>
+    <comment>Safety: Charted object near a planned route, put first in a title such as "… on the track". Buoy that marks a special area or object.</comment>
+  </data>
+  <data name="Hazard_InstallationBuoy" xml:space="preserve">
+    <value>Installation buoy</value>
+    <comment>Safety: Charted object near a planned route, put first in a title such as "… on the track". Buoy where tankers load or unload.</comment>
+  </data>
+  <data name="Hazard_MooringBuoy" xml:space="preserve">
+    <value>Mooring buoy</value>
+    <comment>Safety: Charted object near a planned route, put first in a title such as "… on the track". Buoy that ships tie up to.</comment>
+  </data>
+  <data name="Hazard_EmergencyWreckMarkingBuoy" xml:space="preserve">
+    <value>Emergency wreck marking buoy</value>
+    <comment>Safety: Charted object near a planned route, put first in a title such as "… on the track". Buoy that marks a new wreck.</comment>
+  </data>
+  <data name="Hazard_BuoyLine" xml:space="preserve">
+    <value>Buoy line</value>
+    <comment>Safety: Charted object near a planned route, put first in a title such as "… on the track". Row of buoys.</comment>
+  </data>
+  <data name="Hazard_LateralBeacon" xml:space="preserve">
+    <value>Lateral beacon</value>
+    <comment>Safety: Charted object near a planned route, put first in a title such as "… on the track". Fixed mark at the left or right side of a channel.</comment>
+  </data>
+  <data name="Hazard_CardinalBeacon" xml:space="preserve">
+    <value>Cardinal beacon</value>
+    <comment>Safety: Charted object near a planned route, put first in a title such as "… on the track". Fixed mark that shows on which side, north, east, south or west, the safe water is.</comment>
+  </data>
+  <data name="Hazard_IsolatedDangerBeacon" xml:space="preserve">
+    <value>Isolated danger beacon</value>
+    <comment>Safety: Charted object near a planned route, put first in a title such as "… on the track". Fixed mark on a small danger with safe water all around it.</comment>
+  </data>
+  <data name="Hazard_SafeWaterBeacon" xml:space="preserve">
+    <value>Safe water beacon</value>
+    <comment>Safety: Charted object near a planned route, put first in a title such as "… on the track". Fixed mark with safe water all around it.</comment>
+  </data>
+  <data name="Hazard_SpecialPurposeGeneralBeacon" xml:space="preserve">
+    <value>Special purpose general beacon</value>
+    <comment>Safety: Charted object near a planned route, put first in a title such as "… on the track". Fixed mark of a special area or object.</comment>
+  </data>
+  <data name="Hazard_Daymark" xml:space="preserve">
+    <value>Daymark</value>
+    <comment>Safety: Charted object near a planned route, put first in a title such as "… on the track". Unlit shape or board, seen by day, on a beacon or building.</comment>
+  </data>
+  <data name="Hazard_LightFloat" xml:space="preserve">
+    <value>Light float</value>
+    <comment>Safety: Charted object near a planned route, put first in a title such as "… on the track". Large floating mark with a light, in the shape of a boat.</comment>
+  </data>
+  <data name="Hazard_LightVessel" xml:space="preserve">
+    <value>Light vessel</value>
+    <comment>Safety: Charted object near a planned route, put first in a title such as "… on the track". Anchored ship that carries a navigation light.</comment>
+  </data>
+  <data name="Hazard_PhysicalAISAidToNavigation" xml:space="preserve">
+    <value>Physical AIS aid to navigation</value>
+    <comment>Safety: Charted object near a planned route, put first in a title such as "… on the track". A real buoy or mark that sends its position by radio (AIS).</comment>
+  </data>
+  <data name="Hazard_VirtualAISAidToNavigation" xml:space="preserve">
+    <value>Virtual AIS aid to navigation</value>
+    <comment>Safety: Charted object near a planned route, put first in a title such as "… on the track". A mark that exists only as a radio (AIS) signal, with nothing in the water.</comment>
+  </data>
+  <data name="Hazard_Bridge" xml:space="preserve">
+    <value>Bridge</value>
+    <comment>Safety: Charted object near a planned route, put first in a title such as "… on the track".</comment>
+  </data>
+  <data name="Hazard_SpanFixed" xml:space="preserve">
+    <value>Span fixed</value>
+    <comment>Safety: Charted object near a planned route, put first in a title such as "… on the track". The part of a bridge over the water that can't open: a fixed bridge span.</comment>
+  </data>
+  <data name="Hazard_SpanOpening" xml:space="preserve">
+    <value>Span opening</value>
+    <comment>Safety: Charted object near a planned route, put first in a title such as "… on the track". The part of a bridge over the water that can open: an opening bridge span. Not the act of opening.</comment>
+  </data>
+  <data name="Hazard_CableOverhead" xml:space="preserve">
+    <value>Cable overhead</value>
+    <comment>Safety: Charted object near a planned route, put first in a title such as "… on the track". Cable that hangs over the water.</comment>
+  </data>
+  <data name="Hazard_PipelineOverhead" xml:space="preserve">
+    <value>Pipeline overhead</value>
+    <comment>Safety: Charted object near a planned route, put first in a title such as "… on the track". Pipe that runs over the water.</comment>
+  </data>
+  <data name="Hazard_Conveyor" xml:space="preserve">
+    <value>Conveyor</value>
+    <comment>Safety: Charted object near a planned route, put first in a title such as "… on the track". Belt over the water that carries goods.</comment>
+  </data>
+  <data name="Hazard_CableSubmarine" xml:space="preserve">
+    <value>Cable submarine</value>
+    <comment>Safety: Charted object near a planned route, put first in a title such as "… on the track". Cable on the seabed. Not a kind of submarine.</comment>
+  </data>
+  <data name="Hazard_Bollard" xml:space="preserve">
+    <value>Bollard</value>
+    <comment>Safety: Charted object near a planned route, put first in a title such as "… on the track". Post that ships are tied to.</comment>
+  </data>
+  <data name="Hazard_Building" xml:space="preserve">
+    <value>Building</value>
+    <comment>Safety: Charted object near a planned route, put first in a title such as "… on the track".</comment>
+  </data>
+  <data name="Hazard_Crane" xml:space="preserve">
+    <value>Crane</value>
+    <comment>Safety: Charted object near a planned route, put first in a title such as "… on the track". Machine that lifts goods. Not the bird.</comment>
+  </data>
+  <data name="Hazard_Dolphin" xml:space="preserve">
+    <value>Dolphin</value>
+    <comment>Safety: Charted object near a planned route, put first in a title such as "… on the track". Group of piles in the water that ships tie up to or are guided by. Not the animal.</comment>
+  </data>
+  <data name="Hazard_FishingFacility" xml:space="preserve">
+    <value>Fishing facility</value>
+    <comment>Safety: Charted object near a planned route, put first in a title such as "… on the track". Stakes, traps or nets fixed in the water for fishing.</comment>
+  </data>
+  <data name="Hazard_FortifiedStructure" xml:space="preserve">
+    <value>Fortified structure</value>
+    <comment>Safety: Charted object near a planned route, put first in a title such as "… on the track". Fort or other military building.</comment>
+  </data>
+  <data name="Hazard_IceArea" xml:space="preserve">
+    <value>Ice area</value>
+    <comment>Safety: Charted object near a planned route, put first in a title such as "… on the track".</comment>
+  </data>
+  <data name="Hazard_Landmark" xml:space="preserve">
+    <value>Landmark</value>
+    <comment>Safety: Charted object near a planned route, put first in a title such as "… on the track". Tall or striking object used to find a ship's position, such as a tower.</comment>
+  </data>
+  <data name="Hazard_LogPond" xml:space="preserve">
+    <value>Log pond</value>
+    <comment>Safety: Charted object near a planned route, put first in a title such as "… on the track". Water where cut tree trunks are kept afloat. Nothing to do with a ship's log.</comment>
+  </data>
+  <data name="Hazard_OffshorePlatform" xml:space="preserve">
+    <value>Offshore platform</value>
+    <comment>Safety: Charted object near a planned route, put first in a title such as "… on the track". Such as an oil rig.</comment>
+  </data>
+  <data name="Hazard_OilBarrier" xml:space="preserve">
+    <value>Oil barrier</value>
+    <comment>Safety: Charted object near a planned route, put first in a title such as "… on the track". Floating barrier that holds back spilled oil.</comment>
+  </data>
+  <data name="Hazard_Pile" xml:space="preserve">
+    <value>Pile</value>
+    <comment>Safety: Charted object near a planned route, put first in a title such as "… on the track". Post driven into the seabed. Not a heap.</comment>
+  </data>
+  <data name="Hazard_PylonBridgeSupport" xml:space="preserve">
+    <value>Pylon bridge support</value>
+    <comment>Safety: Charted object near a planned route, put first in a title such as "… on the track". Pillar that holds up a bridge or a cable.</comment>
+  </data>
+  <data name="Hazard_SiloTank" xml:space="preserve">
+    <value>Silo tank</value>
+    <comment>Safety: Charted object near a planned route, put first in a title such as "… on the track". Silo or storage tank.</comment>
+  </data>
+  <data name="Hazard_StructureOverNavigableWater" xml:space="preserve">
+    <value>Structure over navigable water</value>
+    <comment>Safety: Charted object near a planned route, put first in a title such as "… on the track".</comment>
+  </data>
+  <data name="Hazard_WindTurbine" xml:space="preserve">
+    <value>Wind turbine</value>
+    <comment>Safety: Charted object near a planned route, put first in a title such as "… on the track".</comment>
+  </data>
 </root>

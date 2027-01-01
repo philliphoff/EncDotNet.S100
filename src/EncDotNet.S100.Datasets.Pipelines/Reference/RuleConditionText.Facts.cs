@@ -74,9 +74,11 @@ public static partial class RuleConditionText
     /// <param name="condition">The condition.</param>
     /// <param name="index">The index whose entries name the attributes, values and settings.</param>
     /// <param name="facts">The feature's values and the display settings.</param>
+    /// <param name="wording">The words to use, in the language they are wanted in; English when <see langword="null"/>.</param>
     /// <returns>Whether it holds, and what held.</returns>
-    public static CheckedCondition Check(RuleCondition condition, ChartReferenceIndex index, IRuleFacts facts)
+    public static CheckedCondition Check(RuleCondition condition, ChartReferenceIndex index, IRuleFacts facts, RuleConditionWording? wording = null)
     {
+        wording ??= RuleConditionWording.English;
         ArgumentNullException.ThrowIfNull(condition);
         ArgumentNullException.ThrowIfNull(index);
         ArgumentNullException.ThrowIfNull(facts);
@@ -84,7 +86,7 @@ public static partial class RuleConditionText
         switch (condition.Kind)
         {
             case RuleConditionKind.Attribute:
-                return CheckAttribute(condition, index, facts);
+                return CheckAttribute(condition, index, wording, facts);
 
             case RuleConditionKind.ContextParameter:
                 {
@@ -136,7 +138,7 @@ public static partial class RuleConditionText
                         var node = parser.ParseOr();
                         if (!parser.AtEnd)
                             return CheckedCondition.Unknown;
-                        var (truth, held, partial) = Eval(node, condition.Operator == ConditionOperator.DoesNotHold, index, facts);
+                        var (truth, held, partial) = Eval(node, condition.Operator == ConditionOperator.DoesNotHold, index, wording, facts);
                         return new(truth, held, AsWritten: false, partial || truth == ConditionTruth.Unknown);
                     }
                     catch (FormatException)
@@ -164,7 +166,7 @@ public static partial class RuleConditionText
 
     // colour[1] == 3: an equality holds as it is written; any other test is
     // said with the feature's value.
-    private static CheckedCondition CheckAttribute(RuleCondition condition, ChartReferenceIndex index, IRuleFacts facts)
+    private static CheckedCondition CheckAttribute(RuleCondition condition, ChartReferenceIndex index, RuleConditionWording wording, IRuleFacts facts)
     {
         if (condition.Subject is not { Length: > 0 } code)
             return CheckedCondition.Unknown;
@@ -178,7 +180,7 @@ public static partial class RuleConditionText
                 {
                     bool present = values.Count > 0;
                     var truth = Of(present == (condition.Operator == ConditionOperator.Present));
-                    return new(truth, [ActualValue(name, attribute, code, values, facts)], false, false);
+                    return new(truth, [ActualValue(wording, name, attribute, code, values, facts)], false, false);
                 }
 
             case ConditionOperator.Holds:
@@ -202,27 +204,27 @@ public static partial class RuleConditionText
         if (condition.Operator == ConditionOperator.Equal)
             return new(result, [], AsWritten: true, Partial: false);
         if (attribute is { ListedValues.Count: > 0 } || value is null)
-            return new(result, [ActualValue(name, attribute, code, value is null ? [] : [value], facts)], false, false);
+            return new(result, [ActualValue(wording, name, attribute, code, value is null ? [] : [value], facts)], false, false);
         var rhs = condition.Value is { } number && double.TryParse(number, NumberStyles.Float, CultureInfo.InvariantCulture, out var n)
             ? TermText.Plain(n.ToString(CultureInfo.CurrentCulture))
             : TermText.Plain(condition.Value);
-        return new(result, [WithValue(condition.Operator, name, facts.ValueText(code) ?? value, rhs)], false, false);
+        return new(result, [WithValue(wording, condition.Operator, name, facts.ValueText(code) ?? value, rhs)], false, false);
     }
 
     // ---- Expressions ----
 
-    private static (ConditionTruth Truth, List<TermText> Held, bool Partial) Eval(Node node, bool negate, ChartReferenceIndex index, IRuleFacts facts)
+    private static (ConditionTruth Truth, List<TermText> Held, bool Partial) Eval(Node node, bool negate, ChartReferenceIndex index, RuleConditionWording wording, IRuleFacts facts)
     {
         switch (node)
         {
             case NotNode not:
-                return Eval(not.Operand, !negate, index, facts);
+                return Eval(not.Operand, !negate, index, wording, facts);
 
             case JoinNode join:
                 {
                     // De Morgan: "a or b" fails as "not a and not b".
                     bool isOr = join.IsOr != negate;
-                    var parts = join.Parts.Select(p => Eval(p, negate, index, facts)).ToList();
+                    var parts = join.Parts.Select(p => Eval(p, negate, index, wording, facts)).ToList();
                     if (isOr)
                     {
                         if (parts.FirstOrDefault(p => p.Truth == ConditionTruth.Holds) is { Held: not null } held)
@@ -240,10 +242,10 @@ public static partial class RuleConditionText
                 }
 
             case PresenceNode presence:
-                return EvalPresence(presence.Path, negate, index, facts);
+                return EvalPresence(presence.Path, negate, index, wording, facts);
 
             case CompareNode compare:
-                return EvalCompare(compare, negate, index, facts);
+                return EvalCompare(compare, negate, index, wording, facts);
 
             case ContainsNode contains:
                 {
@@ -252,7 +254,7 @@ public static partial class RuleConditionText
                     var code = Last(contains.Path);
                     var values = facts.Values(code);
                     bool any = values.Any(v => contains.Values.Any(c => Test(ConditionOperator.Equal, v, c) == ConditionTruth.Holds));
-                    return (Of(any != negate), [ActualValue(subject.Name, subject.Attribute, code, values, facts)], false);
+                    return (Of(any != negate), [ActualValue(wording, subject.Name, subject.Attribute, code, values, facts)], false);
                 }
 
             default:
@@ -260,7 +262,7 @@ public static partial class RuleConditionText
         }
     }
 
-    private static (ConditionTruth, List<TermText>, bool) EvalPresence(string path, bool negate, ChartReferenceIndex index, IRuleFacts facts)
+    private static (ConditionTruth, List<TermText>, bool) EvalPresence(string path, bool negate, ChartReferenceIndex index, RuleConditionWording wording, IRuleFacts facts)
     {
         if (Subject(path, index) is not { } subject)
             return (ConditionTruth.Unknown, [], true);
@@ -269,7 +271,7 @@ public static partial class RuleConditionText
             var id = path["contextParameters.".Length..];
             if (Bool(facts.Setting(id)) is not { } on)
                 return (ConditionTruth.Unknown, [], true);
-            return (Of(on != negate), [Format(on ? Strings.ChartReference_Condition_On : Strings.ChartReference_Condition_Off, subject.Name)], false);
+            return (Of(on != negate), [Format(on ? wording.On : wording.Off, subject.Name)], false);
         }
 
         var code = Last(path);
@@ -277,10 +279,10 @@ public static partial class RuleConditionText
         bool present = subject.Attribute is { ValueType: var type } && IsBoolean(type)
             ? values.Count > 0 && Bool(values[0]) == true
             : values.Count > 0;
-        return (Of(present != negate), [ActualValue(subject.Name, subject.Attribute, code, values, facts)], false);
+        return (Of(present != negate), [ActualValue(wording, subject.Name, subject.Attribute, code, values, facts)], false);
     }
 
-    private static (ConditionTruth, List<TermText>, bool) EvalCompare(CompareNode compare, bool negate, ChartReferenceIndex index, IRuleFacts facts)
+    private static (ConditionTruth, List<TermText>, bool) EvalCompare(CompareNode compare, bool negate, ChartReferenceIndex index, RuleConditionWording wording, IRuleFacts facts)
     {
         var op = negate ? Negate(compare.Op) : compare.Op;
 
@@ -290,12 +292,12 @@ public static partial class RuleConditionText
             if (facts.Primitive is not { } actual)
                 return (ConditionTruth.Unknown, [], true);
             var truth = CompareText(op, actual, primitive);
-            return (truth, [Compare(op, Strings.ChartReference_Condition_Geometry, Geometry(primitive))], false);
+            return (truth, [Compare(wording, op, wording.Geometry, Geometry(primitive, wording))], false);
         }
 
         if (Subject(compare.Path, index) is not { } subject)
             return (ConditionTruth.Unknown, [], true);
-        if (Operand(compare.Value, index, facts) is not { } rhs)
+        if (Operand(compare.Value, index, wording, facts) is not { } rhs)
             return (ConditionTruth.Unknown, [], true);
 
         if (subject.Setting)
@@ -307,8 +309,8 @@ public static partial class RuleConditionText
             if (truth == ConditionTruth.Unknown)
                 return (truth, [], true);
             if (Bool(value) is { } on)
-                return (truth, [Format(on ? Strings.ChartReference_Condition_On : Strings.ChartReference_Condition_Off, subject.Name)], false);
-            return (truth, [WithValue(op, subject.Name, facts.SettingText(id) ?? value, rhs.Words)], false);
+                return (truth, [Format(on ? wording.On : wording.Off, subject.Name)], false);
+            return (truth, [WithValue(wording, op, subject.Name, facts.SettingText(id) ?? value, rhs.Words)], false);
         }
 
         var code = Last(compare.Path);
@@ -323,15 +325,15 @@ public static partial class RuleConditionText
             return (result, [], true);
 
         if (rhs.Raw is null || first is null || subject.Attribute is { ListedValues.Count: > 0 } || Bool(first) is not null)
-            return (result, [ActualValue(subject.Name, subject.Attribute, code, values, facts)], false);
+            return (result, [ActualValue(wording, subject.Name, subject.Attribute, code, values, facts)], false);
         if (result == ConditionTruth.Holds && IsZero(rhs.Raw))
             return (result, [], false);
-        return (result, [WithValue(op, subject.Name, facts.ValueText(code) ?? first, rhs.Words)], false);
+        return (result, [WithValue(wording, op, subject.Name, facts.ValueText(code) ?? first, rhs.Words)], false);
     }
 
     // What a value compared with is: a number, a setting's value, nil.
     // A rule's own local is none of these.
-    private static (string? Raw, TermText Words)? Operand(string token, ChartReferenceIndex index, IRuleFacts facts)
+    private static (string? Raw, TermText Words)? Operand(string token, ChartReferenceIndex index, RuleConditionWording wording, IRuleFacts facts)
     {
         if (token == "nil")
             return (null, TermText.Empty);
@@ -346,8 +348,8 @@ public static partial class RuleConditionText
                 return null;
             var name = SettingName(index, id).LowerFirst();
             var words = facts.SettingText(id) is { } text
-                ? Format(Strings.Pick_Why_SettingValueFormat, name, text)
-                : Format(Strings.Pick_Why_SettingFormat, name);
+                ? Format(wording.IsEnglish ? "the {0} ({1})" : ValueFormat, name, text)
+                : Format(wording.IsEnglish ? "the {0}" : "{0}", name);
             return (value, words);
         }
 
@@ -359,26 +361,29 @@ public static partial class RuleConditionText
     // "Water level effect is always under water", "Surrounding depth is
     // 10 m", "Category of wreck is not given": what the value is, not what
     // it isn't.
-    private static TermText ActualValue(TermText name, AttributeEntry? attribute, string code, IReadOnlyList<string> values, IRuleFacts facts)
+    private static TermText ActualValue(RuleConditionWording wording, TermText name, AttributeEntry? attribute, string code, IReadOnlyList<string> values, IRuleFacts facts)
     {
         if (values.Count == 0)
-            return Format(Strings.ChartReference_Condition_NotGiven, name);
+            return Format(wording.NotGiven, name);
         if (attribute is { ListedValues.Count: > 0 })
         {
             // The bands in order, as the condition says them: "red, green, red".
             var labels = values.Select(v => ValueLabel(attribute, v)).ToList();
-            var list = labels.Count == 1 ? WithArticle(attribute, labels[0]) : TermText.Join(", ", labels);
-            return Format(Strings.ChartReference_Condition_Is, name, list);
+            var list = labels.Count == 1 ? WithArticle(wording, attribute, labels[0]) : TermText.Join(", ", labels);
+            return Format(wording.Is, name, list);
         }
 
         if (attribute is { ValueType: var type } && IsBoolean(type) && Bool(values[0]) is { } yes)
-            return YesNo(name, yes);
-        return Format(Strings.ChartReference_Condition_Is, name, facts.ValueText(code) ?? values[0]);
+            return YesNo(wording, name, yes);
+        return Format(wording.Is, name, facts.ValueText(code) ?? values[0]);
     }
 
+    // An attribute or setting with its value inline: "Surrounding depth (10 m)".
+    private const string ValueFormat = "{0} ({1})";
+
     // "Surrounding depth (10 m) is less than the safety contour (30 m)".
-    private static TermText WithValue(ConditionOperator op, TermText name, string value, TermText rhs) =>
-        Compare(op, Format(Strings.Pick_Why_ValueFormat, name, value), rhs);
+    private static TermText WithValue(RuleConditionWording wording, ConditionOperator op, TermText name, string value, TermText rhs) =>
+        Compare(wording, op, Format(ValueFormat, name, value), rhs);
 
     // Lua's comparisons, with nil equal to nothing.
     private static ConditionTruth Test(ConditionOperator op, string? value, string? other)

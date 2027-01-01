@@ -3,6 +3,7 @@ using Avalonia.Media;
 using EncDotNet.S100.Datasets.Pipelines.Reference;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Viewer.Resources;
+using EncDotNet.S100.Viewer.Services.ChartReference;
 using EncDotNet.S100.Viewer.ViewModels.Legends;
 
 namespace EncDotNet.S100.Viewer.ViewModels.ChartReference;
@@ -185,7 +186,7 @@ internal sealed class SymbolEntryViewModel : ReferenceEntryViewModel
                 .GroupBy(c => c.Subject!, StringComparer.OrdinalIgnoreCase)
                 .Select(g => LinkTo(
                     new ReferenceKey(Index.Spec, ReferenceKind.DisplaySetting, g.Key),
-                    [.. g.Select(c => RuleConditionText.DescribeTerms(c, Index)).Distinct()]))
+                    [.. g.Select(c => RuleConditionText.DescribeTerms(c, Index, ViewerRuleConditionWording.Instance)).Distinct()]))
                 .OfType<ChartReferenceLinkViewModel>(),
         ];
     }

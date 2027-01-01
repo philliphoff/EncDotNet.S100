@@ -12775,14 +12775,6 @@
     <value>この記号を描画する描画ルールはありません。</value>
     <comment>machine a8a353e8</comment>
   </data>
-  <data name="ChartReference_Condition_On" xml:space="preserve">
-    <value>{0}がオン</value>
-    <comment>machine 567046a6</comment>
-  </data>
-  <data name="ChartReference_Condition_Off" xml:space="preserve">
-    <value>{0}がオフ</value>
-    <comment>machine b555a106</comment>
-  </data>
   <data name="Catalogues_Refused_NoPortrayalXmlInFolder" xml:space="preserve">
     <value>このフォルダーにportrayal_catalogue.xmlがありません。</value>
     <comment>machine b8790374</comment>

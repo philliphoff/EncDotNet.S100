@@ -13328,14 +13328,6 @@
     <value>Aucune règle de représentation ne dessine ce symbole.</value>
     <comment>machine a8a353e8</comment>
   </data>
-  <data name="ChartReference_Condition_On" xml:space="preserve">
-    <value>{0} : activé</value>
-    <comment>machine 567046a6</comment>
-  </data>
-  <data name="ChartReference_Condition_Off" xml:space="preserve">
-    <value>{0} : désactivé</value>
-    <comment>machine b555a106</comment>
-  </data>
   <data name="Catalogues_Refused_NoPortrayalXmlInFolder" xml:space="preserve">
     <value>Ce dossier ne contient pas de fichier portrayal_catalogue.xml.</value>
     <comment>machine b8790374</comment>

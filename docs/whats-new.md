@@ -6,6 +6,17 @@ month. For package versions and release assets, see
 
 ## January 2027
 
+- **Route restrictions and rule conditions in your language.** In a route
+  check's findings, SoundCharts can now translate what an area forbids or limits,
+  such as "entry prohibited", what kind of area it is, and the kind of buoy,
+  beacon or structure near the route. In **Chart reference** and **Why this
+  symbol**, it can translate the words around a rule's conditions, such as
+  "is less than" and "is not given". The names of attributes, values and
+  settings there come from the official catalogue and stay as they are. `s100`
+  and MCP stay in English. The **Chart reference** now joins cases that differ
+  only by a setting being on or off in every language, not only in English. In
+  the libraries, `RouteFindingText` has the words for the codes, and
+  `RuleConditionText` takes a `RuleConditionWording` for the language.
 - **Legends and map labels in your language.** SoundCharts can now translate the
   rows, captions and group names it words itself in the **Legend** tab: weather
   layers, tropical cyclones, fronts and surface analyses, bathymetry, water

@@ -30,7 +30,8 @@ public static partial class RuleConditionText
     /// <param name="text">The rule's source text of the test.</param>
     /// <param name="fails">Whether the case is the test failing.</param>
     /// <param name="index">The index whose entries name the attributes, values and settings.</param>
-    internal static TermText? Expression(string? text, bool fails, ChartReferenceIndex index)
+    /// <param name="wording">The words to use.</param>
+    internal static TermText? Expression(string? text, bool fails, ChartReferenceIndex index, RuleConditionWording wording)
     {
         if (string.IsNullOrWhiteSpace(text))
             return null;
@@ -40,7 +41,7 @@ public static partial class RuleConditionText
             var node = parser.ParseOr();
             if (!parser.AtEnd)
                 return null;
-            return Say(node, fails, index);
+            return Say(node, fails, index, wording);
         }
         catch (FormatException)
         {
@@ -50,47 +51,47 @@ public static partial class RuleConditionText
 
     // ---- Saying it ----
 
-    private static TermText? Say(Node node, bool negate, ChartReferenceIndex index) => node switch
+    private static TermText? Say(Node node, bool negate, ChartReferenceIndex index, RuleConditionWording wording) => node switch
     {
-        NotNode not => Say(not.Operand, !negate, index),
+        NotNode not => Say(not.Operand, !negate, index, wording),
         // De Morgan: "a or b" fails as "not a and not b".
-        JoinNode join => SayJoin(join.Parts, join.IsOr != negate, negate, index),
-        PresenceNode presence => SayPresence(presence.Path, negate, index),
-        CompareNode compare => SayCompare(compare, negate, index),
-        ContainsNode contains => SayContains(contains, negate, index),
+        JoinNode join => SayJoin(join.Parts, join.IsOr != negate, negate, index, wording),
+        PresenceNode presence => SayPresence(presence.Path, negate, index, wording),
+        CompareNode compare => SayCompare(compare, negate, index, wording),
+        ContainsNode contains => SayContains(contains, negate, index, wording),
         _ => null,
     };
 
-    private static TermText? SayJoin(IReadOnlyList<Node> nodes, bool isOr, bool negate, ChartReferenceIndex index)
+    private static TermText? SayJoin(IReadOnlyList<Node> nodes, bool isOr, bool negate, ChartReferenceIndex index, RuleConditionWording wording)
     {
         var parts = new List<TermText>();
         foreach (var node in nodes)
         {
-            if (Say(node, negate, index) is not { } part)
+            if (Say(node, negate, index, wording) is not { } part)
                 return null;
             parts.Add(part);
         }
 
         if (!isOr)
             return TermText.Join(Separator, parts);
-        var lower = parts.Select((p, i) => i == 0 ? p : p.LowerFirst()).ToList();
+        var lower = parts.Select((p, i) => i == 0 ? p : wording.LowerFirst(p)).ToList();
         return lower.Count == 1
             ? lower[0]
-            : Format(Strings.ChartReference_Condition_OrJoin, TermText.Join(", ", lower.Take(lower.Count - 1)), lower[^1]);
+            : Format(wording.OrJoin, TermText.Join(", ", lower.Take(lower.Count - 1)), lower[^1]);
     }
 
-    private static TermText? SayPresence(string path, bool negate, ChartReferenceIndex index)
+    private static TermText? SayPresence(string path, bool negate, ChartReferenceIndex index, RuleConditionWording wording)
     {
         if (Subject(path, index) is not { } subject)
             return null;
         if (subject.Setting)
-            return Format(negate ? Strings.ChartReference_Condition_Off : Strings.ChartReference_Condition_On, subject.Name);
+            return Format(negate ? wording.Off : wording.On, subject.Name);
         if (subject.Attribute is { ValueType: var type } && IsBoolean(type))
-            return YesNo(subject.Name, !negate);
-        return Format(negate ? Strings.ChartReference_Condition_NotGiven : Strings.ChartReference_Condition_Given, subject.Name);
+            return YesNo(wording, subject.Name, !negate);
+        return Format(negate ? wording.NotGiven : wording.Given, subject.Name);
     }
 
-    private static TermText? SayCompare(CompareNode compare, bool negate, ChartReferenceIndex index)
+    private static TermText? SayCompare(CompareNode compare, bool negate, ChartReferenceIndex index, RuleConditionWording wording)
     {
         var op = negate ? Negate(compare.Op) : compare.Op;
 
@@ -98,7 +99,7 @@ public static partial class RuleConditionText
         if (Last(compare.Path).Equals("PrimitiveType", StringComparison.OrdinalIgnoreCase))
         {
             var primitive = compare.Value.Split('.')[^1];
-            return Compare(op, Strings.ChartReference_Condition_Geometry, Geometry(primitive));
+            return Compare(wording, op, wording.Geometry, Geometry(primitive, wording));
         }
 
         if (Subject(compare.Path, index) is not { } subject)
@@ -108,8 +109,8 @@ public static partial class RuleConditionText
         {
             return op switch
             {
-                ConditionOperator.Equal => Format(Strings.ChartReference_Condition_NotGiven, subject.Name),
-                ConditionOperator.NotEqual => Format(Strings.ChartReference_Condition_Given, subject.Name),
+                ConditionOperator.Equal => Format(wording.NotGiven, subject.Name),
+                ConditionOperator.NotEqual => Format(wording.Given, subject.Name),
                 _ => null,
             };
         }
@@ -120,18 +121,18 @@ public static partial class RuleConditionText
             if (op is not (ConditionOperator.Equal or ConditionOperator.NotEqual))
                 return null;
             return subject.Setting
-                ? Format(yes ? Strings.ChartReference_Condition_On : Strings.ChartReference_Condition_Off, subject.Name)
-                : YesNo(subject.Name, yes);
+                ? Format(yes ? wording.On : wording.Off, subject.Name)
+                : YesNo(wording, subject.Name, yes);
         }
 
         if (Value(compare.Value, subject.Attribute, index) is not { } value)
             return null;
         if (op is ConditionOperator.Equal or ConditionOperator.NotEqual)
-            value = WithArticle(subject.Attribute, value);
-        return Compare(op, subject.Name, value);
+            value = WithArticle(wording, subject.Attribute, value);
+        return Compare(wording, op, subject.Name, value);
     }
 
-    private static TermText? SayContains(ContainsNode contains, bool negate, ChartReferenceIndex index)
+    private static TermText? SayContains(ContainsNode contains, bool negate, ChartReferenceIndex index, RuleConditionWording wording)
     {
         if (Subject(contains.Path, index) is not { Setting: false } subject)
             return null;
@@ -148,16 +149,16 @@ public static partial class RuleConditionText
         TermText list;
         if (labels.Count > MaxListedValues)
         {
-            list = Format(Strings.ChartReference_Condition_OrMore, TermText.Join(", ", labels.Take(MaxListedValues - 1)), labels.Count - MaxListedValues + 1);
+            list = Format(wording.OrMore, TermText.Join(", ", labels.Take(MaxListedValues - 1)), labels.Count - MaxListedValues + 1);
         }
         else
         {
             list = labels.Count == 1
                 ? labels[0]
-                : Format(Strings.ChartReference_Condition_OrJoin, TermText.Join(", ", labels.Take(labels.Count - 1)), labels[^1]);
+                : Format(wording.OrJoin, TermText.Join(", ", labels.Take(labels.Count - 1)), labels[^1]);
         }
 
-        return Format(negate ? Strings.ChartReference_Condition_Excludes : Strings.ChartReference_Condition_Includes, subject.Name, list);
+        return Format(negate ? wording.Excludes : wording.Includes, subject.Name, list);
     }
 
     // What a path names: a display setting, or an attribute of the feature
@@ -196,8 +197,8 @@ public static partial class RuleConditionText
             : TermText.Plain(number.ToString(CultureInfo.CurrentCulture));
     }
 
-    private static TermText YesNo(TermText name, bool yes) =>
-        yes ? Format(Strings.ChartReference_Condition_Yes, name) : Format(Strings.ChartReference_Condition_No, name.LowerFirst());
+    private static TermText YesNo(RuleConditionWording wording, TermText name, bool yes) =>
+        yes ? name : Format(wording.No, wording.LowerFirst(name));
 
     private static bool IsBoolean(string valueType) =>
         valueType.Equals("boolean", StringComparison.OrdinalIgnoreCase);
