@@ -1,4 +1,5 @@
 using System.Globalization;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Pipelines.Coverage;
 
@@ -29,7 +30,7 @@ public sealed class WaveHeightStyle : WeatherCoverageStyle
 
     /// <summary>Creates the style, with the Day palette active.</summary>
     public WaveHeightStyle()
-        : base(Key, "Wave height", WeatherLayerKind.Fill, WeatherParameters.WaveHeight, null, isVisibleByDefault: true, clipToWater: true)
+        : base(Key, WeatherText.Of("Layer_WaveHeight"), WeatherLayerKind.Fill, WeatherParameters.WaveHeight, null, isVisibleByDefault: true, clipToWater: true)
     {
     }
 
@@ -43,9 +44,9 @@ public sealed class WaveHeightStyle : WeatherCoverageStyle
         {
             double minimum = i == 0 ? 0 : Boundaries[i - 1];
             double maximum = i < Boundaries.Count ? Boundaries[i] : double.PositiveInfinity;
-            string label = double.IsPositiveInfinity(maximum)
-                ? $"{Format(minimum)} m and higher"
-                : $"{Format(minimum)}–{Format(maximum)} m";
+            var label = double.IsPositiveInfinity(maximum)
+                ? WeatherText.Of("Height_Higher", Format(minimum))
+                : LocalizableText.Literal($"{Format(minimum)}–{Format(maximum)} m");
             bands[i] = new WeatherBand((float)minimum, (float)maximum, WeatherPalette.WaveHeightToken(i + 1), label);
         }
 

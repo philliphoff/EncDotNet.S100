@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Pipelines.Vector;
 
@@ -222,6 +224,14 @@ public sealed record RenderContext
     public TimeZoneInfo? DisplayTimeZone { get; init; }
 
     /// <summary>
+    /// Gives the words a library draws on the chart itself, such as a tropical
+    /// cyclone's "issued Tue 11:00 PM", in the language the user reads;
+    /// <see langword="null"/> (the default) for English. Text from a dataset or
+    /// a portrayal catalogue isn't asked for here: it's drawn as it is.
+    /// </summary>
+    public Func<LocalizableText, string>? Localize { get; init; }
+
+    /// <summary>
     /// How old <see cref="TimeStep"/> is at the map time, to the nearest hour, once
     /// it is past the dataset's <see cref="TimeSemantics.StaleAfter"/>, or how
     /// old the dataset is since it was issued once past its
@@ -230,4 +240,18 @@ public sealed record RenderContext
     /// data as old (faded, or a storm with its age).
     /// </summary>
     public TimeSpan? TimeStepAge { get; init; }
+}
+
+/// <summary>Helpers over <see cref="RenderContext"/>.</summary>
+public static class RenderContextText
+{
+    /// <summary>
+    /// A library's own text as it's drawn on the chart: through
+    /// <see cref="RenderContext.Localize"/>, or in English without one or without a context.
+    /// </summary>
+    /// <param name="context">The render context, or <see langword="null"/>.</param>
+    /// <param name="text">The text, or <see langword="null"/> for none.</param>
+    [return: NotNullIfNotNull(nameof(text))]
+    public static string? TextOf(this RenderContext? context, LocalizableText? text) =>
+        text is null ? null : context?.Localize?.Invoke(text) ?? text.ToString();
 }

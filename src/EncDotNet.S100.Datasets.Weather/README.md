@@ -254,6 +254,9 @@ so the coverage pipeline and both renderers draw them with no weather code.
   colours and labels as `SwatchLegendEntry` rows (`LegendEntry.FromScheme`),
   in the palette it was drawn in; the viewer shows it under the fill's layer
   stack entry. The headless renderer draws no legend.
+- **Names.** Layer names, legend rows and the words drawn on the chart are
+  `LocalizableText`s in `WeatherText.resx`: `ToString()` is English, and
+  `GetText(culture)` another language.
 - **Isobars.** `PressureIsobarStyle.Contours` are value-based
   `ContourStyle`s in pascals, every 4 hPa from 860 to 1100 hPa; only the
   levels a grid reaches are traced (`CoverageContours`, marching squares)

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <data name="LegendCaption" xml:space="preserve">
+    <value>Water level height, m</value>
+    <comment>Line over the symbols of a water level (tide) forecast in the legend: what the numbers on the map give, in metres.</comment>
+  </data>
+  <data name="Trend_Rising" xml:space="preserve">
+    <value>Rising</value>
+    <comment>Safety: Row in the legend: the symbol of a tide gauge where the water level is going up.</comment>
+  </data>
+  <data name="Trend_Falling" xml:space="preserve">
+    <value>Falling</value>
+    <comment>Safety: Row in the legend: the symbol of a tide gauge where the water level is going down.</comment>
+  </data>
+  <data name="Trend_Steady" xml:space="preserve">
+    <value>Steady</value>
+    <comment>Safety: Row in the legend: the symbol of a tide gauge where the water level is not changing.</comment>
+  </data>
+  <data name="Trend_Unknown" xml:space="preserve">
+    <value>Trend unknown</value>
+    <comment>Safety: Row in the legend: the symbol of a tide gauge that doesn't say whether the water level is going up or down.</comment>
+  </data>
+  <data name="Trend_NoValue" xml:space="preserve">
+    <value>No value at this time</value>
+    <comment>Safety: Row in the legend: the symbol of a tide gauge without a water level for the time the map shows.</comment>
+  </data>
+  <data name="Isolines" xml:space="preserve">
+    <value>Water level, every {0} m</value>
+    <comment>Row in the legend: the lines on the map that join places with the same water level. {0}: metres between two lines, e.g. "0.5".</comment>
+  </data>
+</root>

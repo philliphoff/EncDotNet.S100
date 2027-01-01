@@ -1,4 +1,5 @@
 using System.Globalization;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines.Portrayal;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Pipelines.Coverage;
@@ -58,7 +59,7 @@ public class S104CoverageStyle : ICoverageStyle
     public const double StationLabelMaxScaleDenominator = 100_000;
 
     /// <summary>The caption of the S-104 legend: what the labels give.</summary>
-    public const string LegendCaption = "Water level height, m";
+    public static LocalizableText LegendCaption { get; } = S104Text.Of("LegendCaption");
 
     /// <summary>
     /// The station legend: one row per gauge symbol, in <paramref name="palette"/>.
@@ -69,11 +70,11 @@ public class S104CoverageStyle : ICoverageStyle
         var legend = new LegendBuilder(Palette, palette, Symbols.Provider);
         return
         [
-            legend.Symbol(RisingSymbol, "Rising"),
-            legend.Symbol(FallingSymbol, "Falling"),
-            legend.Symbol(SteadySymbol, "Steady"),
-            legend.Symbol(UnknownSymbol, "Trend unknown"),
-            legend.Symbol(NoDataSymbol, "No value at this time"),
+            legend.Symbol(RisingSymbol, S104Text.Of("Trend_Rising")),
+            legend.Symbol(FallingSymbol, S104Text.Of("Trend_Falling")),
+            legend.Symbol(SteadySymbol, S104Text.Of("Trend_Steady")),
+            legend.Symbol(UnknownSymbol, S104Text.Of("Trend_Unknown")),
+            legend.Symbol(NoDataSymbol, S104Text.Of("Trend_NoValue")),
         ];
     }
 
@@ -82,8 +83,8 @@ public class S104CoverageStyle : ICoverageStyle
     /// <c>"Water level, every 0.5 m"</c>.
     /// </summary>
     /// <param name="interval">The isoline interval from <see cref="SelectIsolineInterval"/>, in metres.</param>
-    public static string IsolineLegendLabel(double interval) =>
-        string.Create(CultureInfo.InvariantCulture, $"Water level, every {interval:0.##} m");
+    public static LocalizableText IsolineLegendLabel(double interval) =>
+        S104Text.Of("Isolines", interval.ToString("0.##", CultureInfo.InvariantCulture));
 
     /// <summary>The isoline interval, in metres.</summary>
     public const double IsolineInterval = 0.5;

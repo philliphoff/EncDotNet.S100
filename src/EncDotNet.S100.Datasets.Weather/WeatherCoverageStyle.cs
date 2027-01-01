@@ -1,3 +1,4 @@
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Interoperability;
 using EncDotNet.S100.Pipelines;
@@ -123,7 +124,7 @@ public abstract class WeatherCoverageStyle : ICoverageStyle
     /// <param name="opacity">The portrayal opacity, or <see langword="null"/> for the kind's own (<see cref="Opacity"/>).</param>
     private protected WeatherCoverageStyle(
         string layerKey,
-        string name,
+        LocalizableText name,
         WeatherLayerKind kind,
         string valueFieldName,
         string? rotationFieldName,
@@ -134,7 +135,7 @@ public abstract class WeatherCoverageStyle : ICoverageStyle
         Opacity = opacity ?? (kind == WeatherLayerKind.Fill ? FillOpacity : 1.0);
         ClipToWater = clipToWater;
         LayerKey = layerKey;
-        Name = name;
+        NameText = name;
         Kind = kind;
         ValueFieldName = valueFieldName;
         RotationFieldName = rotationFieldName;
@@ -144,8 +145,21 @@ public abstract class WeatherCoverageStyle : ICoverageStyle
     /// <summary>The stable sub-layer key, e.g. <c>"weather.wave.height"</c>.</summary>
     public string LayerKey { get; }
 
-    /// <summary>The layer's display name, e.g. <c>"Wave height"</c>.</summary>
-    public string Name { get; }
+    /// <summary>The layer's display name, e.g. <c>"Wave height"</c>, in English.</summary>
+    public string Name => NameText.ToString();
+
+    /// <summary><see cref="Name"/> as a text that can be asked for in another language.</summary>
+    public LocalizableText NameText { get; }
+
+    /// <summary>The name of the weather layer with a key, such as "Wave height", or <see langword="null"/> for a key that isn't a weather layer's.</summary>
+    /// <param name="layerKey">A layer key: a style's <see cref="LayerKey"/>, or one of the tropical cyclone or surface analysis layers'.</param>
+    public static LocalizableText? NameOfLayer(string layerKey) => layerKey switch
+    {
+        TropicalCycloneStyle.TrackLayerKey => WeatherText.Of("Layer_CycloneTrack"),
+        TropicalCycloneStyle.AreasLayerKey => WeatherText.Of("Layer_CycloneAreas"),
+        SurfaceAnalysisStyle.LayerKey => WeatherText.Of("Layer_SurfaceAnalysis"),
+        _ => CreateAll().FirstOrDefault(style => string.Equals(style.LayerKey, layerKey, StringComparison.Ordinal))?.NameText,
+    };
 
     /// <summary>Whether the style draws a colour fill or oriented symbols.</summary>
     public WeatherLayerKind Kind { get; }
@@ -313,7 +327,7 @@ public abstract class WeatherCoverageStyle : ICoverageStyle
                 MinValue = band.Minimum,
                 MaxValue = band.Maximum,
                 Color = palette.Resolve(band.Token),
-                Label = band.Label,
+                LabelText = band.LabelText,
             };
         }
 
@@ -341,5 +355,9 @@ public enum WeatherLayerKind
 /// <param name="Minimum">The lower bound, inclusive, in the field's stored unit.</param>
 /// <param name="Maximum">The upper bound, exclusive, in the field's stored unit.</param>
 /// <param name="Token">The colour token in <see cref="WeatherPalette.Palette"/>.</param>
-/// <param name="Label">The legend label, in the unit the band is defined in (e.g. knots).</param>
-public readonly record struct WeatherBand(float Minimum, float Maximum, string Token, string Label);
+/// <param name="LabelText">The legend label, as a text that can be asked for in another language, in the unit the band is defined in (e.g. knots).</param>
+public readonly record struct WeatherBand(float Minimum, float Maximum, string Token, LocalizableText LabelText)
+{
+    /// <summary><see cref="LabelText"/> in English.</summary>
+    public string Label => LabelText.ToString();
+}

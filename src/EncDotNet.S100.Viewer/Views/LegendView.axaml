@@ -272,6 +272,7 @@
                                                                    FontSize="{StaticResource SecondaryFontSize}"
                                                                    FontWeight="Medium"
                                                                    Opacity="0.6"
+                                                                   TextWrapping="Wrap"
                                                                    Margin="0,8,0,3" />
                                                         <ItemsControl ItemsSource="{Binding Rows}"
                                                                       AutomationProperties.Name="{x:Static loc:Strings.Legend_RowsName}"
@@ -293,7 +294,7 @@
                                                                             AutomationProperties.AutomationId="Legend.Row"
                                                                             AutomationProperties.Name="{Binding Label}"
                                                                             AutomationProperties.ControlTypeOverride="ListItem">
-                                                                        <!-- A grid, not a horizontal stack, so a long label trims to the dock's width. -->
+                                                                        <!-- A grid, not a horizontal stack, so a long label wraps at the dock's width. -->
                                                                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="7">
                                                                             <!-- D10: the glyph on a tile of the palette's chart background,
                                                                                  the size of the product tag above it. -->
@@ -325,15 +326,14 @@
                                                                                        ToolTip.Tip="{Binding Label}"
                                                                                        AutomationProperties.AutomationId="Legend.Row.Label"
                                                                                        VerticalAlignment="Center"
-                                                                                       TextTrimming="CharacterEllipsis" />
+                                                                                       TextWrapping="Wrap" />
                                                                             <views:ReferenceTerm x:Name="RowTerm"
                                                                                                  Grid.Column="1"
                                                                                                  IsVisible="{Binding HasTerm}"
                                                                                                  Text="{Binding Label}"
                                                                                                  Key="{Binding TermKey}"
                                                                                                  AutomationProperties.AutomationId="Reference.Term"
-                                                                                                 TextWrapping="NoWrap"
-                                                                                                 TextTrimming="CharacterEllipsis" />
+                                                                                                 TextWrapping="Wrap" />
                                                                         </Grid>
                                                                     </Border>
                                                                 </DataTemplate>

@@ -1,3 +1,4 @@
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Pipelines.Coverage;
 
@@ -27,9 +28,19 @@ namespace EncDotNet.S100.Datasets.Pipelines.Portrayal;
 /// styles the portrayal draws with.
 /// </para>
 /// </remarks>
-/// <param name="Label">The row's label, e.g. <c>"Cold front"</c>; also its accessible name.</param>
+/// <param name="Label">
+/// The row's label in English, e.g. <c>"Cold front"</c>, which also names the row
+/// to a tool; <see cref="LabelText"/> is what a user reads.
+/// </param>
 public abstract record LegendEntry(string Label)
 {
+    /// <summary>
+    /// The label as a text that can be asked for in another language; also the
+    /// row's accessible name. <see cref="Label"/> as it is for a row whose
+    /// label comes from a catalogue or has no words of its own.
+    /// </summary>
+    public LocalizableText LabelText { get; init; } = LocalizableText.Literal(Label);
+
     /// <summary>
     /// The feature catalogue code of the feature type the row stands for
     /// (<c>"NavwarnPart"</c>), when the product's legend says it; the viewer
@@ -64,10 +75,18 @@ public abstract record LegendEntry(string Label)
             var band = scheme.Bands[i];
             if (string.IsNullOrWhiteSpace(band.Label))
                 return [];
-            entries[i] = new SwatchLegendEntry(band.Color, band.Label) { Band = i };
+            entries[i] = new SwatchLegendEntry(band.Color, band.LabelText ?? LocalizableText.Literal(band.Label)) { Band = i };
         }
 
         return entries;
+    }
+
+    /// <summary>A label's English, for a row made with a <see cref="LocalizableText"/>.</summary>
+    /// <param name="label">The label.</param>
+    private protected static string English(LocalizableText label)
+    {
+        ArgumentNullException.ThrowIfNull(label);
+        return label.ToString();
     }
 }
 
@@ -80,6 +99,11 @@ public abstract record LegendEntry(string Label)
 /// <param name="Label">The row's label, e.g. <c>"Force 3, 7–10 kn"</c>.</param>
 public sealed record SwatchLegendEntry(string Color, string Label) : LegendEntry(Label)
 {
+    /// <summary>A swatch row with a translatable label.</summary>
+    /// <param name="color">The fill colour as a hex string.</param>
+    /// <param name="label">The row's label.</param>
+    public SwatchLegendEntry(string color, LocalizableText label) : this(color, English(label)) => LabelText = label;
+
     /// <summary>
     /// The area's outline, drawn round the swatch, or <see langword="null"/>
     /// (the default) for a plain band swatch.
@@ -95,6 +119,11 @@ public sealed record SwatchLegendEntry(string Color, string Label) : LegendEntry
 /// <param name="Label">The row's label.</param>
 public sealed record SymbolLegendEntry(string Svg, string Label) : LegendEntry(Label)
 {
+    /// <summary>A symbol row with a translatable label.</summary>
+    /// <param name="svg">The symbol's SVG, palette classes resolved.</param>
+    /// <param name="label">The row's label.</param>
+    public SymbolLegendEntry(string svg, LocalizableText label) : this(svg, English(label)) => LabelText = label;
+
     /// <summary>
     /// The portrayal catalogue's name for the symbol (<c>"BOYCAN01"</c>), when
     /// the row shows one catalogue symbol, as a catalogue key's rows do; the
@@ -109,6 +138,11 @@ public sealed record SymbolLegendEntry(string Svg, string Label) : LegendEntry(L
 /// <param name="Label">The row's label.</param>
 public sealed record LineLegendEntry(LegendLineSample Line, string Label) : LegendEntry(Label)
 {
+    /// <summary>A line row with a translatable label.</summary>
+    /// <param name="line">The line sample.</param>
+    /// <param name="label">The row's label.</param>
+    public LineLegendEntry(LegendLineSample line, LocalizableText label) : this(line, English(label)) => LabelText = label;
+
     /// <summary>
     /// The portrayal catalogue's name for the line style
     /// (<c>"NavigationalWarningFeaturePartLine"</c>), when the row shows one
@@ -127,6 +161,11 @@ public sealed record LineLegendEntry(LegendLineSample Line, string Label) : Lege
 /// <param name="Label">The row's label.</param>
 public sealed record FillLegendEntry(LegendFillPattern Fill, string Label) : LegendEntry(Label)
 {
+    /// <summary>A fill row with a translatable label.</summary>
+    /// <param name="fill">The fill pattern.</param>
+    /// <param name="label">The row's label.</param>
+    public FillLegendEntry(LegendFillPattern fill, LocalizableText label) : this(fill, English(label)) => LabelText = label;
+
     /// <summary>
     /// The portrayal catalogue's name for the area fill (<c>"DRGARE01"</c>),
     /// when the row shows one catalogue area fill; the viewer makes the row a

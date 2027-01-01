@@ -53,7 +53,7 @@ public sealed class SeaTemperatureIsothermStyle : WeatherCoverageStyle
 
     /// <summary>Creates the style, with the Day palette active.</summary>
     public SeaTemperatureIsothermStyle()
-        : base(Key, "Isotherms", WeatherLayerKind.Isolines, WeatherParameters.SeaSurfaceTemperature, null, isVisibleByDefault: false)
+        : base(Key, WeatherText.Of("Layer_Isotherms"), WeatherLayerKind.Isolines, WeatherParameters.SeaSurfaceTemperature, null, isVisibleByDefault: false)
     {
     }
 

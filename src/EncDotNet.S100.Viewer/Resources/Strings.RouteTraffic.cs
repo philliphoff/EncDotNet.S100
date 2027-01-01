@@ -41,4 +41,8 @@ internal static partial class Strings
     public static string Map_VesselApproachFormat => Get(nameof(Map_VesselApproachFormat));
     public static string Map_VesselApproachNowFormat => Get(nameof(Map_VesselApproachNowFormat));
     public static string Map_VesselLinkFormat => Get(nameof(Map_VesselLinkFormat));
+    public static string Map_VesselAgeUnderMinute => Get(nameof(Map_VesselAgeUnderMinute));
+    public static string Map_VesselAgeMinutesFormat => Get(nameof(Map_VesselAgeMinutesFormat));
+    public static string Map_VesselAgeHoursFormat => Get(nameof(Map_VesselAgeHoursFormat));
+    public static string Map_VesselAgeDaysFormat => Get(nameof(Map_VesselAgeDaysFormat));
 }

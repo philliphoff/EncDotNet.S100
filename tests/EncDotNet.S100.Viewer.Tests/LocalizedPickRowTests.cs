@@ -118,6 +118,11 @@ public sealed partial class LocalizedPickRowTests : IDisposable
     [InlineData("EncDotNet.S100.DynamicSources.Ndbc", "PickText")]
     [InlineData("EncDotNet.S100.DynamicSources.Nmea", "PickText")]
     [InlineData("EncDotNet.S100.Navigation", "NavigationText")]
+    [InlineData("EncDotNet.S100.Datasets.Pipelines", "LegendText")]
+    [InlineData("EncDotNet.S100.Datasets.S102", "S102Text")]
+    [InlineData("EncDotNet.S100.Datasets.S104", "S104Text")]
+    [InlineData("EncDotNet.S100.Datasets.S111", "S111Text")]
+    [InlineData("EncDotNet.S100.Datasets.Weather", "WeatherText")]
     public void Every_text_is_used_and_every_text_used_exists(string project, string file)
     {
         var folder = Path.Combine(SourceFolder(), project);
@@ -132,10 +137,10 @@ public sealed partial class LocalizedPickRowTests : IDisposable
         Assert.DoesNotContain(keys, k => !code.Contains($"\"{k}\"", StringComparison.Ordinal)
             && !code.Contains($"\"{k[(k.LastIndexOf('_') + 1)..]}\"", StringComparison.Ordinal)
             && !k.StartsWith("VerticalDatum_", StringComparison.Ordinal));
-        Assert.DoesNotContain(UsedKey().Matches(code).Select(m => m.Groups[1].Value), k => !keys.Contains(k));
+        Assert.DoesNotContain(UsedKey().Matches(code).Where(m => m.Groups[1].Value == file).Select(m => m.Groups[2].Value), k => !keys.Contains(k));
     }
 
-    [GeneratedRegex("""(?:CoreText|PickText)\.Of\(\s*"(\w+)"(?! \+)""")]
+    [GeneratedRegex("""(CoreText|PickText|LegendText|S102Text|S104Text|S111Text|WeatherText)\.Of\(\s*"(\w+)"(?! \+)""")]
     private static partial Regex UsedKey();
 
     private static string SourceFolder([CallerFilePath] string source = "") =>

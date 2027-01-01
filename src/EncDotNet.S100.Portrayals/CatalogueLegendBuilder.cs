@@ -1,4 +1,5 @@
 using System.Globalization;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines.Portrayal;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Pipelines.Coverage;
@@ -45,7 +46,14 @@ public sealed class CatalogueLegendBuilder
     /// <param name="color">A colour token, or a <c>#RRGGBB</c> colour.</param>
     /// <param name="label">The row's label.</param>
     /// <param name="transparency">The fill's transparency, 0 (opaque) to 1, or <see langword="null"/> for opaque.</param>
-    public SwatchLegendEntry Swatch(string color, string label, double? transparency = null)
+    public SwatchLegendEntry Swatch(string color, string label, double? transparency = null) =>
+        Swatch(color, Literal(label), transparency);
+
+    /// <summary>A colour swatch row.</summary>
+    /// <param name="color">A colour token, or a <c>#RRGGBB</c> colour.</param>
+    /// <param name="label">The row's label, as a text that can be asked for in another language.</param>
+    /// <param name="transparency">The fill's transparency, 0 (opaque) to 1, or <see langword="null"/> for opaque.</param>
+    public SwatchLegendEntry Swatch(string color, LocalizableText label, double? transparency = null)
     {
         ArgumentNullException.ThrowIfNull(label);
         return new SwatchLegendEntry(Color(color, transparency), label);
@@ -54,7 +62,13 @@ public sealed class CatalogueLegendBuilder
     /// <summary>An unfilled area row: a transparent swatch inside the area's outline.</summary>
     /// <param name="label">The row's label.</param>
     /// <param name="outline">The outline.</param>
-    public static SwatchLegendEntry Area(string label, LegendLineSample outline)
+    public static SwatchLegendEntry Area(string label, LegendLineSample outline) =>
+        Area(Literal(label), outline);
+
+    /// <summary>An unfilled area row: a transparent swatch inside the area's outline.</summary>
+    /// <param name="label">The row's label, as a text that can be asked for in another language.</param>
+    /// <param name="outline">The outline.</param>
+    public static SwatchLegendEntry Area(LocalizableText label, LegendLineSample outline)
     {
         ArgumentNullException.ThrowIfNull(label);
         ArgumentNullException.ThrowIfNull(outline);
@@ -66,7 +80,15 @@ public sealed class CatalogueLegendBuilder
     /// <param name="label">The row's label.</param>
     /// <exception cref="InvalidOperationException">The builder has no symbol resolver.</exception>
     /// <exception cref="KeyNotFoundException">The catalogue has no such symbol.</exception>
-    public SymbolLegendEntry Symbol(string symbolName, string label)
+    public SymbolLegendEntry Symbol(string symbolName, string label) =>
+        Symbol(symbolName, Literal(label));
+
+    /// <summary>A point symbol row, which names its symbol (<see cref="SymbolLegendEntry.SymbolName"/>).</summary>
+    /// <param name="symbolName">The catalogue symbol's name.</param>
+    /// <param name="label">The row's label, as a text that can be asked for in another language.</param>
+    /// <exception cref="InvalidOperationException">The builder has no symbol resolver.</exception>
+    /// <exception cref="KeyNotFoundException">The catalogue has no such symbol.</exception>
+    public SymbolLegendEntry Symbol(string symbolName, LocalizableText label)
     {
         ArgumentNullException.ThrowIfNull(label);
         return new SymbolLegendEntry(SvgProcessor.Process(RawSymbol(symbolName), _palette), label) { SymbolName = symbolName };
@@ -77,7 +99,15 @@ public sealed class CatalogueLegendBuilder
     /// <param name="label">The row's label.</param>
     /// <exception cref="InvalidOperationException">The builder has no line style resolver.</exception>
     /// <exception cref="KeyNotFoundException">The catalogue has no such line style.</exception>
-    public LineLegendEntry Line(string lineStyleName, string label)
+    public LineLegendEntry Line(string lineStyleName, string label) =>
+        Line(lineStyleName, Literal(label));
+
+    /// <summary>A line row drawn with a catalogue line style, which it names (<see cref="LineLegendEntry.LineStyleName"/>).</summary>
+    /// <param name="lineStyleName">The catalogue line style's name.</param>
+    /// <param name="label">The row's label, as a text that can be asked for in another language.</param>
+    /// <exception cref="InvalidOperationException">The builder has no line style resolver.</exception>
+    /// <exception cref="KeyNotFoundException">The catalogue has no such line style.</exception>
+    public LineLegendEntry Line(string lineStyleName, LocalizableText label)
     {
         ArgumentException.ThrowIfNullOrEmpty(lineStyleName);
         ArgumentNullException.ThrowIfNull(label);
@@ -93,7 +123,15 @@ public sealed class CatalogueLegendBuilder
     /// <param name="label">The row's label.</param>
     /// <exception cref="InvalidOperationException">The builder has no area fill resolver, or the fill has a pattern and the builder has no symbol resolver.</exception>
     /// <exception cref="KeyNotFoundException">The catalogue has no such area fill, or no symbol the fill repeats.</exception>
-    public FillLegendEntry Fill(string areaFillName, string label)
+    public FillLegendEntry Fill(string areaFillName, string label) =>
+        Fill(areaFillName, Literal(label));
+
+    /// <summary>An area fill row: the catalogue's fill pattern tiled in a swatch, which names its fill (<see cref="FillLegendEntry.AreaFillName"/>).</summary>
+    /// <param name="areaFillName">The catalogue area fill's name, e.g. <c>"DRGARE01"</c>.</param>
+    /// <param name="label">The row's label, as a text that can be asked for in another language.</param>
+    /// <exception cref="InvalidOperationException">The builder has no area fill resolver, or the fill has a pattern and the builder has no symbol resolver.</exception>
+    /// <exception cref="KeyNotFoundException">The catalogue has no such area fill, or no symbol the fill repeats.</exception>
+    public FillLegendEntry Fill(string areaFillName, LocalizableText label)
     {
         ArgumentException.ThrowIfNullOrEmpty(areaFillName);
         ArgumentNullException.ThrowIfNull(label);
@@ -192,7 +230,7 @@ public sealed class CatalogueLegendBuilder
             var band = scheme.Bands[i];
             if (string.IsNullOrWhiteSpace(band.Label))
                 return [];
-            entries[i] = Symbol(band.SymbolRef, band.Label) with { Band = i };
+            entries[i] = Symbol(band.SymbolRef, band.LabelText ?? Literal(band.Label)) with { Band = i };
         }
 
         return entries;
@@ -220,5 +258,11 @@ public sealed class CatalogueLegendBuilder
             throw new InvalidOperationException($"The legend has no symbol resolver to draw '{name}' from.");
         return _symbols(name)
             ?? throw new KeyNotFoundException($"The catalogue has no symbol '{name}'.");
+    }
+
+    private static LocalizableText Literal(string label)
+    {
+        ArgumentNullException.ThrowIfNull(label);
+        return LocalizableText.Literal(label);
     }
 }

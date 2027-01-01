@@ -6,7 +6,11 @@ namespace EncDotNet.S100.Datasets.Pipelines.Portrayal;
 /// <param name="Key">The sub-layer key (<c>"weather.tc.track"</c>).</param>
 /// <param name="Title">The sub-layer's name, "Tropical cyclone track", "AML seabed".</param>
 /// <param name="Rows">The rows, in the palette the sub-layer was drawn in.</param>
-public sealed record LegendGroup(string Key, string Title, IReadOnlyList<LegendEntry> Rows);
+public sealed record LegendGroup(string Key, string Title, IReadOnlyList<LegendEntry> Rows)
+{
+    /// <summary><see cref="Title"/> as a text that can be asked for in another language.</summary>
+    public LocalizableText TitleText { get; init; } = LocalizableText.Literal(Title);
+}
 
 /// <summary>
 /// The legend one drawn sub-layer carries (<see cref="CoverageSubLayerBase.Legend"/>,
@@ -20,15 +24,21 @@ public sealed record LegendGroup(string Key, string Title, IReadOnlyList<LegendE
 /// <param name="Title">The group title the sub-layer asks for, or <see langword="null"/> for its name without the dataset.</param>
 public sealed record SubLayerLegend(string? Spec, string Key, string Name, IReadOnlyList<LegendEntry> Rows, string? Caption, string? Title)
 {
+    /// <summary><see cref="Caption"/> as a text that can be asked for in another language, or <see langword="null"/> for none.</summary>
+    public LocalizableText? CaptionText { get; init; } = Caption is null ? null : LocalizableText.Literal(Caption);
+
+    /// <summary>The group title as a text that can be asked for in another language.</summary>
+    public LocalizableText TitleText { get; init; } = LocalizableText.Literal(Title ?? ProductLegends.GroupTitle(Name));
+
     /// <summary>The legend of a coverage sub-layer, or <see langword="null"/> when it carries no rows.</summary>
     /// <param name="subLayer">The sub-layer.</param>
     /// <param name="spec">The spec of its portrayal result.</param>
     public static SubLayerLegend? Of(CoverageSubLayerBase subLayer, string? spec)
     {
         ArgumentNullException.ThrowIfNull(subLayer);
-        return subLayer.Legend is { Count: > 0 } rows
-            ? new SubLayerLegend(spec, subLayer.LayerKey, subLayer.LayerName, rows, subLayer.LegendCaption, Title: null)
-            : null;
+        return Of(
+            spec, subLayer.LayerKey, subLayer.LayerName, subLayer.Legend,
+            (subLayer.LegendCaption, subLayer.LegendCaptionText), (subLayer.LegendTitleText?.ToString(), subLayer.LegendTitleText));
     }
 
     /// <summary>The legend of a vector sub-layer, or <see langword="null"/> when it carries no rows.</summary>
@@ -37,9 +47,19 @@ public sealed record SubLayerLegend(string? Spec, string Key, string Name, IRead
     public static SubLayerLegend? Of(VectorSubLayer subLayer, string? spec)
     {
         ArgumentNullException.ThrowIfNull(subLayer);
-        return subLayer.Legend is { Count: > 0 } rows
-            ? new SubLayerLegend(spec, subLayer.LayerKey, subLayer.LayerName, rows, subLayer.LegendCaption, subLayer.LegendTitle)
-            : null;
+        return Of(
+            spec, subLayer.LayerKey, subLayer.LayerName, subLayer.Legend,
+            (subLayer.LegendCaption, subLayer.LegendCaptionText), (subLayer.LegendTitle, subLayer.LegendTitleText));
+    }
+
+    private static SubLayerLegend? Of(
+        string? spec, string key, string name, IReadOnlyList<LegendEntry>? rows,
+        (string? English, LocalizableText? Text) caption, (string? English, LocalizableText? Text) title)
+    {
+        if (rows is not { Count: > 0 })
+            return null;
+        var legend = new SubLayerLegend(spec, key, name, rows, caption.English, title.English);
+        return legend with { CaptionText = caption.Text ?? legend.CaptionText, TitleText = title.Text ?? legend.TitleText };
     }
 }
 
@@ -79,7 +99,13 @@ public static class ProductLegends
         return IsWeatherGrid(spec, layerKey) ? layerKey : spec;
     }
 
-    private static bool IsWeatherGrid(string spec, string layerKey) =>
+    /// <summary>
+    /// Whether a sub-layer is a field of a weather grid, which has a section
+    /// of its own named after the field instead of the product.
+    /// </summary>
+    /// <param name="spec">The spec the dataset loads under.</param>
+    /// <param name="layerKey">The sub-layer's key.</param>
+    public static bool IsWeatherGrid(string spec, string layerKey) =>
         layerKey.StartsWith("weather.", StringComparison.Ordinal)
         && !string.Equals(spec, SpecName.TropicalCyclone, StringComparison.OrdinalIgnoreCase)
         && !string.Equals(spec, SpecName.Codsus, StringComparison.OrdinalIgnoreCase);
@@ -190,6 +216,9 @@ public sealed class LegendGroupSet
     /// <summary>The topmost group's caption, or <see langword="null"/>.</summary>
     public string? Caption { get; private set; }
 
+    /// <summary><see cref="Caption"/> as a text that can be asked for in another language, or <see langword="null"/>.</summary>
+    public LocalizableText? CaptionText { get; private set; }
+
     /// <summary>Adds a sub-layer's legend; one with a key already added is ignored.</summary>
     /// <param name="sub">The sub-layer legend.</param>
     /// <returns>Whether it made a new group.</returns>
@@ -200,8 +229,8 @@ public sealed class LegendGroupSet
             return false;
         // The caption is the topmost group's (D4): its first sub-layer is the top one.
         if (_groups.Count == 0)
-            Caption = sub.Caption;
-        _groups.Add(new LegendGroup(sub.Key, sub.Title ?? ProductLegends.GroupTitle(sub.Name), sub.Rows));
+            (Caption, CaptionText) = (sub.Caption, sub.CaptionText);
+        _groups.Add(new LegendGroup(sub.Key, sub.Title ?? ProductLegends.GroupTitle(sub.Name), sub.Rows) { TitleText = sub.TitleText });
         return true;
     }
 }

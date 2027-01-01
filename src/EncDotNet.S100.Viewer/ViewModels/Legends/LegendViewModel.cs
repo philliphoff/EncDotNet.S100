@@ -242,7 +242,7 @@ internal sealed class LegendViewModel : ViewModelBase, IActivityTabShown, IActiv
 
         var vm = _byId[sectionId];
         vm.IsExpanded = true;
-        var row = rowLabel is null ? null : vm.Rows.FirstOrDefault(r => string.Equals(r.Label, rowLabel, StringComparison.Ordinal));
+        var row = rowLabel is null ? null : vm.Rows.FirstOrDefault(r => string.Equals(r.Key, rowLabel, StringComparison.Ordinal));
         Highlight(row);
         RevealRequested?.Invoke(this, new LegendRevealEventArgs(vm, row));
         return true;
@@ -258,7 +258,7 @@ internal sealed class LegendViewModel : ViewModelBase, IActivityTabShown, IActiv
         ArgumentNullException.ThrowIfNull(row);
         if (_find is null || Locate(row) is not { } at)
             return;
-        _find.Hover(at.SectionId, row.Label, at.GroupKey);
+        _find.Hover(at.SectionId, row.Key, at.GroupKey);
     }
 
     /// <summary>The pointer or focus left a row: its rings clear.</summary>
@@ -269,7 +269,7 @@ internal sealed class LegendViewModel : ViewModelBase, IActivityTabShown, IActiv
         if (_find is null)
             return;
         if (Locate(row) is { } at)
-            _find.Leave(at.SectionId, row.Label);
+            _find.Leave(at.SectionId, row.Key);
         else
             _find.Leave();
     }

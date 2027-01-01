@@ -1,3 +1,4 @@
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Interoperability;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Pipelines.Coverage;
@@ -42,7 +43,17 @@ public abstract class CoverageSubLayerBase
     /// a unit or a rule, e.g. <c>"Speed, kn · longer arrow = faster"</c>, or
     /// <see langword="null"/> (the default) for none.
     /// </summary>
-    public string? LegendCaption { get; init; }
+    public string? LegendCaption { get => field ?? LegendCaptionText?.ToString(); init; }
+
+    /// <summary><see cref="LegendCaption"/> as a text that can be asked for in another language, or <see langword="null"/> when it has none.</summary>
+    public LocalizableText? LegendCaptionText { get; init; }
+
+    /// <summary>
+    /// The title of the sub-layer's rows in a legend as a text that can be asked for in another language: what the layer
+    /// shows, such as "Wave height", without the dataset's name. <see langword="null"/>
+    /// (the default) for a layer without a name in our own words.
+    /// </summary>
+    public LocalizableText? LegendTitleText { get; init; }
 }
 
 /// <summary>
@@ -135,6 +146,8 @@ public sealed class GridCoverageSubLayer : CoverageSubLayerBase
             ClipToWater = ClipToWater,
             Legend = Legend,
             LegendCaption = LegendCaption,
+            LegendCaptionText = LegendCaptionText,
+            LegendTitleText = LegendTitleText,
         };
 }
 
@@ -232,6 +245,8 @@ public sealed class IsolineCoverageSubLayer : CoverageSubLayerBase
             LandAreaMask = landAreaMask,
             Legend = Legend,
             LegendCaption = LegendCaption,
+            LegendCaptionText = LegendCaptionText,
+            LegendTitleText = LegendTitleText,
         };
 }
 
@@ -313,6 +328,8 @@ public sealed class ArrowCoverageSubLayer : CoverageSubLayerBase
             YieldsToS111 = YieldsToS111,
             Legend = Legend,
             LegendCaption = LegendCaption,
+            LegendCaptionText = LegendCaptionText,
+            LegendTitleText = LegendTitleText,
         };
 }
 

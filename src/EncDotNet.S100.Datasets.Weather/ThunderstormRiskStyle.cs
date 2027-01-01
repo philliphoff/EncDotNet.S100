@@ -43,14 +43,14 @@ public sealed class ThunderstormRiskStyle : WeatherCoverageStyle
     /// <summary>The classes, lowest first, in J/kg.</summary>
     public static IReadOnlyList<WeatherBand> Bands { get; } =
     [
-        new((float)RiskThreshold, (float)HighThreshold, WeatherPalette.CapeToken(1), "Moderate, 1000 to 2500 J/kg"),
-        new((float)HighThreshold, (float)ExtremeThreshold, WeatherPalette.CapeToken(2), "High, 2500 to 4000 J/kg"),
-        new((float)ExtremeThreshold, float.PositiveInfinity, WeatherPalette.CapeToken(3), "Extreme, 4000 J/kg and more"),
+        new((float)RiskThreshold, (float)HighThreshold, WeatherPalette.CapeToken(1), WeatherText.Of("Thunderstorm_Moderate")),
+        new((float)HighThreshold, (float)ExtremeThreshold, WeatherPalette.CapeToken(2), WeatherText.Of("Thunderstorm_High")),
+        new((float)ExtremeThreshold, float.PositiveInfinity, WeatherPalette.CapeToken(3), WeatherText.Of("Thunderstorm_Extreme")),
     ];
 
     /// <summary>Creates the style, with the Day palette active.</summary>
     public ThunderstormRiskStyle()
-        : base(Key, "Thunderstorm risk", WeatherLayerKind.Fill, WeatherParameters.Cape, null,
+        : base(Key, WeatherText.Of("Layer_ThunderstormRisk"), WeatherLayerKind.Fill, WeatherParameters.Cape, null,
             isVisibleByDefault: false, clipToWater: true)
     {
     }

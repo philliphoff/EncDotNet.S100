@@ -3,6 +3,7 @@ using Avalonia.Media.Imaging;
 using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines.Portrayal;
 using EncDotNet.S100.Datasets.Pipelines.Reference;
+using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.Legends;
 
 namespace EncDotNet.S100.Viewer.ViewModels.Legends;
@@ -47,7 +48,7 @@ internal sealed class LegendRowViewModel : ViewModelBase
         ArgumentNullException.ThrowIfNull(tile);
         _entry = entry;
         Tile = tile;
-        Label = entry.Label;
+        Label = LocalizedText.Of(entry.LabelText);
         Kind = LegendRows.KindOf(entry);
         Color = entry is SwatchLegendEntry swatch ? swatch.Color : null;
         Swatch = Color is not null && Avalonia.Media.Color.TryParse(Color, out var parsed)
@@ -106,6 +107,9 @@ internal sealed class LegendRowViewModel : ViewModelBase
 
     /// <summary>The row label; also the row's accessible name.</summary>
     public string Label { get; }
+
+    /// <summary>What names the row to a tool and to the other panels: its label in English (<see cref="LegendEntry.Label"/>).</summary>
+    public string Key => _entry.Label;
 
     /// <summary>The swatch brush; transparent for a row without a colour.</summary>
     public IBrush Swatch { get; }

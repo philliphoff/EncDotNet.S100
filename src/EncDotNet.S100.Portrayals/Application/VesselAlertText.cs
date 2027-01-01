@@ -3,7 +3,8 @@ using System.Globalization;
 namespace EncDotNet.S100.Portrayals.Application;
 
 /// <summary>
-/// The labels of a close approach alert as composite format strings, English
+/// The labels drawn beside vessels, of a close approach alert and of a vessel
+/// that stopped reporting, as composite format strings, English
 /// by default, so a host can give them in its own language.
 /// </summary>
 public sealed record VesselAlertText
@@ -19,6 +20,18 @@ public sealed record VesselAlertText
 
     /// <summary>The line between the two predicted positions; {0} is its length in nautical miles.</summary>
     public string LinkFormat { get; init; } = "Predicted {0:0.00} NM";
+
+    /// <summary>How long ago a vessel that stopped reporting was last heard, under a minute.</summary>
+    public string AgeUnderMinute { get; init; } = "<1m";
+
+    /// <summary>How long ago it was last heard; {0} is whole minutes.</summary>
+    public string AgeMinutesFormat { get; init; } = "{0}m";
+
+    /// <summary>How long ago it was last heard; {0} is whole hours.</summary>
+    public string AgeHoursFormat { get; init; } = "{0}h";
+
+    /// <summary>How long ago it was last heard; {0} is whole days.</summary>
+    public string AgeDaysFormat { get; init; } = "{0}d";
 
     /// <summary>The culture of the numbers.</summary>
     public IFormatProvider FormatProvider { get; init; } = CultureInfo.InvariantCulture;

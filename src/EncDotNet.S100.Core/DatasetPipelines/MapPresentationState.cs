@@ -91,6 +91,7 @@ public sealed class MapPresentationState
         Mariner = mariner ?? source.Mariner;
         DepthAdjustment = source.DepthAdjustment;
         DisplayTimeZone = source.DisplayTimeZone;
+        Localize = source.Localize;
         SafetyContourHalo = source.SafetyContourHalo;
         MapId = source.MapId;
     }
@@ -111,6 +112,12 @@ public sealed class MapPresentationState
         : this(source)
     {
         DisplayTimeZone = displayTimeZone;
+    }
+
+    private MapPresentationState(MapPresentationState source, Func<LocalizableText, string>? localize)
+        : this(source)
+    {
+        Localize = localize;
     }
 
     private MapPresentationState(MapPresentationState source, bool safetyContourHalo)
@@ -153,6 +160,19 @@ public sealed class MapPresentationState
         ArgumentNullException.ThrowIfNull(displayTimeZone);
         return new(this, displayTimeZone);
     }
+
+    /// <summary>
+    /// Gives the words a library draws on the chart in the user's language
+    /// (<see cref="RenderContext.Localize"/>); <see langword="null"/> (the
+    /// default) for English.
+    /// </summary>
+    public Func<LocalizableText, string>? Localize { get; }
+
+    /// <summary>
+    /// Returns a copy of this snapshot with <see cref="Localize"/> replaced.
+    /// </summary>
+    /// <param name="localize">Gives a library's text in the user's language, or <see langword="null"/> for English.</param>
+    public MapPresentationState WithLocalize(Func<LocalizableText, string>? localize) => new(this, localize);
 
     /// <summary>
     /// Returns a copy of this snapshot with <see cref="Palette"/> replaced.
@@ -277,6 +297,7 @@ public sealed class MapPresentationState
             Mariner = Mariner,
             DepthAdjustment = DepthAdjustment,
             DisplayTimeZone = DisplayTimeZone,
+            Localize = Localize,
             SafetyContourHalo = SafetyContourHalo,
             MapId = MapId,
         };

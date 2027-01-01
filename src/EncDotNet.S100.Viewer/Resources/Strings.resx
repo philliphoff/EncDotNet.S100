@@ -228,66 +228,6 @@
     <value>Arrows</value>
     <comment>Name of a part of a surface current dataset that can be switched on or off: the arrows showing the current's direction and speed.</comment>
   </data>
-  <data name="SubLayer_Weather_WaveHeight" xml:space="preserve">
-    <value>Wave height</value>
-    <comment>Weather sub-layer name (#1072): the significant wave height colour fill.</comment>
-  </data>
-  <data name="SubLayer_Weather_WindSpeed" xml:space="preserve">
-    <value>Wind speed</value>
-    <comment>Weather sub-layer name (#1072): the Beaufort wind speed colour fill.</comment>
-  </data>
-  <data name="SubLayer_Weather_WindBarbs" xml:space="preserve">
-    <value>Wind barbs</value>
-    <comment>Weather sub-layer name (#1072).</comment>
-  </data>
-  <data name="SubLayer_Weather_WaveDirection" xml:space="preserve">
-    <value>Wave direction</value>
-    <comment>Weather sub-layer name (#1072): the wave direction arrows.</comment>
-  </data>
-  <data name="SubLayer_Weather_Isobars" xml:space="preserve">
-    <value>Isobars</value>
-    <comment>Weather sub-layer name (#1072): mean sea level pressure isobars every 4 hPa.</comment>
-  </data>
-  <data name="SubLayer_Weather_SeaTemperature" xml:space="preserve">
-    <value>Sea surface temperature</value>
-    <comment>Weather sub-layer name (#1227): the sea surface temperature colour fill.</comment>
-  </data>
-  <data name="SubLayer_Weather_Isotherms" xml:space="preserve">
-    <value>Isotherms</value>
-    <comment>Weather sub-layer name (#1227): sea surface temperature isotherms every 2 °C.</comment>
-  </data>
-  <data name="SubLayer_Weather_Currents" xml:space="preserve">
-    <value>Currents</value>
-    <comment>Weather sub-layer name (#1228): surface current arrows from an ocean model, altimetry or HF radar.</comment>
-  </data>
-  <data name="SubLayer_Weather_Visibility" xml:space="preserve">
-    <value>Visibility</value>
-    <comment>Weather sub-layer name (#1229): the fill of forecast restricted visibility (very poor, poor, moderate).</comment>
-  </data>
-  <data name="SubLayer_Weather_FreezingSpray" xml:space="preserve">
-    <value>Freezing spray</value>
-    <comment>Weather sub-layer name (#1231): the fill of vessel icing risk (light, moderate, heavy, extreme) derived from wind, air and sea temperature.</comment>
-  </data>
-  <data name="SubLayer_Weather_AirTemperature" xml:space="preserve">
-    <value>Air temperature</value>
-    <comment>Weather sub-layer name (#1231): dashed 2 m air temperature isotherms every 5 °C.</comment>
-  </data>
-  <data name="SubLayer_Weather_Precipitation" xml:space="preserve">
-    <value>Precipitation</value>
-    <comment>Weather sub-layer name (#1230): the precipitation rate fill in rain radar colours.</comment>
-  </data>
-  <data name="SubLayer_Weather_PrecipitationAmount" xml:space="preserve">
-    <value>Precipitation amount</value>
-    <comment>Weather sub-layer name (#1321): the accumulated precipitation fill over each step's period, on the rain radar ramp.</comment>
-  </data>
-  <data name="SubLayer_Weather_ThunderstormRisk" xml:space="preserve">
-    <value>Thunderstorm risk</value>
-    <comment>Weather sub-layer name (#1230): the fill of convective available potential energy (CAPE) from 1000 J/kg.</comment>
-  </data>
-  <data name="SubLayer_Weather_CloudCover" xml:space="preserve">
-    <value>Cloud cover</value>
-    <comment>Weather sub-layer name (#1230): the grey veil of total cloud cover from 25 %.</comment>
-  </data>
   <data name="Tooltip_ToggleSubLayerVisibility" xml:space="preserve">
     <value>Show or hide this sub-layer</value>
   </data>
@@ -10023,6 +9963,22 @@
   <data name="Map_VesselLinkFormat" xml:space="preserve">
     <value>Predicted {0:0.00} NM</value>
     <comment>Safety: Label on the line between two vessels that will pass close. {0}: predicted closest distance in nautical miles. "Predicted" describes the distance.</comment>
+  </data>
+  <data name="Map_VesselAgeUnderMinute" xml:space="preserve">
+    <value>&lt;1m</value>
+    <comment>Safety: Drawn on the map, in very little space, in brackets after the name of a vessel that stopped reporting: how long ago it was last heard. Less than one minute.</comment>
+  </data>
+  <data name="Map_VesselAgeMinutesFormat" xml:space="preserve">
+    <value>{0}m</value>
+    <comment>Safety: Drawn on the map, in very little space, in brackets after the name of a vessel that stopped reporting: how long ago it was last heard. {0}: whole minutes. "m" is minutes, not metres.</comment>
+  </data>
+  <data name="Map_VesselAgeHoursFormat" xml:space="preserve">
+    <value>{0}h</value>
+    <comment>Safety: Drawn on the map, in very little space, in brackets after the name of a vessel that stopped reporting: how long ago it was last heard. {0}: whole hours.</comment>
+  </data>
+  <data name="Map_VesselAgeDaysFormat" xml:space="preserve">
+    <value>{0}d</value>
+    <comment>Safety: Drawn on the map, in very little space, in brackets after the name of a vessel that stopped reporting: how long ago it was last heard. {0}: whole days.</comment>
   </data>
   <data name="ExportDialog_Version" xml:space="preserve">
     <value>Version</value>

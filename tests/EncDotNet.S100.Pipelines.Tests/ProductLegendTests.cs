@@ -134,7 +134,7 @@ public sealed class ProductLegendTests
             Assert.Equal(isolines.Ink.ToHex(), row.Line.Color);
             Assert.Equal(S104CoverageStyle.Palette.Resolve(S104CoverageStyle.InkToken, palette).ToHex(), row.Line.Color);
             Assert.NotEmpty(row.Line.Dashes);
-            Assert.Equal(S104CoverageStyle.LegendCaption, isolines.LegendCaption);
+            Assert.Equal(S104CoverageStyle.LegendCaption.ToString(), isolines.LegendCaption);
         }
         finally
         {

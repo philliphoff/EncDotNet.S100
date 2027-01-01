@@ -11,6 +11,7 @@ using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.Pipelines.Interoperability;
 using EncDotNet.S100.Datasets.S101;
 using EncDotNet.S100.Datasets.S57;
+using EncDotNet.S100.Datasets.Weather;
 using EncDotNet.S100.Pipelines.Vector;
 using EncDotNet.S100.Portrayals;
 using EncDotNet.S100.Renderers.Mapsui;
@@ -1825,26 +1826,10 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapDepthAdj
     /// new processor that forgets to add a translation still shows
     /// something readable.
     /// </summary>
-    internal static string ResolveSubLayerDisplayName(string key) => key switch
-    {
-        "s111.arrows" => Strings.SubLayer_S111_Arrows,
-        "weather.wave.height" => Strings.SubLayer_Weather_WaveHeight,
-        "weather.wind.speed" => Strings.SubLayer_Weather_WindSpeed,
-        "weather.wind.barbs" => Strings.SubLayer_Weather_WindBarbs,
-        "weather.wave.direction" => Strings.SubLayer_Weather_WaveDirection,
-        "weather.pressure.isobars" => Strings.SubLayer_Weather_Isobars,
-        "weather.sea.temperature" => Strings.SubLayer_Weather_SeaTemperature,
-        "weather.sea.temperature.isotherms" => Strings.SubLayer_Weather_Isotherms,
-        "weather.current.arrows" => Strings.SubLayer_Weather_Currents,
-        "weather.visibility" => Strings.SubLayer_Weather_Visibility,
-        "weather.spray" => Strings.SubLayer_Weather_FreezingSpray,
-        "weather.air.temperature.isotherms" => Strings.SubLayer_Weather_AirTemperature,
-        "weather.precipitation" => Strings.SubLayer_Weather_Precipitation,
-        "weather.precipitation.amount" => Strings.SubLayer_Weather_PrecipitationAmount,
-        "weather.cape" => Strings.SubLayer_Weather_ThunderstormRisk,
-        "weather.cloud" => Strings.SubLayer_Weather_CloudCover,
-        _ => key,
-    };
+    internal static string ResolveSubLayerDisplayName(string key) =>
+        string.Equals(key, "s111.arrows", StringComparison.Ordinal) ? Strings.SubLayer_S111_Arrows
+        : WeatherCoverageStyle.NameOfLayer(key) is { } name ? LocalizedText.Of(name)
+        : key;
 
     private void SubscribeEntry(DatasetEntry entry)
     {

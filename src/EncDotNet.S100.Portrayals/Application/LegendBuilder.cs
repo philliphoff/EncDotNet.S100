@@ -1,3 +1,4 @@
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines.Portrayal;
 using EncDotNet.S100.Pipelines;
 
@@ -51,7 +52,15 @@ public sealed class LegendBuilder
     /// <param name="label">The row's label.</param>
     /// <param name="transparency">The fill's transparency, 0 (opaque) to 1, or <see langword="null"/> for opaque.</param>
     /// <exception cref="KeyNotFoundException">The palette has no such token.</exception>
-    public SwatchLegendEntry Swatch(string colorToken, string label, double? transparency = null)
+    public SwatchLegendEntry Swatch(string colorToken, string label, double? transparency = null) =>
+        Swatch(colorToken, Literal(label), transparency);
+
+    /// <summary>A colour swatch row, e.g. a band of a fill.</summary>
+    /// <param name="colorToken">The fill's colour token.</param>
+    /// <param name="label">The row's label, as a text that can be asked for in another language.</param>
+    /// <param name="transparency">The fill's transparency, 0 (opaque) to 1, or <see langword="null"/> for opaque.</param>
+    /// <exception cref="KeyNotFoundException">The palette has no such token.</exception>
+    public SwatchLegendEntry Swatch(string colorToken, LocalizableText label, double? transparency = null)
     {
         ArgumentNullException.ThrowIfNull(label);
         return new SwatchLegendEntry(Color(colorToken, transparency), label);
@@ -63,7 +72,16 @@ public sealed class LegendBuilder
     /// <param name="outline">The outline, from <see cref="Sample(ComplexLineStyle)"/> or <see cref="Sample(string, double, double, double)"/>.</param>
     /// <param name="transparency">The fill's transparency, 0 (opaque) to 1, or <see langword="null"/> for opaque.</param>
     /// <exception cref="KeyNotFoundException">The palette has no such token.</exception>
-    public SwatchLegendEntry Area(string fillToken, string label, LegendLineSample outline, double? transparency = null)
+    public SwatchLegendEntry Area(string fillToken, string label, LegendLineSample outline, double? transparency = null) =>
+        Area(fillToken, Literal(label), outline, transparency);
+
+    /// <summary>An area row: a swatch of the fill inside the area's outline, e.g. a cyclone's cone.</summary>
+    /// <param name="fillToken">The fill's colour token.</param>
+    /// <param name="label">The row's label, as a text that can be asked for in another language.</param>
+    /// <param name="outline">The outline, from <see cref="Sample(ComplexLineStyle)"/> or <see cref="Sample(string, double, double, double)"/>.</param>
+    /// <param name="transparency">The fill's transparency, 0 (opaque) to 1, or <see langword="null"/> for opaque.</param>
+    /// <exception cref="KeyNotFoundException">The palette has no such token.</exception>
+    public SwatchLegendEntry Area(string fillToken, LocalizableText label, LegendLineSample outline, double? transparency = null)
     {
         ArgumentNullException.ThrowIfNull(label);
         ArgumentNullException.ThrowIfNull(outline);
@@ -75,7 +93,15 @@ public sealed class LegendBuilder
     /// <param name="label">The row's label.</param>
     /// <exception cref="InvalidOperationException">The builder has no symbol provider.</exception>
     /// <exception cref="KeyNotFoundException">The provider has no such symbol.</exception>
-    public SymbolLegendEntry Symbol(string symbolName, string label)
+    public SymbolLegendEntry Symbol(string symbolName, string label) =>
+        Symbol(symbolName, Literal(label));
+
+    /// <summary>A point symbol row.</summary>
+    /// <param name="symbolName">The symbol's name, resolved by the builder's symbol provider.</param>
+    /// <param name="label">The row's label, as a text that can be asked for in another language.</param>
+    /// <exception cref="InvalidOperationException">The builder has no symbol provider.</exception>
+    /// <exception cref="KeyNotFoundException">The provider has no such symbol.</exception>
+    public SymbolLegendEntry Symbol(string symbolName, LocalizableText label)
     {
         ArgumentNullException.ThrowIfNull(label);
         return new SymbolLegendEntry(ResolveSymbol(symbolName), label);
@@ -85,7 +111,14 @@ public sealed class LegendBuilder
     /// <param name="style">The line style the portrayal draws with.</param>
     /// <param name="label">The row's label.</param>
     /// <exception cref="KeyNotFoundException">The palette or symbol provider lacks one of the style's tokens or symbols.</exception>
-    public LineLegendEntry Line(ComplexLineStyle style, string label)
+    public LineLegendEntry Line(ComplexLineStyle style, string label) =>
+        Line(style, Literal(label));
+
+    /// <summary>A line row: a sample of a complex line style with its symbols.</summary>
+    /// <param name="style">The line style the portrayal draws with.</param>
+    /// <param name="label">The row's label, as a text that can be asked for in another language.</param>
+    /// <exception cref="KeyNotFoundException">The palette or symbol provider lacks one of the style's tokens or symbols.</exception>
+    public LineLegendEntry Line(ComplexLineStyle style, LocalizableText label)
     {
         ArgumentNullException.ThrowIfNull(label);
         return new LineLegendEntry(Sample(style), label);
@@ -98,7 +131,17 @@ public sealed class LegendBuilder
     /// <param name="dashLength">The dash length in millimetres; 0 for a solid line.</param>
     /// <param name="gapLength">The gap between dashes in millimetres; 0 for a solid line.</param>
     /// <exception cref="KeyNotFoundException">The palette has no such token.</exception>
-    public LineLegendEntry Line(string colorToken, double width, string label, double dashLength = 0, double gapLength = 0)
+    public LineLegendEntry Line(string colorToken, double width, string label, double dashLength = 0, double gapLength = 0) =>
+        Line(colorToken, width, Literal(label), dashLength, gapLength);
+
+    /// <summary>A line row for a simple line: one colour and width, solid or dashed.</summary>
+    /// <param name="colorToken">The line's colour token.</param>
+    /// <param name="width">The pen width in millimetres.</param>
+    /// <param name="label">The row's label, as a text that can be asked for in another language.</param>
+    /// <param name="dashLength">The dash length in millimetres; 0 for a solid line.</param>
+    /// <param name="gapLength">The gap between dashes in millimetres; 0 for a solid line.</param>
+    /// <exception cref="KeyNotFoundException">The palette has no such token.</exception>
+    public LineLegendEntry Line(string colorToken, double width, LocalizableText label, double dashLength = 0, double gapLength = 0)
     {
         ArgumentNullException.ThrowIfNull(label);
         return new LineLegendEntry(Sample(colorToken, width, dashLength, gapLength), label);
@@ -173,5 +216,11 @@ public sealed class LegendBuilder
             throw new InvalidOperationException($"The legend has no symbol provider to draw '{name}' from.");
         return _symbols(name)
             ?? throw new KeyNotFoundException($"The symbol provider has no symbol '{name}'.");
+    }
+
+    private static LocalizableText Literal(string label)
+    {
+        ArgumentNullException.ThrowIfNull(label);
+        return LocalizableText.Literal(label);
     }
 }

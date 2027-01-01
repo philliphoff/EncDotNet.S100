@@ -1,3 +1,4 @@
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Pipelines.Coverage;
 
@@ -35,17 +36,17 @@ public sealed class PrecipitationAmountStyle : WeatherCoverageStyle
     /// <summary>The bands, least first, in kg m⁻² (millimetres).</summary>
     public static IReadOnlyList<WeatherBand> Bands { get; } =
     [
-        Band(LeastMillimetres, 1, 1, "0.2 to 1 mm"),
-        Band(1, 2.5, 2, "1 to 2.5 mm"),
-        Band(2.5, 10, 3, "2.5 to 10 mm"),
-        Band(10, 25, 4, "10 to 25 mm"),
-        Band(25, 50, 5, "25 to 50 mm"),
-        Band(50, double.PositiveInfinity, 6, "50 mm and more"),
+        Band(LeastMillimetres, 1, 1, WeatherText.Of("PrecipitationAmount_Range", "0.2", "1")),
+        Band(1, 2.5, 2, WeatherText.Of("PrecipitationAmount_Range", "1", "2.5")),
+        Band(2.5, 10, 3, WeatherText.Of("PrecipitationAmount_Range", "2.5", "10")),
+        Band(10, 25, 4, WeatherText.Of("PrecipitationAmount_Range", "10", "25")),
+        Band(25, 50, 5, WeatherText.Of("PrecipitationAmount_Range", "25", "50")),
+        Band(50, double.PositiveInfinity, 6, WeatherText.Of("PrecipitationAmount_More", "50")),
     ];
 
     /// <summary>Creates the style, with the Day palette active.</summary>
     public PrecipitationAmountStyle()
-        : base(Key, "Precipitation amount", WeatherLayerKind.Fill, WeatherParameters.PrecipitationAmount, null,
+        : base(Key, WeatherText.Of("Layer_PrecipitationAmount"), WeatherLayerKind.Fill, WeatherParameters.PrecipitationAmount, null,
             isVisibleByDefault: false, clipToWater: true)
     {
     }
@@ -53,6 +54,6 @@ public sealed class PrecipitationAmountStyle : WeatherCoverageStyle
     /// <inheritdoc/>
     public override CoverageColorScheme ResolveColorScheme(MarinerSettings settings) => BuildColorScheme(Bands);
 
-    private static WeatherBand Band(double fromMillimetres, double toMillimetres, int band, string label) =>
+    private static WeatherBand Band(double fromMillimetres, double toMillimetres, int band, LocalizableText label) =>
         new((float)fromMillimetres, (float)toMillimetres, WeatherPalette.PrecipitationToken(band), label);
 }

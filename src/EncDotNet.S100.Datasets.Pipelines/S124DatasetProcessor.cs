@@ -186,15 +186,15 @@ public sealed class S124DatasetProcessor : VectorDatasetProcessor<S124Feature>
         var rows = new List<LegendEntry>();
         if (lines.FirstOrDefault(l =>
                 l.LineColor is not null && l.LineStyleReference is null or LineInstruction.SimpleLineStyleReference) is { } outline)
-            rows.Add(CatalogueLegendBuilder.Area("Warning area", legend.Sample(outline)) with { FeatureType = WarningFeatureType });
+            rows.Add(CatalogueLegendBuilder.Area(LegendText.Of("S124_Area"), legend.Sample(outline)) with { FeatureType = WarningFeatureType });
         if (lines.Any(l => l.LineStyleReference == WarningLineStyle))
-            TryAdd(() => legend.Line(WarningLineStyle, "Warning line or restricted area"));
+            TryAdd(() => legend.Line(WarningLineStyle, LegendText.Of("S124_Line")));
         if (symbols.Contains(WarningSymbol))
-            TryAdd(() => legend.Symbol(WarningSymbol, "Warning position"));
+            TryAdd(() => legend.Symbol(WarningSymbol, LegendText.Of("S124_Position")));
         if (symbols.Contains(WarningAreaSymbol))
-            TryAdd(() => legend.Symbol(WarningAreaSymbol, "Warning area mark"));
+            TryAdd(() => legend.Symbol(WarningAreaSymbol, LegendText.Of("S124_AreaMark")));
         if (symbols.Contains(ApproximatePositionSymbol))
-            TryAdd(() => legend.Symbol(ApproximatePositionSymbol, "Approximate position"));
+            TryAdd(() => legend.Symbol(ApproximatePositionSymbol, LegendText.Of("S124_ApproximatePosition")));
         return rows;
 
         // A missing catalogue asset drops its row rather than the portrayal.

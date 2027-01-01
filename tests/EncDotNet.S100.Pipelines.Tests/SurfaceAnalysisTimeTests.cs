@@ -152,8 +152,8 @@ public sealed class SurfaceAnalysisTimeTests
     [Fact]
     public void The_age_reads_to_the_nearest_hour()
     {
-        Assert.Equal("10 h old", SurfaceAnalysisStyle.FormatAge(TimeSpan.FromHours(9.9)));
-        Assert.Equal("9 h old", SurfaceAnalysisStyle.FormatAge(TimeSpan.FromHours(9.4)));
-        Assert.Equal("6 h old", SurfaceAnalysisStyle.FormatAge(TimeSpan.FromHours(6)));
+        Assert.Equal("10 h old", SurfaceAnalysisStyle.FormatAge(TimeSpan.FromHours(9.9)).ToString());
+        Assert.Equal("9 h old", SurfaceAnalysisStyle.FormatAge(TimeSpan.FromHours(9.4)).ToString());
+        Assert.Equal("6 h old", SurfaceAnalysisStyle.FormatAge(TimeSpan.FromHours(6)).ToString());
     }
 }

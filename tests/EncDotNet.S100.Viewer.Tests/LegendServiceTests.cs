@@ -395,7 +395,8 @@ public sealed class LegendServiceTests
     }
 
     internal static LayerStackEntry VectorEntry(
-        string datasetId, string spec, string layerKey, string layerName, S98DisplayPlane plane, IReadOnlyList<LegendEntry>? legend)
+        string datasetId, string spec, string layerKey, string layerName, S98DisplayPlane plane, IReadOnlyList<LegendEntry>? legend,
+        EncDotNet.S100.Core.LocalizableText? title = null)
     {
         var subLayer = new VectorSubLayer
         {
@@ -405,6 +406,7 @@ public sealed class LegendServiceTests
             Plane = plane,
             SourceFeatureType = layerKey,
             Legend = legend,
+            LegendTitleText = title,
         };
         var result = new VectorPortrayalResult
         {

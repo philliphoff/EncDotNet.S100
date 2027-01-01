@@ -39,9 +39,9 @@ public sealed class WaveDirectionStyle : WeatherCoverageStyle
     /// <summary>The symbol bands, in metres.</summary>
     public static IReadOnlyList<SymbolBand> Bands { get; } =
     [
-        new() { MinValue = MinimumHeight, MaxValue = 1.5f, SymbolRef = ArrowSymbol, ScaleFactor = 0.5f, Label = "Under 1.5 m" },
+        new() { MinValue = MinimumHeight, MaxValue = 1.5f, SymbolRef = ArrowSymbol, ScaleFactor = 0.5f, LabelText = WeatherText.Of("Height_Under", "1.5") },
         new() { MinValue = 1.5f, MaxValue = 6f, SymbolRef = ArrowSymbol, ScaleByValue = true, ScaleFactor = 1f / 3f, Label = "1.5–6 m" },
-        new() { MinValue = 6f, MaxValue = float.PositiveInfinity, SymbolRef = ArrowSymbol, ScaleFactor = 2f, Label = "6 m and higher" },
+        new() { MinValue = 6f, MaxValue = float.PositiveInfinity, SymbolRef = ArrowSymbol, ScaleFactor = 2f, LabelText = WeatherText.Of("Height_Higher", "6") },
     ];
 
     private static readonly CoverageSymbolScheme Scheme = new()
@@ -55,7 +55,7 @@ public sealed class WaveDirectionStyle : WeatherCoverageStyle
 
     /// <summary>Creates the style, with the Day palette active.</summary>
     public WaveDirectionStyle()
-        : base(Key, "Wave direction", WeatherLayerKind.Symbols, WeatherParameters.WaveHeight,
+        : base(Key, WeatherText.Of("Layer_WaveDirection"), WeatherLayerKind.Symbols, WeatherParameters.WaveHeight,
             WeatherParameters.WaveDirection, isVisibleByDefault: false)
     {
     }

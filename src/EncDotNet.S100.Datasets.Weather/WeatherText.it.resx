@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <data name="Layer_WaveHeight" xml:space="preserve">
+    <value>Altezza delle onde</value>
+    <comment>machine b639122e</comment>
+  </data>
+  <data name="Layer_WindSpeed" xml:space="preserve">
+    <value>Velocità del vento</value>
+    <comment>machine e74c158e</comment>
+  </data>
+  <data name="Layer_WindBarbs" xml:space="preserve">
+    <value>Barbe del vento</value>
+    <comment>machine 549e4a25</comment>
+  </data>
+  <data name="Layer_WaveDirection" xml:space="preserve">
+    <value>Direzione delle onde</value>
+    <comment>machine 95b9fdef</comment>
+  </data>
+  <data name="Layer_Isobars" xml:space="preserve">
+    <value>Isobare</value>
+    <comment>machine 116db104</comment>
+  </data>
+  <data name="Layer_SeaTemperature" xml:space="preserve">
+    <value>Temperatura superficiale del mare</value>
+    <comment>machine 019c833c</comment>
+  </data>
+  <data name="Layer_Isotherms" xml:space="preserve">
+    <value>Isoterme</value>
+    <comment>machine a7e28cc9</comment>
+  </data>
+  <data name="Layer_Currents" xml:space="preserve">
+    <value>Correnti</value>
+    <comment>machine 964d940b</comment>
+  </data>
+  <data name="Layer_Visibility" xml:space="preserve">
+    <value>Visibilità</value>
+    <comment>machine 7448611d</comment>
+  </data>
+  <data name="Layer_FreezingSpray" xml:space="preserve">
+    <value>Spruzzi congelanti</value>
+    <comment>machine 36afc5d9</comment>
+  </data>
+  <data name="Layer_AirTemperature" xml:space="preserve">
+    <value>Temperatura dell’aria</value>
+    <comment>machine 34790148</comment>
+  </data>
+  <data name="Layer_Precipitation" xml:space="preserve">
+    <value>Precipitazioni</value>
+    <comment>machine 123c1648</comment>
+  </data>
+  <data name="Layer_PrecipitationAmount" xml:space="preserve">
+    <value>Quantità di precipitazioni</value>
+    <comment>machine c941cbbf</comment>
+  </data>
+  <data name="Layer_ThunderstormRisk" xml:space="preserve">
+    <value>Rischio di temporali</value>
+    <comment>machine b0849fc0</comment>
+  </data>
+  <data name="Layer_CloudCover" xml:space="preserve">
+    <value>Copertura nuvolosa</value>
+    <comment>machine 991ec505</comment>
+  </data>
+</root>

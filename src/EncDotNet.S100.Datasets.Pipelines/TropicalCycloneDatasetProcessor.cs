@@ -262,7 +262,7 @@ public sealed class TropicalCycloneDatasetProcessor :
         var palette = context?.Palette ?? PaletteType.Day;
         var zone = context?.DisplayTimeZone ?? TimeZoneInfo.Utc;
         var drawn = Draw(context);
-        var (areas, track) = BuildInstructions(drawn, palette, zone, CultureInfo.CurrentCulture, context?.EcdisDisplay);
+        var (areas, track) = BuildInstructions(drawn, palette, zone, CultureInfo.CurrentCulture, context);
         VectorSubLayer[] subLayers =
         [
             new VectorSubLayer
@@ -274,6 +274,7 @@ public sealed class TropicalCycloneDatasetProcessor :
                 WithinPlanePriority = TropicalCycloneStyle.AreasPriority,
                 SourceFeatureType = TropicalCycloneStyle.AreasLayerKey,
                 Legend = TropicalCycloneStyle.BuildAreasLegend(palette),
+                LegendTitleText = WeatherCoverageStyle.NameOfLayer(TropicalCycloneStyle.AreasLayerKey),
             },
             new VectorSubLayer
             {
@@ -284,6 +285,7 @@ public sealed class TropicalCycloneDatasetProcessor :
                 WithinPlanePriority = TropicalCycloneStyle.TrackPriority,
                 SourceFeatureType = TropicalCycloneStyle.TrackLayerKey,
                 Legend = TropicalCycloneStyle.BuildTrackLegend(palette),
+                LegendTitleText = WeatherCoverageStyle.NameOfLayer(TropicalCycloneStyle.TrackLayerKey),
             },
         ];
 
@@ -350,7 +352,7 @@ public sealed class TropicalCycloneDatasetProcessor :
 
         var palette = context?.Palette ?? PaletteType.Day;
         var (areas, track) = BuildInstructions(
-            drawn, palette, context?.DisplayTimeZone ?? TimeZoneInfo.Utc, CultureInfo.CurrentCulture, context?.EcdisDisplay);
+            drawn, palette, context?.DisplayTimeZone ?? TimeZoneInfo.Utc, CultureInfo.CurrentCulture, context);
         return Task.FromResult(HeadlessVectorRenderer.Render(
             [.. areas, .. track],
             new FeatureGeometryProvider<TropicalCyclonePart>(drawn.Parts),
@@ -512,38 +514,15 @@ public sealed class TropicalCycloneDatasetProcessor :
 
     private static LocalizableText StormClassTextOf(TropicalCycloneAdvisory advisory, TropicalCycloneStormAt? storm) =>
         (storm?.Point ?? advisory.Current) is { } point
-            ? ClassTextOf(point.Classification, point.SaffirSimpsonCategory)
-            : PickText.Of("Cyclone_Class_TropicalCyclone");
-
-    // TropicalCycloneStyle.ClassName's classes.
-    internal static LocalizableText ClassTextOf(TropicalCycloneClass classification, int? saffirSimpsonCategory) =>
-        saffirSimpsonCategory is { } category and >= 1 and <= 5
-        && classification is TropicalCycloneClass.Hurricane or TropicalCycloneClass.MajorHurricane
-            or TropicalCycloneClass.Typhoon or TropicalCycloneClass.SuperTyphoon
-            ? PickText.Of("Cyclone_Class_Category", category.ToString(CultureInfo.InvariantCulture))
-            : PickText.Of(classification switch
-            {
-                TropicalCycloneClass.TropicalDepression => "Cyclone_Class_TropicalDepression",
-                TropicalCycloneClass.TropicalStorm => "Cyclone_Class_TropicalStorm",
-                TropicalCycloneClass.Hurricane or TropicalCycloneClass.MajorHurricane => "Cyclone_Class_Hurricane",
-                TropicalCycloneClass.Typhoon => "Cyclone_Class_Typhoon",
-                TropicalCycloneClass.SuperTyphoon => "Cyclone_Class_SuperTyphoon",
-                TropicalCycloneClass.SubtropicalDepression => "Cyclone_Class_SubtropicalDepression",
-                TropicalCycloneClass.SubtropicalStorm => "Cyclone_Class_SubtropicalStorm",
-                TropicalCycloneClass.PostTropical or TropicalCycloneClass.Extratropical => "Cyclone_Class_PostTropical",
-                TropicalCycloneClass.Low => "Cyclone_Class_Low",
-                TropicalCycloneClass.Disturbance => "Cyclone_Class_Disturbance",
-                TropicalCycloneClass.TropicalWave => "Cyclone_Class_TropicalWave",
-                TropicalCycloneClass.PotentialTropicalCyclone => "Cyclone_Class_PotentialTropicalCyclone",
-                _ => "Cyclone_Class_Storm",
-            });
+            ? TropicalCycloneStyle.ClassName(point.Classification, point.SaffirSimpsonCategory)
+            : TropicalCycloneStyle.UnknownClassName;
 
     /// <summary>
     /// The storm's name as the chart and the pick card spell it: the class
     /// word and the name, such as <c>HURRICANE IAN</c>.
     /// </summary>
     /// <param name="advisory">The advisory.</param>
-    public static string StormName(TropicalCycloneAdvisory advisory) => StormName(advisory, storm: null);
+    public static LocalizableText StormName(TropicalCycloneAdvisory advisory) => StormName(advisory, storm: null);
 
     /// <summary>
     /// The storm's name at a time: the class word of <paramref name="storm"/>
@@ -551,12 +530,12 @@ public sealed class TropicalCycloneDatasetProcessor :
     /// </summary>
     /// <param name="advisory">The advisory.</param>
     /// <param name="storm">The storm drawn at the view time, or null.</param>
-    public static string StormName(TropicalCycloneAdvisory advisory, TropicalCycloneStormAt? storm)
+    public static LocalizableText StormName(TropicalCycloneAdvisory advisory, TropicalCycloneStormAt? storm)
     {
         ArgumentNullException.ThrowIfNull(advisory);
-        var word = TropicalCycloneStyle.ClassWord((storm?.Point ?? advisory.Current)?.Classification ?? TropicalCycloneClass.Unknown);
-        var name = advisory.Storm.Name.Trim().ToUpperInvariant();
-        return name.Length == 0 ? $"{word} {advisory.Storm.AtcfId}" : $"{word} {name}";
+        return TropicalCycloneStyle.StormName(
+            (storm?.Point ?? advisory.Current)?.Classification ?? TropicalCycloneClass.Unknown,
+            string.IsNullOrWhiteSpace(advisory.Storm.Name) ? advisory.Storm.AtcfId : advisory.Storm.Name);
     }
 
     /// <summary>
@@ -783,7 +762,7 @@ public sealed class TropicalCycloneDatasetProcessor :
             ? advisory.ForecastTrack
             : advisory.Forecast.Select(p => p.Position).ToArray();
         if (forecastTrack.Count >= 2)
-            parts.Add(TropicalCyclonePart.Curve($"{id} track", TropicalCyclonePartKind.ForecastTrack, PickText.Of("Cyclone_Part_ForecastTrack"), forecastTrack, 14, 1));
+            parts.Add(TropicalCyclonePart.Curve($"{id} track", TropicalCyclonePartKind.ForecastTrack, TropicalCycloneStyle.ForecastTrackName, forecastTrack, 14, 1));
 
         if (past.Length > 0)
         {
@@ -791,13 +770,13 @@ public sealed class TropicalCycloneDatasetProcessor :
             if (current is not null)
                 pastLine.Add(current.Position);
             if (pastLine.Count >= 2)
-                parts.Add(TropicalCyclonePart.Curve($"{id} past track", TropicalCyclonePartKind.PastTrack, PickText.Of("Cyclone_Part_PastTrack"), pastLine, 13, 1));
+                parts.Add(TropicalCyclonePart.Curve($"{id} past track", TropicalCyclonePartKind.PastTrack, TropicalCycloneStyle.PastTrackName, pastLine, 13, 1));
         }
 
         if (advisory.Cone is { } cone && !advisory.IsFinal)
         {
             if (cone.DaysOneToThree.Count > 0)
-                parts.Add(TropicalCyclonePart.Surface($"{id} cone days 1-3", TropicalCyclonePartKind.ConeDaysOneToThree, PickText.Of("Cyclone_Part_ConeDaysOneToThree"), cone.DaysOneToThree, 11, 5));
+                parts.Add(TropicalCyclonePart.Surface($"{id} cone days 1-3", TropicalCyclonePartKind.ConeDaysOneToThree, TropicalCycloneStyle.ConeDaysOneToThreeName, cone.DaysOneToThree, 11, 5));
             if (cone.DaysFourToFive.Count > 0)
                 parts.Add(TropicalCyclonePart.Surface($"{id} cone days 4-5", TropicalCyclonePartKind.ConeDaysFourToFive, PickText.Of("Cyclone_Part_ConeDaysFourToFive"), cone.DaysFourToFive, 11, 5));
             if (cone.Surfaces.Count > 0)
@@ -813,8 +792,9 @@ public sealed class TropicalCycloneDatasetProcessor :
     // section's switches (V26) and the storm's label on the advisory's age
     // once it's stale (V29).
     private (IReadOnlyList<DrawingInstruction> Areas, IReadOnlyList<DrawingInstruction> Track) BuildInstructions(
-        Drawn drawn, PaletteType palette, TimeZoneInfo zone, CultureInfo culture, EcdisDisplaySettings? display)
+        Drawn drawn, PaletteType palette, TimeZoneInfo zone, CultureInfo culture, RenderContext? context)
     {
+        var display = context?.EcdisDisplay;
         var staleAge = drawn.StaleAge;
         var areas = new List<DrawingInstruction>();
         var track = new List<DrawingInstruction>();
@@ -867,12 +847,12 @@ public sealed class TropicalCycloneDatasetProcessor :
                             ? TropicalCycloneStyle.SymbolFor(TropicalCycloneClass.PostTropical, null, at.Position.Latitude)
                             : TropicalCycloneStyle.SymbolFor(at.Classification, at.SaffirSimpsonCategory, at.Position.Latitude),
                         estimated: storm.IsEstimated,
-                        TropicalCycloneStyle.StormLabel(Advisory.Storm, at),
-                        Advisory.IsFinal && storm.Source != TropicalCycloneStormSource.BestTrack
+                        context.TextOf(TropicalCycloneStyle.StormLabel(Advisory.Storm, at)),
+                        context.TextOf(Advisory.IsFinal && storm.Source != TropicalCycloneStormSource.BestTrack
                             ? TropicalCycloneStyle.FinalAdvisoryLabel(Advisory, zone, culture)
                             : staleAge is { } age && storm.Source != TropicalCycloneStormSource.BestTrack
                             ? TropicalCycloneStyle.StaleAdvisoryLabel(Advisory, age)
-                            : TropicalCycloneStyle.StormDetailLabel(Advisory, storm, zone, culture)));
+                            : TropicalCycloneStyle.StormDetailLabel(Advisory, storm, zone, culture))));
                     break;
             }
         }
@@ -942,7 +922,7 @@ public sealed class TropicalCycloneDatasetProcessor :
                 attributes.Add(Text(
                     "movement",
                     "Cyclone_Movement",
-                    current.MotionSpeedKnots < 1 ? PickText.Of("Cyclone_Stationary") : motion.Replace(" kt", " kn", StringComparison.Ordinal)));
+                    current.MotionSpeedKnots < 1 ? motion : motion.ToString().Replace(" kt", " kn", StringComparison.Ordinal)));
         }
 
         attributes.Add(Text("pickedPart", "Cyclone_PickedPart", part.Description));

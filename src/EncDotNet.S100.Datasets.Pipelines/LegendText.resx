@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <data name="S102_SafetyContour" xml:space="preserve">
+    <value>Safety contour</value>
+    <comment>Safety: Row in the legend: the line on a depth chart at the depth the user set. Ships should stay where the water is deeper.</comment>
+  </data>
+  <data name="S102_CoverageLimit" xml:space="preserve">
+    <value>Limit of S-102 data</value>
+    <comment>Row in the legend: the line where a detailed depth chart (S-102) ends.</comment>
+  </data>
+  <data name="S102_Relief" xml:space="preserve">
+    <value>Relief shading (display aid)</value>
+    <comment>Safety: Row in the legend: shadows that make the shape of the sea floor easier to see. A "display aid" only helps you look; it isn't part of the official chart.</comment>
+  </data>
+  <data name="S124_Area" xml:space="preserve">
+    <value>Warning area</value>
+    <comment>Row in the legend: the outline of an area a navigational warning is about.</comment>
+  </data>
+  <data name="S124_Line" xml:space="preserve">
+    <value>Warning line or restricted area</value>
+    <comment>Row in the legend: the line style used for a navigational warning about a line, or an area ships may not use freely.</comment>
+  </data>
+  <data name="S124_Position" xml:space="preserve">
+    <value>Warning position</value>
+    <comment>Row in the legend: the symbol where a navigational warning is about one position.</comment>
+  </data>
+  <data name="S124_AreaMark" xml:space="preserve">
+    <value>Warning area mark</value>
+    <comment>Row in the legend: the symbol in the middle of an area a navigational warning is about.</comment>
+  </data>
+  <data name="S124_ApproximatePosition" xml:space="preserve">
+    <value>Approximate position</value>
+    <comment>Safety: Row in the legend: the symbol where the position in a navigational warning isn't exact.</comment>
+  </data>
+  <data name="S411_StageOfDevelopment" xml:space="preserve">
+    <value>Stage of development (WMO colour code)</value>
+    <comment>Line over the colours of a sea ice chart in the legend: how old and thick the ice is. WMO is the World Meteorological Organization.</comment>
+  </data>
+  <data name="S411_TotalConcentration" xml:space="preserve">
+    <value>Total concentration (WMO colour code)</value>
+    <comment>Line over the colours of a sea ice chart in the legend: how much of the sea is covered with ice. WMO is the World Meteorological Organization.</comment>
+  </data>
+</root>

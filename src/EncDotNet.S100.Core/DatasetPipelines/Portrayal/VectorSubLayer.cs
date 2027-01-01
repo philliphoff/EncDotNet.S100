@@ -1,3 +1,4 @@
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Interoperability;
 using EncDotNet.S100.Pipelines.Vector;
 
@@ -74,14 +75,24 @@ public sealed class VectorSubLayer
     /// A one-line caption shown with <see cref="Legend"/> where the rows need
     /// a unit or a rule, or <see langword="null"/> (the default) for none.
     /// </summary>
-    public string? LegendCaption { get; init; }
+    public string? LegendCaption { get => field ?? LegendCaptionText?.ToString(); init; }
+
+    /// <summary><see cref="LegendCaption"/> as a text that can be asked for in another language, or <see langword="null"/> when it has none.</summary>
+    public LocalizableText? LegendCaptionText { get; init; }
 
     /// <summary>
     /// The title of the sub-layer's group in a legend, such as an AML family's
     /// name ("Air"), or <see langword="null"/> (the default) for
     /// <see cref="LayerName"/> without its dataset.
     /// </summary>
-    public string? LegendTitle { get; init; }
+    public string? LegendTitle { get => field ?? LegendTitleText?.ToString(); init; }
+
+    /// <summary>
+    /// <see cref="LegendTitle"/> as a text that can be asked for in another language: what the layer
+    /// shows, such as "Wave height", without the dataset's name. <see langword="null"/>
+    /// (the default) for a layer without a name in our own words.
+    /// </summary>
+    public LocalizableText? LegendTitleText { get; init; }
 
     /// <summary>
     /// The opacity the sub-layer is drawn at, 0 (invisible) to 1 (opaque, the

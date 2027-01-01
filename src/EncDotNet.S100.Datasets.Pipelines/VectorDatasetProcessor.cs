@@ -388,7 +388,7 @@ public abstract class VectorDatasetProcessor<TFeature> : IDatasetProcessor, IVec
     /// The one-line caption shown with the legend, or <see langword="null"/>
     /// (the default) for none.
     /// </summary>
-    protected virtual string? LegendCaption => null;
+    protected virtual LocalizableText? LegendCaption => null;
 
     /// <summary>
     /// Drawing instructions and their pre-resolved assets from a supplemental
@@ -638,7 +638,7 @@ public abstract class VectorDatasetProcessor<TFeature> : IDatasetProcessor, IVec
                 Plane = _authorityProvider.Current.GetDefaultPlane(Spec.Name),
                 WithinPlanePriority = 0,
                 Legend = BuildLegend(instructions, new CatalogueLegendBuilder(output.Palette, output.SymbolSvg, output.LineStyle, output.AreaFill)),
-                LegendCaption = LegendCaption,
+                LegendCaptionText = LegendCaption,
             };
 
             return new VectorPortrayalResult

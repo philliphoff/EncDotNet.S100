@@ -1,4 +1,5 @@
 using System.Globalization;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.Pipelines.Portrayal;
 using EncDotNet.S100.Datasets.TropicalCyclones;
@@ -64,7 +65,9 @@ namespace EncDotNet.S100.Datasets.Weather;
 /// Forecast points at 12 hours and every 24 hours, and the last, carry their
 /// time and wind (<see cref="ForecastLabel"/>) at 1:<see cref="ForecastTimeScaleMinimum"/>
 /// and larger. Times are written in the zone the host passes
-/// (<see cref="EncDotNet.S100.Datasets.Pipelines.RenderContext.DisplayTimeZone"/>) and the current culture.
+/// (<see cref="EncDotNet.S100.Datasets.Pipelines.RenderContext.DisplayTimeZone"/>) and the current culture,
+/// the words in the language it asks for
+/// (<see cref="EncDotNet.S100.Datasets.Pipelines.RenderContext.Localize"/>).
 /// </para>
 /// </remarks>
 public static class TropicalCycloneStyle
@@ -244,22 +247,7 @@ public static class TropicalCycloneStyle
     /// STORM, TROPICAL DEPRESSION, POST-TROPICAL and so on.
     /// </summary>
     /// <param name="classification">The class.</param>
-    public static string ClassWord(TropicalCycloneClass classification) => classification switch
-    {
-        TropicalCycloneClass.TropicalDepression => "TROPICAL DEPRESSION",
-        TropicalCycloneClass.TropicalStorm => "TROPICAL STORM",
-        TropicalCycloneClass.Hurricane or TropicalCycloneClass.MajorHurricane => "HURRICANE",
-        TropicalCycloneClass.Typhoon => "TYPHOON",
-        TropicalCycloneClass.SuperTyphoon => "SUPER TYPHOON",
-        TropicalCycloneClass.SubtropicalDepression => "SUBTROPICAL DEPRESSION",
-        TropicalCycloneClass.SubtropicalStorm => "SUBTROPICAL STORM",
-        TropicalCycloneClass.PostTropical or TropicalCycloneClass.Extratropical => "POST-TROPICAL",
-        TropicalCycloneClass.Low => "LOW",
-        TropicalCycloneClass.Disturbance => "DISTURBANCE",
-        TropicalCycloneClass.TropicalWave => "TROPICAL WAVE",
-        TropicalCycloneClass.PotentialTropicalCyclone => "POTENTIAL TROPICAL CYCLONE",
-        _ => "STORM",
-    };
+    public static LocalizableText ClassWord(TropicalCycloneClass classification) => WeatherText.Of("Map_Class_" + ClassKey(classification));
 
     /// <summary>
     /// The class for the pick card's pill: "Category 4" for a hurricane or
@@ -268,18 +256,43 @@ public static class TropicalCycloneStyle
     /// </summary>
     /// <param name="classification">The class.</param>
     /// <param name="saffirSimpsonCategory">The category, if any.</param>
-    public static string ClassName(TropicalCycloneClass classification, int? saffirSimpsonCategory)
-    {
-        if (saffirSimpsonCategory is >= 1 and <= 5
-            && classification is TropicalCycloneClass.Hurricane or TropicalCycloneClass.MajorHurricane
-                or TropicalCycloneClass.Typhoon or TropicalCycloneClass.SuperTyphoon)
-        {
-            return string.Create(CultureInfo.InvariantCulture, $"Category {saffirSimpsonCategory}");
-        }
+    public static LocalizableText ClassName(TropicalCycloneClass classification, int? saffirSimpsonCategory) =>
+        saffirSimpsonCategory is { } category and >= 1 and <= 5
+        && classification is TropicalCycloneClass.Hurricane or TropicalCycloneClass.MajorHurricane
+            or TropicalCycloneClass.Typhoon or TropicalCycloneClass.SuperTyphoon
+            ? WeatherText.Of("Cyclone_Class_Category", Number(category))
+            : WeatherText.Of("Cyclone_Class_" + ClassKey(classification));
 
-        var word = ClassWord(classification).ToLowerInvariant();
-        return char.ToUpperInvariant(word[0]) + word[1..];
-    }
+    /// <summary>The name of a storm whose class isn't known: "Tropical cyclone".</summary>
+    public static LocalizableText UnknownClassName => WeatherText.Of("Cyclone_Class_TropicalCyclone");
+
+    private static string ClassKey(TropicalCycloneClass classification) => classification switch
+    {
+        TropicalCycloneClass.TropicalDepression => "TropicalDepression",
+        TropicalCycloneClass.TropicalStorm => "TropicalStorm",
+        TropicalCycloneClass.Hurricane or TropicalCycloneClass.MajorHurricane => "Hurricane",
+        TropicalCycloneClass.Typhoon => "Typhoon",
+        TropicalCycloneClass.SuperTyphoon => "SuperTyphoon",
+        TropicalCycloneClass.SubtropicalDepression => "SubtropicalDepression",
+        TropicalCycloneClass.SubtropicalStorm => "SubtropicalStorm",
+        TropicalCycloneClass.PostTropical or TropicalCycloneClass.Extratropical => "PostTropical",
+        TropicalCycloneClass.Low => "Low",
+        TropicalCycloneClass.Disturbance => "Disturbance",
+        TropicalCycloneClass.TropicalWave => "TropicalWave",
+        TropicalCycloneClass.PotentialTropicalCyclone => "PotentialTropicalCyclone",
+        _ => "Storm",
+    };
+
+    /// <summary>
+    /// A storm's class word and name as the chart and the lists spell it, such
+    /// as <c>HURRICANE IAN</c>; the class word alone without a name.
+    /// </summary>
+    /// <param name="classification">The class.</param>
+    /// <param name="name">The storm's name, or its id.</param>
+    public static LocalizableText StormName(TropicalCycloneClass classification, string? name) =>
+        string.IsNullOrWhiteSpace(name)
+            ? ClassWord(classification)
+            : WeatherText.Of("Map_StormName", ClassWord(classification), name.Trim().ToUpperInvariant());
 
     /// <summary>
     /// The first line of the storm's label (V8): <c>HURRICANE IAN · 105 kt · 952 hPa</c>,
@@ -287,21 +300,16 @@ public static class TropicalCycloneStyle
     /// </summary>
     /// <param name="storm">The storm.</param>
     /// <param name="point">The forecast point the storm is drawn at.</param>
-    public static string StormLabel(TropicalCycloneStorm storm, TropicalCycloneForecastPoint point)
+    public static LocalizableText StormLabel(TropicalCycloneStorm storm, TropicalCycloneForecastPoint point)
     {
         ArgumentNullException.ThrowIfNull(storm);
         ArgumentNullException.ThrowIfNull(point);
-        var parts = new List<string>(3)
-        {
-            string.IsNullOrWhiteSpace(storm.Name)
-                ? ClassWord(point.Classification)
-                : $"{ClassWord(point.Classification)} {storm.Name.Trim().ToUpperInvariant()}",
-        };
+        var parts = new List<object>(3) { StormName(point.Classification, storm.Name) };
         if (point.MaxWindKnots is { } wind)
             parts.Add(string.Create(CultureInfo.InvariantCulture, $"{wind} kt"));
         if (point.PressureHectopascals is { } pressure)
             parts.Add(string.Create(CultureInfo.InvariantCulture, $"{pressure} hPa"));
-        return string.Join(" · ", parts);
+        return LocalizableText.Join(" · ", parts);
     }
 
     /// <summary>
@@ -312,14 +320,11 @@ public static class TropicalCycloneStyle
     /// <param name="point">The forecast point the storm is drawn at.</param>
     /// <param name="zone">The zone the time is written in.</param>
     /// <param name="culture">The culture the time is written in.</param>
-    public static string AdvisoryLabel(TropicalCycloneAdvisory advisory, TropicalCycloneForecastPoint point, TimeZoneInfo zone, CultureInfo culture)
+    public static LocalizableText AdvisoryLabel(TropicalCycloneAdvisory advisory, TropicalCycloneForecastPoint point, TimeZoneInfo zone, CultureInfo culture)
     {
         ArgumentNullException.ThrowIfNull(advisory);
         ArgumentNullException.ThrowIfNull(point);
-        var text = $"Adv {advisory.Advisory} · issued {ShortTime(advisory.IssueTime.UtcDateTime, zone, culture)}";
-        if (Motion(point) is { } motion)
-            text += " · " + motion;
-        return text;
+        return Line(AdvisoryOf(advisory), WeatherText.Of("Map_Issued", ShortTime(advisory.IssueTime.UtcDateTime, zone, culture)), Motion(point));
     }
 
     /// <summary>
@@ -328,10 +333,13 @@ public static class TropicalCycloneStyle
     /// </summary>
     /// <param name="advisory">The advisory.</param>
     /// <param name="age">How old the advisory is.</param>
-    public static string StaleAdvisoryLabel(TropicalCycloneAdvisory advisory, TimeSpan age)
+    public static LocalizableText StaleAdvisoryLabel(TropicalCycloneAdvisory advisory, TimeSpan age)
     {
         ArgumentNullException.ThrowIfNull(advisory);
-        return string.Create(CultureInfo.InvariantCulture, $"Adv {advisory.Advisory} · {Math.Round(age.TotalHours):0} h old · newer advisory likely");
+        return Line(
+            AdvisoryOf(advisory),
+            WeatherText.Of("Map_Age", Math.Round(age.TotalHours).ToString("0", CultureInfo.InvariantCulture)),
+            WeatherText.Of("Map_NewerLikely"));
     }
 
     /// <summary>
@@ -341,10 +349,10 @@ public static class TropicalCycloneStyle
     /// <param name="advisory">The advisory.</param>
     /// <param name="zone">The zone the time is written in.</param>
     /// <param name="culture">The culture the time is written in.</param>
-    public static string FinalAdvisoryLabel(TropicalCycloneAdvisory advisory, TimeZoneInfo zone, CultureInfo culture)
+    public static LocalizableText FinalAdvisoryLabel(TropicalCycloneAdvisory advisory, TimeZoneInfo zone, CultureInfo culture)
     {
         ArgumentNullException.ThrowIfNull(advisory);
-        return $"Final advisory issued {ShortTime(advisory.IssueTime.UtcDateTime, zone, culture)}";
+        return WeatherText.Of("Map_FinalIssued", ShortTime(advisory.IssueTime.UtcDateTime, zone, culture));
     }
 
     /// <summary>
@@ -358,23 +366,26 @@ public static class TropicalCycloneStyle
     /// <param name="storm">The storm at the time (<see cref="TropicalCycloneAdvisory.StormAt"/>).</param>
     /// <param name="zone">The zone the time is written in.</param>
     /// <param name="culture">The culture the time is written in.</param>
-    public static string StormDetailLabel(TropicalCycloneAdvisory advisory, TropicalCycloneStormAt storm, TimeZoneInfo zone, CultureInfo culture)
+    public static LocalizableText StormDetailLabel(TropicalCycloneAdvisory advisory, TropicalCycloneStormAt storm, TimeZoneInfo zone, CultureInfo culture)
     {
         ArgumentNullException.ThrowIfNull(advisory);
         ArgumentNullException.ThrowIfNull(storm);
         var point = storm.Point;
         var time = ShortTime(storm.Time, zone, culture);
-        switch (storm.Source)
+        return storm.Source switch
         {
-            case TropicalCycloneStormSource.BestTrack:
-                return $"best track {time}";
-            case TropicalCycloneStormSource.Estimated:
-                var text = $"est. {time} · Adv {advisory.Advisory}";
-                return Motion(point) is { } motion ? text + " · " + motion : text;
-            default:
-                return point.Tau == 0 ? AdvisoryLabel(advisory, point, zone, culture) : $"{time} · Adv {advisory.Advisory}";
-        }
+            TropicalCycloneStormSource.BestTrack => WeatherText.Of("Map_BestTrack", time),
+            TropicalCycloneStormSource.Estimated => Line(WeatherText.Of("Map_Estimated", time), AdvisoryOf(advisory), Motion(point)),
+            _ => point.Tau == 0 ? AdvisoryLabel(advisory, point, zone, culture) : Line(time, AdvisoryOf(advisory)),
+        };
     }
+
+    private static LocalizableText AdvisoryOf(TropicalCycloneAdvisory advisory) => WeatherText.Of("Map_Advisory", advisory.Advisory);
+
+    // A label's line: the parts there are, with a dot between.
+    private static LocalizableText Line(params IEnumerable<object?> parts) => LocalizableText.Join(" · ", parts.OfType<object>());
+
+    private static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);
 
     /// <summary>The label beside a forecast point (V9): <c>Thu 6:00 AM · 110 kt</c>.</summary>
     /// <param name="point">The forecast point.</param>
@@ -395,16 +406,16 @@ public static class TropicalCycloneStyle
     /// doesn't give it.
     /// </summary>
     /// <param name="point">The forecast point.</param>
-    public static string? Motion(TropicalCycloneForecastPoint point)
+    public static LocalizableText? Motion(TropicalCycloneForecastPoint point)
     {
         ArgumentNullException.ThrowIfNull(point);
         if (point.MotionSpeedKnots is not { } speed)
             return null;
         if (speed < 1)
-            return "stationary";
+            return WeatherText.Of("Cyclone_Stationary");
         if (point.MotionDirectionDegrees is not { } direction)
-            return string.Create(CultureInfo.InvariantCulture, $"{speed:0} kt");
-        return string.Create(CultureInfo.InvariantCulture, $"{CompassPoint(direction)} {speed:0} kt");
+            return LocalizableText.Literal(string.Create(CultureInfo.InvariantCulture, $"{speed:0} kt"));
+        return LocalizableText.Literal(string.Create(CultureInfo.InvariantCulture, $"{CompassPoint(direction)} {speed:0} kt"));
     }
 
     /// <summary>The 16-point compass name of a direction in degrees: N, NNE, NE … NNW.</summary>
@@ -530,14 +541,14 @@ public static class TropicalCycloneStyle
         var legend = new LegendBuilder(WeatherPalette.Palette, palette, WeatherCoverageStyle.Symbols.Provider);
         return
         [
-            legend.Symbol("WXTCDN", "Tropical depression"),
-            legend.Symbol("WXTCSN", "Tropical storm"),
-            legend.Symbol("WXTCHN", "Hurricane, typhoon"),
-            legend.Symbol("WXTCMN", "Major (cat. 3+)"),
-            legend.Symbol("WXTCPTN", "Post-tropical, low"),
-            legend.Symbol("WXTCHS", "Southern hemisphere"),
-            legend.Line(WeatherPalette.TropicalCycloneInkToken, TrackWidth, "Forecast track"),
-            legend.Line(WeatherPalette.TropicalCycloneInkToken, TrackWidth, "Past track", 0.2, 0.6),
+            legend.Symbol("WXTCDN", ClassName(TropicalCycloneClass.TropicalDepression, null)),
+            legend.Symbol("WXTCSN", ClassName(TropicalCycloneClass.TropicalStorm, null)),
+            legend.Symbol("WXTCHN", WeatherText.Of("Cyclone_Legend_HurricaneTyphoon")),
+            legend.Symbol("WXTCMN", WeatherText.Of("Cyclone_Legend_Major")),
+            legend.Symbol("WXTCPTN", WeatherText.Of("Cyclone_Legend_PostTropicalLow")),
+            legend.Symbol("WXTCHS", WeatherText.Of("Cyclone_Legend_SouthernHemisphere")),
+            legend.Line(WeatherPalette.TropicalCycloneInkToken, TrackWidth, ForecastTrackName),
+            legend.Line(WeatherPalette.TropicalCycloneInkToken, TrackWidth, PastTrackName, 0.2, 0.6),
         ];
     }
 
@@ -552,17 +563,26 @@ public static class TropicalCycloneStyle
         var legend = new LegendBuilder(WeatherPalette.Palette, palette, WeatherCoverageStyle.Symbols.Provider);
         const string ink = WeatherPalette.TropicalCycloneInkToken;
         // The swatches are small, so their tint is doubled to read as the map does.
-        LegendEntry Area(string token, string label, LegendLineSample outline) =>
+        LegendEntry Area(string token, LocalizableText label, LegendLineSample outline) =>
             legend.Area(token, label, outline, 1 - Math.Min(1, 2 * WeatherPalette.TropicalCycloneFillOpacity(token, palette)));
         return
         [
-            Area(WeatherPalette.TropicalCycloneConeToken, "Cone, days 1–3", legend.Sample(ink, OutlineWidth, 1.2, 0.8)),
-            Area(WeatherPalette.TropicalCycloneConeToken, "Cone, days 4–5 (stippled)", legend.Sample(ink, OutlineWidth, 0.4, 0.4)),
-            Area(WeatherPalette.TropicalCyclone34Token, "34 kt winds", legend.Sample(ink, OutlineWidth, 0.6, 0.6)),
-            Area(WeatherPalette.TropicalCyclone50Token, "50 kt winds", legend.Sample(ink, OutlineWidth)),
-            Area(WeatherPalette.TropicalCyclone64Token, "64 kt winds", legend.Sample(ink, HeavyOutlineWidth)),
+            Area(WeatherPalette.TropicalCycloneConeToken, ConeDaysOneToThreeName, legend.Sample(ink, OutlineWidth, 1.2, 0.8)),
+            Area(WeatherPalette.TropicalCycloneConeToken, WeatherText.Of("Cyclone_Legend_ConeDaysFourToFive"), legend.Sample(ink, OutlineWidth, 0.4, 0.4)),
+            Area(WeatherPalette.TropicalCyclone34Token, WeatherText.Of("Cyclone_Legend_Winds", "34"), legend.Sample(ink, OutlineWidth, 0.6, 0.6)),
+            Area(WeatherPalette.TropicalCyclone50Token, WeatherText.Of("Cyclone_Legend_Winds", "50"), legend.Sample(ink, OutlineWidth)),
+            Area(WeatherPalette.TropicalCyclone64Token, WeatherText.Of("Cyclone_Legend_Winds", "64"), legend.Sample(ink, HeavyOutlineWidth)),
         ];
     }
+
+    /// <summary>The name of the forecast track, "Forecast track".</summary>
+    public static LocalizableText ForecastTrackName => WeatherText.Of("Cyclone_ForecastTrack");
+
+    /// <summary>The name of the past track, "Past track".</summary>
+    public static LocalizableText PastTrackName => WeatherText.Of("Cyclone_PastTrack");
+
+    /// <summary>The name of the cone up to 72 hours, "Cone, days 1–3".</summary>
+    public static LocalizableText ConeDaysOneToThreeName => WeatherText.Of("Cyclone_ConeDaysOneToThree");
 
     /// <summary>The fill token of a wind radius: <see cref="WeatherPalette.TropicalCyclone34Token"/>, 50 or 64.</summary>
     /// <param name="thresholdKnots">34, 50 or 64.</param>

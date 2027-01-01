@@ -694,8 +694,8 @@ internal sealed class WatchAreaOverlayRenderer : ISkiaStyleRenderer
         using var halo = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 3f, Color = casing.WithAlpha(Alpha(0.85f * opacity)) };
         using var textFill = new SKPaint { IsAntialias = true, Color = corridor.Colour.WithAlpha(Alpha(opacity)) };
         var labelY = hy + r + 5f + font.Size;
-        canvas.DrawText(corridor.HazardLabel, hx, labelY, SKTextAlign.Center, font, halo);
-        canvas.DrawText(corridor.HazardLabel, hx, labelY, SKTextAlign.Center, font, textFill);
+        OverlayText.Draw(canvas, corridor.HazardLabel, hx, labelY, SKTextAlign.Center, font, halo);
+        OverlayText.Draw(canvas, corridor.HazardLabel, hx, labelY, SKTextAlign.Center, font, textFill);
     }
 
     private static void DrawComplianceVessel(
@@ -724,8 +724,8 @@ internal sealed class WatchAreaOverlayRenderer : ISkiaStyleRenderer
         using var halo = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 3f, Color = casing.WithAlpha(Alpha(0.85f * opacity)) };
         using var fill = new SKPaint { IsAntialias = true, Color = vessel.Colour.WithAlpha(Alpha(opacity)) };
         var labelY = y + radius + (vessel.IsSelected ? 8f : 5f) + font.Size;
-        canvas.DrawText(vessel.Label, x, labelY, SKTextAlign.Center, font, halo);
-        canvas.DrawText(vessel.Label, x, labelY, SKTextAlign.Center, font, fill);
+        OverlayText.Draw(canvas, vessel.Label, x, labelY, SKTextAlign.Center, font, halo);
+        OverlayText.Draw(canvas, vessel.Label, x, labelY, SKTextAlign.Center, font, fill);
     }
 
     private static void DrawDraft(SKCanvas canvas, WatchAreaOverlayScene.SceneDraft draft, Func<GeoPosition, Point?> toScreen, SKColor casing, float opacity)

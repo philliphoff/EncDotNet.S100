@@ -5,6 +5,7 @@ using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.TropicalCyclones;
 using EncDotNet.S100.Datasets.Weather;
 using EncDotNet.S100.Viewer.Resources;
+using EncDotNet.S100.Viewer.Services;
 
 namespace EncDotNet.S100.Viewer.Library;
 
@@ -27,10 +28,8 @@ internal static class StormItemText
     public static string Name(CollectionItem item)
     {
         ArgumentNullException.ThrowIfNull(item);
-        var word = TropicalCycloneStyle.ClassWord(ClassOf(item));
-        var name = item.Properties.GetValueOrDefault(WeatherFeedIndexer.StormNameProperty) is { Length: > 0 } n
-            ? $"{word} {n.ToUpperInvariant()}"
-            : word;
+        var name = LocalizedText.Of(TropicalCycloneStyle.StormName(
+            ClassOf(item), item.Properties.GetValueOrDefault(WeatherFeedIndexer.StormNameProperty)));
         var shortId = item.Key.Length >= 4 ? item.Key[..4].ToUpperInvariant() : item.Key.ToUpperInvariant();
         return string.Format(CultureInfo.CurrentCulture, Strings.Library_StormNameFormat, name, shortId);
     }

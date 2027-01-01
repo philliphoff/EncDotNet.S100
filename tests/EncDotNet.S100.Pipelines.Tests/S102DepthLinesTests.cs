@@ -366,7 +366,7 @@ public sealed class S102DepthLinesTests
             var off = await LegendWith(relief: false);
             var on = await LegendWith(relief: true);
 
-            Assert.DoesNotContain(off, e => e.Label == S102Relief.LegendLabel);
+            Assert.DoesNotContain(off, e => e.LabelText == S102Relief.LegendLabel);
             Assert.Equal(off.Count + 1, on.Count);
             var row = Assert.IsType<SymbolLegendEntry>(on[^1]);
             Assert.Equal("Relief shading (display aid)", row.Label);

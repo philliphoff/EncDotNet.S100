@@ -6,6 +6,18 @@ month. For package versions and release assets, see
 
 ## January 2027
 
+- **Legends and map labels in your language.** SoundCharts can now translate the
+  rows, captions and group names it words itself in the **Legend** tab: weather
+  layers, tropical cyclones, fronts and surface analyses, bathymetry, water
+  levels, currents, ice and navigational warnings. Long rows now wrap instead of
+  being cut off. On the map, it can translate a tropical cyclone's label, the
+  age of a surface analysis and how long ago a vessel was last heard. Names from
+  an official catalogue, units, and the **H** and **L** of pressure centres stay
+  as they are, and `s100` and MCP stay in English. In the libraries,
+  `LegendEntry.LabelText`, `LegendCaptionText` and `LegendTitleText` hold the
+  texts beside their English, and `RenderContext.Localize` sets the language of
+  what's drawn. The names in `TropicalCycloneStyle`, `SurfaceAnalysisStyle` and
+  the weather styles are now `LocalizableText`: call `ToString()` for English.
 - **Object information in your language.** SoundCharts can now translate the rows
   and names it words itself in **Object Information**: weather, storms, fronts,
   warnings, water levels, currents, adjusted clearances, radio schedules, weather
