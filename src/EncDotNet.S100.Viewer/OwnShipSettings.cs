@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace EncDotNet.S100.Viewer;
 
 /// <summary>
@@ -58,4 +60,32 @@ public sealed class OwnShipSettings
 
     /// <summary>The Hard rate of turn, in degrees per minute. Default 600 (10°/s).</summary>
     public double HardTurnDegreesPerMinute { get; set; } = 600.0;
+
+    /// <summary>
+    /// Whether continuous chart-based under-keel clearance and forward
+    /// look-ahead grounding monitoring is enabled for own ship (#2317).
+    /// Defaults to <see langword="true"/>.
+    /// </summary>
+    public bool LookAheadEnabled { get; set; } = true;
+
+    /// <summary>
+    /// Optional own-ship draught override in metres. When <see langword="null"/>,
+    /// own-ship look-ahead reads the shared draught from <c>SonarState</c>.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? DraftMetres { get; set; }
+
+    /// <summary>
+    /// Optional fixed squat allowance in metres for own-ship live UKC.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? SquatMetres { get; set; }
+
+    /// <summary>
+    /// Optional required under-keel clearance override in metres. When
+    /// <see langword="null"/>, own-ship look-ahead reads the shared value from
+    /// <c>SonarState</c>.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? RequiredUkcMetres { get; set; }
 }

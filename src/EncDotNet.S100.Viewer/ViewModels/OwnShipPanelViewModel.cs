@@ -4,6 +4,8 @@ using Avalonia;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
 using EncDotNet.S100.DataModel;
+using EncDotNet.S100.Navigation;
+using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Quantities;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services;
@@ -59,6 +61,7 @@ internal sealed class OwnShipPanelViewModel : ViewModelBase, IDisposable
     private readonly DispatcherTimer? _timer;
     private readonly RelayCommand[] _moveCommands;
     private readonly AsyncRelayCommand _moveToMyLocationCommand;
+    private readonly RelayCommand _showLookAheadFindingCommand;
 
     private int _dirty;
     private int _liveTickCounter;
@@ -96,6 +99,12 @@ internal sealed class OwnShipPanelViewModel : ViewModelBase, IDisposable
     private string _liveStateText = string.Empty;
     private string _liveDetailsText = string.Empty;
     private bool _isLiveFixStale;
+    private string _ukcText = Strings.OwnShipLookAhead_UkcUnknown;
+    private string _ukcBasisText = string.Empty;
+    private string _lookAheadStatusText = string.Empty;
+    private bool _isLookAheadWarning;
+    private bool _isLookAheadCritical;
+    private GeoPosition? _worstFindingPosition;
 
     /// <summary>Creates the panel over own ship's helm.</summary>
     /// <param name="provider">The live fix.</param>
@@ -162,6 +171,10 @@ internal sealed class OwnShipPanelViewModel : ViewModelBase, IDisposable
         _moveCommands = [viewCentre, routeStart, waypoint, vessel];
         _moveToMyLocationCommand = new AsyncRelayCommand(MoveToMyLocationAsync, CanMoveToMyLocation);
         MoveToMyLocationCommand = _moveToMyLocationCommand;
+        _showLookAheadFindingCommand = new RelayCommand(
+            ShowLookAheadFinding,
+            () => _worstFindingPosition.HasValue && _services.CentreOn is not null);
+        ShowLookAheadFindingCommand = _showLookAheadFindingCommand;
 
         _provider.Updated += OnProviderUpdated;
         _settings.OwnShipOverlayEnabledChanged += OnOwnShipOverlayEnabledChanged;
@@ -174,6 +187,10 @@ internal sealed class OwnShipPanelViewModel : ViewModelBase, IDisposable
             _services.SourceController.SourceChanged += OnSourceControllerChanged;
         if (_services.PositionInputs is not null)
             _services.PositionInputs.Changed += OnPositionInputsChanged;
+        if (_services.LookAhead is not null)
+            _services.LookAhead.Changed += OnLookAheadChanged;
+        if (_services.Mariner is not null)
+            _services.Mariner.Changed += OnMarinerChanged;
 
         if (Application.Current is not null)
         {
@@ -683,6 +700,85 @@ internal sealed class OwnShipPanelViewModel : ViewModelBase, IDisposable
         set => _services.MapEditor.IsFollowing = value;
     }
 
+    // ---- Live UKC & look-ahead (#2317) --------------------------------------
+
+    /// <summary>Whether own-ship chart look-ahead monitoring is wired.</summary>
+    public bool HasLookAhead => _services.LookAhead is not null;
+
+    /// <summary>Whether chart look-ahead monitoring is enabled for own ship.</summary>
+    public bool IsLookAheadEnabled
+    {
+        get => _services.LookAhead?.IsEnabled ?? _settings.OwnShipLookAheadEnabled;
+        set
+        {
+            if (_suppress)
+                return;
+            if (_services.LookAhead is { } lookAhead)
+            {
+                if (lookAhead.IsEnabled == value)
+                    return;
+                lookAhead.IsEnabled = value;
+            }
+            else
+            {
+                if (_settings.OwnShipLookAheadEnabled == value)
+                    return;
+                _settings.OwnShipLookAheadEnabled = value;
+            }
+
+            OnPropertyChanged();
+            RefreshLookAhead();
+        }
+    }
+
+    /// <summary>Current under-hull UKC formatted in the mariner's depth unit ("UKC 5.2 m" or "UKC —").</summary>
+    public string UkcText
+    {
+        get => _ukcText;
+        private set => SetProperty(ref _ukcText, value);
+    }
+
+    /// <summary>Depth basis badge ("Adjusted", "Charted only", "Datum unverified", "No chart data").</summary>
+    public string UkcBasisText
+    {
+        get => _ukcBasisText;
+        private set
+        {
+            if (SetProperty(ref _ukcBasisText, value))
+                OnPropertyChanged(nameof(HasUkcBasis));
+        }
+    }
+
+    /// <summary>Whether <see cref="UkcBasisText"/> has a badge to show.</summary>
+    public bool HasUkcBasis => _ukcBasisText.Length > 0;
+
+    /// <summary>Concise look-ahead status ("Clear", "Tight UKC ahead", "Hazard in 1m 30s").</summary>
+    public string LookAheadStatusText
+    {
+        get => _lookAheadStatusText;
+        private set => SetProperty(ref _lookAheadStatusText, value);
+    }
+
+    /// <summary>Whether the look-ahead readout should highlight in warning (amber) styling.</summary>
+    public bool IsLookAheadWarning
+    {
+        get => _isLookAheadWarning;
+        private set => SetProperty(ref _isLookAheadWarning, value);
+    }
+
+    /// <summary>Whether the look-ahead readout should highlight in critical (red) styling.</summary>
+    public bool IsLookAheadCritical
+    {
+        get => _isLookAheadCritical;
+        private set => SetProperty(ref _isLookAheadCritical, value);
+    }
+
+    /// <summary>Whether a finding position is available to centre the map on.</summary>
+    public bool HasLookAheadFinding => _worstFindingPosition.HasValue && _services.CentreOn is not null;
+
+    /// <summary>Centres the active map on the worst look-ahead finding.</summary>
+    public ICommand ShowLookAheadFindingCommand { get; }
+
     // ---- Refresh -------------------------------------------------------------
 
     /// <summary>The Gentle, Standard or Hard rate, in degrees per minute.</summary>
@@ -818,6 +914,8 @@ internal sealed class OwnShipPanelViewModel : ViewModelBase, IDisposable
 
             if (fix is not null)
                 PositionText = LatLonFormatter.Format(fix.Latitude, fix.Longitude);
+
+            RefreshLookAhead();
 
             foreach (var command in _moveCommands)
                 command.NotifyCanExecuteChanged();
@@ -1028,6 +1126,67 @@ internal sealed class OwnShipPanelViewModel : ViewModelBase, IDisposable
 
     private void OnRouteFollowerChanged(object? sender, EventArgs e) => Refresh();
 
+    private void OnLookAheadChanged(object? sender, EventArgs e) => RefreshLookAhead();
+
+    private void OnMarinerChanged(MarinerSettings settings) => RefreshLookAhead();
+
+    private void ShowLookAheadFinding()
+    {
+        if (_worstFindingPosition is { } pos)
+            _services.CentreOn?.Invoke(pos);
+    }
+
+    private void RefreshLookAhead()
+    {
+        if (_services.LookAhead is not { } lookAhead)
+            return;
+
+        var snapshot = lookAhead.Current;
+        var unit = _services.Mariner?.Current.DepthUnit ?? DepthUnit.Metres;
+        var enabled = lookAhead.IsEnabled;
+
+        var wasSuppressed = _suppress;
+        _suppress = true;
+        try
+        {
+            OnPropertyChanged(nameof(IsLookAheadEnabled));
+            if (!enabled)
+            {
+                UkcText = Strings.OwnShipLookAhead_UkcUnknown;
+                UkcBasisText = string.Empty;
+                LookAheadStatusText = Strings.OwnShipLookAhead_Off;
+                IsLookAheadWarning = false;
+                IsLookAheadCritical = false;
+                _worstFindingPosition = null;
+            }
+            else
+            {
+                var assessment = snapshot.Assessment;
+                UkcText = OwnShipLookAheadText.UnderHullUkc(assessment?.UnderHull, unit);
+                UkcBasisText = assessment is not null
+                    ? OwnShipLookAheadText.BasisLabel(assessment.UnderHull.Basis)
+                    : string.Empty;
+                LookAheadStatusText = OwnShipLookAheadText.StatusSummary(
+                    snapshot,
+                    _provider.Current is { IsStale: false });
+
+                var worst = assessment?.Findings.Count > 0 ? assessment.Findings[0] : null;
+                IsLookAheadCritical = worst?.Severity == LiveUkcSeverity.Critical
+                    || assessment?.UnderHull.Band == ClearanceBand.Below;
+                IsLookAheadWarning = !IsLookAheadCritical
+                    && (worst is not null || assessment?.UnderHull.Band == ClearanceBand.Tight);
+                _worstFindingPosition = worst?.Position;
+            }
+
+            OnPropertyChanged(nameof(HasLookAheadFinding));
+            _showLookAheadFindingCommand.NotifyCanExecuteChanged();
+        }
+        finally
+        {
+            _suppress = wasSuppressed;
+        }
+    }
+
     /// <inheritdoc />
     public void Dispose()
     {
@@ -1045,6 +1204,10 @@ internal sealed class OwnShipPanelViewModel : ViewModelBase, IDisposable
             _services.SourceController.SourceChanged -= OnSourceControllerChanged;
         if (_services.PositionInputs is not null)
             _services.PositionInputs.Changed -= OnPositionInputsChanged;
+        if (_services.LookAhead is not null)
+            _services.LookAhead.Changed -= OnLookAheadChanged;
+        if (_services.Mariner is not null)
+            _services.Mariner.Changed -= OnMarinerChanged;
         _timer?.Stop();
     }
 }

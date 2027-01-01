@@ -161,6 +161,8 @@ internal sealed class VesselListViewModel : ViewModelBase
             voyages.Changed += (_, _) => Refresh();
         if (_services.VoyageRisks is { } risks)
             risks.Changed += (_, _) => Refresh();
+        if (_services.Compliance is { } compliance)
+            compliance.Changed += (_, _) => RefreshIfNeeded();
         if (_services.Fleets is { } fleetState)
         {
             fleetState.Changed += (_, _) =>
@@ -999,6 +1001,7 @@ internal sealed class VesselListViewModel : ViewModelBase
 
                     UpdateTags(item);
                     UpdateVoyage(item);
+                    UpdateLiveUkc(item);
                 }
             }
 
@@ -1021,6 +1024,7 @@ internal sealed class VesselListViewModel : ViewModelBase
                 UpdateTags(item);
                 UpdateFleets(item, fleets, memberByMmsi);
                 UpdateVoyage(item);
+                UpdateLiveUkc(item);
             }
 
             // The layer drops a vessel two minutes after losing it, but its alert
@@ -1042,6 +1046,7 @@ internal sealed class VesselListViewModel : ViewModelBase
                 lost.Update(vessel.AsLost(), alert, MarkOf(alert.Response), _context);
                 UpdateTags(lost);
                 UpdateFleets(lost, fleets, memberByMmsi);
+                lost.SetLiveUkc(null);
             }
         }
 
@@ -1132,6 +1137,21 @@ internal sealed class VesselListViewModel : ViewModelBase
 
         // Only what needs a look; the card also says when there's nothing.
         item.SetRisk(_services.VoyageRisks?.SummaryOf(key) is { HasRisks: true } risk ? risk : null);
+    }
+
+    private void UpdateLiveUkc(VesselListItem item)
+    {
+        if (_services.Compliance is not { } compliance
+            || item.IsLost
+            || item.IsSilent
+            || item.IsUnheard
+            || item.Vessel.Mmsi is not { } mmsi)
+        {
+            item.SetLiveUkc(null);
+            return;
+        }
+
+        item.SetLiveUkc(compliance.GetLiveUkc(TargetId.ForMmsi(mmsi)));
     }
 
     private static void UpdateFleets(

@@ -51,15 +51,30 @@ internal sealed record DrawnComplianceVessel(
     bool IsSelected,
     string Label);
 
+/// <summary>A selected UKC/grounding violation's look-ahead corridor and worst hazard point drawn on the map (#2318).</summary>
+/// <param name="Key">The violation key.</param>
+/// <param name="Outline">The closed WGS-84 look-ahead corridor outline.</param>
+/// <param name="HazardPosition">Position of the worst shoal or hazard point inside the corridor, when known.</param>
+/// <param name="Severity">The violation severity.</param>
+/// <param name="HazardLabel">Optional short label at the worst shoal or hazard point.</param>
+internal sealed record DrawnComplianceCorridor(
+    ComplianceViolationKey Key,
+    IReadOnlyList<GeoPosition> Outline,
+    GeoPosition? HazardPosition,
+    ComplianceSeverity Severity,
+    string? HazardLabel);
+
 /// <summary>Snapshot of compliance highlights for the map overlay.</summary>
 /// <param name="Zones">Alerting or selected compliance zone polygons.</param>
 /// <param name="Vessels">Violating vessel rings and callout labels.</param>
+/// <param name="Corridors">Selected UKC/grounding violation look-ahead corridors and worst hazard markers.</param>
 internal sealed record DrawnCompliance(
     IReadOnlyList<DrawnComplianceZone> Zones,
-    IReadOnlyList<DrawnComplianceVessel> Vessels)
+    IReadOnlyList<DrawnComplianceVessel> Vessels,
+    IReadOnlyList<DrawnComplianceCorridor>? Corridors = null)
 {
     /// <summary>Nothing to highlight.</summary>
-    public static DrawnCompliance Empty { get; } = new([], []);
+    public static DrawnCompliance Empty { get; } = new([], [], []);
 }
 
 /// <summary>
@@ -111,6 +126,7 @@ internal sealed class WatchComplianceDrawing : IDisposable
         var zoneSet = _compliance.Zones;
         var zoneMap = new Dictionary<string, (ComplianceZone Zone, ComplianceSeverity Severity, bool IsSelected)>(StringComparer.Ordinal);
         var vessels = new List<DrawnComplianceVessel>();
+        var corridors = new List<DrawnComplianceCorridor>();
 
         foreach (var alert in _alerts.ComplianceAlerts)
         {
@@ -128,6 +144,24 @@ internal sealed class WatchComplianceDrawing : IDisposable
                 violation.Severity,
                 isSelected,
                 WatchComplianceText.Metric(violation)));
+
+            if (isSelected
+                && violation.Rule is ComplianceRuleKind.UnderKeelClearance or ComplianceRuleKind.GroundingAhead
+                && _compliance.GetLiveUkc(violation.VesselId) is { Corridor: { Outline.Count: >= 3 } corridor } assessment)
+            {
+                var matchingFinding = assessment.Findings.FirstOrDefault(
+                    f => WatchComplianceService.MapFindingToComplianceRule(f.Kind) == violation.Rule);
+                var hazardPosition = matchingFinding?.Position ?? assessment.WorstCorridorSample?.Position;
+                var hazardLabel = matchingFinding?.Clearance is { } clearance
+                    ? WatchComplianceText.ShortUkc(clearance)
+                    : WatchComplianceText.Rule(violation.Rule);
+                corridors.Add(new DrawnComplianceCorridor(
+                    violation.ViolationKey,
+                    corridor.Outline,
+                    hazardPosition,
+                    violation.Severity,
+                    hazardLabel));
+            }
 
             if (zoneSet.Find(violation.ZoneId) is { Surfaces.Count: > 0 } zone)
             {
@@ -154,9 +188,9 @@ internal sealed class WatchComplianceDrawing : IDisposable
                 .Select(z => new DrawnComplianceZone(z.Zone.Id, z.Zone.Surfaces, z.Severity, z.IsSelected, z.Zone.Name)),
         ];
 
-        var next = zones.Length == 0 && vessels.Count == 0
+        var next = zones.Length == 0 && vessels.Count == 0 && corridors.Count == 0
             ? DrawnCompliance.Empty
-            : new DrawnCompliance(zones, vessels);
+            : new DrawnCompliance(zones, vessels, corridors);
 
         if (AreEqual(Drawn, next))
             return;
@@ -166,7 +200,34 @@ internal sealed class WatchComplianceDrawing : IDisposable
     }
 
     private static bool AreEqual(DrawnCompliance a, DrawnCompliance b) =>
-        a.Zones.SequenceEqual(b.Zones) && a.Vessels.SequenceEqual(b.Vessels);
+        a.Zones.SequenceEqual(b.Zones)
+        && a.Vessels.SequenceEqual(b.Vessels)
+        && CorridorsEqual(a.Corridors, b.Corridors);
+
+    private static bool CorridorsEqual(
+        IReadOnlyList<DrawnComplianceCorridor>? a,
+        IReadOnlyList<DrawnComplianceCorridor>? b)
+    {
+        var countA = a?.Count ?? 0;
+        var countB = b?.Count ?? 0;
+        if (countA != countB)
+            return false;
+        for (var i = 0; i < countA; i++)
+        {
+            var ca = a![i];
+            var cb = b![i];
+            if (ca.Key != cb.Key
+                || ca.HazardPosition != cb.HazardPosition
+                || ca.Severity != cb.Severity
+                || ca.HazardLabel != cb.HazardLabel
+                || !ca.Outline.SequenceEqual(cb.Outline))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
 
     /// <inheritdoc />
     public void Dispose()

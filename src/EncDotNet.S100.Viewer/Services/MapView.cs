@@ -77,6 +77,7 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
     private ToolOverlayController? _toolOverlay;
     private CrossSections.CrossSectionOverlayController? _crossSectionOverlay;
     private Watch.WatchAreaOverlayController? _watchOverlay;
+    private DynamicSources.OwnShip.OwnShipLookAheadOverlayController? _ownShipLookAheadOverlay;
     private Sonar.SonarOverlayController? _sonarOverlay;
     private OwnShipSelectionOverlayController? _ownShipOverlay;
     private SplitMapOverlayController? _splitOverlay;
@@ -550,6 +551,20 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
                 UiThread.RunOrPost,
                 Host.RequestRedraw,
                 services.GetService<Watch.WatchComplianceDrawing>());
+        }
+
+        // Own-ship live UKC and chart look-ahead (#2317): corridor and worst finding,
+        // placed under live sonar so active sonar swaths draw cleanly above.
+        if (services.GetService<DynamicSources.OwnShip.IOwnShipLookAhead>() is { } ownShipLookAhead)
+        {
+            _ownShipLookAheadOverlay = new DynamicSources.OwnShip.OwnShipLookAheadOverlayController(
+                Host,
+                ownShipLookAhead,
+                appearance,
+                services.GetRequiredService<IMarinerSettingsProvider>(),
+                UiThread.RunOrPost,
+                Host.RequestRedraw,
+                services.GetService<Sonar.SonarService>());
         }
 
         // The live sonar (#2139): every map draws its swath and what it found ahead.
@@ -1057,6 +1072,8 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
         _crossSectionOverlay = null;
         _sonarOverlay?.Dispose();
         _sonarOverlay = null;
+        _ownShipLookAheadOverlay?.Dispose();
+        _ownShipLookAheadOverlay = null;
         _watchOverlay?.Dispose();
         _watchOverlay = null;
         _ownShipOverlay?.Dispose();

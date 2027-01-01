@@ -37,10 +37,11 @@ internal sealed record WatchAreaOverlayScene(
     WatchAreaOverlayScene.SceneDraft? Draft,
     SKColor Casing,
     IReadOnlyList<WatchAreaOverlayScene.SceneComplianceZone>? ComplianceZones = null,
-    IReadOnlyList<WatchAreaOverlayScene.SceneComplianceVessel>? ComplianceVessels = null)
+    IReadOnlyList<WatchAreaOverlayScene.SceneComplianceVessel>? ComplianceVessels = null,
+    IReadOnlyList<WatchAreaOverlayScene.SceneComplianceCorridor>? ComplianceCorridors = null)
 {
     /// <summary>Nothing to draw.</summary>
-    public static WatchAreaOverlayScene Empty { get; } = new([], [], null, SKColors.White, [], []);
+    public static WatchAreaOverlayScene Empty { get; } = new([], [], null, SKColors.White, [], [], []);
 
     /// <summary>A highlighted compliance zone polygon on the map (#2220).</summary>
     /// <param name="Surfaces">The zone's charted surfaces (with holes).</param>
@@ -57,6 +58,14 @@ internal sealed record WatchAreaOverlayScene(
     /// <param name="Label">Short callout label, e.g. "14.2 kn / 10 kn".</param>
     internal sealed record SceneComplianceVessel(
         GeoPosition Position, SKColor Colour, bool IsSelected, string? Label);
+
+    /// <summary>A selected UKC/grounding violation's look-ahead corridor and worst hazard point on the map (#2318).</summary>
+    /// <param name="Outline">The closed WGS-84 corridor outline.</param>
+    /// <param name="HazardPosition">Position of the worst shoal or hazard point inside the corridor, when known.</param>
+    /// <param name="Colour">Severity colour in the current chart palette.</param>
+    /// <param name="HazardLabel">Optional short callout label at the hazard point.</param>
+    internal sealed record SceneComplianceCorridor(
+        IReadOnlyList<GeoPosition> Outline, GeoPosition? HazardPosition, SKColor Colour, string? HazardLabel);
 
     /// <summary>A watch area to draw.</summary>
     /// <param name="Name">Its name, labelled along the inside of its top edge.</param>
@@ -171,13 +180,21 @@ internal sealed record WatchAreaOverlayScene(
                 ComplianceColour(v.Severity, palette),
                 v.IsSelected,
                 v.Label))];
+        SceneComplianceCorridor[] complianceCorridors = compliance?.Corridors is not { Count: > 0 } corridors
+            ? []
+            : [.. corridors.Select(c => new SceneComplianceCorridor(
+                c.Outline,
+                c.HazardPosition,
+                ComplianceColour(c.Severity, palette),
+                c.HazardLabel))];
         return new WatchAreaOverlayScene(
             areas,
             [.. anchors.Select(a => ToAnchor(a, palette))],
             draft,
             new SKColor(casing.R, casing.G, casing.B),
             complianceZones,
-            complianceVessels);
+            complianceVessels,
+            complianceCorridors);
     }
 
     private static SKColor ComplianceColour(ComplianceSeverity severity, PaletteType palette) => severity switch
@@ -345,6 +362,12 @@ internal sealed class WatchAreaOverlayRenderer : ISkiaStyleRenderer
         {
             foreach (var zone in complianceZones)
                 DrawComplianceZone(canvas, font, zone, ToScreen, scene.Casing, opacity);
+        }
+
+        if (scene.ComplianceCorridors is { Count: > 0 } complianceCorridors)
+        {
+            foreach (var corridor in complianceCorridors)
+                DrawComplianceCorridor(canvas, font, corridor, ToScreen, scene.Casing, opacity);
         }
 
         if (scene.ComplianceVessels is { Count: > 0 } complianceVessels)
@@ -622,6 +645,57 @@ internal sealed class WatchAreaOverlayRenderer : ISkiaStyleRenderer
 
         if (!string.IsNullOrWhiteSpace(zone.Label))
             Label(canvas, font, zone.Label, zone.Surfaces, toScreen, zone.Colour, casing, opacity, top: true);
+    }
+
+    private static void DrawComplianceCorridor(
+        SKCanvas canvas, SKFont font, WatchAreaOverlayScene.SceneComplianceCorridor corridor, Func<GeoPosition, Point?> toScreen, SKColor casing, float opacity)
+    {
+        using var path = new SKPath();
+        if (AddRing(path, corridor.Outline, toScreen, close: true))
+        {
+            using var fill = new SKPaint
+            {
+                IsAntialias = true,
+                Style = SKPaintStyle.Fill,
+                Color = corridor.Colour.WithAlpha(Alpha(0.14f * opacity)),
+            };
+            canvas.DrawPath(path, fill);
+
+            using var under = Stroke(casing.WithAlpha(Alpha(0.65f * opacity)), 4.5f);
+            canvas.DrawPath(path, under);
+            using var stroke = Stroke(corridor.Colour.WithAlpha(Alpha(opacity)), 2f);
+            using var dash = SKPathEffect.CreateDash([6f, 4f], 0);
+            stroke.PathEffect = dash;
+            canvas.DrawPath(path, stroke);
+        }
+
+        if (corridor.HazardPosition is not { } hazardPos || toScreen(hazardPos) is not { } at)
+            return;
+
+        var (hx, hy) = ((float)at.X, (float)at.Y);
+        const float r = 7f;
+        using var diamond = new SKPath();
+        diamond.MoveTo(hx, hy - r);
+        diamond.LineTo(hx + r, hy);
+        diamond.LineTo(hx, hy + r);
+        diamond.LineTo(hx - r, hy);
+        diamond.Close();
+
+        using var markerUnder = Stroke(casing.WithAlpha(Alpha(0.85f * opacity)), 4f);
+        using var markerFill = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Fill, Color = corridor.Colour.WithAlpha(Alpha(0.85f * opacity)) };
+        using var markerStroke = Stroke(corridor.Colour.WithAlpha(Alpha(opacity)), 2f);
+        canvas.DrawPath(diamond, markerUnder);
+        canvas.DrawPath(diamond, markerFill);
+        canvas.DrawPath(diamond, markerStroke);
+
+        if (string.IsNullOrWhiteSpace(corridor.HazardLabel))
+            return;
+
+        using var halo = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 3f, Color = casing.WithAlpha(Alpha(0.85f * opacity)) };
+        using var textFill = new SKPaint { IsAntialias = true, Color = corridor.Colour.WithAlpha(Alpha(opacity)) };
+        var labelY = hy + r + 5f + font.Size;
+        canvas.DrawText(corridor.HazardLabel, hx, labelY, SKTextAlign.Center, font, halo);
+        canvas.DrawText(corridor.HazardLabel, hx, labelY, SKTextAlign.Center, font, textFill);
     }
 
     private static void DrawComplianceVessel(

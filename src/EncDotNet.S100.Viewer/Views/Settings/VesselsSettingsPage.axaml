@@ -294,69 +294,98 @@
                               AutomationProperties.Name="{x:Static loc:Strings.Settings_FleetAlerts_Section}" />
             </Grid>
             <TextBlock Classes="settingsHelp" Text="{x:Static loc:Strings.Settings_FleetAlerts_Help}" />
-            <StackPanel Spacing="8" MaxWidth="480" HorizontalAlignment="Left"
-                        IsEnabled="{Binding FleetAlertsEnabled}">
-                <CheckBox Content="{x:Static loc:Strings.Settings_FleetAlerts_VoyageDiverted}"
+            <Grid ColumnDefinitions="*,*"
+                  RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto"
+                  ColumnSpacing="16"
+                  RowSpacing="8"
+                  MaxWidth="520"
+                  HorizontalAlignment="Left"
+                  IsEnabled="{Binding FleetAlertsEnabled}">
+                <CheckBox Grid.Row="0" Grid.Column="0"
+                          Content="{x:Static loc:Strings.Settings_FleetAlerts_UkcBreach}"
+                          IsChecked="{Binding FleetAlertUkcBreach}"
+                          ToolTip.Tip="{x:Static loc:Strings.Settings_FleetAlerts_UkcBreach_Help}"
+                          AutomationProperties.AutomationId="Settings.FleetAlerts.UkcBreach"
+                          AutomationProperties.Name="{x:Static loc:Strings.Settings_FleetAlerts_UkcBreach}"
+                          AutomationProperties.HelpText="{x:Static loc:Strings.Settings_FleetAlerts_UkcBreach_Help}" />
+                <CheckBox Grid.Row="0" Grid.Column="1"
+                          Content="{x:Static loc:Strings.Settings_FleetAlerts_GroundingAhead}"
+                          IsChecked="{Binding FleetAlertGroundingAhead}"
+                          ToolTip.Tip="{x:Static loc:Strings.Settings_FleetAlerts_GroundingAhead_Help}"
+                          AutomationProperties.AutomationId="Settings.FleetAlerts.GroundingAhead"
+                          AutomationProperties.Name="{x:Static loc:Strings.Settings_FleetAlerts_GroundingAhead}"
+                          AutomationProperties.HelpText="{x:Static loc:Strings.Settings_FleetAlerts_GroundingAhead_Help}" />
+                <CheckBox Grid.Row="1" Grid.Column="0"
+                          Content="{x:Static loc:Strings.Settings_FleetAlerts_VoyageDiverted}"
                           IsChecked="{Binding FleetAlertVoyageDiverted}"
                           ToolTip.Tip="{x:Static loc:Strings.Settings_FleetAlerts_VoyageDiverted_Help}"
                           AutomationProperties.AutomationId="Settings.FleetAlerts.VoyageDiverted"
                           AutomationProperties.Name="{x:Static loc:Strings.Settings_FleetAlerts_VoyageDiverted}"
                           AutomationProperties.HelpText="{x:Static loc:Strings.Settings_FleetAlerts_VoyageDiverted_Help}" />
-                <CheckBox Content="{x:Static loc:Strings.Settings_FleetAlerts_VoyageOffTrack}"
+                <CheckBox Grid.Row="1" Grid.Column="1"
+                          Content="{x:Static loc:Strings.Settings_FleetAlerts_VoyageOffTrack}"
                           IsChecked="{Binding FleetAlertVoyageOffTrack}"
                           ToolTip.Tip="{x:Static loc:Strings.Settings_FleetAlerts_VoyageOffTrack_Help}"
                           AutomationProperties.AutomationId="Settings.FleetAlerts.VoyageOffTrack"
                           AutomationProperties.Name="{x:Static loc:Strings.Settings_FleetAlerts_VoyageOffTrack}"
                           AutomationProperties.HelpText="{x:Static loc:Strings.Settings_FleetAlerts_VoyageOffTrack_Help}" />
-                <CheckBox Content="{x:Static loc:Strings.Settings_FleetAlerts_VoyageSignalLost}"
+                <CheckBox Grid.Row="2" Grid.Column="0"
+                          Content="{x:Static loc:Strings.Settings_FleetAlerts_VoyageSignalLost}"
                           IsChecked="{Binding FleetAlertVoyageSignalLost}"
                           ToolTip.Tip="{x:Static loc:Strings.Settings_FleetAlerts_VoyageSignalLost_Help}"
                           AutomationProperties.AutomationId="Settings.FleetAlerts.VoyageSignalLost"
                           AutomationProperties.Name="{x:Static loc:Strings.Settings_FleetAlerts_VoyageSignalLost}"
                           AutomationProperties.HelpText="{x:Static loc:Strings.Settings_FleetAlerts_VoyageSignalLost_Help}" />
-                <CheckBox Content="{x:Static loc:Strings.Settings_FleetAlerts_VoyageRiskAdded}"
+                <CheckBox Grid.Row="2" Grid.Column="1"
+                          Content="{x:Static loc:Strings.Settings_FleetAlerts_VoyageRiskAdded}"
                           IsChecked="{Binding FleetAlertVoyageRiskAdded}"
                           ToolTip.Tip="{x:Static loc:Strings.Settings_FleetAlerts_VoyageRiskAdded_Help}"
                           AutomationProperties.AutomationId="Settings.FleetAlerts.VoyageRiskAdded"
                           AutomationProperties.Name="{x:Static loc:Strings.Settings_FleetAlerts_VoyageRiskAdded}"
                           AutomationProperties.HelpText="{x:Static loc:Strings.Settings_FleetAlerts_VoyageRiskAdded_Help}" />
-                <CheckBox Content="{x:Static loc:Strings.Settings_FleetAlerts_VoyageRiskWorsened}"
+                <CheckBox Grid.Row="3" Grid.Column="0"
+                          Content="{x:Static loc:Strings.Settings_FleetAlerts_VoyageRiskWorsened}"
                           IsChecked="{Binding FleetAlertVoyageRiskWorsened}"
                           ToolTip.Tip="{x:Static loc:Strings.Settings_FleetAlerts_VoyageRiskWorsened_Help}"
                           AutomationProperties.AutomationId="Settings.FleetAlerts.VoyageRiskWorsened"
                           AutomationProperties.Name="{x:Static loc:Strings.Settings_FleetAlerts_VoyageRiskWorsened}"
                           AutomationProperties.HelpText="{x:Static loc:Strings.Settings_FleetAlerts_VoyageRiskWorsened_Help}" />
-                <CheckBox Content="{x:Static loc:Strings.Settings_FleetAlerts_MmsiRebound}"
+                <CheckBox Grid.Row="3" Grid.Column="1"
+                          Content="{x:Static loc:Strings.Settings_FleetAlerts_MmsiRebound}"
                           IsChecked="{Binding FleetAlertMmsiRebound}"
                           ToolTip.Tip="{x:Static loc:Strings.Settings_FleetAlerts_MmsiRebound_Help}"
                           AutomationProperties.AutomationId="Settings.FleetAlerts.MmsiRebound"
                           AutomationProperties.Name="{x:Static loc:Strings.Settings_FleetAlerts_MmsiRebound}"
                           AutomationProperties.HelpText="{x:Static loc:Strings.Settings_FleetAlerts_MmsiRebound_Help}" />
-                <CheckBox Content="{x:Static loc:Strings.Settings_FleetAlerts_VoyageDelayed}"
+                <CheckBox Grid.Row="4" Grid.Column="0"
+                          Content="{x:Static loc:Strings.Settings_FleetAlerts_VoyageDelayed}"
                           IsChecked="{Binding FleetAlertVoyageDelayed}"
                           ToolTip.Tip="{x:Static loc:Strings.Settings_FleetAlerts_VoyageDelayed_Help}"
                           AutomationProperties.AutomationId="Settings.FleetAlerts.VoyageDelayed"
                           AutomationProperties.Name="{x:Static loc:Strings.Settings_FleetAlerts_VoyageDelayed}"
                           AutomationProperties.HelpText="{x:Static loc:Strings.Settings_FleetAlerts_VoyageDelayed_Help}" />
-                <CheckBox Content="{x:Static loc:Strings.Settings_FleetAlerts_DraftDiscrepancy}"
+                <CheckBox Grid.Row="4" Grid.Column="1"
+                          Content="{x:Static loc:Strings.Settings_FleetAlerts_DraftDiscrepancy}"
                           IsChecked="{Binding FleetAlertDraftDiscrepancy}"
                           ToolTip.Tip="{x:Static loc:Strings.Settings_FleetAlerts_DraftDiscrepancy_Help}"
                           AutomationProperties.AutomationId="Settings.FleetAlerts.DraftDiscrepancy"
                           AutomationProperties.Name="{x:Static loc:Strings.Settings_FleetAlerts_DraftDiscrepancy}"
                           AutomationProperties.HelpText="{x:Static loc:Strings.Settings_FleetAlerts_DraftDiscrepancy_Help}" />
-                <CheckBox Content="{x:Static loc:Strings.Settings_FleetAlerts_VesselSilent}"
+                <CheckBox Grid.Row="5" Grid.Column="0"
+                          Content="{x:Static loc:Strings.Settings_FleetAlerts_VesselSilent}"
                           IsChecked="{Binding FleetAlertVesselSilent}"
                           ToolTip.Tip="{x:Static loc:Strings.Settings_FleetAlerts_VesselSilent_Help}"
                           AutomationProperties.AutomationId="Settings.FleetAlerts.VesselSilent"
                           AutomationProperties.Name="{x:Static loc:Strings.Settings_FleetAlerts_VesselSilent}"
                           AutomationProperties.HelpText="{x:Static loc:Strings.Settings_FleetAlerts_VesselSilent_Help}" />
-                <CheckBox Content="{x:Static loc:Strings.Settings_FleetAlerts_VoyageArrived}"
+                <CheckBox Grid.Row="5" Grid.Column="1"
+                          Content="{x:Static loc:Strings.Settings_FleetAlerts_VoyageArrived}"
                           IsChecked="{Binding FleetAlertVoyageArrived}"
                           ToolTip.Tip="{x:Static loc:Strings.Settings_FleetAlerts_VoyageArrived_Help}"
                           AutomationProperties.AutomationId="Settings.FleetAlerts.VoyageArrived"
                           AutomationProperties.Name="{x:Static loc:Strings.Settings_FleetAlerts_VoyageArrived}"
                           AutomationProperties.HelpText="{x:Static loc:Strings.Settings_FleetAlerts_VoyageArrived_Help}" />
-            </StackPanel>
+            </Grid>
 
             <!-- Shore watch design note P6: automatic tags and when End of shift is. -->
             <StackPanel Spacing="10" IsVisible="{Binding HasTags}">
@@ -546,6 +575,99 @@
                           AutomationProperties.AutomationId="Settings.Compliance.ExemptServiceCraft"
                           AutomationProperties.Name="{x:Static loc:Strings.Settings_Compliance_ExemptServiceCraft}"
                           AutomationProperties.HelpText="{x:Static loc:Strings.Settings_Compliance_ExemptServiceCraft_Help}" />
+                <!-- Multi-vessel live under-keel clearance & grounding-ahead monitoring (#2318). -->
+                <CheckBox Content="{x:Static loc:Strings.Settings_Compliance_UnderKeelClearance}"
+                          IsChecked="{Binding ComplianceUnderKeelClearance}"
+                          ToolTip.Tip="{x:Static loc:Strings.Settings_Compliance_UnderKeelClearance_Help}"
+                          AutomationProperties.AutomationId="Settings.Compliance.UnderKeelClearance"
+                          AutomationProperties.Name="{x:Static loc:Strings.Settings_Compliance_UnderKeelClearance}"
+                          AutomationProperties.HelpText="{x:Static loc:Strings.Settings_Compliance_UnderKeelClearance_Help}" />
+                <CheckBox Content="{x:Static loc:Strings.Settings_Compliance_GroundingAhead}"
+                          IsChecked="{Binding ComplianceGroundingAhead}"
+                          ToolTip.Tip="{x:Static loc:Strings.Settings_Compliance_GroundingAhead_Help}"
+                          AutomationProperties.AutomationId="Settings.Compliance.GroundingAhead"
+                          AutomationProperties.Name="{x:Static loc:Strings.Settings_Compliance_GroundingAhead}"
+                          AutomationProperties.HelpText="{x:Static loc:Strings.Settings_Compliance_GroundingAhead_Help}" />
+                <Grid ColumnDefinitions="*,Auto,32" ColumnSpacing="8" Margin="28,0,0,0"
+                      IsEnabled="{Binding ComplianceHasLiveUkcRule}">
+                    <TextBlock Text="{x:Static loc:Strings.Settings_Compliance_RequiredUkc}" VerticalAlignment="Center" />
+                    <NumericUpDown Grid.Column="1"
+                                   Value="{Binding ComplianceRequiredUkcMetres}"
+                                   Minimum="{x:Static vm:VesselsSettingsPageViewModel.MinComplianceRequiredUkc}"
+                                   Maximum="{x:Static vm:VesselsSettingsPageViewModel.MaxComplianceRequiredUkc}"
+                                   Increment="0.2"
+                                   FormatString="0.0"
+                                   Width="130"
+                                   AutomationProperties.AutomationId="Settings.Compliance.RequiredUkc"
+                                   AutomationProperties.Name="{x:Static loc:Strings.Settings_Compliance_RequiredUkc}"
+                                   ToolTip.Tip="{x:Static loc:Strings.Settings_Compliance_RequiredUkc_Help}" />
+                    <TextBlock Grid.Column="2" Text="{x:Static loc:Strings.Settings_Compliance_MetresUnit}"
+                               Opacity="0.7" VerticalAlignment="Center" />
+                </Grid>
+                <Grid ColumnDefinitions="*,Auto,32" ColumnSpacing="8" Margin="28,0,0,0"
+                      IsEnabled="{Binding ComplianceHasLiveUkcRule}">
+                    <TextBlock Text="{x:Static loc:Strings.Settings_Compliance_RequiredUkcPercent}" VerticalAlignment="Center" />
+                    <NumericUpDown Grid.Column="1"
+                                   Value="{Binding ComplianceRequiredUkcDraftPercent}"
+                                   Minimum="{x:Static vm:VesselsSettingsPageViewModel.MinComplianceRequiredUkcPercent}"
+                                   Maximum="{x:Static vm:VesselsSettingsPageViewModel.MaxComplianceRequiredUkcPercent}"
+                                   Increment="5"
+                                   FormatString="0"
+                                   Width="130"
+                                   AutomationProperties.AutomationId="Settings.Compliance.RequiredUkcPercent"
+                                   AutomationProperties.Name="{x:Static loc:Strings.Settings_Compliance_RequiredUkcPercent}"
+                                   ToolTip.Tip="{x:Static loc:Strings.Settings_Compliance_RequiredUkcPercent_Help}" />
+                    <TextBlock Grid.Column="2" Text="{x:Static loc:Strings.Settings_Compliance_PercentUnit}"
+                               Opacity="0.7" VerticalAlignment="Center" />
+                </Grid>
+                <Grid ColumnDefinitions="*,Auto,32" ColumnSpacing="8" Margin="28,0,0,0"
+                      IsEnabled="{Binding ComplianceHasLiveUkcRule}">
+                    <TextBlock Text="{x:Static loc:Strings.Settings_Compliance_LookAheadMinutes}" VerticalAlignment="Center" />
+                    <NumericUpDown Grid.Column="1"
+                                   Value="{Binding ComplianceLookAheadMinutes}"
+                                   Minimum="{x:Static vm:VesselsSettingsPageViewModel.MinComplianceLookAheadMinutes}"
+                                   Maximum="{x:Static vm:VesselsSettingsPageViewModel.MaxComplianceLookAheadMinutes}"
+                                   Increment="1"
+                                   FormatString="0.#"
+                                   Width="130"
+                                   AutomationProperties.AutomationId="Settings.Compliance.LookAheadMinutes"
+                                   AutomationProperties.Name="{x:Static loc:Strings.Settings_Compliance_LookAheadMinutes}"
+                                   ToolTip.Tip="{x:Static loc:Strings.Settings_Compliance_LookAheadMinutes_Help}" />
+                    <TextBlock Grid.Column="2" Text="{x:Static loc:Strings.Settings_Compliance_MinutesUnit}"
+                               Opacity="0.7" VerticalAlignment="Center" />
+                </Grid>
+                <CheckBox Content="{x:Static loc:Strings.Settings_Compliance_UseSquatEstimate}"
+                          IsChecked="{Binding ComplianceUseSquatEstimate}"
+                          Margin="28,0,0,0"
+                          IsEnabled="{Binding ComplianceHasLiveUkcRule}"
+                          ToolTip.Tip="{x:Static loc:Strings.Settings_Compliance_UseSquatEstimate_Help}"
+                          AutomationProperties.AutomationId="Settings.Compliance.UseSquatEstimate"
+                          AutomationProperties.Name="{x:Static loc:Strings.Settings_Compliance_UseSquatEstimate}"
+                          AutomationProperties.HelpText="{x:Static loc:Strings.Settings_Compliance_UseSquatEstimate_Help}" />
+                <Grid ColumnDefinitions="*,Auto,32" ColumnSpacing="8" Margin="56,0,0,0"
+                      IsVisible="{Binding ComplianceUseSquatEstimate}"
+                      IsEnabled="{Binding ComplianceHasLiveUkcRule}">
+                    <TextBlock Text="{x:Static loc:Strings.Settings_Compliance_SquatBlockCoefficient}" VerticalAlignment="Center" />
+                    <NumericUpDown Grid.Column="1"
+                                   Value="{Binding ComplianceSquatBlockCoefficient}"
+                                   Minimum="{x:Static vm:VesselsSettingsPageViewModel.MinComplianceSquatCb}"
+                                   Maximum="{x:Static vm:VesselsSettingsPageViewModel.MaxComplianceSquatCb}"
+                                   Increment="0.05"
+                                   FormatString="0.00"
+                                   Width="130"
+                                   AutomationProperties.AutomationId="Settings.Compliance.SquatBlockCoefficient"
+                                   AutomationProperties.Name="{x:Static loc:Strings.Settings_Compliance_SquatBlockCoefficient}"
+                                   ToolTip.Tip="{x:Static loc:Strings.Settings_Compliance_SquatBlockCoefficient_Help}" />
+                </Grid>
+                <CheckBox Content="{x:Static loc:Strings.Settings_Compliance_SquatConfined}"
+                          IsChecked="{Binding ComplianceSquatConfinedWaterway}"
+                          Margin="56,0,0,0"
+                          IsVisible="{Binding ComplianceUseSquatEstimate}"
+                          IsEnabled="{Binding ComplianceHasLiveUkcRule}"
+                          ToolTip.Tip="{x:Static loc:Strings.Settings_Compliance_SquatConfined_Help}"
+                          AutomationProperties.AutomationId="Settings.Compliance.SquatConfined"
+                          AutomationProperties.Name="{x:Static loc:Strings.Settings_Compliance_SquatConfined}"
+                          AutomationProperties.HelpText="{x:Static loc:Strings.Settings_Compliance_SquatConfined_Help}" />
             </StackPanel>
 
             <Separator Margin="0,8,0,0" />

@@ -448,7 +448,8 @@ internal sealed class TrafficAlertService : ITrafficAlertService, IDisposable
             var signalLost = subject.Targets.Any(id => !source.Tracker.TryGetTarget(id, out var target)
                 || target is null or { LifecycleState: TargetLifecycleState.Lost or TargetLifecycleState.Silent });
             record.IsSignalLost = signalLost;
-            var zoneStillLoaded = _compliance.IsEnabled && _compliance.Zones.Find(record.Violation.ZoneId) is not null;
+            var isLiveUkcRule = record.Violation.Rule is ComplianceRuleKind.UnderKeelClearance or ComplianceRuleKind.GroundingAhead;
+            var zoneStillLoaded = _compliance.IsEnabled && (isLiveUkcRule || _compliance.Zones.Find(record.Violation.ZoneId) is not null);
             if (!signalLost || record.IsAcknowledged || MutedUntil(subject) is not null || !zoneStillLoaded)
                 _complianceRecords.Remove(subject);
         }

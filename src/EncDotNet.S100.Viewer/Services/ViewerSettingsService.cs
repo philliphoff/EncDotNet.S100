@@ -1308,6 +1308,7 @@ internal sealed class ViewerSettingsService : ObservableObject, Depth.IWaterLeve
 
         var own = settings.OwnShip ?? new OwnShipSettings();
         _ownShipOverlayEnabled = settings.OwnShipOverlayEnabled;
+        _ownShipLookAheadEnabled = own.LookAheadEnabled;
         _ownShipLength = own.LengthMetres;
         _ownShipBeam = own.BeamMetres;
         _ownShipBowOffset = own.BowOffsetMetres;
@@ -1465,6 +1466,33 @@ internal sealed class ViewerSettingsService : ObservableObject, Depth.IWaterLeve
     /// so the simulated own-ship overlay appears / disappears live.
     /// </summary>
     public event Action<bool>? OwnShipOverlayEnabledChanged;
+
+    /// <summary>
+    /// Raised when <see cref="OwnShipLookAheadEnabled"/> changes.
+    /// </summary>
+    public event Action<bool>? OwnShipLookAheadEnabledChanged;
+
+    private bool _ownShipLookAheadEnabled = true;
+
+    /// <summary>
+    /// Whether chart-based live under-keel clearance and forward look-ahead
+    /// monitoring is enabled for own ship (#2317). Defaults to <see langword="true"/>.
+    /// Persisted to <see cref="OwnShipSettings.LookAheadEnabled"/>.
+    /// </summary>
+    public bool OwnShipLookAheadEnabled
+    {
+        get => _ownShipLookAheadEnabled;
+        set
+        {
+            if (SetProperty(ref _ownShipLookAheadEnabled, value))
+            {
+                EnsureOwnShipSettings();
+                _settings.OwnShip!.LookAheadEnabled = value;
+                _settings.Save();
+                OwnShipLookAheadEnabledChanged?.Invoke(value);
+            }
+        }
+    }
 
     private bool _ownShipOverlayEnabled;
     /// <summary>

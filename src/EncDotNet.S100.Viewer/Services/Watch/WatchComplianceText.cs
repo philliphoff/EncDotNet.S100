@@ -1,3 +1,5 @@
+using EncDotNet.S100.Navigation;
+using EncDotNet.S100.Quantities;
 using EncDotNet.S100.Tracking.Watch;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
@@ -32,6 +34,8 @@ internal static class WatchComplianceText
         ComplianceRuleKind.NavigationalWarning => Strings.Watch_Compliance_Rule_NavWarning,
         ComplianceRuleKind.EntryRestricted => Strings.Watch_Compliance_Rule_EntryRestricted,
         ComplianceRuleKind.DimensionLimit => Strings.Watch_Compliance_Rule_DimensionLimit,
+        ComplianceRuleKind.UnderKeelClearance => Strings.Watch_Compliance_Rule_UnderKeelClearance,
+        ComplianceRuleKind.GroundingAhead => Strings.Watch_Compliance_Rule_GroundingAhead,
         _ => Strings.Watch_Compliance_Rule_RestrictedArea,
     };
 
@@ -49,9 +53,14 @@ internal static class WatchComplianceText
     public static string Zone(ComplianceViolation violation)
     {
         ArgumentNullException.ThrowIfNull(violation);
-        return string.IsNullOrWhiteSpace(violation.ZoneName)
-            ? Strings.Watch_Compliance_UnnamedZone
-            : violation.ZoneName;
+        if (!string.IsNullOrWhiteSpace(violation.ZoneName))
+            return violation.ZoneName;
+        return violation.Rule switch
+        {
+            ComplianceRuleKind.UnderKeelClearance => Strings.Watch_Compliance_Zone_LiveUkc,
+            ComplianceRuleKind.GroundingAhead => Strings.Watch_Compliance_Zone_LookAhead,
+            _ => Strings.Watch_Compliance_UnnamedZone,
+        };
     }
 
     /// <summary>Concise observed-versus-limit detail, e.g. "14.2 kn / 10 kn" or "Wrong way 168°".</summary>
@@ -86,10 +95,96 @@ internal static class WatchComplianceText
                 return VesselText.Format(Strings.Watch_Compliance_LengthDetailFormat, obsLen.TotalMetres, maxLen.TotalMetres);
         }
 
+        if (violation.Rule == ComplianceRuleKind.UnderKeelClearance)
+        {
+            string? core = null;
+            if (violation.ObservedUkc is { } obsUkc && violation.RequiredUkc is { } reqUkc)
+            {
+                core = violation.TimeToReach is { } ttr && ttr > TimeSpan.Zero
+                    ? VesselText.Format(Strings.Watch_Compliance_UkcAheadDetailFormat, obsUkc.TotalMetres, reqUkc.TotalMetres, FormatEta(ttr))
+                    : VesselText.Format(Strings.Watch_Compliance_UkcDetailFormat, obsUkc.TotalMetres, reqUkc.TotalMetres);
+            }
+            else if (violation.ObservedUkc is { } onlyUkc)
+            {
+                core = ShortUkc(onlyUkc);
+            }
+
+            if (core is not null)
+                return VesselText.Join(core, CautionBasisLabel(violation.DepthBasis));
+        }
+
+        if (violation.Rule == ComplianceRuleKind.GroundingAhead)
+        {
+            string core;
+            if (violation.TimeToReach is { } ttr && ttr > TimeSpan.Zero)
+            {
+                core = VesselText.Format(
+                    Strings.Watch_Compliance_GroundingAheadInFormat,
+                    Strings.Watch_Compliance_GroundingAheadLabel,
+                    FormatEta(ttr));
+            }
+            else if (!string.IsNullOrWhiteSpace(violation.Summary))
+            {
+                core = violation.Summary;
+            }
+            else
+            {
+                core = Strings.Watch_Compliance_GroundingAheadLabel;
+            }
+
+            return VesselText.Join(core, CautionBasisLabel(violation.DepthBasis));
+        }
+
         return !string.IsNullOrWhiteSpace(violation.Summary)
             ? violation.Summary
             : Rule(violation.Rule);
     }
+
+    /// <summary>Short UKC readout such as "UKC 2.1 m" or "UKC -0.4 m".</summary>
+    /// <param name="clearance">The clearance.</param>
+    public static string ShortUkc(Length clearance) =>
+        VesselText.Format(Strings.Watch_Compliance_UkcOnlyFormat, clearance.TotalMetres);
+
+    /// <summary>Compact time-to-reach format such as "2m 10s" or "45s".</summary>
+    /// <param name="duration">Positive duration.</param>
+    public static string FormatEta(TimeSpan duration)
+    {
+        var totalSeconds = Math.Max(0, (int)Math.Round(duration.TotalSeconds));
+        var minutes = totalSeconds / 60;
+        var seconds = totalSeconds % 60;
+        return minutes > 0
+            ? VesselText.Format(Strings.Watch_Compliance_EtaMinutesSecondsFormat, minutes, seconds)
+            : VesselText.Format(Strings.Watch_Compliance_EtaSecondsFormat, seconds);
+    }
+
+    /// <summary>Localized display label for a <see cref="LiveUkcBasis"/>.</summary>
+    /// <param name="basis">The data basis.</param>
+    public static string? BasisLabel(LiveUkcBasis basis) => basis switch
+    {
+        LiveUkcBasis.Adjusted => Strings.Watch_Compliance_Basis_Adjusted,
+        LiveUkcBasis.ChartedOnly => Strings.Watch_Compliance_Basis_ChartedOnly,
+        LiveUkcBasis.DatumUnverified => Strings.Watch_Compliance_Basis_DatumUnverified,
+        _ => null,
+    };
+
+    /// <summary>Localized display label for a canonical depth basis token (<c>"adjusted"</c>, <c>"charted_only"</c>, <c>"datum_unverified"</c>).</summary>
+    /// <param name="depthBasis">The canonical basis token.</param>
+    public static string? BasisLabel(string? depthBasis) => depthBasis switch
+    {
+        "adjusted" => Strings.Watch_Compliance_Basis_Adjusted,
+        "charted_only" => Strings.Watch_Compliance_Basis_ChartedOnly,
+        "datum_unverified" => Strings.Watch_Compliance_Basis_DatumUnverified,
+        _ => null,
+    };
+
+    /// <summary>Returns a concise warning basis label only when static charted depth was used without a verified water level.</summary>
+    /// <param name="depthBasis">The canonical basis token.</param>
+    public static string? CautionBasisLabel(string? depthBasis) => depthBasis switch
+    {
+        "charted_only" => Strings.Watch_Compliance_Basis_ChartedOnly,
+        "datum_unverified" => Strings.Watch_Compliance_Basis_DatumUnverified,
+        _ => null,
+    };
 
     /// <summary>Toast title for a single compliance alert, e.g. "TSS wrong way: NORDIC STAR".</summary>
     /// <param name="alert">The alert.</param>

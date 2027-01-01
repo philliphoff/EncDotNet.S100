@@ -1,0 +1,60 @@
+namespace EncDotNet.S100.Viewer.Resources;
+
+/// <summary>Own-ship live under-keel clearance and chart look-ahead (#2317): panel readout, map labels and grounding alerts.</summary>
+internal static partial class Strings
+{
+    public static string OwnShipLookAhead_Header => Get(nameof(OwnShipLookAhead_Header));
+    public static string Label_OwnShipLookAhead_Toggle => Get(nameof(Label_OwnShipLookAhead_Toggle));
+    public static string Tooltip_OwnShipLookAhead_Toggle => Get(nameof(Tooltip_OwnShipLookAhead_Toggle));
+    public static string OwnShipLookAhead_UkcFormat => Get(nameof(OwnShipLookAhead_UkcFormat));
+    public static string OwnShipLookAhead_UkcUnknown => Get(nameof(OwnShipLookAhead_UkcUnknown));
+    public static string OwnShipLookAhead_Off => Get(nameof(OwnShipLookAhead_Off));
+    public static string OwnShipLookAhead_NoDraft => Get(nameof(OwnShipLookAhead_NoDraft));
+    public static string OwnShipLookAhead_NoPosition => Get(nameof(OwnShipLookAhead_NoPosition));
+    public static string OwnShipLookAhead_Stationary => Get(nameof(OwnShipLookAhead_Stationary));
+    public static string OwnShipLookAhead_Clear => Get(nameof(OwnShipLookAhead_Clear));
+    public static string OwnShipLookAhead_Basis_Adjusted => Get(nameof(OwnShipLookAhead_Basis_Adjusted));
+    public static string OwnShipLookAhead_Basis_ChartedOnly => Get(nameof(OwnShipLookAhead_Basis_ChartedOnly));
+    public static string OwnShipLookAhead_Basis_DatumUnverified => Get(nameof(OwnShipLookAhead_Basis_DatumUnverified));
+    public static string OwnShipLookAhead_Basis_NoChartData => Get(nameof(OwnShipLookAhead_Basis_NoChartData));
+    public static string OwnShipLookAhead_ShowOnChart => Get(nameof(OwnShipLookAhead_ShowOnChart));
+    public static string Tooltip_OwnShipLookAhead_ShowOnChart => Get(nameof(Tooltip_OwnShipLookAhead_ShowOnChart));
+    public static string OwnShipLookAhead_Status_UnderHullBreach => Get(nameof(OwnShipLookAhead_Status_UnderHullBreach));
+    public static string OwnShipLookAhead_Status_UnderHullTight => Get(nameof(OwnShipLookAhead_Status_UnderHullTight));
+    public static string OwnShipLookAhead_Status_LandAheadFormat => Get(nameof(OwnShipLookAhead_Status_LandAheadFormat));
+    public static string OwnShipLookAhead_Status_HazardAheadFormat => Get(nameof(OwnShipLookAhead_Status_HazardAheadFormat));
+    public static string OwnShipLookAhead_Status_UkcBreachAheadFormat => Get(nameof(OwnShipLookAhead_Status_UkcBreachAheadFormat));
+    public static string OwnShipLookAhead_Status_SafetyContourAheadFormat => Get(nameof(OwnShipLookAhead_Status_SafetyContourAheadFormat));
+    public static string OwnShipLookAhead_Status_UkcTightAhead => Get(nameof(OwnShipLookAhead_Status_UkcTightAhead));
+    public static string OwnShipLookAhead_Status_LandAhead => Get(nameof(OwnShipLookAhead_Status_LandAhead));
+    public static string OwnShipLookAhead_Status_HazardAhead => Get(nameof(OwnShipLookAhead_Status_HazardAhead));
+    public static string OwnShipLookAhead_Status_UkcBreachAhead => Get(nameof(OwnShipLookAhead_Status_UkcBreachAhead));
+    public static string OwnShipLookAhead_Status_SafetyContourAhead => Get(nameof(OwnShipLookAhead_Status_SafetyContourAhead));
+    public static string OwnShipLookAhead_TimeSecondsFormat => Get(nameof(OwnShipLookAhead_TimeSecondsFormat));
+    public static string OwnShipLookAhead_TimeMinutesSecondsFormat => Get(nameof(OwnShipLookAhead_TimeMinutesSecondsFormat));
+    public static string OwnShipLookAhead_TimeMinutesFormat => Get(nameof(OwnShipLookAhead_TimeMinutesFormat));
+    public static string OwnShipLookAhead_DistanceMetresFormat => Get(nameof(OwnShipLookAhead_DistanceMetresFormat));
+    public static string OwnShipLookAhead_Alert_Title_Land => Get(nameof(OwnShipLookAhead_Alert_Title_Land));
+    public static string OwnShipLookAhead_Alert_Title_UnderHullBreach => Get(nameof(OwnShipLookAhead_Alert_Title_UnderHullBreach));
+    public static string OwnShipLookAhead_Alert_Title_Hazard => Get(nameof(OwnShipLookAhead_Alert_Title_Hazard));
+    public static string OwnShipLookAhead_Alert_Title_UkcBreach => Get(nameof(OwnShipLookAhead_Alert_Title_UkcBreach));
+    public static string OwnShipLookAhead_Alert_Title_SafetyContour => Get(nameof(OwnShipLookAhead_Alert_Title_SafetyContour));
+    public static string OwnShipLookAhead_Alert_UnderHullDetailFormat => Get(nameof(OwnShipLookAhead_Alert_UnderHullDetailFormat));
+    public static string OwnShipLookAhead_Alert_LookAheadUkcDetailFormat => Get(nameof(OwnShipLookAhead_Alert_LookAheadUkcDetailFormat));
+    public static string OwnShipLookAhead_Alert_LookAheadFeatureDetailFormat => Get(nameof(OwnShipLookAhead_Alert_LookAheadFeatureDetailFormat));
+    public static string OwnShipLookAhead_Alert_LookAheadFeatureDepthDetailFormat => Get(nameof(OwnShipLookAhead_Alert_LookAheadFeatureDepthDetailFormat));
+    public static string OwnShipLookAhead_Alert_BasisNoteFormat => Get(nameof(OwnShipLookAhead_Alert_BasisNoteFormat));
+    public static string OwnShipLookAhead_Alert_SimulatedFormat => Get(nameof(OwnShipLookAhead_Alert_SimulatedFormat));
+    public static string OwnShipLookAhead_Alert_ReplayedFormat => Get(nameof(OwnShipLookAhead_Alert_ReplayedFormat));
+    public static string OwnShipLookAhead_Alert_Show => Get(nameof(OwnShipLookAhead_Alert_Show));
+    public static string OwnShipLookAhead_Alert_Acknowledge => Get(nameof(OwnShipLookAhead_Alert_Acknowledge));
+    public static string OwnShipLookAhead_Map_UkcFormat => Get(nameof(OwnShipLookAhead_Map_UkcFormat));
+    public static string OwnShipLookAhead_Map_Land => Get(nameof(OwnShipLookAhead_Map_Land));
+    public static string OwnShipLookAhead_Map_Hazard => Get(nameof(OwnShipLookAhead_Map_Hazard));
+    public static string OwnShipLookAhead_Map_HazardDepthFormat => Get(nameof(OwnShipLookAhead_Map_HazardDepthFormat));
+    public static string OwnShipLookAhead_Map_SafetyContourFormat => Get(nameof(OwnShipLookAhead_Map_SafetyContourFormat));
+    public static string OwnShipLookAhead_Feature_Land => Get(nameof(OwnShipLookAhead_Feature_Land));
+    public static string OwnShipLookAhead_Feature_Hazard => Get(nameof(OwnShipLookAhead_Feature_Hazard));
+    public static string OwnShipLookAhead_Feature_SafetyContour => Get(nameof(OwnShipLookAhead_Feature_SafetyContour));
+    public static string OwnShipStatus_TooltipUkcFormat => Get(nameof(OwnShipStatus_TooltipUkcFormat));
+}

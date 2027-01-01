@@ -379,4 +379,40 @@ internal static partial class Strings
     public static string Settings_Compliance_AlertCautionWarnings_Help => Get(nameof(Settings_Compliance_AlertCautionWarnings_Help));
     public static string Settings_Compliance_ExemptServiceCraft => Get(nameof(Settings_Compliance_ExemptServiceCraft));
     public static string Settings_Compliance_ExemptServiceCraft_Help => Get(nameof(Settings_Compliance_ExemptServiceCraft_Help));
+
+    // Multi-vessel Watch & Fleet live UKC (#2318)
+    public static string Watch_Compliance_Rule_UnderKeelClearance => Get(nameof(Watch_Compliance_Rule_UnderKeelClearance));
+    public static string Watch_Compliance_Rule_GroundingAhead => Get(nameof(Watch_Compliance_Rule_GroundingAhead));
+    public static string Watch_Compliance_Zone_LiveUkc => Get(nameof(Watch_Compliance_Zone_LiveUkc));
+    public static string Watch_Compliance_Zone_LookAhead => Get(nameof(Watch_Compliance_Zone_LookAhead));
+    public static string Watch_Compliance_EmptyLiveUkcBody => Get(nameof(Watch_Compliance_EmptyLiveUkcBody));
+    public static string Watch_Compliance_UkcDetailFormat => Get(nameof(Watch_Compliance_UkcDetailFormat));
+    public static string Watch_Compliance_UkcAheadDetailFormat => Get(nameof(Watch_Compliance_UkcAheadDetailFormat));
+    public static string Watch_Compliance_UkcOnlyFormat => Get(nameof(Watch_Compliance_UkcOnlyFormat));
+    public static string Watch_Compliance_GroundingAheadInFormat => Get(nameof(Watch_Compliance_GroundingAheadInFormat));
+    public static string Watch_Compliance_GroundingAheadLabel => Get(nameof(Watch_Compliance_GroundingAheadLabel));
+    public static string Watch_Compliance_EtaMinutesSecondsFormat => Get(nameof(Watch_Compliance_EtaMinutesSecondsFormat));
+    public static string Watch_Compliance_EtaSecondsFormat => Get(nameof(Watch_Compliance_EtaSecondsFormat));
+    public static string Watch_Compliance_Basis_Adjusted => Get(nameof(Watch_Compliance_Basis_Adjusted));
+    public static string Watch_Compliance_Basis_ChartedOnly => Get(nameof(Watch_Compliance_Basis_ChartedOnly));
+    public static string Watch_Compliance_Basis_DatumUnverified => Get(nameof(Watch_Compliance_Basis_DatumUnverified));
+    public static string Settings_Compliance_UnderKeelClearance => Get(nameof(Settings_Compliance_UnderKeelClearance));
+    public static string Settings_Compliance_UnderKeelClearance_Help => Get(nameof(Settings_Compliance_UnderKeelClearance_Help));
+    public static string Settings_Compliance_GroundingAhead => Get(nameof(Settings_Compliance_GroundingAhead));
+    public static string Settings_Compliance_GroundingAhead_Help => Get(nameof(Settings_Compliance_GroundingAhead_Help));
+    public static string Settings_Compliance_RequiredUkc => Get(nameof(Settings_Compliance_RequiredUkc));
+    public static string Settings_Compliance_RequiredUkc_Help => Get(nameof(Settings_Compliance_RequiredUkc_Help));
+    public static string Settings_Compliance_RequiredUkcPercent => Get(nameof(Settings_Compliance_RequiredUkcPercent));
+    public static string Settings_Compliance_RequiredUkcPercent_Help => Get(nameof(Settings_Compliance_RequiredUkcPercent_Help));
+    public static string Settings_Compliance_LookAheadMinutes => Get(nameof(Settings_Compliance_LookAheadMinutes));
+    public static string Settings_Compliance_LookAheadMinutes_Help => Get(nameof(Settings_Compliance_LookAheadMinutes_Help));
+    public static string Settings_Compliance_UseSquatEstimate => Get(nameof(Settings_Compliance_UseSquatEstimate));
+    public static string Settings_Compliance_UseSquatEstimate_Help => Get(nameof(Settings_Compliance_UseSquatEstimate_Help));
+    public static string Settings_Compliance_SquatBlockCoefficient => Get(nameof(Settings_Compliance_SquatBlockCoefficient));
+    public static string Settings_Compliance_SquatBlockCoefficient_Help => Get(nameof(Settings_Compliance_SquatBlockCoefficient_Help));
+    public static string Settings_Compliance_SquatConfined => Get(nameof(Settings_Compliance_SquatConfined));
+    public static string Settings_Compliance_SquatConfined_Help => Get(nameof(Settings_Compliance_SquatConfined_Help));
+    public static string Settings_Compliance_MetresUnit => Get(nameof(Settings_Compliance_MetresUnit));
+    public static string Settings_Compliance_PercentUnit => Get(nameof(Settings_Compliance_PercentUnit));
+    public static string Settings_Compliance_MinutesUnit => Get(nameof(Settings_Compliance_MinutesUnit));
 }

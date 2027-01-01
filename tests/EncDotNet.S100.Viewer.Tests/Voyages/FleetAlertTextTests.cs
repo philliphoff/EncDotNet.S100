@@ -35,6 +35,11 @@ public sealed class FleetAlertTextTests : IDisposable
         // The viewer wrote these itself.
         { Alert(FleetAlertKind.VoyageRiskAdded), Monitor },
         { Alert(FleetAlertKind.VoyageRiskWorsened), Monitor },
+        { Alert(FleetAlertKind.UkcBreach, observedUkc: 0.4, requiredUkc: 1.0), "PETREL: UKC 0.4 m (req 1.0 m)" },
+        { Alert(FleetAlertKind.UkcBreach, observedUkc: -0.2, requiredUkc: 1.2, ttr: TimeSpan.FromSeconds(130), depthBasis: "charted_only"), "PETREL: UKC -0.2 m (req 1.2 m) in 2m 10s · Charted only" },
+        { Alert(FleetAlertKind.UkcBreach), "PETREL: under-keel clearance below required margin" },
+        { Alert(FleetAlertKind.GroundingAhead, ttr: TimeSpan.FromSeconds(95), depthBasis: "datum_unverified"), "PETREL: grounding hazard ahead in 1m 35s · Datum unverified" },
+        { Alert(FleetAlertKind.GroundingAhead), "PETREL: grounding hazard ahead" },
     };
 
     [Theory]
@@ -50,7 +55,11 @@ public sealed class FleetAlertTextTests : IDisposable
         uint? newMmsi = null,
         double? offMiles = null,
         TimeSpan? late = null,
-        string? route = "Bay run") => new()
+        string? route = "Bay run",
+        double? observedUkc = null,
+        double? requiredUkc = null,
+        TimeSpan? ttr = null,
+        string? depthBasis = null) => new()
         {
             AlertId = "a",
             VesselKey = VesselKey.ForMmsi(366100100),
@@ -67,6 +76,10 @@ public sealed class FleetAlertTextTests : IDisposable
             CrossTrackError = offMiles is { } off ? Length.FromNauticalMiles(off) : null,
             ScheduleVariance = late,
             RouteName = route,
+            ObservedUkc = observedUkc is { } obs ? Length.FromMetres(obs) : null,
+            RequiredUkc = requiredUkc is { } req ? Depth.FromMetres(req) : null,
+            TimeToReach = ttr,
+            DepthBasis = depthBasis,
             RaisedAt = DateTimeOffset.UnixEpoch,
             UpdatedAt = DateTimeOffset.UnixEpoch,
         };

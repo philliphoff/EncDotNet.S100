@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using EncDotNet.S100.Navigation;
 using EncDotNet.S100.Quantities;
 using EncDotNet.S100.Tracking.Watch;
 
@@ -222,6 +223,30 @@ internal sealed record ComplianceSettings
     /// <summary>Largest default MPA speed limit, in knots.</summary>
     public const double MaxDefaultMpaSpeedLimitKnots = 50.0;
 
+    /// <summary>Smallest required under-keel clearance, in metres.</summary>
+    public const double MinRequiredUkcMetres = 0.0;
+
+    /// <summary>Largest required under-keel clearance, in metres.</summary>
+    public const double MaxRequiredUkcMetres = 20.0;
+
+    /// <summary>Smallest required under-keel clearance as a percentage of draught.</summary>
+    public const double MinRequiredUkcDraftPercent = 0.0;
+
+    /// <summary>Largest required under-keel clearance as a percentage of draught.</summary>
+    public const double MaxRequiredUkcDraftPercent = 50.0;
+
+    /// <summary>Smallest Barrass block coefficient (Cb) for speed-based squat estimation.</summary>
+    public const double MinSquatBlockCoefficient = 0.50;
+
+    /// <summary>Largest Barrass block coefficient (Cb) for speed-based squat estimation.</summary>
+    public const double MaxSquatBlockCoefficient = 0.90;
+
+    /// <summary>Shortest live UKC look-ahead time, in minutes.</summary>
+    public const double MinLookAheadMinutes = 1.0;
+
+    /// <summary>Longest live UKC look-ahead time, in minutes.</summary>
+    public const double MaxLookAheadMinutes = 30.0;
+
     /// <summary>Master switch for chart-driven compliance monitoring. Default <see langword="true"/>.</summary>
     public bool Enabled { get; set; } = true;
 
@@ -267,6 +292,30 @@ internal sealed record ComplianceSettings
     /// <summary>Whether service craft (AIS types 50–58) are exempt from TSS and separation-zone rules. Default <see langword="true"/>.</summary>
     public bool ExemptServiceCraft { get; set; } = true;
 
+    /// <summary>Monitor live under-hull and look-ahead under-keel clearance for vessels with an explicit draught. Default <see langword="true"/>.</summary>
+    public bool UnderKeelClearance { get; set; } = true;
+
+    /// <summary>Monitor charted land, drying areas, and dangers inside each moving vessel's look-ahead corridor. Default <see langword="true"/>.</summary>
+    public bool GroundingAhead { get; set; } = true;
+
+    /// <summary>Minimum required under-keel clearance in metres when the vessel has no profile override. Default 1.0 m.</summary>
+    public double RequiredUkcMetres { get; set; } = 1.0;
+
+    /// <summary>Minimum required under-keel clearance as a percentage of vessel draught (0–50%). Default 10%.</summary>
+    public double RequiredUkcDraftPercent { get; set; } = 10.0;
+
+    /// <summary>Whether to apply Barrass simplified squat estimation from speed over ground when no fixed squat is configured. Default <see langword="false"/>.</summary>
+    public bool UseSquatEstimate { get; set; }
+
+    /// <summary>Hull block coefficient (Cb) for Barrass squat estimation (0.50–0.90). Default 0.70.</summary>
+    public double SquatBlockCoefficient { get; set; } = 0.70;
+
+    /// <summary>Whether to treat the waterway as confined (doubling Barrass squat estimate). Default <see langword="false"/>.</summary>
+    public bool SquatConfinedWaterway { get; set; }
+
+    /// <summary>Look-ahead corridor duration in minutes for moving vessels (1–30 min). Default 5 min.</summary>
+    public double LookAheadMinutes { get; set; } = 5.0;
+
     /// <summary>Builds <see cref="ComplianceOptions"/> matching these settings.</summary>
     public ComplianceOptions ToOptions()
     {
@@ -301,6 +350,8 @@ internal sealed record ComplianceSettings
         if (NavigationalWarning) rules |= ComplianceRuleKind.NavigationalWarning;
         if (DimensionLimit) rules |= ComplianceRuleKind.DimensionLimit;
         if (EntryRestricted) rules |= ComplianceRuleKind.EntryRestricted;
+        if (UnderKeelClearance) rules |= ComplianceRuleKind.UnderKeelClearance;
+        if (GroundingAhead) rules |= ComplianceRuleKind.GroundingAhead;
 
         return new ComplianceOptions
         {
@@ -309,6 +360,59 @@ internal sealed record ComplianceSettings
             DefaultMpaSpeedLimit = defaultMpaSpeed,
             AlertCautionWarnings = AlertCautionWarnings,
             ExemptServiceCraft = ExemptServiceCraft,
+        };
+    }
+
+    /// <summary>Builds <see cref="LiveUkcOptions"/> matching these settings and compliance options.</summary>
+    /// <param name="complianceOptions">Active compliance options providing dwell/retention overrides.</param>
+    /// <param name="applyUndeclaredWaterLevelDatum">Whether undeclared water-level datums may be applied.</param>
+    public LiveUkcOptions ToLiveUkcOptions(ComplianceOptions complianceOptions, bool applyUndeclaredWaterLevelDatum)
+    {
+        ArgumentNullException.ThrowIfNull(complianceOptions);
+
+        var reqMetres = double.IsFinite(RequiredUkcMetres)
+            ? Math.Clamp(RequiredUkcMetres, MinRequiredUkcMetres, MaxRequiredUkcMetres)
+            : 1.0;
+        var reqPercent = double.IsFinite(RequiredUkcDraftPercent)
+            ? Math.Clamp(RequiredUkcDraftPercent, MinRequiredUkcDraftPercent, MaxRequiredUkcDraftPercent)
+            : 10.0;
+        var cb = double.IsFinite(SquatBlockCoefficient)
+            ? Math.Clamp(SquatBlockCoefficient, MinSquatBlockCoefficient, MaxSquatBlockCoefficient)
+            : 0.70;
+        var lookAheadMin = double.IsFinite(LookAheadMinutes)
+            ? Math.Clamp(LookAheadMinutes, MinLookAheadMinutes, MaxLookAheadMinutes)
+            : 5.0;
+
+        var defaultCompliance = ComplianceOptions.Default;
+        var defaultUkc = LiveUkcOptions.Default;
+
+        return new LiveUkcOptions
+        {
+            LookAheadTime = TimeSpan.FromMinutes(lookAheadMin),
+            RequiredUkc = Depth.FromMetres(reqMetres),
+            RequiredUkcDraftPercent = reqPercent / 100.0,
+            DefaultSquatEstimate = UseSquatEstimate
+                ? new SquatEstimate(cb, SquatConfinedWaterway ? SquatWaterway.Confined : SquatWaterway.OpenWater)
+                : null,
+            ApplyUndeclaredWaterLevelDatum = applyUndeclaredWaterLevelDatum,
+            // Always evaluate under-hull and look-ahead depths/hazards so vessel cards
+            // and FleetAlertService receive live UKC even when individual Watch rules are toggled;
+            // WatchComplianceService filters emitted ComplianceViolations by EnabledRules.
+            CheckUnderHull = true,
+            CheckLookAheadDepth = true,
+            CheckLookAheadHazards = true,
+            DwellToRaise = complianceOptions.DwellToRaise == defaultCompliance.DwellToRaise
+                ? defaultUkc.DwellToRaise
+                : complianceOptions.DwellToRaise,
+            DwellToClear = complianceOptions.DwellToClear == defaultCompliance.DwellToClear
+                ? defaultUkc.DwellToClear
+                : complianceOptions.DwellToClear,
+            MaximumGap = complianceOptions.MaximumGap == defaultCompliance.MaximumGap
+                ? defaultUkc.MaximumGap
+                : complianceOptions.MaximumGap,
+            RememberFor = complianceOptions.RememberFor == defaultCompliance.RememberFor
+                ? defaultUkc.RememberFor
+                : complianceOptions.RememberFor,
         };
     }
 }

@@ -24,6 +24,10 @@
             <Setter Property="Foreground" Value="{DynamicResource WarningColor}" />
             <Setter Property="Opacity" Value="1" />
         </Style>
+        <Style Selector="TextBlock.critical">
+            <Setter Property="Foreground" Value="{DynamicResource DestructiveColor}" />
+            <Setter Property="Opacity" Value="1" />
+        </Style>
     </UserControl.Styles>
 
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
@@ -465,6 +469,63 @@
                                    TextAlignment="Right"
                                    Opacity="0.75" />
                     </Grid>
+                </StackPanel>
+
+                <!-- Live UKC & chart look-ahead (#2317). -->
+                <StackPanel Spacing="6" IsVisible="{Binding HasLookAhead}">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Classes="ownShipHeader"
+                                   VerticalAlignment="Center"
+                                   Text="{x:Static loc:Strings.OwnShipLookAhead_Header}" />
+                        <ToggleSwitch Grid.Column="1"
+                                      Classes="setting"
+                                      IsChecked="{Binding IsLookAheadEnabled, Mode=TwoWay}"
+                                      AutomationProperties.AutomationId="OwnShip.LookAhead.Toggle"
+                                      AutomationProperties.Name="{x:Static loc:Strings.Label_OwnShipLookAhead_Toggle}"
+                                      AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_OwnShipLookAhead_Toggle}"
+                                      ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipLookAhead_Toggle}" />
+                    </Grid>
+                    <StackPanel Spacing="4" IsVisible="{Binding IsLookAheadEnabled}">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <TextBlock Text="{Binding UkcText}"
+                                       Classes.lost="{Binding IsLookAheadWarning}"
+                                       Classes.critical="{Binding IsLookAheadCritical}"
+                                       AutomationProperties.AutomationId="OwnShip.LookAhead.Ukc"
+                                       FontSize="14"
+                                       FontWeight="SemiBold"
+                                       FontFeatures="+tnum" />
+                            <Border Grid.Column="1"
+                                    Classes="ownShipChip"
+                                    IsVisible="{Binding HasUkcBasis}"
+                                    VerticalAlignment="Center">
+                                <TextBlock Text="{Binding UkcBasisText}"
+                                           AutomationProperties.AutomationId="OwnShip.LookAhead.Basis"
+                                           FontSize="10"
+                                           FontWeight="SemiBold" />
+                            </Border>
+                        </Grid>
+                        <TextBlock Text="{Binding LookAheadStatusText}"
+                                   Classes.lost="{Binding IsLookAheadWarning}"
+                                   Classes.critical="{Binding IsLookAheadCritical}"
+                                   AutomationProperties.AutomationId="OwnShip.LookAhead.Status"
+                                   FontSize="11.5"
+                                   Opacity="0.85"
+                                   TextWrapping="Wrap" />
+                        <Button Classes="Outline"
+                                HorizontalAlignment="Left"
+                                Content="{x:Static loc:Strings.OwnShipLookAhead_ShowOnChart}"
+                                Command="{Binding ShowLookAheadFindingCommand}"
+                                IsVisible="{Binding HasLookAheadFinding}"
+                                AutomationProperties.AutomationId="OwnShip.LookAhead.ShowFinding"
+                                AutomationProperties.Name="{x:Static loc:Strings.OwnShipLookAhead_ShowOnChart}"
+                                AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_OwnShipLookAhead_ShowOnChart}"
+                                ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipLookAhead_ShowOnChart}" />
+                    </StackPanel>
+                    <TextBlock Text="{x:Static loc:Strings.OwnShipLookAhead_Off}"
+                               IsVisible="{Binding !IsLookAheadEnabled}"
+                               AutomationProperties.AutomationId="OwnShip.LookAhead.Off"
+                               FontSize="11.5"
+                               Opacity="0.65" />
                 </StackPanel>
 
                 <!-- Position: Pick on map and Move to. -->

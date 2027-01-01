@@ -2,13 +2,18 @@ using System.Globalization;
 using Avalonia.Controls;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.Pipelines.Query;
+using EncDotNet.S100.Datasets.Pipelines.Watch;
 using EncDotNet.S100.Mcp.Tools.Fleet;
+using EncDotNet.S100.Navigation;
+using EncDotNet.S100.Quantities;
 using EncDotNet.S100.Tracking.Fleet;
+using EncDotNet.S100.Tracking.Watch;
 using EncDotNet.S100.Viewer.McpTools.Groups;
 using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 using EncDotNet.S100.Viewer.Services.Notifications;
 using EncDotNet.S100.Viewer.Services.Voyages;
+using EncDotNet.S100.Viewer.Services.Watch;
 using EncDotNet.S100.Viewer.Tests.DynamicSources.Ais;
 using EncDotNet.S100.Viewer.Tests.Headless;
 using EncDotNet.S100.Viewer.Tests.Notifications;
@@ -359,11 +364,25 @@ public sealed class FleetAlertServiceTests : IAsyncDisposable
         using var host = ViewHost.Show(new VesselsSettingsPage { DataContext = page }, width: 520, height: 2400);
 
         Assert.True(page.FleetAlertsEnabled);
+        Assert.True(page.FleetAlertUkcBreach);
+        Assert.True(page.FleetAlertGroundingAhead);
         Assert.True(page.FleetAlertVoyageDiverted);
         Assert.False(page.FleetAlertVoyageDelayed);
         Assert.False(page.FleetAlertDraftDiscrepancy);
         Assert.False(page.FleetAlertVesselSilent);
         Assert.False(page.FleetAlertVoyageArrived);
+
+        var ukcBox = host.Find<CheckBox>("Settings.FleetAlerts.UkcBreach");
+        ukcBox.BringIntoView();
+        host.Click(ukcBox);
+        Assert.False(page.FleetAlertUkcBreach);
+        Assert.False(_viewerSettings.FleetAlerts!.UkcBreach);
+
+        var groundingBox = host.Find<CheckBox>("Settings.FleetAlerts.GroundingAhead");
+        groundingBox.BringIntoView();
+        host.Click(groundingBox);
+        Assert.False(page.FleetAlertGroundingAhead);
+        Assert.False(_viewerSettings.FleetAlerts!.GroundingAhead);
 
         var delayedBox = host.Find<CheckBox>("Settings.FleetAlerts.VoyageDelayed");
         delayedBox.BringIntoView();
@@ -376,6 +395,128 @@ public sealed class FleetAlertServiceTests : IAsyncDisposable
         host.Click(enabledSwitch);
         Assert.False(page.FleetAlertsEnabled);
         Assert.False(_viewerSettings.FleetAlerts!.Enabled);
+    }
+
+    [Fact]
+    public void Live_ukc_and_grounding_ahead_raise_fleet_alerts_for_no_voyage_vessels_and_respect_settings()
+    {
+        const uint noVoyageMmsi = 366888999;
+        var noVoyageKey = VesselKey.ForMmsi(noVoyageMmsi);
+        _rig.Voyage.Fleets.AddOrUpdateVessel(_rig.Voyage.Fleet.Id, new VesselProfile
+        {
+            Key = noVoyageKey,
+            BoundMmsi = noVoyageMmsi,
+            Name = "FREE ROVER",
+            Draft = Depth.FromMetres(10.0),
+            RequiredUkc = Depth.FromMetres(1.0),
+        });
+
+        var vesselPos = new GeoPosition(47.62, -122.42);
+        var landOutline = new GeoPosition[]
+        {
+            new(47.622, -122.425), new(47.626, -122.425),
+            new(47.626, -122.415), new(47.622, -122.415),
+            new(47.622, -122.425),
+        };
+        var sources = new RouteCheckSources
+        {
+            Depth = new ConstantDepthSource(10.4),
+            Charts = new LandAheadChartSource(landOutline),
+        };
+
+        var areas = new WatchAreaState(new ViewerSettings { IsReadOnly = true });
+        using var compliance = new WatchComplianceService(
+            _rig.Voyage.Traffic.Session,
+            areas,
+            () => ChartComplianceZoneSource.FromDatasets([]),
+            _rig.Voyage.Traffic.Clock,
+            static a => a(),
+            static a => a(),
+            _rig.Voyage.Fleets,
+            log: null,
+            settings: null,
+            options: new ComplianceOptions { DwellToRaise = TimeSpan.Zero, DwellToClear = TimeSpan.Zero },
+            ukcSources: () => sources);
+
+        using var serviceWithUkc = new FleetAlertService(
+            _rig.Voyage.Fleets,
+            _rig.Voyage.Service,
+            _rig.Risks,
+            _settings,
+            () => _rig.Voyage.Traffic.Layer.Tracker,
+            _rig.Voyage.Traffic.Clock,
+            static a => a(),
+            start: false,
+            compliance: compliance);
+
+        // No voyage is assigned to FREE ROVER, yet live UKC breach + land ahead raise both fleet alerts.
+        Assert.Null(_rig.Voyage.Service.BindingOf(noVoyageKey));
+        _rig.Voyage.Traffic.Report(noVoyageMmsi, vesselPos, 0, 10, "FREE ROVER");
+        compliance.EvaluateNow();
+        serviceWithUkc.EvaluateNow();
+
+        var ukcAlert = Assert.Single(serviceWithUkc.Current.Alerts, a => a.Kind == FleetAlertKind.UkcBreach);
+        Assert.Equal(noVoyageKey, ukcAlert.VesselKey);
+        Assert.Equal(FleetAlertSeverity.Critical, ukcAlert.Severity);
+        Assert.Equal(0.4, ukcAlert.ObservedUkc!.Value.TotalMetres, 2);
+
+        var groundingAlert = Assert.Single(serviceWithUkc.Current.Alerts, a => a.Kind == FleetAlertKind.GroundingAhead);
+        Assert.Equal(noVoyageKey, groundingAlert.VesselKey);
+        Assert.Equal(FleetAlertSeverity.Critical, groundingAlert.Severity);
+
+        // Toast renders localized titles for UkcBreach and GroundingAhead.
+        Assert.Equal("UKC breach", FleetAlertToast.KindTitle(FleetAlertKind.UkcBreach));
+        Assert.Equal("Grounding ahead", FleetAlertToast.KindTitle(FleetAlertKind.GroundingAhead));
+
+        // Disabling individual toggles clears each alert cleanly.
+        _settings.UpdateFleetAlerts(s => s with { UkcBreach = false });
+        Assert.DoesNotContain(serviceWithUkc.Current.Alerts, a => a.Kind == FleetAlertKind.UkcBreach);
+        Assert.Contains(serviceWithUkc.Current.Alerts, a => a.Kind == FleetAlertKind.GroundingAhead);
+
+        _settings.UpdateFleetAlerts(s => s with { GroundingAhead = false });
+        Assert.DoesNotContain(serviceWithUkc.Current.Alerts, a => a.Kind == FleetAlertKind.GroundingAhead);
+    }
+
+    private sealed class ConstantDepthSource(double depthMetres) : IChartedDepthSource
+    {
+        public ChartedDepth? Sample(GeoPosition position) =>
+            new ChartedDepth(depthMetres, ChartedDepthKind.Bathymetry, VerticalDatum: 10);
+
+        public ChartedDepth? SampleBathymetry(GeoPosition position) => Sample(position);
+
+        public IReadOnlyList<ChartedDepth> SampleAll(GeoPosition position) => [Sample(position)!];
+
+        public void Sample(WaterMaskGrid grid, Span<float> depthMeters) => depthMeters.Fill((float)depthMetres);
+
+        public double? FinestGridSpacingMeters(Pipelines.BoundingBox extent) => null;
+    }
+
+    private sealed class LandAheadChartSource(GeoPosition[] outline) : IRouteChartSource
+    {
+        private readonly SyntheticCell _cell = new("101TEST");
+
+        public IReadOnlyList<RouteChartCell> CellsNear(Pipelines.BoundingBox extent) => [_cell];
+
+        public IReadOnlyList<RouteChartFeature> FeaturesInCorridor(
+            IReadOnlyList<GeoPosition> corridor,
+            Pipelines.BoundingBox extent,
+            RouteChartQuery query) =>
+        [
+            new RouteChartFeature(
+                RouteChartFeatureKind.Land,
+                _cell,
+                "LAND-FLEET",
+                "LandArea",
+                [new Features.SurfacePart(outline, [])],
+                []),
+        ];
+
+        private sealed class SyntheticCell(string id) : RouteChartCell(id)
+        {
+            public override CellRank? Rank => null;
+
+            public override bool Covers(GeoPosition position) => true;
+        }
     }
 
     private static FleetAlert MakeAlert(

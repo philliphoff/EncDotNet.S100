@@ -44,6 +44,12 @@ internal sealed record FleetAlertSettings
     /// <summary>Alert when a fleet vessel arrives at its voyage destination. Default <see langword="false"/>.</summary>
     public bool VoyageArrived { get; set; }
 
+    /// <summary>Alert when a fleet vessel's live under-hull or look-ahead UKC falls below its required margin. Default <see langword="true"/>.</summary>
+    public bool UkcBreach { get; set; } = true;
+
+    /// <summary>Alert when charted land, drying ground, or a danger lies ahead in a fleet vessel's look-ahead corridor. Default <see langword="true"/>.</summary>
+    public bool GroundingAhead { get; set; } = true;
+
     /// <summary>Builds <see cref="FleetAlertOptions"/> matching these settings.</summary>
     public FleetAlertOptions ToOptions()
     {
@@ -61,6 +67,8 @@ internal sealed record FleetAlertSettings
         if (DraftDiscrepancy) kinds.Add(FleetAlertKind.DraftDiscrepancy);
         if (VesselSilent) kinds.Add(FleetAlertKind.VesselSilent);
         if (VoyageArrived) kinds.Add(FleetAlertKind.VoyageArrived);
+        if (UkcBreach) kinds.Add(FleetAlertKind.UkcBreach);
+        if (GroundingAhead) kinds.Add(FleetAlertKind.GroundingAhead);
         return new FleetAlertOptions { EnabledKinds = kinds };
     }
 }

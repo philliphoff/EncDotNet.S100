@@ -2,6 +2,7 @@ using EncDotNet.S100.Navigation;
 using EncDotNet.S100.Tracking;
 using EncDotNet.S100.Tracking.Fleet;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
+using EncDotNet.S100.Viewer.Services.Watch;
 
 namespace EncDotNet.S100.Viewer.Services.Voyages;
 
@@ -23,6 +24,7 @@ internal sealed class FleetAlertService : IFleetAlertService, IDisposable
     private readonly Func<TargetTracker?> _tracker;
     private readonly TimeProvider _time;
     private readonly Action<Action> _post;
+    private readonly IWatchCompliance? _compliance;
     private readonly FleetAlertMonitor _monitor;
     private readonly ITimer? _timer;
     private int _refreshPending;
@@ -37,6 +39,7 @@ internal sealed class FleetAlertService : IFleetAlertService, IDisposable
     /// <param name="time">The clock.</param>
     /// <param name="post">Marshals work onto the UI thread.</param>
     /// <param name="start">Whether to run a periodic evaluation timer; tests may pass <see langword="false"/> and call <see cref="EvaluateNow"/>.</param>
+    /// <param name="compliance">Optional watch compliance service providing live UKC assessments and alerts for managed fleet vessels.</param>
     public FleetAlertService(
         FleetState fleets,
         VoyageBindingService voyages,
@@ -45,7 +48,8 @@ internal sealed class FleetAlertService : IFleetAlertService, IDisposable
         Func<TargetTracker?> tracker,
         TimeProvider time,
         Action<Action> post,
-        bool start = true)
+        bool start = true,
+        IWatchCompliance? compliance = null)
     {
         ArgumentNullException.ThrowIfNull(fleets);
         ArgumentNullException.ThrowIfNull(voyages);
@@ -62,6 +66,7 @@ internal sealed class FleetAlertService : IFleetAlertService, IDisposable
         _tracker = tracker;
         _time = time;
         _post = post;
+        _compliance = compliance;
         _monitor = new FleetAlertMonitor(_settings.FleetAlerts.ToOptions());
 
         _fleets.Changed += OnInputChanged;
@@ -69,6 +74,8 @@ internal sealed class FleetAlertService : IFleetAlertService, IDisposable
         _voyages.Changed += OnInputChanged;
         _risks.Changed += OnInputChanged;
         _settings.FleetAlertsChanged += OnSettingsChanged;
+        if (_compliance is not null)
+            _compliance.Changed += OnInputChanged;
 
         EvaluateCore();
         if (start)
@@ -155,6 +162,8 @@ internal sealed class FleetAlertService : IFleetAlertService, IDisposable
         _voyages.Changed -= OnInputChanged;
         _risks.Changed -= OnInputChanged;
         _settings.FleetAlertsChanged -= OnSettingsChanged;
+        if (_compliance is not null)
+            _compliance.Changed -= OnInputChanged;
     }
 
     private void OnInputChanged(object? sender, EventArgs e) => ScheduleRefresh();
@@ -215,8 +224,97 @@ internal sealed class FleetAlertService : IFleetAlertService, IDisposable
         var fleets = _fleets.GetSnapshots(_tracker(), now);
         var voyages = _voyages.Assessments.Values.ToArray();
         var risks = BuildRiskInputs(options.MinimumRiskSeverity);
-        _monitor.Evaluate(now, fleets, voyages, risks);
+        var ukcStatuses = BuildUkcStatuses(fleets, now);
+        _monitor.Evaluate(now, fleets, voyages, risks, ukcStatuses);
     }
+
+    private List<FleetVesselUkcStatus>? BuildUkcStatuses(IReadOnlyList<FleetSnapshot> fleets, DateTimeOffset now)
+    {
+        if (_compliance is null)
+            return null;
+
+        var liveAlerts = _compliance.LiveUkcAlerts;
+        Dictionary<string, (LiveUkcAlert? UkcBreach, LiveUkcAlert? GroundingAhead)>? alertsByVessel = null;
+        for (var i = 0; i < liveAlerts.Count; i++)
+        {
+            var alert = liveAlerts[i];
+            var isUkc = alert.Kind is LiveUkcFindingKind.UnderHullUkcBreach or LiveUkcFindingKind.LookAheadUkcBreach;
+            var isGrounding = alert.Kind is LiveUkcFindingKind.LookAheadLand or LiveUkcFindingKind.LookAheadHazard or LiveUkcFindingKind.LookAheadSafetyContour;
+            if (!isUkc && !isGrounding)
+                continue;
+
+            alertsByVessel ??= new Dictionary<string, (LiveUkcAlert?, LiveUkcAlert?)>(StringComparer.Ordinal);
+            alertsByVessel.TryGetValue(alert.VesselId, out var pair);
+            if (isUkc && pair.UkcBreach is null)
+                pair.UkcBreach = alert;
+            if (isGrounding && pair.GroundingAhead is null)
+                pair.GroundingAhead = alert;
+            alertsByVessel[alert.VesselId] = pair;
+        }
+
+        var statuses = new List<FleetVesselUkcStatus>();
+        var seenKeys = new HashSet<VesselKey>();
+
+        for (var f = 0; f < fleets.Count; f++)
+        {
+            var members = fleets[f].Members;
+            for (var m = 0; m < members.Count; m++)
+            {
+                var member = members[m];
+                if (!seenKeys.Add(member.Profile.Key))
+                    continue;
+
+                var mmsi = member.BoundMmsi ?? member.Profile.BoundMmsi ?? member.Profile.Key.Mmsi;
+                if (mmsi is not { } boundMmsi)
+                    continue;
+
+                var targetId = TargetId.ForMmsi(boundMmsi);
+                var assessment = _compliance.GetLiveUkc(targetId);
+                LiveUkcAlert? ukcAlert = null;
+                LiveUkcAlert? groundingAlert = null;
+                if (alertsByVessel is not null && alertsByVessel.TryGetValue(targetId.Value, out var pair))
+                {
+                    ukcAlert = pair.UkcBreach;
+                    groundingAlert = pair.GroundingAhead;
+                }
+
+                if (ukcAlert is null && groundingAlert is null)
+                    continue;
+
+                var primaryFinding = groundingAlert?.Finding ?? ukcAlert?.Finding;
+                var basis = ukcAlert?.Finding.Basis ?? groundingAlert?.Finding.Basis ?? assessment?.UnderHull.Basis;
+                var ttr = MinTimeSpan(ukcAlert?.Finding.TimeToReach, groundingAlert?.Finding.TimeToReach);
+
+                statuses.Add(new FleetVesselUkcStatus
+                {
+                    VesselKey = member.Profile.Key,
+                    EvaluatedAt = assessment?.EvaluatedAt ?? ukcAlert?.UpdatedAt ?? groundingAlert?.UpdatedAt ?? now,
+                    UnderHullUkc = assessment?.UnderHull.Clearance,
+                    MinimumLookAheadUkc = assessment?.MinimumCorridorClearance,
+                    RequiredUkc = ukcAlert?.Finding.RequiredUkc ?? assessment?.EffectiveRequiredUkc,
+                    WaterDepth = ukcAlert?.Finding.WaterDepth ?? groundingAlert?.Finding.WaterDepth ?? assessment?.UnderHull.WaterDepth,
+                    DepthBasis = basis is { } b ? WatchComplianceService.FormatDepthBasis(b) : null,
+                    IsUkcBreach = ukcAlert is not null,
+                    IsGroundingAhead = groundingAlert is not null,
+                    TimeToReach = ttr,
+                    HazardSummary = primaryFinding?.Summary,
+                    Position = member.TrackedTarget?.LastPosition
+                        ?? member.LastKnown?.Position
+                        ?? primaryFinding?.Position,
+                });
+            }
+        }
+
+        return statuses;
+    }
+
+    private static TimeSpan? MinTimeSpan(TimeSpan? a, TimeSpan? b) => (a, b) switch
+    {
+        ({ } x, { } y) => x <= y ? x : y,
+        ({ } x, null) => x,
+        (null, { } y) => y,
+        _ => null,
+    };
 
     private List<FleetVoyageRiskInput> BuildRiskInputs(FleetAlertSeverity minimumRiskSeverity)
     {

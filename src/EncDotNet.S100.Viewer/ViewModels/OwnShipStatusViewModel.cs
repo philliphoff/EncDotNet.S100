@@ -3,6 +3,8 @@ using System.Windows.Input;
 using Avalonia;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
+using EncDotNet.S100.Navigation;
+using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Quantities;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services;
@@ -30,6 +32,8 @@ internal sealed class OwnShipStatusViewModel : ViewModelBase, IDisposable
     private readonly IOwnShipVesselLink _vesselLink;
     private readonly IOwnShipSourceController? _sourceController;
     private readonly TimeProvider _time;
+    private readonly IOwnShipLookAhead? _lookAhead;
+    private readonly IMarinerSettingsProvider? _mariner;
     private readonly DispatcherTimer? _timer;
     private int _dirty;
     private bool _showsValues = true;
@@ -46,6 +50,8 @@ internal sealed class OwnShipStatusViewModel : ViewModelBase, IDisposable
     /// <param name="openPanel">Opens the Own ship panel.</param>
     /// <param name="sourceController">Optional live position source controller.</param>
     /// <param name="timeProvider">Clock for fix age display; defaults to <see cref="TimeProvider.System"/>.</param>
+    /// <param name="lookAhead">Optional own-ship live UKC and look-ahead service.</param>
+    /// <param name="mariner">Optional mariner depth unit settings.</param>
     public OwnShipStatusViewModel(
         IOwnShipPositionProvider provider,
         IOwnShipHelmState state,
@@ -53,7 +59,9 @@ internal sealed class OwnShipStatusViewModel : ViewModelBase, IDisposable
         IOwnShipVesselLink vesselLink,
         Action openPanel,
         IOwnShipSourceController? sourceController = null,
-        TimeProvider? timeProvider = null)
+        TimeProvider? timeProvider = null,
+        IOwnShipLookAhead? lookAhead = null,
+        IMarinerSettingsProvider? mariner = null)
     {
         ArgumentNullException.ThrowIfNull(provider);
         ArgumentNullException.ThrowIfNull(state);
@@ -66,12 +74,18 @@ internal sealed class OwnShipStatusViewModel : ViewModelBase, IDisposable
         _vesselLink = vesselLink;
         _sourceController = sourceController;
         _time = timeProvider ?? TimeProvider.System;
+        _lookAhead = lookAhead;
+        _mariner = mariner;
         OpenCommand = new RelayCommand(openPanel);
 
         _provider.Updated += OnUpdated;
         _vesselLink.Changed += OnVesselLinkChanged;
         if (_sourceController is not null)
             _sourceController.SourceChanged += OnSourceChanged;
+        if (_lookAhead is not null)
+            _lookAhead.Changed += OnLookAheadChanged;
+        if (_mariner is not null)
+            _mariner.Changed += OnMarinerChanged;
         _settings.OwnShipOverlayEnabledChanged += OnEnabledChanged;
         if (Application.Current is not null)
         {
@@ -145,6 +159,7 @@ internal sealed class OwnShipStatusViewModel : ViewModelBase, IDisposable
         if (_sourceController is { IsPositionInput: true } controller)
         {
             RefreshLive(controller);
+            ApplyLookAheadStatus();
             return;
         }
 
@@ -194,6 +209,23 @@ internal sealed class OwnShipStatusViewModel : ViewModelBase, IDisposable
                     track.NextWaypointLabel,
                     Quantities.Length.FromMetres(track.DistanceToNextMetres).TotalNauticalMiles));
         }
+
+        ApplyLookAheadStatus();
+    }
+
+    private void ApplyLookAheadStatus()
+    {
+        if (_lookAhead?.Current is not { IsEnabled: true, Assessment: { } assessment } snapshot)
+            return;
+
+        var unit = _mariner?.Current.DepthUnit ?? DepthUnit.Metres;
+        var ukc = OwnShipLookAheadText.UnderHullUkc(assessment.UnderHull, unit);
+        var summary = OwnShipLookAheadText.StatusSummary(snapshot, hasPosition: true);
+        var line = string.Format(CultureInfo.CurrentCulture, Strings.OwnShipStatus_TooltipUkcFormat, ukc, summary);
+        Tooltip = string.Join(Environment.NewLine, Tooltip, line);
+
+        if (snapshot.ActiveAlerts.Any(static a => !a.IsAcknowledged && a.Severity >= LiveUkcSeverity.Warning))
+            IsWarningTag = true;
     }
 
     private void RefreshLive(IOwnShipSourceController controller)
@@ -269,6 +301,10 @@ internal sealed class OwnShipStatusViewModel : ViewModelBase, IDisposable
 
     private void OnSourceChanged(object? sender, EventArgs e) => OnUpdated(sender, null);
 
+    private void OnLookAheadChanged(object? sender, EventArgs e) => OnUpdated(sender, null);
+
+    private void OnMarinerChanged(MarinerSettings settings) => OnUpdated(null, null);
+
     private void OnEnabledChanged(bool enabled) => OnPropertyChanged(nameof(IsVisible));
 
     /// <inheritdoc />
@@ -278,6 +314,10 @@ internal sealed class OwnShipStatusViewModel : ViewModelBase, IDisposable
         _vesselLink.Changed -= OnVesselLinkChanged;
         if (_sourceController is not null)
             _sourceController.SourceChanged -= OnSourceChanged;
+        if (_lookAhead is not null)
+            _lookAhead.Changed -= OnLookAheadChanged;
+        if (_mariner is not null)
+            _mariner.Changed -= OnMarinerChanged;
         _settings.OwnShipOverlayEnabledChanged -= OnEnabledChanged;
         _timer?.Stop();
     }
