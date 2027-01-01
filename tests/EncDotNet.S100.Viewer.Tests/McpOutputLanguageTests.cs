@@ -114,6 +114,12 @@ public sealed partial class McpOutputLanguageTests : IDisposable
             }
         }
 
+        // The tool that changes the chart theme, and the catalogues in use with it.
+        var theme = await client.CallToolAsync("set_chart_theme", new Dictionary<string, object?> { ["chartTheme"] = "paper" }, cancellationToken: ct);
+        var catalogues = await client.CallToolAsync("list_catalogues", cancellationToken: ct);
+        Assert.Equal("paper", SplitMapMcpTestKit.Json(theme)["chartTheme"]!.GetValue<string>());
+        translated.AddRange(TranslatedIn(SplitMapMcpTestKit.Json(theme)).Concat(TranslatedIn(SplitMapMcpTestKit.Json(catalogues))));
+
         Assert.Empty(translated);
         string[] expected = ["get_check_state", "get_findings", "get_live_status", "list_catalogues", "list_display_combinations", "list_library_sources"];
         Assert.Empty(expected.Except(answered));
