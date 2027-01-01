@@ -2440,38 +2440,6 @@
     <value>未声明</value>
     <comment>machine b02009e4</comment>
   </data>
-  <data name="ClearanceAdjustment_NoWaterLevel" xml:space="preserve">
-    <value>该时刻要素处无水位</value>
-    <comment>machine cab3964c</comment>
-  </data>
-  <data name="ClearanceAdjustment_PartlyOutsideWaterLevel" xml:space="preserve">
-    <value>要素的一部分位于水位区域之外</value>
-    <comment>machine 378d6738</comment>
-  </data>
-  <data name="ClearanceAdjustment_ClearanceDatumNotDeclared" xml:space="preserve">
-    <value>富余量基准面未声明，因此无法将水位与其关联</value>
-    <comment>machine f107e779</comment>
-  </data>
-  <data name="ClearanceAdjustment_WaterLevelDatumNotDeclared" xml:space="preserve">
-    <value>水位的基准面未声明</value>
-    <comment>machine c58799c6</comment>
-  </data>
-  <data name="ClearanceAdjustment_SeparationNotGiven" xml:space="preserve">
-    <value>海图未给出净空高度基准面在深度基准面以上的高度</value>
-    <comment>machine 6dcd75fc</comment>
-  </data>
-  <data name="ClearanceAdjustment_WaterLevelDatumNotRelated" xml:space="preserve">
-    <value>水位的基准面既不是富余量基准面，也不是深度基准面</value>
-    <comment>machine 23a655e0</comment>
-  </data>
-  <data name="ClearanceAdjustment_SeparationInconsistent" xml:space="preserve">
-    <value>按海图给出的基准面间距，净空高度基准面低于深度基准面</value>
-    <comment>machine 7c02312b</comment>
-  </data>
-  <data name="ClearanceAdjustment_NoEta" xml:space="preserve">
-    <value>航段无航速，因此桥跨处无ETA</value>
-    <comment>machine 16cabb78</comment>
-  </data>
   <data name="Status_DepthBasisPopup_ClearancesLabel" xml:space="preserve">
     <value>富余量</value>
     <comment>machine 9f114002</comment>

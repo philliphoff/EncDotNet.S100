@@ -682,7 +682,7 @@ public sealed class S102DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
             new()
             {
                 Code = "depth",
-                Name = "Depth",
+                NameText = PickText.Of("Row_Depth"),
                 RawValue = FormatFloat(depth, sample.NoDataValue),
                 DisplayValue = depth == sample.NoDataValue ? "—" : $"{depth.ToString("0.##", CultureInfo.InvariantCulture)} m",
                 // Surface the metres value so the viewer can re-format it
@@ -694,7 +694,7 @@ public sealed class S102DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
             new()
             {
                 Code = "uncertainty",
-                Name = "Uncertainty",
+                NameText = PickText.Of("Row_Uncertainty"),
                 RawValue = FormatFloat(uncertainty, sample.NoDataValue),
                 DisplayValue = uncertainty == sample.NoDataValue ? "—" : $"{uncertainty.ToString("0.##", CultureInfo.InvariantCulture)} m",
                 DepthMetresValue = uncertainty == sample.NoDataValue ? null : (double?)uncertainty,
@@ -705,7 +705,7 @@ public sealed class S102DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
         {
             FeatureRef = $"({sample.Row},{sample.Col})",
             FeatureType = "BathymetryCoverage",
-            FeatureTypeName = "Bathymetry Coverage",
+            FeatureTypeNameText = PickText.Of("Type_BathymetryCoverage"),
             Attributes = attrs,
         };
     }

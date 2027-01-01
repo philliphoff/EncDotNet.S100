@@ -1,4 +1,5 @@
 using System.Globalization;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.S123.DataModel;
 
 namespace EncDotNet.S100.Datasets.Pipelines;
@@ -67,7 +68,7 @@ internal static class S123RadioServiceInfo
             _ => feature.Attributes.GetValueOrDefault("hoursOfWatch"),
         };
         if (featureHours is not null)
-            schedules.Add(new RadioScheduleInfo("Hours of watch", featureHours));
+            schedules.Add(Labelled("Radio_HoursOfWatch", featureHours));
 
         foreach (var hours in information.ServiceHours)
         {
@@ -75,30 +76,30 @@ internal static class S123RadioServiceInfo
             {
                 var text = string.Join("; ", schedule.Intervals.Select(FormatIntervals).Where(t => t.Length > 0));
                 if (text.Length > 0)
-                    schedules.Add(new RadioScheduleInfo(schedule.Category?.Label ?? hours.Name ?? "Service hours", text));
+                    schedules.Add((schedule.Category?.Label ?? hours.Name) is { } label ? new RadioScheduleInfo(label, text) : Labelled("Radio_ServiceHours", text));
             }
         }
 
         foreach (var broadcast in information.Broadcasts)
         {
-            var label = broadcast.Name ?? "Broadcast";
+            var broadcastSchedule = broadcast.Name is { } name ? new RadioScheduleInfo(name, string.Empty) : Labelled("Radio_Broadcast", string.Empty);
             foreach (var times in broadcast.TransmissionTimes)
             {
-                if (FormatTransmissionTimes(times) is { Length: > 0 } text)
-                    schedules.Add(new RadioScheduleInfo(label, text));
+                if (TransmissionTimes(times) is { } text)
+                    schedules.Add(broadcastSchedule with { Text = text.ToString(), LocalizableDetail = text });
             }
 
             foreach (var intervals in broadcast.Intervals)
             {
                 if (FormatIntervals(intervals) is { Length: > 0 } text)
-                    schedules.Add(new RadioScheduleInfo(label, text));
+                    schedules.Add(broadcastSchedule with { Text = text });
             }
         }
 
         foreach (var centre in information.ControlCentres)
         {
             if (centre.HoursOfWatch is { } watch)
-                schedules.Add(new RadioScheduleInfo(centre.Name ?? "Radio control centre", watch));
+                schedules.Add(centre.Name is { } name ? new RadioScheduleInfo(name, watch) : Labelled("Radio_ControlCentre", watch));
         }
 
         var contacts = new List<RadioContactInfo>();
@@ -122,17 +123,18 @@ internal static class S123RadioServiceInfo
             var lines = new List<RadioContactLine>();
             lines.AddRange(details.Telecommunications.Select(t => new RadioContactLine(t.Service?.Label, t.Identifier)));
             if (details.Channels.Count > 0)
-                lines.Add(new RadioContactLine("Channel", string.Join(", ", details.Channels)));
-            lines.AddRange(details.OnlineResources.Select(o => new RadioContactLine("Web", o.Linkage)));
+                lines.Add(Line("Radio_Channel", string.Join(", ", details.Channels)));
+            lines.AddRange(details.OnlineResources.Select(o => Line("Radio_Web", o.Linkage)));
             contacts.Add(new RadioContactInfo(entry.DisplayName ?? details.CallName, details.CallSign, details.Mmsi, lines, details.Instructions));
         }
 
         foreach (var tmas in information.TelemedicalServices)
         {
             var lines = tmas.Telecommunications.Select(t => new RadioContactLine(t.Service?.Label, t.Identifier))
-                .Concat(tmas.OnlineResources.Select(o => new RadioContactLine("Web", o.Linkage)))
+                .Concat(tmas.OnlineResources.Select(o => Line("Radio_Web", o.Linkage)))
                 .ToList();
-            contacts.Add(new RadioContactInfo(tmas.Name ?? "Telemedical assistance", null, null, lines, tmas.Instructions));
+            var fallback = tmas.Name is null ? PickText.Of("Radio_TelemedicalAssistance") : null;
+            contacts.Add(new RadioContactInfo(tmas.Name ?? fallback?.ToString(), null, null, lines, tmas.Instructions) { LocalizableName = fallback });
         }
 
         return new RadioServiceInfo
@@ -149,6 +151,19 @@ internal static class S123RadioServiceInfo
             Schedules = schedules,
             Contacts = contacts,
         };
+    }
+
+    // A schedule and a contact line under a label of ours, not the dataset's.
+    private static RadioScheduleInfo Labelled(string key, string text)
+    {
+        var label = PickText.Of(key);
+        return new RadioScheduleInfo(label.ToString(), text) { LocalizableLabel = label };
+    }
+
+    private static RadioContactLine Line(string key, string value)
+    {
+        var service = PickText.Of(key);
+        return new RadioContactLine(service.ToString(), value) { LocalizableService = service };
     }
 
     // "Monday–Friday 08:00–17:00 UTC", "Sunday", "08:00–12:00, 13:00–17:00 UTC".
@@ -173,18 +188,21 @@ internal static class S123RadioServiceInfo
     }
 
     // "00:40, 04:40 UTC; H+05 every even hour".
-    internal static string FormatTransmissionTimes(S123TransmissionTimes times)
+    internal static string FormatTransmissionTimes(S123TransmissionTimes times) => TransmissionTimes(times)?.ToString() ?? string.Empty;
+
+    private static LocalizableText? TransmissionTimes(S123TransmissionTimes times)
     {
-        var parts = new List<string>();
+        static string Minute(int minute) => minute.ToString("00", CultureInfo.InvariantCulture);
+        var parts = new List<object>();
         if (times.Times.Count > 0)
             parts.Add(string.Join(", ", times.Times.Select(t => Time(t) ?? t)) + " UTC");
         if (times.MinutePastEveryHour is { } every)
-            parts.Add(string.Format(CultureInfo.InvariantCulture, "H+{0:00} every hour", every));
+            parts.Add(PickText.Of("Radio_EveryHour", Minute(every)));
         if (times.MinutePastEvenHours is { } even)
-            parts.Add(string.Format(CultureInfo.InvariantCulture, "H+{0:00} every even hour", even));
+            parts.Add(PickText.Of("Radio_EveryEvenHour", Minute(even)));
         if (times.MinutePastOddHours is { } odd)
-            parts.Add(string.Format(CultureInfo.InvariantCulture, "H+{0:00} every odd hour", odd));
-        return string.Join("; ", parts);
+            parts.Add(PickText.Of("Radio_EveryOddHour", Minute(odd)));
+        return parts.Count == 0 ? null : LocalizableText.Join("; ", parts);
     }
 
     // An S-100 time ("08:00:00Z", "08:00:00", "08:00") as "08:00".

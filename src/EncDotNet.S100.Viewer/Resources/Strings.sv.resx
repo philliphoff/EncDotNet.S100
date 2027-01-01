@@ -2552,38 +2552,6 @@
     <value>Ej angiven</value>
     <comment>machine b02009e4</comment>
   </data>
-  <data name="ClearanceAdjustment_NoWaterLevel" xml:space="preserve">
-    <value>vattenstånd saknas vid objektet vid denna tidpunkt</value>
-    <comment>machine cab3964c</comment>
-  </data>
-  <data name="ClearanceAdjustment_PartlyOutsideWaterLevel" xml:space="preserve">
-    <value>en del av objektet ligger utanför området med vattenstånd</value>
-    <comment>machine 378d6738</comment>
-  </data>
-  <data name="ClearanceAdjustment_ClearanceDatumNotDeclared" xml:space="preserve">
-    <value>klarningens referensnivå är inte angiven, så vattenståndet kan inte relateras till den</value>
-    <comment>machine f107e779</comment>
-  </data>
-  <data name="ClearanceAdjustment_WaterLevelDatumNotDeclared" xml:space="preserve">
-    <value>vattenståndets referensnivå är inte angiven</value>
-    <comment>machine c58799c6</comment>
-  </data>
-  <data name="ClearanceAdjustment_SeparationNotGiven" xml:space="preserve">
-    <value>sjökortet anger inte hur högt klarningens referensnivå ligger över djupsiffrornas referensnivå</value>
-    <comment>machine 6dcd75fc</comment>
-  </data>
-  <data name="ClearanceAdjustment_WaterLevelDatumNotRelated" xml:space="preserve">
-    <value>vattenståndet utgår varken från klarningens eller djupsiffrornas referensnivå</value>
-    <comment>machine 23a655e0</comment>
-  </data>
-  <data name="ClearanceAdjustment_SeparationInconsistent" xml:space="preserve">
-    <value>enligt sjökortets avstånd mellan referensnivåerna ligger klarningens referensnivå under djupsiffrornas referensnivå</value>
-    <comment>machine 7c02312b</comment>
-  </data>
-  <data name="ClearanceAdjustment_NoEta" xml:space="preserve">
-    <value>ruttbenet saknar fart, så det finns ingen ETA vid spannet</value>
-    <comment>machine 16cabb78</comment>
-  </data>
   <data name="Status_DepthBasisPopup_ClearancesLabel" xml:space="preserve">
     <value>Klarningar</value>
     <comment>machine 9f114002</comment>

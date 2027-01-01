@@ -1,3 +1,5 @@
+using System.Resources;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.DataModel;
 
 namespace EncDotNet.S100.Navigation;
@@ -220,20 +222,27 @@ public static class ClearanceDatumCheck
 /// </summary>
 public static class ClearanceAdjustmentText
 {
-    /// <summary>Why a clearance wasn't adjusted, as a lower-case phrase without a full stop.</summary>
+    private static readonly ResourceManager Text = new("EncDotNet.S100.Navigation.NavigationText", typeof(ClearanceAdjustmentText).Assembly);
+
+    /// <summary>Why a clearance wasn't adjusted, in English, as a lower-case phrase without a full stop.</summary>
     /// <param name="status">The status.</param>
     /// <returns>The phrase; empty for <see cref="ClearanceAdjustmentStatus.Adjusted"/>.</returns>
-    public static string Reason(ClearanceAdjustmentStatus status) => status switch
+    public static string Reason(ClearanceAdjustmentStatus status) =>
+        status == ClearanceAdjustmentStatus.Adjusted ? "" : GetText(status).ToString();
+
+    /// <summary>Why a clearance wasn't adjusted, in any language the library is translated to.</summary>
+    /// <param name="status">The status, other than <see cref="ClearanceAdjustmentStatus.Adjusted"/>.</param>
+    /// <returns>The phrase, in lower case and without a full stop.</returns>
+    public static LocalizableText GetText(ClearanceAdjustmentStatus status) => new(Text, status switch
     {
-        ClearanceAdjustmentStatus.Adjusted => "",
-        ClearanceAdjustmentStatus.NoWaterLevel => "no water level at the feature at this time",
-        ClearanceAdjustmentStatus.PartlyOutsideWaterLevel => "part of the feature is outside the water level area",
-        ClearanceAdjustmentStatus.ClearanceDatumNotDeclared => "the clearance datum isn't declared, so the water level can't be related to it",
-        ClearanceAdjustmentStatus.WaterLevelDatumNotDeclared => "the water level's datum isn't declared",
-        ClearanceAdjustmentStatus.SeparationNotGiven => "the chart doesn't give the clearance datum's height above the sounding datum",
-        ClearanceAdjustmentStatus.WaterLevelDatumNotRelated => "the water level is on neither the clearance datum nor the sounding datum",
-        ClearanceAdjustmentStatus.SeparationInconsistent => "the chart's datum separation puts the clearance datum below the sounding datum",
-        ClearanceAdjustmentStatus.NoEta => "the leg has no speed, so there is no ETA at the span",
+        ClearanceAdjustmentStatus.NoWaterLevel => "ClearanceAdjustment_NoWaterLevel",
+        ClearanceAdjustmentStatus.PartlyOutsideWaterLevel => "ClearanceAdjustment_PartlyOutsideWaterLevel",
+        ClearanceAdjustmentStatus.ClearanceDatumNotDeclared => "ClearanceAdjustment_ClearanceDatumNotDeclared",
+        ClearanceAdjustmentStatus.WaterLevelDatumNotDeclared => "ClearanceAdjustment_WaterLevelDatumNotDeclared",
+        ClearanceAdjustmentStatus.SeparationNotGiven => "ClearanceAdjustment_SeparationNotGiven",
+        ClearanceAdjustmentStatus.WaterLevelDatumNotRelated => "ClearanceAdjustment_WaterLevelDatumNotRelated",
+        ClearanceAdjustmentStatus.SeparationInconsistent => "ClearanceAdjustment_SeparationInconsistent",
+        ClearanceAdjustmentStatus.NoEta => "ClearanceAdjustment_NoEta",
         _ => throw new ArgumentOutOfRangeException(nameof(status), status, null),
-    };
+    });
 }

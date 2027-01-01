@@ -2552,38 +2552,6 @@
     <value>Non dichiarato</value>
     <comment>machine b02009e4</comment>
   </data>
-  <data name="ClearanceAdjustment_NoWaterLevel" xml:space="preserve">
-    <value>nessun livello dell’acqua presso l’oggetto a quest’ora</value>
-    <comment>machine cab3964c</comment>
-  </data>
-  <data name="ClearanceAdjustment_PartlyOutsideWaterLevel" xml:space="preserve">
-    <value>parte dell’oggetto è fuori dall’area del livello dell’acqua</value>
-    <comment>machine 378d6738</comment>
-  </data>
-  <data name="ClearanceAdjustment_ClearanceDatumNotDeclared" xml:space="preserve">
-    <value>il datum dell’altezza libera non è dichiarato, quindi non è possibile riferirvi il livello dell’acqua</value>
-    <comment>machine f107e779</comment>
-  </data>
-  <data name="ClearanceAdjustment_WaterLevelDatumNotDeclared" xml:space="preserve">
-    <value>il datum del livello dell’acqua non è dichiarato</value>
-    <comment>machine c58799c6</comment>
-  </data>
-  <data name="ClearanceAdjustment_SeparationNotGiven" xml:space="preserve">
-    <value>la carta nautica non indica l’altezza del datum delle altezze libere sopra il datum degli scandagli</value>
-    <comment>machine 6dcd75fc</comment>
-  </data>
-  <data name="ClearanceAdjustment_WaterLevelDatumNotRelated" xml:space="preserve">
-    <value>il livello dell’acqua non è riferito né al datum delle altezze libere né al datum degli scandagli</value>
-    <comment>machine 23a655e0</comment>
-  </data>
-  <data name="ClearanceAdjustment_SeparationInconsistent" xml:space="preserve">
-    <value>la separazione tra i datum indicata dalla carta nautica pone il datum delle altezze libere sotto il datum degli scandagli</value>
-    <comment>machine 7c02312b</comment>
-  </data>
-  <data name="ClearanceAdjustment_NoEta" xml:space="preserve">
-    <value>la tratta non ha una velocità, quindi non c’è un’ETA alla campata</value>
-    <comment>machine 16cabb78</comment>
-  </data>
   <data name="Status_DepthBasisPopup_ClearancesLabel" xml:space="preserve">
     <value>Altezze libere</value>
     <comment>machine 9f114002</comment>

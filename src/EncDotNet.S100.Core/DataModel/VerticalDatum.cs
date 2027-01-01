@@ -1,4 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using EncDotNet.S100.Core;
 
 namespace EncDotNet.S100.DataModel;
 
@@ -168,66 +170,25 @@ public enum VerticalDatum
 /// </summary>
 public static class VerticalDatums
 {
-    private static readonly IReadOnlyDictionary<int, string> Labels = new Dictionary<int, string>
-    {
-        [1] = "Mean Low Water Springs",
-        [2] = "Mean Lower Low Water Springs",
-        [3] = "Mean Sea Level",
-        [4] = "Lowest Low Water",
-        [5] = "Mean Low Water",
-        [6] = "Lowest Low Water Springs",
-        [7] = "Approximate Mean Low Water Springs",
-        [8] = "Indian Spring Low Water",
-        [9] = "Low Water Springs",
-        [10] = "Approximate Lowest Astronomical Tide",
-        [11] = "Nearly Lowest Low Water",
-        [12] = "Mean Lower Low Water",
-        [13] = "Low Water",
-        [14] = "Approximate Mean Low Water",
-        [15] = "Approximate Mean Lower Low Water",
-        [16] = "Mean High Water",
-        [17] = "Mean High Water Springs",
-        [18] = "High Water",
-        [19] = "Approximate Mean Sea Level",
-        [20] = "High Water Springs",
-        [21] = "Mean Higher High Water",
-        [22] = "Equinoctial Spring Low Water",
-        [23] = "Lowest Astronomical Tide",
-        [24] = "Local Datum",
-        [25] = "International Great Lakes Datum 1985",
-        [26] = "Mean Water Level",
-        [27] = "Lower Low Water Large Tide",
-        [28] = "Higher High Water Large Tide",
-        [29] = "Nearly Highest High Water",
-        [30] = "Highest Astronomical Tide",
-        [31] = "Local Low Water Reference Level",
-        [32] = "Local High Water Reference Level",
-        [33] = "Local Mean Water Reference Level",
-        [34] = "Equivalent Height of Water (German GlW)",
-        [35] = "Highest Shipping Height of Water (German HSW)",
-        [36] = "Reference Low Water Level According to Danube Commission",
-        [37] = "Highest Shipping Height of Water According to Danube Commission",
-        [38] = "Dutch River Low Water Reference Level (OLR)",
-        [39] = "Russian Project Water Level",
-        [40] = "Russian Normal Backwater Level",
-        [41] = "Ohio River Datum",
-        [43] = "Dutch High Water Reference Level",
-        [44] = "Baltic Sea Chart Datum 2000",
-        [45] = "Dutch Estuary Low Water Reference Level (OLW)",
-        [46] = "International Great Lakes Datum 2020",
-        [47] = "Sea Floor",
-        [48] = "Sea Surface",
-        [49] = "Hydrographic Zero",
-    };
+    /// <summary>
+    /// The S-100 register label for a vertical datum code, in any language the
+    /// library is translated to.
+    /// </summary>
+    /// <param name="code">The S-100 <c>verticalDatum</c> code.</param>
+    /// <returns>The label, or <see langword="null"/> when the code isn't a defined register value.</returns>
+    public static LocalizableText? GetText(int code) =>
+        Enum.IsDefined((VerticalDatum)code)
+            ? CoreText.Of(string.Create(CultureInfo.InvariantCulture, $"VerticalDatum_{code}"))
+            : null;
 
     /// <summary>
-    /// Attempts to resolve the S-100 register label for a vertical datum code.
+    /// Attempts to resolve the S-100 register label, in English, for a vertical datum code.
     /// </summary>
     /// <param name="code">The S-100 <c>verticalDatum</c> code.</param>
     /// <param name="label">The resolved label when the code is recognised.</param>
     /// <returns><c>true</c> when the code is a defined register value.</returns>
     public static bool TryGetLabel(int code, [MaybeNullWhen(false)] out string label) =>
-        Labels.TryGetValue(code, out label);
+        (label = GetText(code)?.ToString()) is not null;
 
     /// <summary>
     /// Resolves a vertical datum code to a human-readable label. Unknown
@@ -243,7 +204,7 @@ public static class VerticalDatums
             return "Unknown";
         }
 
-        return Labels.TryGetValue(code.Value, out var label)
+        return TryGetLabel(code.Value, out var label)
             ? label
             : $"Unknown (code {code.Value})";
     }

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <data name="ClearanceAdjustment_NoWaterLevel" xml:space="preserve">
+    <value>ingen vandstand ved objektet på dette tidspunkt</value>
+    <comment>machine cab3964c</comment>
+  </data>
+  <data name="ClearanceAdjustment_PartlyOutsideWaterLevel" xml:space="preserve">
+    <value>en del af objektet ligger uden for vandstandsområdet</value>
+    <comment>machine 378d6738</comment>
+  </data>
+  <data name="ClearanceAdjustment_ClearanceDatumNotDeclared" xml:space="preserve">
+    <value>frigangens datum er ikke angivet, så vandstanden kan ikke relateres til det</value>
+    <comment>machine f107e779</comment>
+  </data>
+  <data name="ClearanceAdjustment_WaterLevelDatumNotDeclared" xml:space="preserve">
+    <value>vandstandens datum er ikke angivet</value>
+    <comment>machine c58799c6</comment>
+  </data>
+  <data name="ClearanceAdjustment_SeparationNotGiven" xml:space="preserve">
+    <value>søkortet angiver ikke, hvor højt frigangens datum ligger over dybdetallenes datum</value>
+    <comment>machine 6dcd75fc</comment>
+  </data>
+  <data name="ClearanceAdjustment_WaterLevelDatumNotRelated" xml:space="preserve">
+    <value>vandstanden refererer hverken til frigangens datum eller til dybdetallenes datum</value>
+    <comment>machine 23a655e0</comment>
+  </data>
+  <data name="ClearanceAdjustment_SeparationInconsistent" xml:space="preserve">
+    <value>søkortets datumafstand placerer frigangens datum under dybdetallenes datum</value>
+    <comment>machine 7c02312b</comment>
+  </data>
+  <data name="ClearanceAdjustment_NoEta" xml:space="preserve">
+    <value>rutebenet har ingen fart, så der er ingen ETA ved brofaget</value>
+    <comment>machine 16cabb78</comment>
+  </data>
+</root>

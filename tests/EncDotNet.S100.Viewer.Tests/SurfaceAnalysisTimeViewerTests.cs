@@ -3,6 +3,7 @@ using EncDotNet.S100.Collections.Indexing;
 using EncDotNet.S100.Collections.KnownSources;
 using EncDotNet.S100.Collections.Library;
 using EncDotNet.S100.Collections.Weather;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Renderers.Mapsui;
 using EncDotNet.S100.Viewer.Services;
@@ -159,7 +160,7 @@ public sealed class SurfaceAnalysisTimeViewerTests
                 Attributes =
                 [
                     PickAttribute.NavigationNotice(SurfaceAnalysisDatasetProcessor.NotForNavigationNotice),
-                    PickAttribute.StaleNotice("This analysis is 9 h old. A newer one is likely."),
+                    PickAttribute.StaleNotice(LocalizableText.Literal("This analysis is 9 h old. A newer one is likely.")),
                     new PickAttribute { Code = "pressure", Name = "Pressure", RawValue = "996 hPa" },
                 ],
             },

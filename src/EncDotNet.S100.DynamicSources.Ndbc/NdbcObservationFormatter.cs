@@ -1,4 +1,5 @@
 using System.Globalization;
+using EncDotNet.S100.Core;
 
 namespace EncDotNet.S100.DynamicSources.Ndbc;
 
@@ -32,10 +33,10 @@ public static class NdbcObservationFormatter
         var c = formatProvider ?? CultureInfo.InvariantCulture;
         var rows = new List<DynamicFeatureProperty>(16)
         {
-            new("Station", stationType is { Length: > 0 }
-                ? string.Format(c, "{0} ({1})", observation.StationId, DescribeType(stationType))
+            new(PickText.Of("Station"), stationType is { Length: > 0 }
+                ? LocalizableText.Join(" ", [observation.StationId, LocalizableText.Join("", ["(", DescribeType(stationType), ")"])])
                 : observation.StationId),
-            new("Observed", FormatTime(observation.Time, now, c) + (stale ? " — stale" : string.Empty)),
+            new(PickText.Of("Observed"), stale ? PickText.Of("Stale", TimeText(observation.Time, now, c)) : TimeText(observation.Time, now, c)),
         };
 
         if (observation.WindSpeed is { } speed)
@@ -43,36 +44,38 @@ public static class NdbcObservationFormatter
             string direction = observation.WindFromDirection is { } from
                 ? string.Format(c, "{0:000}° ", from.TotalDegrees)
                 : string.Empty;
-            rows.Add(new("Wind", string.Format(c, "{0}{1:0.0} kn ({2:0.0} m/s)", direction, speed.TotalKnots, speed.TotalMetresPerSecond)));
+            rows.Add(new(PickText.Of("Wind"), string.Format(c, "{0}{1:0.0} kn ({2:0.0} m/s)", direction, speed.TotalKnots, speed.TotalMetresPerSecond)));
         }
         else if (observation.WindFromDirection is { } fromOnly)
         {
-            rows.Add(new("Wind direction", string.Format(c, "{0:000}°", fromOnly.TotalDegrees)));
+            rows.Add(new(PickText.Of("WindDirection"), string.Format(c, "{0:000}°", fromOnly.TotalDegrees)));
         }
 
         if (observation.WindGust is { } gust)
-            rows.Add(new("Gust", string.Format(c, "{0:0.0} kn ({1:0.0} m/s)", gust.TotalKnots, gust.TotalMetresPerSecond)));
+            rows.Add(new(PickText.Of("Gust"), string.Format(c, "{0:0.0} kn ({1:0.0} m/s)", gust.TotalKnots, gust.TotalMetresPerSecond)));
 
         if (observation.WaveHeight is { } height)
         {
-            string value = string.Format(c, "{0:0.0} m ({1:0.0} ft)", height.TotalMetres, height.TotalMetres / 0.3048);
-            if (observation.WaveTime is { } waveTime && waveTime != observation.Time)
-                value += string.Format(c, " at {0:HH:mm} UTC", waveTime.UtcDateTime);
-            rows.Add(new("Wave height", value));
+            string metresAndFeet = string.Format(c, "{0:0.0} m ({1:0.0} ft)", height.TotalMetres, height.TotalMetres / 0.3048);
+            object value = observation.WaveTime is { } waveTime && waveTime != observation.Time
+                ? PickText.Of("WaveHeightAt", metresAndFeet, string.Format(c, "{0:HH:mm}", waveTime.UtcDateTime))
+                : metresAndFeet;
+            rows.Add(new(PickText.Of("WaveHeight"), value));
         }
 
-        Add(rows, "Dominant wave period", observation.DominantWavePeriodSeconds, "{0:0.#} s", c);
-        Add(rows, "Average wave period", observation.AverageWavePeriodSeconds, "{0:0.#} s", c);
+        Add(rows, "DominantWavePeriod", observation.DominantWavePeriodSeconds, "{0:0.#} s", c);
+        Add(rows, "AverageWavePeriod", observation.AverageWavePeriodSeconds, "{0:0.#} s", c);
         if (observation.MeanWaveDirection is { } mwd)
-            rows.Add(new("Wave direction", string.Format(c, "{0:000}° (from)", mwd.TotalDegrees)));
+            rows.Add(new(PickText.Of("WaveDirection"), PickText.Of("DirectionFrom", string.Format(c, "{0:000}°", mwd.TotalDegrees))));
         Add(rows, "Pressure", observation.PressureHectopascals, "{0:0.0} hPa", c);
-        Add(rows, "Pressure tendency", observation.PressureTendencyHectopascals, "{0:+0.0;-0.0;0.0} hPa in 3 h", c);
-        Add(rows, "Air temperature", observation.AirTemperatureCelsius, "{0:0.0} °C", c);
-        Add(rows, "Water temperature", observation.WaterTemperatureCelsius, "{0:0.0} °C", c);
-        Add(rows, "Dew point", observation.DewPointCelsius, "{0:0.0} °C", c);
+        if (observation.PressureTendencyHectopascals is { } tendency)
+            rows.Add(new(PickText.Of("PressureTendency"), PickText.Of("PressureChange", string.Format(c, "{0:+0.0;-0.0;0.0}", tendency))));
+        Add(rows, "AirTemperature", observation.AirTemperatureCelsius, "{0:0.0} °C", c);
+        Add(rows, "WaterTemperature", observation.WaterTemperatureCelsius, "{0:0.0} °C", c);
+        Add(rows, "DewPoint", observation.DewPointCelsius, "{0:0.0} °C", c);
         Add(rows, "Visibility", observation.VisibilityNauticalMiles, "{0:0.#} nmi", c);
         Add(rows, "Tide", observation.TideFeet, "{0:+0.00;-0.00;0.00} ft (MLLW)", c);
-        rows.Add(new("Source", "NOAA National Data Buoy Center. Not for navigation."));
+        rows.Add(new(PickText.Of("Source"), PickText.Of("SourceNote")));
 
         return new DynamicFeatureDescription(
             string.IsNullOrWhiteSpace(stationName) ? observation.StationId : stationName,
@@ -83,29 +86,31 @@ public static class NdbcObservationFormatter
     /// <param name="time">The observation time.</param>
     /// <param name="now">The time the age is measured at.</param>
     /// <param name="formatProvider">The culture for numbers.</param>
-    public static string FormatTime(DateTimeOffset time, DateTimeOffset now, IFormatProvider? formatProvider = null)
+    public static string FormatTime(DateTimeOffset time, DateTimeOffset now, IFormatProvider? formatProvider = null) =>
+        TimeText(time, now, formatProvider ?? CultureInfo.InvariantCulture).ToString();
+
+    private static LocalizableText TimeText(DateTimeOffset time, DateTimeOffset now, IFormatProvider c)
     {
-        var c = formatProvider ?? CultureInfo.InvariantCulture;
         var age = now - time;
-        string ago = age < TimeSpan.Zero ? "in the future"
-            : age < TimeSpan.FromMinutes(1) ? "just now"
-            : age < TimeSpan.FromHours(1) ? string.Format(c, "{0:0} min ago", Math.Floor(age.TotalMinutes))
-            : string.Format(c, "{0} h {1:00} min ago", (int)age.TotalHours, age.Minutes);
-        return string.Format(CultureInfo.InvariantCulture, "{0:yyyy-MM-dd HH:mm} UTC ({1})", time.UtcDateTime, ago);
+        var ago = age < TimeSpan.Zero ? PickText.Of("InTheFuture")
+            : age < TimeSpan.FromMinutes(1) ? PickText.Of("JustNow")
+            : age < TimeSpan.FromHours(1) ? PickText.Of("MinutesAgo", string.Format(c, "{0:0}", Math.Floor(age.TotalMinutes)))
+            : PickText.Of("HoursAndMinutesAgo", string.Format(c, "{0}", (int)age.TotalHours), string.Format(c, "{0:00}", age.Minutes));
+        return PickText.Of("TimeAndAge", string.Format(CultureInfo.InvariantCulture, "{0:yyyy-MM-dd HH:mm}", time.UtcDateTime), ago);
     }
 
-    private static string DescribeType(string type) => type.ToLowerInvariant() switch
+    private static object DescribeType(string type) => type.ToLowerInvariant() switch
     {
-        "buoy" => "buoy",
-        "fixed" => "fixed station",
-        "dart" => "DART buoy",
-        "tao" => "TAO buoy",
+        "buoy" => PickText.Of("Type_Buoy"),
+        "fixed" => PickText.Of("Type_Fixed"),
+        "dart" => PickText.Of("Type_Dart"),
+        "tao" => PickText.Of("Type_Tao"),
         var other => other,
     };
 
-    private static void Add(List<DynamicFeatureProperty> rows, string label, double? value, string format, IFormatProvider c)
+    private static void Add(List<DynamicFeatureProperty> rows, string key, double? value, string format, IFormatProvider c)
     {
         if (value is { } v)
-            rows.Add(new(label, string.Format(c, format, v)));
+            rows.Add(new(PickText.Of(key), string.Format(c, format, v)));
     }
 }

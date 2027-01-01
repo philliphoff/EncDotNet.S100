@@ -88,16 +88,16 @@ public sealed class TropicalCycloneDatasetProcessor :
     public const string FeatureType = "TropicalCyclone";
 
     /// <summary>The paraphrase of NHC's caution about the cone, the pick card's Cone row.</summary>
-    public const string ConeCaution = "The centre stays inside about two-thirds of the time. Winds reach well outside it.";
+    public static string ConeCaution => PickText.Of("Cyclone_ConeCaution").ToString();
 
     /// <summary>The pick card's note on a storm estimated between forecast points (V13).</summary>
-    public const string EstimateNote = "Estimated between forecast points; NHC doesn't forecast this position.";
+    public static string EstimateNote => PickText.Of("Cyclone_BasisEstimated").ToString();
 
     /// <summary>The pick card's At view time row when the view time is after the last forecast point (V11).</summary>
-    public const string BeyondForecastText = "Beyond the forecast";
+    public static string BeyondForecastText => PickText.Of("Cyclone_BeyondForecast").ToString();
 
     /// <summary>The pick card's At view time row when the view time is before the first best-track point (V11).</summary>
-    public const string BeforeTrackText = "Before the track";
+    public static string BeforeTrackText => PickText.Of("Cyclone_BeforeTrack").ToString();
 
     private readonly DatasetMetadata _metadata;
 
@@ -205,9 +205,11 @@ public sealed class TropicalCycloneDatasetProcessor :
     public static string StaleText(TropicalCycloneAdvisory advisory, TimeSpan age)
     {
         ArgumentNullException.ThrowIfNull(advisory);
-        return string.Create(CultureInfo.InvariantCulture,
-            $"Advisory {advisory.Advisory} is {Math.Round(age.TotalHours):0} h old. NHC has probably issued a newer one.");
+        return StaleTextOf(advisory, age).ToString();
     }
+
+    private static LocalizableText StaleTextOf(TropicalCycloneAdvisory advisory, TimeSpan age) =>
+        PickText.Of("Cyclone_Stale", advisory.Advisory, Math.Round(age.TotalHours).ToString("0", CultureInfo.InvariantCulture));
 
     /// <summary>How often NHC issues a regular advisory: every 6 hours (03, 09, 15 and 21 UTC).</summary>
     public static TimeSpan AdvisoryInterval { get; } = TimeSpan.FromHours(6);
@@ -427,12 +429,12 @@ public sealed class TropicalCycloneDatasetProcessor :
         var part = drawn.Parts[ordinal];
         var attributes = Describe(Advisory, part, drawn.TimeStep, drawn.Storm);
         if (drawn.StaleAge is { } age)
-            attributes.Insert(1, PickAttribute.StaleNotice(StaleText(Advisory, age)));
+            attributes.Insert(1, PickAttribute.StaleNotice(StaleTextOf(Advisory, age)));
         return new FeatureInfo
         {
             FeatureRef = StormId,
             FeatureType = FeatureType,
-            FeatureTypeName = StormClassName(Advisory, drawn.Storm),
+            FeatureTypeNameText = StormClassTextOf(Advisory, drawn.Storm),
             Attributes = attributes,
             DrawingPriority = part.DrawingPriority,
             Geometry = part.GeometryType,
@@ -479,7 +481,7 @@ public sealed class TropicalCycloneDatasetProcessor :
     public IEnumerable<FeatureSummary> EnumerateFeatures()
     {
         var drawn = _undated;
-        var className = StormClassName(Advisory, drawn.Storm);
+        var className = StormClassTextOf(Advisory, drawn.Storm);
         for (var i = 0; i < drawn.Parts.Length; i++)
         {
             yield return new FeatureSummary
@@ -487,7 +489,7 @@ public sealed class TropicalCycloneDatasetProcessor :
                 FeatureRef = drawn.Parts[i].Id,
                 Ordinal = i,
                 FeatureType = FeatureType,
-                FeatureTypeName = className,
+                FeatureTypeNameText = className,
             };
         }
     }
@@ -505,10 +507,36 @@ public sealed class TropicalCycloneDatasetProcessor :
     public static string StormClassName(TropicalCycloneAdvisory advisory, TropicalCycloneStormAt? storm)
     {
         ArgumentNullException.ThrowIfNull(advisory);
-        return (storm?.Point ?? advisory.Current) is { } point
-            ? TropicalCycloneStyle.ClassName(point.Classification, point.SaffirSimpsonCategory)
-            : "Tropical cyclone";
+        return StormClassTextOf(advisory, storm).ToString();
     }
+
+    private static LocalizableText StormClassTextOf(TropicalCycloneAdvisory advisory, TropicalCycloneStormAt? storm) =>
+        (storm?.Point ?? advisory.Current) is { } point
+            ? ClassTextOf(point.Classification, point.SaffirSimpsonCategory)
+            : PickText.Of("Cyclone_Class_TropicalCyclone");
+
+    // TropicalCycloneStyle.ClassName's classes.
+    internal static LocalizableText ClassTextOf(TropicalCycloneClass classification, int? saffirSimpsonCategory) =>
+        saffirSimpsonCategory is { } category and >= 1 and <= 5
+        && classification is TropicalCycloneClass.Hurricane or TropicalCycloneClass.MajorHurricane
+            or TropicalCycloneClass.Typhoon or TropicalCycloneClass.SuperTyphoon
+            ? PickText.Of("Cyclone_Class_Category", category.ToString(CultureInfo.InvariantCulture))
+            : PickText.Of(classification switch
+            {
+                TropicalCycloneClass.TropicalDepression => "Cyclone_Class_TropicalDepression",
+                TropicalCycloneClass.TropicalStorm => "Cyclone_Class_TropicalStorm",
+                TropicalCycloneClass.Hurricane or TropicalCycloneClass.MajorHurricane => "Cyclone_Class_Hurricane",
+                TropicalCycloneClass.Typhoon => "Cyclone_Class_Typhoon",
+                TropicalCycloneClass.SuperTyphoon => "Cyclone_Class_SuperTyphoon",
+                TropicalCycloneClass.SubtropicalDepression => "Cyclone_Class_SubtropicalDepression",
+                TropicalCycloneClass.SubtropicalStorm => "Cyclone_Class_SubtropicalStorm",
+                TropicalCycloneClass.PostTropical or TropicalCycloneClass.Extratropical => "Cyclone_Class_PostTropical",
+                TropicalCycloneClass.Low => "Cyclone_Class_Low",
+                TropicalCycloneClass.Disturbance => "Cyclone_Class_Disturbance",
+                TropicalCycloneClass.TropicalWave => "Cyclone_Class_TropicalWave",
+                TropicalCycloneClass.PotentialTropicalCyclone => "Cyclone_Class_PotentialTropicalCyclone",
+                _ => "Cyclone_Class_Storm",
+            });
 
     /// <summary>
     /// The storm's name as the chart and the pick card spell it: the class
@@ -685,10 +713,10 @@ public sealed class TropicalCycloneDatasetProcessor :
         var point = storm.Point;
         var description = storm.Source switch
         {
-            TropicalCycloneStormSource.Estimated => "Storm, estimated between forecast points",
-            TropicalCycloneStormSource.BestTrack => "Storm, on the best track",
-            _ when point.Tau == 0 => "Storm, at the advisory",
-            _ => string.Create(CultureInfo.InvariantCulture, $"Storm, at forecast point +{point.Tau} h"),
+            TropicalCycloneStormSource.Estimated => PickText.Of("Cyclone_Part_StormEstimated"),
+            TropicalCycloneStormSource.BestTrack => PickText.Of("Cyclone_Part_StormBestTrack"),
+            _ when point.Tau == 0 => PickText.Of("Cyclone_Part_StormAtAdvisory"),
+            _ => PickText.Of("Cyclone_Part_StormAtForecastPoint", Number(point.Tau)),
         };
         parts.Add(TropicalCyclonePart.Point(id, TropicalCyclonePartKind.Storm, description, point.Position, 16, 0) with { Forecast = point, Storm = storm });
 
@@ -702,7 +730,7 @@ public sealed class TropicalCycloneDatasetProcessor :
             parts.Add(TropicalCyclonePart.Surface(
                 string.Create(CultureInfo.InvariantCulture, $"{id} {radius.ThresholdKnots} kt"),
                 TropicalCyclonePartKind.Radius,
-                string.Create(CultureInfo.InvariantCulture, $"{radius.ThresholdKnots} kn wind radius"),
+                PickText.Of("Cyclone_Part_WindRadius", Number(radius.ThresholdKnots)),
                 surfaces,
                 12,
                 2 + (64 - radius.ThresholdKnots) / 15) with
@@ -723,11 +751,12 @@ public sealed class TropicalCycloneDatasetProcessor :
         var forecast = advisory.IsFinal ? [] : advisory.Forecast;
         foreach (var (point, i) in forecast.Select((p, i) => (p, i)).Where(x => x.p.Tau > 0))
         {
-            var wind = point.MaxWindKnots is { } kt ? string.Create(CultureInfo.InvariantCulture, $", {kt} kn") : string.Empty;
             parts.Add(TropicalCyclonePart.Point(
                 string.Create(CultureInfo.InvariantCulture, $"{id} +{point.Tau}h"),
                 TropicalCyclonePartKind.ForecastPoint,
-                string.Create(CultureInfo.InvariantCulture, $"Forecast point +{point.Tau} h{wind}"),
+                point.MaxWindKnots is { } wind
+                    ? PickText.Of("Cyclone_Part_ForecastPointWind", Number(point.Tau), Number(wind))
+                    : PickText.Of("Cyclone_Part_ForecastPoint", Number(point.Tau)),
                 point.Position,
                 15,
                 0) with
@@ -737,11 +766,13 @@ public sealed class TropicalCycloneDatasetProcessor :
         var past = advisory.PastTrack.Where(p => p.Time < advisory.SynopticTime).ToArray();
         for (int i = 0; i < past.Length; i++)
         {
-            var wind = past[i].MaxWindKnots is { } kt ? string.Create(CultureInfo.InvariantCulture, $", {kt} kn") : string.Empty;
+            var hours = (advisory.SynopticTime - past[i].Time).TotalHours.ToString("0", CultureInfo.InvariantCulture);
             parts.Add(TropicalCyclonePart.Point(
                 string.Create(CultureInfo.InvariantCulture, $"{id} past {i + 1}"),
                 TropicalCyclonePartKind.PastPoint,
-                string.Create(CultureInfo.InvariantCulture, $"Best-track point −{(advisory.SynopticTime - past[i].Time).TotalHours:0} h{wind}"),
+                past[i].MaxWindKnots is { } wind
+                    ? PickText.Of("Cyclone_Part_BestTrackPointWind", hours, Number(wind))
+                    : PickText.Of("Cyclone_Part_BestTrackPoint", hours),
                 past[i].Position,
                 13,
                 0));
@@ -752,7 +783,7 @@ public sealed class TropicalCycloneDatasetProcessor :
             ? advisory.ForecastTrack
             : advisory.Forecast.Select(p => p.Position).ToArray();
         if (forecastTrack.Count >= 2)
-            parts.Add(TropicalCyclonePart.Curve($"{id} track", TropicalCyclonePartKind.ForecastTrack, "Forecast track", forecastTrack, 14, 1));
+            parts.Add(TropicalCyclonePart.Curve($"{id} track", TropicalCyclonePartKind.ForecastTrack, PickText.Of("Cyclone_Part_ForecastTrack"), forecastTrack, 14, 1));
 
         if (past.Length > 0)
         {
@@ -760,17 +791,17 @@ public sealed class TropicalCycloneDatasetProcessor :
             if (current is not null)
                 pastLine.Add(current.Position);
             if (pastLine.Count >= 2)
-                parts.Add(TropicalCyclonePart.Curve($"{id} past track", TropicalCyclonePartKind.PastTrack, "Past track", pastLine, 13, 1));
+                parts.Add(TropicalCyclonePart.Curve($"{id} past track", TropicalCyclonePartKind.PastTrack, PickText.Of("Cyclone_Part_PastTrack"), pastLine, 13, 1));
         }
 
         if (advisory.Cone is { } cone && !advisory.IsFinal)
         {
             if (cone.DaysOneToThree.Count > 0)
-                parts.Add(TropicalCyclonePart.Surface($"{id} cone days 1-3", TropicalCyclonePartKind.ConeDaysOneToThree, "Cone, days 1–3", cone.DaysOneToThree, 11, 5));
+                parts.Add(TropicalCyclonePart.Surface($"{id} cone days 1-3", TropicalCyclonePartKind.ConeDaysOneToThree, PickText.Of("Cyclone_Part_ConeDaysOneToThree"), cone.DaysOneToThree, 11, 5));
             if (cone.DaysFourToFive.Count > 0)
-                parts.Add(TropicalCyclonePart.Surface($"{id} cone days 4-5", TropicalCyclonePartKind.ConeDaysFourToFive, "Cone, days 4–5", cone.DaysFourToFive, 11, 5));
+                parts.Add(TropicalCyclonePart.Surface($"{id} cone days 4-5", TropicalCyclonePartKind.ConeDaysFourToFive, PickText.Of("Cyclone_Part_ConeDaysFourToFive"), cone.DaysFourToFive, 11, 5));
             if (cone.Surfaces.Count > 0)
-                parts.Add(TropicalCyclonePart.Surface($"{id} cone", TropicalCyclonePartKind.Cone, "Cone", cone.Surfaces, 11, 6));
+                parts.Add(TropicalCyclonePart.Surface($"{id} cone", TropicalCyclonePartKind.Cone, PickText.Of("Cyclone_Cone"), cone.Surfaces, 11, 6));
         }
 
         return [.. parts.Select(p => p with { Advisory = advisory })];
@@ -854,19 +885,19 @@ public sealed class TropicalCycloneDatasetProcessor :
         var attributes = new List<PickAttribute>
         {
             PickAttribute.NavigationNotice(NotForNavigationNotice),
-            Text("name", "Name", StormName(advisory, storm)),
-            Text("advisory", "Advisory", advisory.Advisory),
+            Text("name", "Cyclone_Name", StormName(advisory, storm)),
+            Text("advisory", "Cyclone_Advisory", advisory.Advisory),
         };
 
         // A final advisory (§7) says so in place of when the next is due.
         if (advisory.IsFinal)
         {
-            attributes.Add(Time("finalAdvisory", "Final advisory issued", advisory.IssueTime));
+            attributes.Add(Time("finalAdvisory", "Cyclone_FinalAdvisoryIssued", advisory.IssueTime));
         }
         else
         {
-            attributes.Add(Time("issued", "Issued", advisory.IssueTime));
-            attributes.Add(Time("nextAdvisory", "Next advisory", NextAdvisoryDue(advisory.IssueTime)));
+            attributes.Add(Time("issued", "Cyclone_Issued", advisory.IssueTime));
+            attributes.Add(Time("nextAdvisory", "Cyclone_NextAdvisory", NextAdvisoryDue(advisory.IssueTime)));
         }
 
         // At the view time (V11, V13): when it is, and what the storm there
@@ -875,40 +906,46 @@ public sealed class TropicalCycloneDatasetProcessor :
         {
             if (storm is null)
             {
-                attributes.Add(Text("atViewTime", "At view time", t < advisory.TrackStart ? BeforeTrackText : BeyondForecastText));
+                attributes.Add(Text(
+                    "atViewTime",
+                    "Cyclone_AtViewTime",
+                    PickText.Of(t < advisory.TrackStart ? "Cyclone_BeforeTrack" : "Cyclone_BeyondForecast")));
             }
             else
             {
-                attributes.Add(Time("atViewTime", "At view time", new DateTimeOffset(DateTime.SpecifyKind(storm.Time, DateTimeKind.Utc))));
-                attributes.Add(Text("viewTimeBasis", "Basis", storm.Source switch
+                attributes.Add(Time("atViewTime", "Cyclone_AtViewTime", new DateTimeOffset(DateTime.SpecifyKind(storm.Time, DateTimeKind.Utc))));
+                attributes.Add(Text("viewTimeBasis", "Cyclone_Basis", storm.Source switch
                 {
-                    TropicalCycloneStormSource.Estimated => EstimateNote,
-                    TropicalCycloneStormSource.BestTrack => "Best track, observed before the advisory.",
-                    _ => string.Create(CultureInfo.InvariantCulture, $"Forecast point +{storm.Point.Tau} h."),
+                    TropicalCycloneStormSource.Estimated => PickText.Of("Cyclone_BasisEstimated"),
+                    TropicalCycloneStormSource.BestTrack => PickText.Of("Cyclone_BasisBestTrack"),
+                    _ => PickText.Of("Cyclone_BasisForecastPoint", Number(storm.Point.Tau)),
                 }));
             }
         }
 
         if ((timeStep is null ? advisory.Current : storm?.Point) is { } current)
         {
-            attributes.Add(Text("position", "Position", FormatPosition(current.Position)));
+            attributes.Add(Text("position", "Row_Position", FormatPosition(current.Position)));
             if (current.MaxWindKnots is { } wind)
             {
                 attributes.Add(Text(
                     "maxWind",
-                    "Max wind",
+                    "Cyclone_MaxWind",
                     current.GustKnots is { } gust
-                        ? string.Create(CultureInfo.InvariantCulture, $"{wind} kn, gusts {gust} kn")
+                        ? PickText.Of("Cyclone_WindAndGusts", Number(wind), Number(gust))
                         : string.Create(CultureInfo.InvariantCulture, $"{wind} kn")));
             }
 
             if (current.PressureHectopascals is { } pressure)
-                attributes.Add(Text("pressure", "Pressure", string.Create(CultureInfo.InvariantCulture, $"{pressure} hPa")));
+                attributes.Add(Text("pressure", "Row_Pressure", string.Create(CultureInfo.InvariantCulture, $"{pressure} hPa")));
             if (TropicalCycloneStyle.Motion(current) is { } motion)
-                attributes.Add(Text("movement", "Movement", motion.Replace(" kt", " kn", StringComparison.Ordinal)));
+                attributes.Add(Text(
+                    "movement",
+                    "Cyclone_Movement",
+                    current.MotionSpeedKnots < 1 ? PickText.Of("Cyclone_Stationary") : motion.Replace(" kt", " kn", StringComparison.Ordinal)));
         }
 
-        attributes.Add(Text("pickedPart", "Picked part", part.Description));
+        attributes.Add(Text("pickedPart", "Cyclone_PickedPart", part.Description));
 
         // A final advisory has no radii (§7).
         var radii = advisory.IsFinal ? [] : (timeStep is null ? advisory.Current : storm?.Point)?.Radii ?? [];
@@ -918,25 +955,37 @@ public sealed class TropicalCycloneDatasetProcessor :
                 continue;
             attributes.Add(Text(
                 string.Create(CultureInfo.InvariantCulture, $"radius{threshold}"),
-                string.Create(CultureInfo.InvariantCulture, $"{threshold} kn radii"),
-                string.Create(
-                    CultureInfo.InvariantCulture,
-                    $"{radius.NortheastNauticalMiles:0} / {radius.SoutheastNauticalMiles:0} / {radius.SouthwestNauticalMiles:0} / {radius.NorthwestNauticalMiles:0} nm (NE/SE/SW/NW)")));
+                PickText.Of("Cyclone_WindRadii", Number(threshold)),
+                PickText.Of(
+                    "Cyclone_RadiiByQuadrant",
+                    string.Create(
+                        CultureInfo.InvariantCulture,
+                        $"{radius.NortheastNauticalMiles:0} / {radius.SoutheastNauticalMiles:0} / {radius.SouthwestNauticalMiles:0} / {radius.NorthwestNauticalMiles:0}"))));
         }
 
         if (advisory.Cone is not null && !advisory.IsFinal)
-            attributes.Add(Text("cone", "Cone", ConeCaution));
+            attributes.Add(Text("cone", "Cyclone_Cone", PickText.Of("Cyclone_ConeCaution")));
 
         return attributes;
     }
 
-    private static PickAttribute Text(string code, string name, string value) =>
-        new() { Code = code, Name = name, RawValue = value };
+    private static string Number(double value) => value.ToString(CultureInfo.InvariantCulture);
 
-    private static PickAttribute Time(string code, string name, DateTimeOffset time) => new()
+    // A row with one of our names, and a value that is a text of ours or the same in every language.
+    private static PickAttribute Text(string code, string nameKey, object value) => Text(code, PickText.Of(nameKey), value);
+
+    private static PickAttribute Text(string code, LocalizableText name, object value) => new()
     {
         Code = code,
-        Name = name,
+        NameText = name,
+        RawValue = value.ToString() ?? string.Empty,
+        ValueText = value as LocalizableText,
+    };
+
+    private static PickAttribute Time(string code, string nameKey, DateTimeOffset time) => new()
+    {
+        Code = code,
+        NameText = PickText.Of(nameKey),
         RawValue = time.ToString("yyyy-MM-dd'T'HH:mm'Z'", CultureInfo.InvariantCulture),
         DateTimeValue = time.UtcDateTime,
     };
@@ -1006,7 +1055,7 @@ internal sealed record TropicalCyclonePart : IS100Feature
     public required TropicalCyclonePartKind Kind { get; init; }
 
     /// <summary>The part as the pick card's Picked part row names it.</summary>
-    public required string Description { get; init; }
+    public required LocalizableText Description { get; init; }
 
     /// <summary>The advisory the part belongs to, for its attributes in the catalog.</summary>
     public TropicalCycloneAdvisory? Advisory { get; init; }
@@ -1047,7 +1096,7 @@ internal sealed record TropicalCyclonePart : IS100Feature
         ? S100AttributeSet.Empty
         : S100AttributeSet.FromValues(TropicalCycloneDatasetProcessor.Describe(Advisory, this, timeStep: null, Advisory.StormAt(Advisory.SynopticTime)).Select(a => KeyValuePair.Create(a.Code, a.RawValue)));
 
-    public static TropicalCyclonePart Point(string id, TropicalCyclonePartKind kind, string description, GeoPosition position, int drawingPriority, int pickRank) => new()
+    public static TropicalCyclonePart Point(string id, TropicalCyclonePartKind kind, LocalizableText description, GeoPosition position, int drawingPriority, int pickRank) => new()
     {
         Id = id,
         Kind = kind,
@@ -1058,7 +1107,7 @@ internal sealed record TropicalCyclonePart : IS100Feature
         PickRank = pickRank,
     };
 
-    public static TropicalCyclonePart Curve(string id, TropicalCyclonePartKind kind, string description, IReadOnlyList<GeoPosition> line, int drawingPriority, int pickRank) => new()
+    public static TropicalCyclonePart Curve(string id, TropicalCyclonePartKind kind, LocalizableText description, IReadOnlyList<GeoPosition> line, int drawingPriority, int pickRank) => new()
     {
         Id = id,
         Kind = kind,
@@ -1069,7 +1118,7 @@ internal sealed record TropicalCyclonePart : IS100Feature
         PickRank = pickRank,
     };
 
-    public static TropicalCyclonePart Surface(string id, TropicalCyclonePartKind kind, string description, IReadOnlyList<SurfacePart> surfaces, int drawingPriority, int pickRank) => new()
+    public static TropicalCyclonePart Surface(string id, TropicalCyclonePartKind kind, LocalizableText description, IReadOnlyList<SurfacePart> surfaces, int drawingPriority, int pickRank) => new()
     {
         Id = id,
         Kind = kind,

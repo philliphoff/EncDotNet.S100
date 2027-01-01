@@ -29,9 +29,9 @@
             Attribute table cell: one label/value row. Attributes are at most
             two levels deep (simple rows, plus complex rows that carry a single
             level of leaf children — see FeatureInfoBuilder), so no recursive
-            tree is needed. The label column is a fixed width so values align
-            into a tidy second column; the value column is star-sized and
-            truncates with an ellipsis (full text remains in the tooltip).
+            tree is needed. The label column is as wide as the widest label, up
+            to about half the panel, so values align into a tidy second column.
+            Both wrap: a translation is often longer, and no value is cut off.
         -->
         <DataTemplate x:Key="AttributeCellTemplate" x:DataType="vm:PickAttributeRowViewModel">
             <Border Name="AttrRow" Padding="12,9" Background="Transparent">
@@ -71,8 +71,7 @@
                                          AutomationProperties.AutomationId="Reference.Term"
                                          FontSize="12"
                                          Opacity="0.7"
-                                         TextWrapping="NoWrap"
-                                         TextTrimming="CharacterEllipsis"
+                                         TextWrapping="Wrap"
                                          MaxWidth="{Binding $parent[views:PickReportView].Bounds.Width, Converter={x:Static conv:ProportionalWidthConverter.Instance}, ConverterParameter=0.55}"
                                          VerticalAlignment="Center" />
                     </StackPanel>
@@ -108,8 +107,7 @@
                                              FontSize="12"
                                              FontWeight="Medium"
                                              VerticalAlignment="Center"
-                                             TextWrapping="NoWrap"
-                                             TextTrimming="CharacterEllipsis" />
+                                             TextWrapping="Wrap" />
                         <views:ReferenceTermText Grid.Column="1"
                                                  IsVisible="{Binding HasValueList}"
                                                  Terms="{Binding ValueTerms}"

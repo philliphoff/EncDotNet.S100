@@ -740,20 +740,20 @@ public sealed class S104DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
         {
             FeatureRef = StationFeatureRefPrefix + station.Identifier,
             FeatureType = "WaterLevel",
-            FeatureTypeName = "Water Level (Station)",
+            FeatureTypeNameText = PickText.Of("Type_WaterLevelStation"),
             Sections = [new StationSeriesSection(BuildStationSeriesSnapshot(station))],
             Attributes = WithDataDynamicity(new List<PickAttribute>
             {
                 new()
                 {
                     Code = "stationIdentification",
-                    Name = "Station",
+                    NameText = PickText.Of("Row_Station"),
                     RawValue = station.Identifier,
                 },
                 new()
                 {
                     Code = "stationPosition",
-                    Name = "Position",
+                    NameText = PickText.Of("Row_Position"),
                     RawValue = string.Format(
                         CultureInfo.InvariantCulture,
                         "{0:0.######},{1:0.######}",
@@ -766,34 +766,34 @@ public sealed class S104DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
                 new()
                 {
                     Code = "waterLevelHeight",
-                    Name = "Water Level Height",
+                    NameText = PickText.Of("Row_WaterLevelHeight"),
                     RawValue = height.ToString("0.##########", CultureInfo.InvariantCulture),
                     DisplayValue = $"{height.ToString("0.##", CultureInfo.InvariantCulture)} m",
                 },
                 new()
                 {
                     Code = "waterLevelTrend",
-                    Name = "Water Level Trend",
+                    NameText = PickText.Of("Row_WaterLevelTrend"),
                     RawValue = ((int)trend).ToString(CultureInfo.InvariantCulture),
-                    DisplayValue = DecodeTrend(trend),
+                    ValueText = DecodeTrend(trend),
                 },
                 new()
                 {
                     Code = "timePoint",
-                    Name = "Time",
+                    NameText = PickText.Of("Row_Time"),
                     RawValue = sampleTime.ToString("u", CultureInfo.InvariantCulture),
                     DateTimeValue = sampleTime,
                 },
                 new()
                 {
                     Code = "sampleCount",
-                    Name = "Sample Count",
+                    NameText = PickText.Of("Row_SampleCount"),
                     RawValue = station.NumberOfTimes.ToString(CultureInfo.InvariantCulture),
                 },
                 new()
                 {
                     Code = "timeRange",
-                    Name = "Time Range",
+                    NameText = PickText.Of("Row_TimeRange"),
                     RawValue = string.Format(
                         CultureInfo.InvariantCulture,
                         "{0:u}/{1:u}",
@@ -881,7 +881,7 @@ public sealed class S104DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
             new()
             {
                 Code = "waterLevelHeight",
-                Name = "Water Level Height",
+                NameText = PickText.Of("Row_WaterLevelHeight"),
                 RawValue = height == sample.NoDataValue
                     ? "NoData"
                     : height.ToString("0.##########", CultureInfo.InvariantCulture),
@@ -892,14 +892,14 @@ public sealed class S104DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
             new()
             {
                 Code = "waterLevelTrend",
-                Name = "Water Level Trend",
+                NameText = PickText.Of("Row_WaterLevelTrend"),
                 RawValue = ((int)trend).ToString(CultureInfo.InvariantCulture),
-                DisplayValue = DecodeTrend((int)trend),
+                ValueText = DecodeTrend((int)trend),
             },
             new()
             {
                 Code = "timePoint",
-                Name = "Time",
+                NameText = PickText.Of("Row_Time"),
                 RawValue = selectedTime.ToString("u", CultureInfo.InvariantCulture),
                 DateTimeValue = selectedTime,
             },
@@ -909,7 +909,7 @@ public sealed class S104DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
         {
             FeatureRef = $"({sample.Row},{sample.Col})",
             FeatureType = "WaterLevel",
-            FeatureTypeName = "Water Level",
+            FeatureTypeNameText = PickText.Of("Type_WaterLevel"),
             Attributes = WithDataDynamicity(attrs),
         };
     }
@@ -949,33 +949,33 @@ public sealed class S104DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
         {
             FeatureRef = best.Identifier,
             FeatureType = "WaterLevel",
-            FeatureTypeName = "Water Level (Station)",
+            FeatureTypeNameText = PickText.Of("Type_WaterLevelStation"),
             Attributes = WithDataDynamicity(new List<PickAttribute>
             {
                 new()
                 {
                     Code = "stationIdentification",
-                    Name = "Station",
+                    NameText = PickText.Of("Row_Station"),
                     RawValue = best.Identifier,
                 },
                 new()
                 {
                     Code = "waterLevelHeight",
-                    Name = "Water Level Height",
+                    NameText = PickText.Of("Row_WaterLevelHeight"),
                     RawValue = height.ToString("0.##########", CultureInfo.InvariantCulture),
                     DisplayValue = $"{height.ToString("0.##", CultureInfo.InvariantCulture)} m",
                 },
                 new()
                 {
                     Code = "waterLevelTrend",
-                    Name = "Water Level Trend",
+                    NameText = PickText.Of("Row_WaterLevelTrend"),
                     RawValue = ((int)trend).ToString(CultureInfo.InvariantCulture),
-                    DisplayValue = DecodeTrend(trend),
+                    ValueText = DecodeTrend(trend),
                 },
                 new()
                 {
                     Code = "timePoint",
-                    Name = "Time",
+                    NameText = PickText.Of("Row_Time"),
                     RawValue = sampleTime.ToString("u", CultureInfo.InvariantCulture),
                     DateTimeValue = sampleTime,
                 },
@@ -983,15 +983,15 @@ public sealed class S104DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
         };
     }
 
-    private static string DecodeTrend(int code) => code switch
+    private static LocalizableText DecodeTrend(int code) => PickText.Of(code switch
     {
-        1 => "Decreasing",
-        2 => "Increasing",
-        3 => "Steady",
-        _ => "Unknown",
-    };
+        1 => "Trend_Decreasing",
+        2 => "Trend_Increasing",
+        3 => "Trend_Steady",
+        _ => "Trend_Unknown",
+    });
 
-    private static string DecodeTrend(byte code) => DecodeTrend((int)code);
+    private static LocalizableText DecodeTrend(byte code) => DecodeTrend((int)code);
 
     /// <summary>
     /// Validates the dataset and returns the report, which is cached.

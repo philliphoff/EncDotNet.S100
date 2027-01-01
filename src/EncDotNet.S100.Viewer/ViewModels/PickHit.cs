@@ -1,4 +1,6 @@
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
+using EncDotNet.S100.Viewer.Services;
 
 namespace EncDotNet.S100.Viewer.ViewModels;
 
@@ -14,8 +16,14 @@ internal sealed class PickHit
     /// <summary>Picked feature's class/type code (e.g. "DepthArea").</summary>
     public required string FeatureType { get; init; }
 
-    /// <summary>FC-resolved human-readable name of the feature type, when available.</summary>
-    public string? FeatureTypeName { get; init; }
+    /// <summary>FC-resolved human-readable name of the feature type, when available; English for one a library words.</summary>
+    public string? FeatureTypeName { get => field ?? FeatureTypeNameText?.ToString(); init; }
+
+    /// <summary>The name of the feature type when a library words it, rather than a catalogue.</summary>
+    public LocalizableText? FeatureTypeNameText { get; init; }
+
+    /// <summary><see cref="FeatureTypeName"/> as it's shown: in the UI language when a library words it.</summary>
+    public string? LocalizedFeatureTypeName => FeatureTypeNameText is { } text ? LocalizedText.Of(text) : FeatureTypeName;
 
     /// <summary>Picked feature's dataset-specific reference identifier.</summary>
     public required string FeatureRef { get; init; }
@@ -137,7 +145,7 @@ internal sealed class PickHit
     /// Label used in the hit-list row: prefers the FC-resolved name, falls
     /// back to the raw feature-type code when the FC could not decode it.
     /// </summary>
-    public string DisplayLabel => FeatureTypeName ?? FeatureType;
+    public string DisplayLabel => LocalizedFeatureTypeName ?? FeatureType;
 
     /// <summary>
     /// Mariner-facing instance name derived from the feature's attributes

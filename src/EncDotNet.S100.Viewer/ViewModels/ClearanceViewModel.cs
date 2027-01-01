@@ -2,12 +2,12 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
-using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Navigation;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Routing;
 using EncDotNet.S100.Viewer.Services;
+using EncDotNet.S100.Viewer.Services.Depth;
 using EncDotNet.S100.Viewer.Services.PassageCheck;
 using EncDotNet.S100.Viewer.Tools;
 using LiveChartsCore;
@@ -908,7 +908,7 @@ internal sealed class ClearanceViewModel : ViewModelBase
 
         string Datums(IReadOnlyList<int> codes) => codes.Count == 0
             ? Strings.Clearance_DatumUnknown
-            : string.Join(", ", codes.Select(c => VerticalDatums.GetLabel(c)));
+            : string.Join(", ", codes.Select(c => DepthBasisText.DatumLabel(c)));
 
         SourceGroups.Clear();
         SourceGroups.Add(new ClearanceSourceGroup(Strings.Clearance_SourcesS102, OrNone([.. sources.BathymetryDatasets])));

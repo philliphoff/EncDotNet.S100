@@ -2440,38 +2440,6 @@
     <value>명시되지 않음</value>
     <comment>machine b02009e4</comment>
   </data>
-  <data name="ClearanceAdjustment_NoWaterLevel" xml:space="preserve">
-    <value>이 시각에 피처 위치의 수위 없음</value>
-    <comment>machine cab3964c</comment>
-  </data>
-  <data name="ClearanceAdjustment_PartlyOutsideWaterLevel" xml:space="preserve">
-    <value>피처 일부가 수위 영역을 벗어남</value>
-    <comment>machine 378d6738</comment>
-  </data>
-  <data name="ClearanceAdjustment_ClearanceDatumNotDeclared" xml:space="preserve">
-    <value>여유 간격 기준면이 명시되지 않아 수위를 연관 지을 수 없음</value>
-    <comment>machine f107e779</comment>
-  </data>
-  <data name="ClearanceAdjustment_WaterLevelDatumNotDeclared" xml:space="preserve">
-    <value>수위의 기준면이 명시되지 않음</value>
-    <comment>machine c58799c6</comment>
-  </data>
-  <data name="ClearanceAdjustment_SeparationNotGiven" xml:space="preserve">
-    <value>수심 기준면에서 통과 높이 기준면까지의 높이가 해도에 없음</value>
-    <comment>machine 6dcd75fc</comment>
-  </data>
-  <data name="ClearanceAdjustment_WaterLevelDatumNotRelated" xml:space="preserve">
-    <value>수위의 기준면이 여유 간격 기준면도 측심점 기준면도 아님</value>
-    <comment>machine 23a655e0</comment>
-  </data>
-  <data name="ClearanceAdjustment_SeparationInconsistent" xml:space="preserve">
-    <value>해도의 기준면 간 높이차에 따르면 통과 높이 기준면이 수심 기준면보다 낮음</value>
-    <comment>machine 7c02312b</comment>
-  </data>
-  <data name="ClearanceAdjustment_NoEta" xml:space="preserve">
-    <value>구간에 속력이 없어 경간의 ETA가 없음</value>
-    <comment>machine 16cabb78</comment>
-  </data>
   <data name="Status_DepthBasisPopup_ClearancesLabel" xml:space="preserve">
     <value>여유 간격</value>
     <comment>machine 9f114002</comment>

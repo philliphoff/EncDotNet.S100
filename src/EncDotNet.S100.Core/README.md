@@ -602,6 +602,32 @@ To add an error to a library:
 4. Describe its cause and fix in `docs/error-codes.md`. A test fails if the
    entry is missing.
 
+### Texts in other languages
+
+A `LocalizableText` is a text a library words itself, such as the name of a row
+in a pick report. `ToString()` is English whatever the thread's culture.
+`GetText(culture)` returns the text in a language you ask for, or English when
+there's no translation. A value in the text can be a `LocalizableText` too.
+
+| Member | Text |
+|--------|------|
+| `PickAttribute.NameText` and `ValueText` | The name and the display value of a pick row. `Name` and `DisplayValue` are their English. |
+| `FeatureInfo.FeatureTypeNameText`, `FeatureSummary.FeatureTypeNameText` | The name of a feature type that isn't in a catalogue. |
+| `DynamicFeatureProperty.LocalizableLabel` and `LocalizableValue`, `DynamicFeatureDescription.LocalizableTitle` | A live source's pick rows. |
+| `VerticalDatums.GetText(code)` | The name of a vertical datum (S-100 `verticalDatum`). |
+
+They are `null` for names and values from a dataset or an official catalogue,
+which stay as they are:
+
+```csharp
+var name = row.NameText?.GetText(language) ?? row.DisplayName;
+var value = row.ValueText?.GetText(language) ?? row.DisplayText;
+```
+
+To add a text, add the English to the library's `.resx` file, such as
+`PickText.resx`, with a comment for the translators. The translation workflow
+adds the other languages.
+
 ### Geodesy
 
 `Wgs84Geodesy` (namespace `EncDotNet.S100.Geodesy`) measures distances and

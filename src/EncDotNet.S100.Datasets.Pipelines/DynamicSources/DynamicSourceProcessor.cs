@@ -587,11 +587,14 @@ public sealed class DynamicSourceProcessor :
                 FeatureRef = feature.Id,
                 FeatureType = featureType,
                 FeatureTypeName = description.Title,
+                FeatureTypeNameText = description.LocalizableTitle,
                 Attributes = [.. description.Properties.Select((p, i) => new PickAttribute
                 {
                     Code = string.Create(CultureInfo.InvariantCulture, $"property{i}"),
                     Name = p.Label,
+                    NameText = p.LocalizableLabel,
                     RawValue = p.Value,
+                    ValueText = p.LocalizableValue,
                 })],
                 Geometry = view.GeometryType,
                 Sections = VesselSectionOf(feature) is { } described ? [described, .. description.Sections] : description.Sections,
@@ -604,15 +607,15 @@ public sealed class DynamicSourceProcessor :
         if (vessel is null && feature.Motion is { } motion)
         {
             if (motion.CourseOverGround is { } cog)
-                rows.Add(Row("courseOverGround", "Course over ground", FormattableString.Invariant($"{cog.TotalDegrees:0.#}°")));
+                rows.Add(Row("courseOverGround", "Live_CourseOverGround", FormattableString.Invariant($"{cog.TotalDegrees:0.#}°")));
             if (motion.Heading is { } heading)
-                rows.Add(Row("heading", "Heading", FormattableString.Invariant($"{heading.TotalDegrees:0.#}°")));
+                rows.Add(Row("heading", "Live_Heading", FormattableString.Invariant($"{heading.TotalDegrees:0.#}°")));
             if (motion.SpeedOverGround is { } sog)
-                rows.Add(Row("speedOverGround", "Speed over ground", FormattableString.Invariant($"{sog.TotalKnots:0.#} kn")));
+                rows.Add(Row("speedOverGround", "Live_SpeedOverGround", FormattableString.Invariant($"{sog.TotalKnots:0.#} kn")));
         }
         foreach (var attribute in view.Attributes)
             rows.Add(new PickAttribute { Code = attribute.Code, RawValue = attribute.Value ?? string.Empty });
-        rows.Add(Row("lastUpdated", "Last updated", feature.LastUpdated.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss'Z'", CultureInfo.InvariantCulture)));
+        rows.Add(Row("lastUpdated", "Live_LastUpdated", feature.LastUpdated.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss'Z'", CultureInfo.InvariantCulture)));
 
         return new FeatureInfo
         {
@@ -624,8 +627,8 @@ public sealed class DynamicSourceProcessor :
             Sections = vessel is null ? [] : [vessel],
         };
 
-        static PickAttribute Row(string code, string name, string value) =>
-            new() { Code = code, Name = name, RawValue = value };
+        static PickAttribute Row(string code, string nameKey, string value) =>
+            new() { Code = code, NameText = PickText.Of(nameKey), RawValue = value };
     }
 
     private string FeatureTypeOf(DynamicFeature feature) => feature.Kind ?? _source.Id;

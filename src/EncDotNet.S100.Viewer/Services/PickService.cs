@@ -342,6 +342,7 @@ internal sealed class PickService : IPickService
         {
             FeatureType = info.FeatureType,
             FeatureTypeName = info.FeatureTypeName,
+            FeatureTypeNameText = info.FeatureTypeNameText,
             FeatureRef = info.FeatureRef,
             DatasetFileName = datasetFileName,
             ProductSpec = processor.Spec.Name,

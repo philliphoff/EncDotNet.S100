@@ -393,12 +393,12 @@ public sealed class SurfaceAnalysisDatasetProcessor :
         var feature = _features[ordinal];
         var attributes = Describe(feature);
         if (age is { } old && ReferenceEquals(feature.Analysis, drawn))
-            attributes.Insert(1, PickAttribute.StaleNotice(StaleText(feature.Analysis, old)));
+            attributes.Insert(1, PickAttribute.StaleNotice(StaleTextOf(feature.Analysis, old)));
         return new FeatureInfo
         {
             FeatureRef = feature.Id,
             FeatureType = feature.FeatureType,
-            FeatureTypeName = feature.Name,
+            FeatureTypeNameText = feature.Name,
             Attributes = attributes,
         };
     }
@@ -440,7 +440,7 @@ public sealed class SurfaceAnalysisDatasetProcessor :
                 FeatureRef = _features[i].Id,
                 Ordinal = i,
                 FeatureType = _features[i].FeatureType,
-                FeatureTypeName = _features[i].Name,
+                FeatureTypeNameText = _features[i].Name,
             };
         }
     }
@@ -481,10 +481,12 @@ public sealed class SurfaceAnalysisDatasetProcessor :
     public static string StaleText(SurfaceAnalysis analysis, TimeSpan age)
     {
         ArgumentNullException.ThrowIfNull(analysis);
-        return string.Create(
-            CultureInfo.InvariantCulture,
-            $"This {(analysis.ForecastHours is null ? "analysis" : "forecast")} is {SurfaceAnalysisStyle.FormatAge(age)}. A newer one is likely.");
+        return StaleTextOf(analysis, age).ToString();
     }
+
+    private static LocalizableText StaleTextOf(SurfaceAnalysis analysis, TimeSpan age) => PickText.Of(
+        analysis.ForecastHours is null ? "Front_StaleAnalysis" : "Front_StaleForecast",
+        Math.Max(0, (int)Math.Round(age.TotalHours, MidpointRounding.AwayFromZero)).ToString(CultureInfo.InvariantCulture));
 
     private int IndexAt(DateTime? timeStep) => IndexAt(Bulletin, timeStep);
 
@@ -544,15 +546,17 @@ public sealed class SurfaceAnalysisDatasetProcessor :
 
     /// <summary>A front kind's name, for example "Cold front" or "Trough".</summary>
     /// <param name="type">The kind of front.</param>
-    public static string NameOf(SurfaceFrontType type) => type switch
+    public static string NameOf(SurfaceFrontType type) => NameTextOf(type).ToString();
+
+    internal static LocalizableText NameTextOf(SurfaceFrontType type) => PickText.Of(type switch
     {
-        SurfaceFrontType.Cold => "Cold front",
-        SurfaceFrontType.Warm => "Warm front",
-        SurfaceFrontType.Occluded => "Occluded front",
-        SurfaceFrontType.Stationary => "Stationary front",
-        SurfaceFrontType.Trough => "Trough",
+        SurfaceFrontType.Cold => "Front_Cold",
+        SurfaceFrontType.Warm => "Front_Warm",
+        SurfaceFrontType.Occluded => "Front_Occluded",
+        SurfaceFrontType.Stationary => "Front_Stationary",
+        SurfaceFrontType.Trough => "Front_Trough",
         _ => throw new ArgumentOutOfRangeException(nameof(type), type, null),
-    };
+    });
 
     private static (CodedSurfaceBulletin Bulletin, string Hash) ReadFile(string path)
     {
@@ -649,48 +653,65 @@ public sealed class SurfaceAnalysisDatasetProcessor :
         var attributes = new List<PickAttribute> { PickAttribute.NavigationNotice(NotForNavigationNotice) };
         if (analysis.ForecastHours is { } hours)
         {
-            attributes.Add(Time("validTime", "Valid", analysis.ValidTime));
-            attributes.Add(Text("forecastHours", "Forecast", string.Create(CultureInfo.InvariantCulture, $"{hours} h")));
+            attributes.Add(Time("validTime", "Front_Valid", analysis.ValidTime));
+            attributes.Add(Text("forecastHours", "Front_Forecast", string.Create(CultureInfo.InvariantCulture, $"{hours} h")));
         }
         else
         {
-            attributes.Add(Time("analysis", "Analysis", analysis.ValidTime));
-            attributes.Add(Time("nextAnalysis", "Next analysis", analysis.ValidTime + AnalysisInterval));
+            attributes.Add(Time("analysis", "Front_Analysis", analysis.ValidTime));
+            attributes.Add(Time("nextAnalysis", "Front_NextAnalysis", analysis.ValidTime + AnalysisInterval));
         }
 
         if (feature.Front is { } front)
         {
             if (front.Strength != SurfaceFrontStrength.Unspecified)
-                attributes.Add(Text("strength", "Strength", front.Strength.ToString()));
+            {
+                attributes.Add(Text("strength", "Front_Strength", PickText.Of(front.Strength switch
+                {
+                    SurfaceFrontStrength.Weak => "Front_Strength_Weak",
+                    SurfaceFrontStrength.Moderate => "Front_Strength_Moderate",
+                    SurfaceFrontStrength.Strong => "Front_Strength_Strong",
+                    _ => throw new InvalidOperationException($"The front strength '{front.Strength}' has no name."),
+                })));
+            }
             var points = front.Points;
             attributes.Add(new PickAttribute
             {
                 Code = "points",
-                Name = "Points",
+                NameText = PickText.Of("Front_Points"),
                 RawValue = string.Join(", ", points.Select(FormatPosition)),
-                DisplayValue = points.Count == 0
-                    ? "0"
-                    : string.Create(
-                        CultureInfo.InvariantCulture,
-                        $"{points.Count}, from {FormatPosition(points[0])} to {FormatPosition(points[^1])}"),
+                DisplayValue = points.Count == 0 ? "0" : null,
+                ValueText = points.Count == 0
+                    ? null
+                    : PickText.Of(
+                        "Front_PointsFromTo",
+                        points.Count.ToString(CultureInfo.InvariantCulture),
+                        FormatPosition(points[0]),
+                        FormatPosition(points[^1])),
             });
         }
         else if (feature.Centre is { } centre)
         {
-            attributes.Add(Text("pressure", "Pressure", string.Create(CultureInfo.InvariantCulture, $"{centre.PressureHectopascals} hPa")));
-            attributes.Add(Text("position", "Position", FormatPosition(centre.Position)));
+            attributes.Add(Text("pressure", "Row_Pressure", string.Create(CultureInfo.InvariantCulture, $"{centre.PressureHectopascals} hPa")));
+            attributes.Add(Text("position", "Row_Position", FormatPosition(centre.Position)));
         }
 
         return attributes;
     }
 
-    private static PickAttribute Text(string code, string name, string value) =>
-        new() { Code = code, Name = name, RawValue = value };
-
-    private static PickAttribute Time(string code, string name, DateTimeOffset time) => new()
+    // A row with one of our names, and a value that is a text of ours or the same in every language.
+    private static PickAttribute Text(string code, string nameKey, object value) => new()
     {
         Code = code,
-        Name = name,
+        NameText = PickText.Of(nameKey),
+        RawValue = value.ToString() ?? string.Empty,
+        ValueText = value as LocalizableText,
+    };
+
+    private static PickAttribute Time(string code, string nameKey, DateTimeOffset time) => new()
+    {
+        Code = code,
+        NameText = PickText.Of(nameKey),
         RawValue = time.ToString("yyyy-MM-dd'T'HH:mm'Z'", CultureInfo.InvariantCulture),
         DateTimeValue = time.UtcDateTime,
     };
@@ -728,7 +749,7 @@ public sealed class SurfaceAnalysisDatasetProcessor :
 /// <summary>A front or centre as a feature: the smoothed line or the centre point, for drawing, picking and hit tests.</summary>
 internal sealed class SurfaceAnalysisFeature : IS100Feature
 {
-    private SurfaceAnalysisFeature(string id, string featureType, string name, SurfaceAnalysis analysis, SurfaceFront? front, PressureCentre? centre)
+    private SurfaceAnalysisFeature(string id, string featureType, LocalizableText name, SurfaceAnalysis analysis, SurfaceFront? front, PressureCentre? centre)
     {
         Id = id;
         FeatureType = featureType;
@@ -744,13 +765,15 @@ internal sealed class SurfaceAnalysisFeature : IS100Feature
     }
 
     public static SurfaceAnalysisFeature ForFront(string id, SurfaceAnalysis analysis, SurfaceFront front) =>
-        new(id, SurfaceAnalysisDatasetProcessor.FrontFeatureType, SurfaceAnalysisDatasetProcessor.NameOf(front.Type), analysis, front, null);
+        new(id, SurfaceAnalysisDatasetProcessor.FrontFeatureType, SurfaceAnalysisDatasetProcessor.NameTextOf(front.Type), analysis, front, null);
 
     public static SurfaceAnalysisFeature ForCentre(string id, SurfaceAnalysis analysis, PressureCentre centre) =>
         new(
             id,
             SurfaceAnalysisDatasetProcessor.PressureCentreFeatureType,
-            string.Create(CultureInfo.InvariantCulture, $"{(centre.Kind == PressureCentreKind.High ? "High" : "Low")} {centre.PressureHectopascals} hPa"),
+            PickText.Of(
+                centre.Kind == PressureCentreKind.High ? "Front_HighPressureCentre" : "Front_LowPressureCentre",
+                centre.PressureHectopascals.ToString(CultureInfo.InvariantCulture)),
             analysis,
             null,
             centre);
@@ -759,7 +782,7 @@ internal sealed class SurfaceAnalysisFeature : IS100Feature
 
     public string FeatureType { get; }
 
-    public string Name { get; }
+    public LocalizableText Name { get; }
 
     public SurfaceAnalysis Analysis { get; }
 

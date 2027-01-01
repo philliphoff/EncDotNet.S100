@@ -58,6 +58,7 @@ internal sealed class FeatureSearchService : IFeatureSearchService
         return Contains(hit.FeatureRef, query)
             || Contains(hit.FeatureType, query)
             || Contains(hit.FeatureTypeName, query)
+            || Contains(hit.LocalizedFeatureTypeName, query)
             || Contains(hit.DatasetFileName, query)
             || Contains(hit.ProductSpec, query);
     }
@@ -89,6 +90,7 @@ internal sealed class FeatureSearchService : IFeatureSearchService
                     Ordinal = summary.Ordinal,
                     FeatureType = summary.FeatureType,
                     FeatureTypeName = summary.FeatureTypeName,
+                    LocalizedFeatureTypeName = summary.FeatureTypeNameText is { } name ? LocalizedText.Of(name) : null,
                 });
             }
         }

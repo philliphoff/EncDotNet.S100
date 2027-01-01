@@ -823,20 +823,20 @@ public sealed class S111DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
         {
             FeatureRef = StationFeatureRefPrefix + station.Identifier,
             FeatureType = "SurfaceCurrent",
-            FeatureTypeName = "Surface Current (Station)",
+            FeatureTypeNameText = PickText.Of("Type_SurfaceCurrentStation"),
             Sections = [new StationSeriesSection(BuildStationSeriesSnapshot(station))],
             Attributes = WithDataDynamicity(new List<PickAttribute>
             {
                 new()
                 {
                     Code = "stationIdentification",
-                    Name = "Station",
+                    NameText = PickText.Of("Row_Station"),
                     RawValue = station.Identifier,
                 },
                 new()
                 {
                     Code = "stationPosition",
-                    Name = "Position",
+                    NameText = PickText.Of("Row_Position"),
                     RawValue = string.Format(
                         CultureInfo.InvariantCulture,
                         "{0:0.######},{1:0.######}",
@@ -849,34 +849,34 @@ public sealed class S111DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
                 new()
                 {
                     Code = "surfaceCurrentSpeed",
-                    Name = "Current Speed",
+                    NameText = PickText.Of("Row_CurrentSpeed"),
                     RawValue = speed.ToString("0.##########", CultureInfo.InvariantCulture),
                     DisplayValue = $"{speed.ToString("0.##", CultureInfo.InvariantCulture)} kn",
                 },
                 new()
                 {
                     Code = "surfaceCurrentDirection",
-                    Name = "Current Direction (going to)",
+                    NameText = PickText.Of("Row_CurrentDirectionGoingTo"),
                     RawValue = direction.ToString("0.##########", CultureInfo.InvariantCulture),
                     DisplayValue = $"{direction.ToString("0.#", CultureInfo.InvariantCulture)}°",
                 },
                 new()
                 {
                     Code = "timePoint",
-                    Name = "Time",
+                    NameText = PickText.Of("Row_Time"),
                     RawValue = sampleTime.ToString("u", CultureInfo.InvariantCulture),
                     DateTimeValue = sampleTime,
                 },
                 new()
                 {
                     Code = "sampleCount",
-                    Name = "Sample Count",
+                    NameText = PickText.Of("Row_SampleCount"),
                     RawValue = station.NumberOfTimes.ToString(CultureInfo.InvariantCulture),
                 },
                 new()
                 {
                     Code = "timeRange",
-                    Name = "Time Range",
+                    NameText = PickText.Of("Row_TimeRange"),
                     RawValue = string.Format(
                         CultureInfo.InvariantCulture,
                         "{0:u}/{1:u}",
@@ -965,7 +965,7 @@ public sealed class S111DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
             new()
             {
                 Code = "surfaceCurrentSpeed",
-                Name = "Current Speed",
+                NameText = PickText.Of("Row_CurrentSpeed"),
                 RawValue = speed == sample.NoDataValue
                     ? "NoData"
                     : speed.ToString("0.##########", CultureInfo.InvariantCulture),
@@ -976,7 +976,7 @@ public sealed class S111DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
             new()
             {
                 Code = "surfaceCurrentDirection",
-                Name = "Current Direction (going to)",
+                NameText = PickText.Of("Row_CurrentDirectionGoingTo"),
                 RawValue = direction == sample.NoDataValue
                     ? "NoData"
                     : direction.ToString("0.##########", CultureInfo.InvariantCulture),
@@ -987,7 +987,7 @@ public sealed class S111DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
             new()
             {
                 Code = "timePoint",
-                Name = "Time",
+                NameText = PickText.Of("Row_Time"),
                 RawValue = selectedTime.ToString("u", CultureInfo.InvariantCulture),
                 DateTimeValue = selectedTime,
             },
@@ -997,7 +997,7 @@ public sealed class S111DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
         {
             FeatureRef = $"({sample.Row},{sample.Col})",
             FeatureType = "SurfaceCurrent",
-            FeatureTypeName = "Surface Current",
+            FeatureTypeNameText = PickText.Of("Type_SurfaceCurrent"),
             Attributes = WithDataDynamicity(attrs),
         };
     }
@@ -1035,33 +1035,33 @@ public sealed class S111DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
         {
             FeatureRef = best.Identifier,
             FeatureType = "SurfaceCurrent",
-            FeatureTypeName = "Surface Current (Station)",
+            FeatureTypeNameText = PickText.Of("Type_SurfaceCurrentStation"),
             Attributes = WithDataDynamicity(new List<PickAttribute>
             {
                 new()
                 {
                     Code = "stationIdentification",
-                    Name = "Station",
+                    NameText = PickText.Of("Row_Station"),
                     RawValue = best.Identifier,
                 },
                 new()
                 {
                     Code = "surfaceCurrentSpeed",
-                    Name = "Current Speed",
+                    NameText = PickText.Of("Row_CurrentSpeed"),
                     RawValue = speed.ToString("0.##########", CultureInfo.InvariantCulture),
                     DisplayValue = $"{speed.ToString("0.##", CultureInfo.InvariantCulture)} kn",
                 },
                 new()
                 {
                     Code = "surfaceCurrentDirection",
-                    Name = "Current Direction (going to)",
+                    NameText = PickText.Of("Row_CurrentDirectionGoingTo"),
                     RawValue = direction.ToString("0.##########", CultureInfo.InvariantCulture),
                     DisplayValue = $"{direction.ToString("0.#", CultureInfo.InvariantCulture)}°",
                 },
                 new()
                 {
                     Code = "timePoint",
-                    Name = "Time",
+                    NameText = PickText.Of("Row_Time"),
                     RawValue = sampleTime.ToString("u", CultureInfo.InvariantCulture),
                     DateTimeValue = sampleTime,
                 },

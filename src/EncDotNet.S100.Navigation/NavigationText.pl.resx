@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <data name="ClearanceAdjustment_NoWaterLevel" xml:space="preserve">
+    <value>brak danych o poziomie wody w miejscu obiektu dla tego czasu</value>
+    <comment>machine cab3964c</comment>
+  </data>
+  <data name="ClearanceAdjustment_PartlyOutsideWaterLevel" xml:space="preserve">
+    <value>część obiektu leży poza obszarem danych o poziomie wody</value>
+    <comment>machine 378d6738</comment>
+  </data>
+  <data name="ClearanceAdjustment_ClearanceDatumNotDeclared" xml:space="preserve">
+    <value>nie podano poziomu odniesienia zapasu, więc nie można odnieść do niego poziomu wody</value>
+    <comment>machine f107e779</comment>
+  </data>
+  <data name="ClearanceAdjustment_WaterLevelDatumNotDeclared" xml:space="preserve">
+    <value>nie podano poziomu odniesienia dla poziomu wody</value>
+    <comment>machine c58799c6</comment>
+  </data>
+  <data name="ClearanceAdjustment_SeparationNotGiven" xml:space="preserve">
+    <value>mapa morska nie podaje wysokości poziomu odniesienia zapasów nad poziomem odniesienia sondaży</value>
+    <comment>machine 6dcd75fc</comment>
+  </data>
+  <data name="ClearanceAdjustment_WaterLevelDatumNotRelated" xml:space="preserve">
+    <value>poziom wody nie jest podany ani względem poziomu odniesienia zapasów, ani względem poziomu odniesienia sondaży</value>
+    <comment>machine 23a655e0</comment>
+  </data>
+  <data name="ClearanceAdjustment_SeparationInconsistent" xml:space="preserve">
+    <value>według różnicy poziomów odniesienia podanej na mapie morskiej poziom odniesienia zapasów leży poniżej poziomu odniesienia sondaży</value>
+    <comment>machine 7c02312b</comment>
+  </data>
+  <data name="ClearanceAdjustment_NoEta" xml:space="preserve">
+    <value>odcinek trasy nie ma podanej prędkości, więc brak ETA przy przęśle</value>
+    <comment>machine 16cabb78</comment>
+  </data>
+</root>

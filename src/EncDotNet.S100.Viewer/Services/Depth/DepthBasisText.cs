@@ -259,7 +259,7 @@ internal static class DepthBasisText
     public static string DatumLabel(int? code) => code switch
     {
         null => Strings.Status_DepthBasisPopup_DatumNotDeclared,
-        { } c when VerticalDatums.TryGetLabel(c, out var label) => label,
+        { } c when VerticalDatums.GetText(c) is { } name => LocalizedText.Of(name),
         { } c => c.ToString(CultureInfo.CurrentCulture),
     };
 
@@ -437,18 +437,8 @@ internal static class DepthBasisText
     /// </summary>
     /// <param name="status">The status, other than <see cref="ClearanceAdjustmentStatus.Adjusted"/>.</param>
     /// <returns>The reason, in lower case.</returns>
-    public static string ClearanceReason(ClearanceAdjustmentStatus status) => status switch
-    {
-        ClearanceAdjustmentStatus.NoWaterLevel => Strings.ClearanceAdjustment_NoWaterLevel,
-        ClearanceAdjustmentStatus.PartlyOutsideWaterLevel => Strings.ClearanceAdjustment_PartlyOutsideWaterLevel,
-        ClearanceAdjustmentStatus.ClearanceDatumNotDeclared => Strings.ClearanceAdjustment_ClearanceDatumNotDeclared,
-        ClearanceAdjustmentStatus.WaterLevelDatumNotDeclared => Strings.ClearanceAdjustment_WaterLevelDatumNotDeclared,
-        ClearanceAdjustmentStatus.SeparationNotGiven => Strings.ClearanceAdjustment_SeparationNotGiven,
-        ClearanceAdjustmentStatus.WaterLevelDatumNotRelated => Strings.ClearanceAdjustment_WaterLevelDatumNotRelated,
-        ClearanceAdjustmentStatus.SeparationInconsistent => Strings.ClearanceAdjustment_SeparationInconsistent,
-        ClearanceAdjustmentStatus.NoEta => Strings.ClearanceAdjustment_NoEta,
-        _ => ClearanceAdjustmentText.Reason(status),
-    };
+    public static string ClearanceReason(ClearanceAdjustmentStatus status) =>
+        LocalizedText.Of(ClearanceAdjustmentText.GetText(status));
 
     /// <summary>Where the viewer applies water level.</summary>
     /// <param name="chartAdjustmentOn">Whether chart-wide adjustment (#1132) is on.</param>

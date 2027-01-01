@@ -5,6 +5,7 @@ namespace EncDotNet.S100.Viewer.ViewModels;
 
 /// <summary>
 /// Formats a picked feature's attribute rows for Object Information (#1401):
+/// the names and values a library words in the UI language (#2253),
 /// typed values (times, time ranges, depths) in the user's time format and
 /// depth unit, and the rows the panel shows elsewhere (the not-for-navigation
 /// notice, long text, a warning's text) taken out of the table.
@@ -14,7 +15,7 @@ internal static class PickAttributeFormatter
     /// <summary>
     /// Formats the typed values of <paramref name="source"/>, at any depth, in
     /// <paramref name="timeFormat"/> and <paramref name="depthUnit"/>. Rows
-    /// that aren't typed are kept as they are.
+    /// a library words are put in the UI language, and the rest kept as they are.
     /// </summary>
     /// <param name="source">The attribute rows.</param>
     /// <param name="timeFormat">The time format.</param>
@@ -48,7 +49,10 @@ internal static class PickAttributeFormatter
         if (attr.DepthMetresValue is { } metres)
             return With(attr, DepthFormatting.Format(metres, depthUnit), children);
 
-        if (attr.Children.Count != 0 && !ReferenceEquals(children, attr.Children))
+        if (attr.ValueText is { } text)
+            return With(attr, Services.LocalizedText.Of(text), children);
+
+        if (attr.NameText is not null || (attr.Children.Count != 0 && !ReferenceEquals(children, attr.Children)))
             return With(attr, attr.DisplayValue, children);
 
         return attr;
@@ -148,7 +152,7 @@ internal static class PickAttributeFormatter
     private static PickAttribute With(PickAttribute row, string? displayValue, IReadOnlyList<PickAttribute> children) => new()
     {
         Code = row.Code,
-        Name = row.Name,
+        Name = row.NameText is { } name ? Services.LocalizedText.Of(name) : row.Name,
         RawValue = row.RawValue,
         DisplayValue = displayValue,
         DateTimeValue = row.DateTimeValue,

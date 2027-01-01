@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <data name="Station" xml:space="preserve">
+    <value>Station</value>
+    <comment>Name of a row in Object information, for a weather buoy or station.</comment>
+  </data>
+  <data name="Type_Buoy" xml:space="preserve">
+    <value>buoy</value>
+    <comment>Kind of weather station, in brackets after its code.</comment>
+  </data>
+  <data name="Type_Fixed" xml:space="preserve">
+    <value>fixed station</value>
+    <comment>Kind of weather station, in brackets after its code: one on a pier, platform or lighthouse.</comment>
+  </data>
+  <data name="Type_Dart" xml:space="preserve">
+    <value>DART buoy</value>
+    <comment>Kind of weather station, in brackets after its code. DART is the US tsunami warning network.</comment>
+  </data>
+  <data name="Type_Tao" xml:space="preserve">
+    <value>TAO buoy</value>
+    <comment>Kind of weather station, in brackets after its code. TAO is a network of buoys in the tropical Pacific.</comment>
+  </data>
+  <data name="Observed" xml:space="preserve">
+    <value>Observed</value>
+    <comment>Name of a row in Object information, for a weather buoy or station. When it measured the values.</comment>
+  </data>
+  <data name="TimeAndAge" xml:space="preserve">
+    <value>{0} UTC ({1})</value>
+    <comment>{0}: date and time; {1}: how long ago that is, e.g. "5 min ago".</comment>
+  </data>
+  <data name="Stale" xml:space="preserve">
+    <value>{0} — stale</value>
+    <comment>Safety: The measurement is too old to rely on. {0}: its date, time and age.</comment>
+  </data>
+  <data name="InTheFuture" xml:space="preserve">
+    <value>in the future</value>
+    <comment>Says how old a measurement is, in brackets after its time.</comment>
+  </data>
+  <data name="JustNow" xml:space="preserve">
+    <value>just now</value>
+    <comment>Says how old a measurement is, in brackets after its time.</comment>
+  </data>
+  <data name="MinutesAgo" xml:space="preserve">
+    <value>{0} min ago</value>
+    <comment>Says how old a measurement is, in brackets after its time.</comment>
+  </data>
+  <data name="HoursAndMinutesAgo" xml:space="preserve">
+    <value>{0} h {1} min ago</value>
+    <comment>Says how old a measurement is, in brackets after its time.</comment>
+  </data>
+  <data name="Wind" xml:space="preserve">
+    <value>Wind</value>
+    <comment>Name of a row in Object information, for a weather buoy or station.</comment>
+  </data>
+  <data name="WindDirection" xml:space="preserve">
+    <value>Wind direction</value>
+    <comment>Name of a row in Object information, for a weather buoy or station.</comment>
+  </data>
+  <data name="Gust" xml:space="preserve">
+    <value>Gust</value>
+    <comment>Name of a row in Object information, for a weather buoy or station. Speed of the wind gusts.</comment>
+  </data>
+  <data name="WaveHeight" xml:space="preserve">
+    <value>Wave height</value>
+    <comment>Name of a row in Object information, for a weather buoy or station.</comment>
+  </data>
+  <data name="WaveHeightAt" xml:space="preserve">
+    <value>{0} at {1} UTC</value>
+    <comment>A wave height measured at another time than the rest. {0}: the height, e.g. "1.2 m (3.9 ft)"; {1}: time, e.g. "12:40".</comment>
+  </data>
+  <data name="DominantWavePeriod" xml:space="preserve">
+    <value>Dominant wave period</value>
+    <comment>Name of a row in Object information, for a weather buoy or station.</comment>
+  </data>
+  <data name="AverageWavePeriod" xml:space="preserve">
+    <value>Average wave period</value>
+    <comment>Name of a row in Object information, for a weather buoy or station.</comment>
+  </data>
+  <data name="WaveDirection" xml:space="preserve">
+    <value>Wave direction</value>
+    <comment>Name of a row in Object information, for a weather buoy or station.</comment>
+  </data>
+  <data name="DirectionFrom" xml:space="preserve">
+    <value>{0} (from)</value>
+    <comment>Safety: The direction waves come from, not where they go. {0}: e.g. "270°".</comment>
+  </data>
+  <data name="Pressure" xml:space="preserve">
+    <value>Pressure</value>
+    <comment>Name of a row in Object information, for a weather buoy or station. Air pressure.</comment>
+  </data>
+  <data name="PressureTendency" xml:space="preserve">
+    <value>Pressure tendency</value>
+    <comment>Name of a row in Object information, for a weather buoy or station. How much the air pressure has changed.</comment>
+  </data>
+  <data name="PressureChange" xml:space="preserve">
+    <value>{0} hPa in 3 h</value>
+    <comment>Change of the air pressure over the last 3 hours. {0}: the change with its sign, e.g. "-1.2".</comment>
+  </data>
+  <data name="AirTemperature" xml:space="preserve">
+    <value>Air temperature</value>
+    <comment>Name of a row in Object information, for a weather buoy or station.</comment>
+  </data>
+  <data name="WaterTemperature" xml:space="preserve">
+    <value>Water temperature</value>
+    <comment>Name of a row in Object information, for a weather buoy or station.</comment>
+  </data>
+  <data name="DewPoint" xml:space="preserve">
+    <value>Dew point</value>
+    <comment>Name of a row in Object information, for a weather buoy or station.</comment>
+  </data>
+  <data name="Visibility" xml:space="preserve">
+    <value>Visibility</value>
+    <comment>Name of a row in Object information, for a weather buoy or station.</comment>
+  </data>
+  <data name="Tide" xml:space="preserve">
+    <value>Tide</value>
+    <comment>Name of a row in Object information, for a weather buoy or station. Height of the water.</comment>
+  </data>
+  <data name="Source" xml:space="preserve">
+    <value>Source</value>
+    <comment>Name of a row in Object information, for a weather buoy or station. Where the data comes from.</comment>
+  </data>
+  <data name="SourceNote" xml:space="preserve">
+    <value>NOAA National Data Buoy Center. Not for navigation.</value>
+    <comment>Safety: The first sentence is the name of a US agency: keep it in English.</comment>
+  </data>
+</root>

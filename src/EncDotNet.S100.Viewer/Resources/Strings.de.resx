@@ -2552,38 +2552,6 @@
     <value>Nicht angegeben</value>
     <comment>machine b02009e4</comment>
   </data>
-  <data name="ClearanceAdjustment_NoWaterLevel" xml:space="preserve">
-    <value>kein Wasserstand am Objekt zu diesem Zeitpunkt</value>
-    <comment>machine cab3964c</comment>
-  </data>
-  <data name="ClearanceAdjustment_PartlyOutsideWaterLevel" xml:space="preserve">
-    <value>ein Teil des Objekts liegt außerhalb des Wasserstandsgebiets</value>
-    <comment>machine 378d6738</comment>
-  </data>
-  <data name="ClearanceAdjustment_ClearanceDatumNotDeclared" xml:space="preserve">
-    <value>das Bezugsniveau des Freiraums ist nicht angegeben, daher lässt sich der Wasserstand nicht darauf beziehen</value>
-    <comment>machine f107e779</comment>
-  </data>
-  <data name="ClearanceAdjustment_WaterLevelDatumNotDeclared" xml:space="preserve">
-    <value>das Bezugsniveau des Wasserstands ist nicht angegeben</value>
-    <comment>machine c58799c6</comment>
-  </data>
-  <data name="ClearanceAdjustment_SeparationNotGiven" xml:space="preserve">
-    <value>die Seekarte gibt nicht an, wie hoch das Bezugsniveau des Freiraums über dem Bezugsniveau der Lotungen liegt</value>
-    <comment>machine 6dcd75fc</comment>
-  </data>
-  <data name="ClearanceAdjustment_WaterLevelDatumNotRelated" xml:space="preserve">
-    <value>der Wasserstand bezieht sich weder auf das Bezugsniveau des Freiraums noch auf das der Lotungen</value>
-    <comment>machine 23a655e0</comment>
-  </data>
-  <data name="ClearanceAdjustment_SeparationInconsistent" xml:space="preserve">
-    <value>nach dem in der Seekarte angegebenen Abstand der Bezugsniveaus liegt das Bezugsniveau des Freiraums unter dem der Lotungen</value>
-    <comment>machine 7c02312b</comment>
-  </data>
-  <data name="ClearanceAdjustment_NoEta" xml:space="preserve">
-    <value>der Routenabschnitt hat keine Geschwindigkeit, daher gibt es keine ETA am Brückenfeld</value>
-    <comment>machine 16cabb78</comment>
-  </data>
   <data name="Status_DepthBasisPopup_ClearancesLabel" xml:space="preserve">
     <value>Freiräume</value>
     <comment>machine 9f114002</comment>

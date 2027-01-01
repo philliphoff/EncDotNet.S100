@@ -1,3 +1,5 @@
+using EncDotNet.S100.Core;
+
 namespace EncDotNet.S100.Datasets.Pipelines;
 
 /// <summary>
@@ -24,9 +26,17 @@ public sealed class PickAttribute
     /// <summary>
     /// Human-readable attribute name resolved through the dataset's
     /// Feature Catalogue, or <c>null</c> when no FC was available or the
-    /// code is not defined.
+    /// code is not defined. The English of <see cref="NameText"/> when that
+    /// is set instead.
     /// </summary>
-    public string? Name { get; init; }
+    public string? Name { get => field ?? NameText?.ToString(); init; }
+
+    /// <summary>
+    /// The name when this library words it, rather than a catalogue: a host
+    /// that shows it in another language asks it for that language.
+    /// <see langword="null"/> for a name from a Feature Catalogue.
+    /// </summary>
+    public LocalizableText? NameText { get; init; }
 
     /// <summary>The unmodified value as written in the dataset.</summary>
     public required string RawValue { get; init; }
@@ -34,9 +44,22 @@ public sealed class PickAttribute
     /// <summary>
     /// Friendly display value resolved through the dataset's Feature
     /// Catalogue (e.g. listed-value label), or <c>null</c> when no
-    /// decoding applies.
+    /// decoding applies. The English of <see cref="ValueText"/>, where it
+    /// differs from <see cref="RawValue"/>, when that is set instead.
     /// </summary>
-    public string? DisplayValue { get; init; }
+    public string? DisplayValue
+    {
+        get => field ?? (ValueText?.ToString() is { } text && text != RawValue ? text : null);
+        init;
+    }
+
+    /// <summary>
+    /// The display value when this library words it, such as "Increasing" or
+    /// "16.2 m (charted 15 m)": a host that shows it in another language asks
+    /// it for that language. <see langword="null"/> for values without words
+    /// and for those of the dataset or its catalogue.
+    /// </summary>
+    public LocalizableText? ValueText { get; init; }
 
     /// <summary>
     /// Optional typed timestamp value backing this attribute. When set,
@@ -161,7 +184,7 @@ public sealed class PickAttribute
         return new PickAttribute
         {
             Code = DataDynamicityCode,
-            Name = "Data",
+            NameText = CoreText.Of("PickRow_Data"),
             RawValue = ((int)kind).ToString(System.Globalization.CultureInfo.InvariantCulture),
             DisplayValue = label,
             DateTimeValue = run,
@@ -188,15 +211,17 @@ public sealed class PickAttribute
     /// </summary>
     /// <param name="text">What is old and how old.</param>
     /// <returns>The row.</returns>
-    public static PickAttribute StaleNotice(string text)
+    public static PickAttribute StaleNotice(LocalizableText text)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(text);
+        ArgumentNullException.ThrowIfNull(text);
+        var english = text.ToString();
         return new PickAttribute
         {
             Code = StaleNoticeCode,
             Name = "Stale",
-            RawValue = text,
-            DisplayValue = text,
+            RawValue = english,
+            DisplayValue = english,
+            ValueText = text,
             IsStaleNotice = true,
         };
     }

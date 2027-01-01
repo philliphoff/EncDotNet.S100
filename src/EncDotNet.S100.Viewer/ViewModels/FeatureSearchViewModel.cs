@@ -305,7 +305,7 @@ internal sealed class FeatureSearchResultItem : ViewModelBase
         => new()
         {
             Hit = hit,
-            DisplayType = hit.FeatureTypeName ?? hit.FeatureType,
+            DisplayType = hit.LocalizedFeatureTypeName ?? hit.FeatureTypeName ?? hit.FeatureType,
             FeatureRef = hit.FeatureRef,
             DatasetFileName = hit.DatasetFileName,
             ProductSpec = hit.ProductSpec,

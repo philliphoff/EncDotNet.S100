@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using EncDotNet.S100.Core;
 using EncDotNet.S100.DataModel;
@@ -837,17 +838,26 @@ public sealed class S57DatasetProcessor : IDatasetProcessor, IVectorPortrayalSou
             var value = string.Create(
                 System.Globalization.CultureInfo.InvariantCulture,
                 $"{position.Latitude:0.0000000} {position.Longitude:0.0000000}");
-            attributes = [.. attributes, new PickAttribute { Code = "position", Name = "Position", RawValue = value }];
+            attributes = [.. attributes, new PickAttribute { Code = "position", NameText = PickText.Of("Row_Position"), RawValue = value }];
         }
 
         return new FeatureInfo
         {
             FeatureRef = feature.Id.ToString(System.Globalization.CultureInfo.InvariantCulture),
             FeatureType = feature.FeatureType,
-            FeatureTypeName = S57UnknownObject.Name(
-                feature.Attributes.GetValueOrDefault(S57UnknownObject.ObjectClassAttribute)?.ToString()),
+            FeatureTypeNameText = UnknownObjectName(feature),
             Attributes = attributes,
         };
+    }
+
+    // S57UnknownObject.Name's name: "Unknown S-57 object TS_PAD (138)".
+    private static LocalizableText UnknownObjectName(EncDotNet.S100.Pipelines.Vector.Feature feature)
+    {
+        var objectClass = feature.Attributes.GetValueOrDefault(S57UnknownObject.ObjectClassAttribute)?.ToString();
+        if (!int.TryParse(objectClass, NumberStyles.Integer, CultureInfo.InvariantCulture, out var code))
+            return PickText.Of("Type_UnknownS57Object");
+        var number = string.Create(CultureInfo.InvariantCulture, $"({code})");
+        return PickText.Of("Type_UnknownS57ObjectOfClass", S57UnknownObject.Acronym(code) is { } acronym ? $"{acronym} {number}" : number);
     }
 
     /// <inheritdoc/>
@@ -864,9 +874,8 @@ public sealed class S57DatasetProcessor : IDatasetProcessor, IVectorPortrayalSou
                 FeatureRef = feature.Id.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 Ordinal = i++,
                 FeatureType = feature.FeatureType,
-                FeatureTypeName = feature.FeatureType == S57UnknownObject.FeatureTypeCode
-                    ? S57UnknownObject.Name(feature.Attributes.GetValueOrDefault(S57UnknownObject.ObjectClassAttribute)?.ToString())
-                    : _decoder?.ResolveFeatureTypeName(feature.FeatureType),
+                FeatureTypeName = feature.FeatureType == S57UnknownObject.FeatureTypeCode ? null : _decoder?.ResolveFeatureTypeName(feature.FeatureType),
+                FeatureTypeNameText = feature.FeatureType == S57UnknownObject.FeatureTypeCode ? UnknownObjectName(feature) : null,
             };
         }
     }

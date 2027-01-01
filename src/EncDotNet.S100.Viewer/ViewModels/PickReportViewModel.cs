@@ -273,7 +273,7 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
     /// </summary>
     private string? FeatureTypeLabel => _selectedHit is null
         ? null
-        : _selectedHit.FeatureTypeName ?? _featureTypeEntry?.Name ?? _selectedHit.FeatureType;
+        : _selectedHit.LocalizedFeatureTypeName ?? _featureTypeEntry?.Name ?? _selectedHit.FeatureType;
 
     /// <summary>
     /// The feature type's chart reference entry (R9, #1678), by its code or
@@ -410,7 +410,7 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
     /// §7); the processor's <see cref="PickAttribute.IsStaleNotice"/> row, else null.
     /// </summary>
     public string? StaleNotice => _selectedHit?.Attributes.FirstOrDefault(a => a.IsStaleNotice) is { } row
-        ? row.DisplayValue ?? row.RawValue
+        ? row.ValueText is { } text ? LocalizedText.Of(text) : row.DisplayText
         : null;
 
     /// <summary>True when <see cref="StaleNotice"/> has a value to show.</summary>
@@ -1187,7 +1187,7 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
         }
 
         FeatureType = hit.FeatureType;
-        FeatureTypeName = hit.FeatureTypeName;
+        FeatureTypeName = hit.LocalizedFeatureTypeName;
         FeatureRef = hit.FeatureRef;
         DatasetFileName = hit.DatasetFileName;
         ProductSpec = hit.ProductSpec;

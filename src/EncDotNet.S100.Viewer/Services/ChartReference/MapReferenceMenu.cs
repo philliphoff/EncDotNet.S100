@@ -61,7 +61,7 @@ internal sealed class MapReferenceMenu
             var info = await _terms.FeatureTypeAsync(hit.ProductSpec, hit.FeatureType).ConfigureAwait(true);
             if (info is null || !seen.Add(info.Key))
                 continue;
-            var name = string.IsNullOrWhiteSpace(hit.FeatureTypeName) ? info.Name : hit.FeatureTypeName;
+            var name = string.IsNullOrWhiteSpace(hit.LocalizedFeatureTypeName) ? info.Name : hit.LocalizedFeatureTypeName;
             items.Add(new MapReferenceItem(info.Key, name));
         }
 

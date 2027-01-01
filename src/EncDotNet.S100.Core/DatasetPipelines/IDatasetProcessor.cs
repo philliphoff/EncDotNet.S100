@@ -301,7 +301,13 @@ public sealed class FeatureSummary
     /// Human-readable feature type name resolved through the dataset's
     /// Feature Catalogue when available; otherwise <c>null</c>.
     /// </summary>
-    public string? FeatureTypeName { get; init; }
+    public string? FeatureTypeName { get => field ?? FeatureTypeNameText?.ToString(); init; }
+
+    /// <summary>
+    /// The name when this library words it, rather than a catalogue, for hosts
+    /// that show it in another language; <see langword="null"/> otherwise.
+    /// </summary>
+    public LocalizableText? FeatureTypeNameText { get; init; }
 }
 
 /// <summary>
@@ -324,7 +330,13 @@ public sealed class FeatureInfo
     /// Feature Catalogue, when one is available; otherwise <c>null</c>.
     /// Viewers should prefer this over <see cref="FeatureType"/> when set.
     /// </summary>
-    public string? FeatureTypeName { get; init; }
+    public string? FeatureTypeName { get => field ?? FeatureTypeNameText?.ToString(); init; }
+
+    /// <summary>
+    /// The name when this library words it, rather than a catalogue, for hosts
+    /// that show it in another language; <see langword="null"/> otherwise.
+    /// </summary>
+    public LocalizableText? FeatureTypeNameText { get; init; }
 
     /// <summary>
     /// Feature attributes, optionally decoded against the dataset's
@@ -412,6 +424,7 @@ public sealed class FeatureInfo
             FeatureRef = FeatureRef,
             FeatureType = FeatureType,
             FeatureTypeName = FeatureTypeName,
+            FeatureTypeNameText = FeatureTypeNameText,
             Attributes = Attributes,
             DrawingPriority = DrawingPriority,
             Geometry = Geometry,
