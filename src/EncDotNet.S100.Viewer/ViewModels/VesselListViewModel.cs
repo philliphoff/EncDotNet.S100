@@ -1,6 +1,7 @@
 using System.Globalization;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Ais;
@@ -1623,7 +1624,7 @@ internal sealed class VesselListViewModel : ViewModelBase
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or NotSupportedException or System.Text.Json.JsonException)
         {
-            NotifyError(Strings.Fleet_Toast_ErrorTitle, ex.Message);
+            NotifyError(Strings.Fleet_Toast_ErrorTitle, CodedError.From(ex));
         }
     }
 
@@ -1646,7 +1647,7 @@ internal sealed class VesselListViewModel : ViewModelBase
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or KeyNotFoundException)
         {
-            NotifyError(Strings.Fleet_Toast_ErrorTitle, ex.Message);
+            NotifyError(Strings.Fleet_Toast_ErrorTitle, CodedError.From(ex));
         }
     }
 
@@ -1672,7 +1673,7 @@ internal sealed class VesselListViewModel : ViewModelBase
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or KeyNotFoundException)
         {
-            NotifyError(Strings.Fleet_Toast_ErrorTitle, ex.Message);
+            NotifyError(Strings.Fleet_Toast_ErrorTitle, CodedError.From(ex));
         }
     }
 
@@ -1690,10 +1691,11 @@ internal sealed class VesselListViewModel : ViewModelBase
             .AutoDismiss(TimeSpan.FromSeconds(4))
             .Show();
 
-    private void NotifyError(string title, string message) =>
+    private void NotifyError(string title, CodedError error) =>
         _services.Notifications?.Create(title)
             .WithSeverity(NotificationSeverity.Error)
-            .WithContent(message)
+            .WithContent(ErrorText.WithDetail(error))
+            .WithErrorCode(error.Code)
             .AutoDismiss(TimeSpan.FromSeconds(6))
             .Show();
 }

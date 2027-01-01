@@ -55,7 +55,8 @@ public sealed class S100Dataset : IDisposable
             throw new FileNotFoundException("S-100 dataset file not found.", path);
 
         var spec = DatasetPipelineFactory.DetectProductSpec(path)
-            ?? throw new NotSupportedException(
+            ?? throw new UnrecognizedDatasetException(
+                path,
                 DatasetPipelineFactory.DescribeUnrecognizedDataset(path) is { } reason
                     ? $"Could not detect an S-100 product specification for: {Path.GetFileName(path)}. {reason}"
                     : $"Could not detect an S-100 product specification for: {Path.GetFileName(path)}");
@@ -113,7 +114,8 @@ public sealed class S100Dataset : IDisposable
             {
             }
 
-            throw new NotSupportedException(
+            throw new UnrecognizedDatasetException(
+                relativePath,
                 DatasetPipelineFactory.DescribeUnrecognizedDataset(source, relativePath) is { } reason
                     ? $"Could not detect an S-100 product specification for: {Path.GetFileName(relativePath)}. {reason}"
                     : $"Could not detect an S-100 product specification for: {Path.GetFileName(relativePath)}");

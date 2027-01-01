@@ -1,4 +1,5 @@
 using System.Globalization;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Routing;
 using EncDotNet.S100.Viewer.Routing.Exchange;
@@ -78,27 +79,26 @@ internal sealed class RouteExchangeService
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return RouteImportResult.Failed("not_a_route", Strings.Import_NotARoute);
+            return RouteImportResult.Failed(CodedError.From(ex));
         }
 
         if (Formats.Sniff(head) is not { } sniffed)
-            return RouteImportResult.Failed("not_a_route", Strings.Import_NotARoute);
+            return RouteImportResult.Failed(new CodedError(FileErrors.RouteUnrecognized));
         var (format, match) = sniffed;
         if (!match.Supported)
         {
             return RouteImportResult.Failed(
-                "unsupported_version",
-                string.Format(CultureInfo.CurrentCulture, Strings.Import_UnsupportedVersionFormat, format.Name, match.Version));
+                new CodedError(FileErrors.RouteVersionNotSupported, format.Name, match.Version ?? string.Empty));
         }
 
         if (format.OpensAsDataset && _openDataset is not null)
         {
             var entry = await _openDataset(path).ConfigureAwait(true);
             if (entry is not { IsLoaded: true })
-                return RouteImportResult.Failed("not_a_route", Strings.Import_NotARoute);
+                return RouteImportResult.Failed(new CodedError(FileErrors.RouteUnrecognized));
             var (route, warning) = _received.Open(entry);
             if (route is null)
-                return RouteImportResult.Failed("not_a_route", warning ?? Strings.Import_NotARoute);
+                return RouteImportResult.Failed(new CodedError(FileErrors.RouteUnrecognized), warning);
             // Not this dataset's route: the same route ID and edition was already open from another file.
             return RouteImportResult.Opened(route, alreadyOpen: !ReferenceEquals(_received.DatasetOf(route), entry));
         }
@@ -110,13 +110,13 @@ internal sealed class RouteExchangeService
         }
         catch (RouteImportException ex)
         {
-            return RouteImportResult.Failed(ex.Code, ex.Message);
+            return RouteImportResult.Failed(ex.Error);
         }
 
         var (admitted, refused) = _received.Receive(read);
         return admitted is not null
             ? RouteImportResult.Opened(admitted, alreadyOpen: !ReferenceEquals(admitted, read))
-            : RouteImportResult.Failed("older_edition", refused!);
+            : RouteImportResult.OlderEdition(refused!);
     }
 
     /// <summary>
@@ -129,11 +129,11 @@ internal sealed class RouteExchangeService
     {
         ArgumentException.ThrowIfNullOrEmpty(datasetId);
         if (_findDataset?.Invoke(datasetId) is not { IsLoaded: true } entry)
-            return RouteImportResult.Failed("not_a_route", Strings.Import_NotARoute);
+            return RouteImportResult.Failed(new CodedError(FileErrors.RouteUnrecognized));
         var wasOpen = _received.RouteOf(entry) is not null;
         var (route, warning) = _received.Open(entry);
         return route is null
-            ? RouteImportResult.Failed("not_a_route", warning ?? Strings.Import_NotARoute)
+            ? RouteImportResult.Failed(new CodedError(FileErrors.RouteUnrecognized), warning)
             : RouteImportResult.Opened(route, alreadyOpen: wasOpen || !ReferenceEquals(_received.DatasetOf(route), entry));
     }
 
@@ -274,7 +274,7 @@ internal sealed class RouteExchangeService
     {
         ArgumentNullException.ThrowIfNull(stream);
         if (route.Waypoints.Count < 2)
-            throw new ArgumentException(Strings.Import_TooFewWaypoints, nameof(route));
+            throw new ArgumentException(FileErrors.RouteTooShort.Message, nameof(route));
         var preview = PreviewExport(route, formatName, options)
             ?? throw new ArgumentException($"Unknown format or version: {formatName} {options.Version}.", nameof(formatName));
         preview.Format.Write(route, preview.Identity, options with { Version = preview.Version }, stream);
@@ -318,11 +318,26 @@ internal sealed class RouteExchangeService
 /// <param name="AlreadyOpen">Whether the route was already open (the same file, or the same route ID and edition).</param>
 /// <param name="ErrorCode">Why it failed: <c>not_a_route</c>, <c>unsupported_version</c>, <c>too_few_waypoints</c> or <c>older_edition</c>.</param>
 /// <param name="Error">The one line the error dialog shows.</param>
-internal sealed record RouteImportResult(Route? Route, bool AlreadyOpen, string? ErrorCode, string? Error)
+/// <param name="Code">The error's code, for its Help link; <c>null</c> for <c>older_edition</c>, which is a choice and not an error in the file.</param>
+internal sealed record RouteImportResult(Route? Route, bool AlreadyOpen, string? ErrorCode, string? Error, ErrorCode? Code)
 {
-    public static RouteImportResult Opened(Route route, bool alreadyOpen) => new(route, alreadyOpen, null, null);
+    public static RouteImportResult Opened(Route route, bool alreadyOpen) => new(route, alreadyOpen, null, null, null);
 
-    public static RouteImportResult Failed(string code, string error) => new(null, false, code, error);
+    /// <summary>The file couldn't be opened.</summary>
+    /// <param name="error">Why.</param>
+    /// <param name="text">A more exact reason to show than the code's text, if any.</param>
+    public static RouteImportResult Failed(CodedError error, string? text = null) => new(
+        null,
+        false,
+        error.Code == FileErrors.RouteVersionNotSupported ? "unsupported_version"
+            : error.Code == FileErrors.RouteTooShort ? "too_few_waypoints"
+            : "not_a_route",
+        text ?? ErrorText.WithDetail(error),
+        error.Code);
+
+    /// <summary>A newer edition of the route is already open.</summary>
+    /// <param name="text">The one line that says so.</param>
+    public static RouteImportResult OlderEdition(string text) => new(null, false, "older_edition", text, null);
 }
 
 /// <summary>What Copy to edit would make.</summary>

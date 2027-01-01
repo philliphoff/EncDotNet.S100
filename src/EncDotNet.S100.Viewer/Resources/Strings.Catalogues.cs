@@ -5,10 +5,6 @@ namespace EncDotNet.S100.Viewer.Resources;
 /// <summary>Strings for the catalogue registry and the catalogue panels and the Catalogues activity (design note <c>catalogue-panels.md</c>, CR1, CR2).</summary>
 internal static partial class Strings
 {
-    public static string Catalogues_Refused_NotFound => Get(nameof(Catalogues_Refused_NotFound));
-
-    public static string Catalogues_Refused_CantRead => Get(nameof(Catalogues_Refused_CantRead));
-
     public static string Catalogues_Refused_NoPortrayalXmlInFolder => Get(nameof(Catalogues_Refused_NoPortrayalXmlInFolder));
 
     public static string Catalogues_Refused_NoPortrayalXmlInPackage => Get(nameof(Catalogues_Refused_NoPortrayalXmlInPackage));

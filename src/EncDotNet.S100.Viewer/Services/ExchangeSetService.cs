@@ -106,13 +106,15 @@ internal sealed partial class ExchangeSetService : IExchangeSetService, IDisposa
         INotificationHandle? notification,
         NotificationSeverity severity,
         string title,
-        string message)
+        string message,
+        ErrorCode? code = null)
     {
         if (notification is not null && !notification.IsDismissed)
         {
             notification.ClearProgress();
             notification.SetActions();
             notification.Update(title: title, message: message, severity: severity);
+            notification.SetErrorCode(code);
             notification.ScheduleAutoDismiss(NotificationService.DefaultDelayFor(severity));
         }
         else
@@ -120,6 +122,7 @@ internal sealed partial class ExchangeSetService : IExchangeSetService, IDisposa
             _notifications.Create(title)
                 .WithSeverity(severity)
                 .WithContent(message)
+                .WithErrorCode(code)
                 .Show();
         }
     }
@@ -183,15 +186,15 @@ internal sealed partial class ExchangeSetService : IExchangeSetService, IDisposa
             }
             catch (FileNotFoundException)
             {
-                var msg = string.Format(Strings.Status_ExchangeSetCatalogNotFound, folderOrZipPath);
-                Terminal(notification, NotificationSeverity.Warning, Strings.Toast_ExchangeSetFailed, msg);
+                var missing = new CodedError(FileErrors.CatalogueMissing, folderOrZipPath);
+                Terminal(notification, NotificationSeverity.Warning, Strings.Toast_ExchangeSetFailed, ErrorText.Of(missing), missing.Code);
                 source.Dispose();
                 activity?.SetStatus(ActivityStatusCode.Error, "catalogue not found");
                 return new ExchangeSetOpenResult
                 {
                     SourcePath = folderOrZipPath,
                     CatalogueNotFound = true,
-                    FailureMessage = string.Format(Strings.Status_ExchangeSetCatalogNotFound, folderOrZipPath),
+                    FailureMessage = missing.ToString(),
                 };
             }
 
@@ -221,8 +224,8 @@ internal sealed partial class ExchangeSetService : IExchangeSetService, IDisposa
 
             if (datasets.Count == 0)
             {
-                var emptyMsg = string.Format(Strings.Status_ExchangeSetCatalogNotFound, folderOrZipPath);
-                Terminal(notification, NotificationSeverity.Warning, Strings.Toast_ExchangeSetFailed, emptyMsg);
+                var missing = new CodedError(FileErrors.CatalogueMissing, folderOrZipPath);
+                Terminal(notification, NotificationSeverity.Warning, Strings.Toast_ExchangeSetFailed, ErrorText.Of(missing), missing.Code);
                 exchangeSet.Dispose();
                 exchangeSet = null;
                 activity?.SetStatus(ActivityStatusCode.Error, "empty catalogue");
@@ -230,7 +233,7 @@ internal sealed partial class ExchangeSetService : IExchangeSetService, IDisposa
                 {
                     SourcePath = folderOrZipPath,
                     CatalogueNotFound = true,
-                    FailureMessage = string.Format(Strings.Status_ExchangeSetCatalogNotFound, folderOrZipPath),
+                    FailureMessage = missing.ToString(),
                 };
             }
 
@@ -531,15 +534,16 @@ internal sealed partial class ExchangeSetService : IExchangeSetService, IDisposa
         }
         catch (Exception ex)
         {
-            var failedMsg = string.Format(Strings.Status_ExchangeSetFailed, folderOrZipPath, ex.Message);
-            Terminal(notification, NotificationSeverity.Error, Strings.Toast_ExchangeSetFailed, failedMsg);
+            var error = CodedError.From(ex);
+            var failedMsg = string.Format(Strings.Status_ExchangeSetFailed, folderOrZipPath, ErrorText.WithDetail(error));
+            Terminal(notification, NotificationSeverity.Error, Strings.Toast_ExchangeSetFailed, failedMsg, error.Code);
             exchangeSet?.Dispose();
             source?.Dispose();
             activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
             return new ExchangeSetOpenResult
             {
                 SourcePath = folderOrZipPath,
-                FailureMessage = ex.Message,
+                FailureMessage = error.ToString(),
             };
         }
     }
@@ -579,15 +583,14 @@ internal sealed partial class ExchangeSetService : IExchangeSetService, IDisposa
             }
             catch (FileNotFoundException)
             {
-                var msg = string.Format(
-                    Strings.Status_ExchangeSetCatalogNotFound, folderOrCataloguePath);
-                Terminal(notification, NotificationSeverity.Warning, Strings.Toast_ExchangeSetFailed, msg);
+                var missing = new CodedError(FileErrors.CatalogueMissing, folderOrCataloguePath);
+                Terminal(notification, NotificationSeverity.Warning, Strings.Toast_ExchangeSetFailed, ErrorText.Of(missing), missing.Code);
                 activity?.SetStatus(ActivityStatusCode.Error, "catalogue not found");
                 return new ExchangeSetOpenResult
                 {
                     SourcePath = folderOrCataloguePath,
                     CatalogueNotFound = true,
-                    FailureMessage = msg,
+                    FailureMessage = missing.ToString(),
                 };
             }
 
@@ -607,15 +610,14 @@ internal sealed partial class ExchangeSetService : IExchangeSetService, IDisposa
             if (cells.Count == 0
                 || (deferLoads && !cells.Any(c => File.Exists(Path.Combine(root, c.RelativePath)))))
             {
-                var emptyMsg = string.Format(
-                    Strings.Status_S57ExchangeSetNoCells, folderOrCataloguePath);
-                Terminal(notification, NotificationSeverity.Warning, Strings.Toast_ExchangeSetFailed, emptyMsg);
+                var missing = new CodedError(FileErrors.NoDatasets, folderOrCataloguePath);
+                Terminal(notification, NotificationSeverity.Warning, Strings.Toast_ExchangeSetFailed, ErrorText.Of(missing), missing.Code);
                 activity?.SetStatus(ActivityStatusCode.Error, "no cells");
                 return new ExchangeSetOpenResult
                 {
                     SourcePath = folderOrCataloguePath,
                     CatalogueNotFound = true,
-                    FailureMessage = emptyMsg,
+                    FailureMessage = missing.ToString(),
                 };
             }
 
@@ -821,14 +823,15 @@ internal sealed partial class ExchangeSetService : IExchangeSetService, IDisposa
         }
         catch (Exception ex)
         {
-            var failedMsg = string.Format(Strings.Status_ExchangeSetFailed, folderOrCataloguePath, ex.Message);
-            Terminal(notification, NotificationSeverity.Error, Strings.Toast_ExchangeSetFailed, failedMsg);
+            var error = CodedError.From(ex);
+            var failedMsg = string.Format(Strings.Status_ExchangeSetFailed, folderOrCataloguePath, ErrorText.WithDetail(error));
+            Terminal(notification, NotificationSeverity.Error, Strings.Toast_ExchangeSetFailed, failedMsg, error.Code);
             source?.Dispose();
             activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
             return new ExchangeSetOpenResult
             {
                 SourcePath = folderOrCataloguePath,
-                FailureMessage = ex.Message,
+                FailureMessage = error.ToString(),
             };
         }
     }
@@ -863,15 +866,14 @@ internal sealed partial class ExchangeSetService : IExchangeSetService, IDisposa
 
             if (baseCells.Count == 0)
             {
-                var emptyMsg = string.Format(
-                    Strings.Status_LooseCellFolderNoCells, folderPath);
-                Terminal(notification, NotificationSeverity.Warning, Strings.Toast_ExchangeSetFailed, emptyMsg);
+                var missing = new CodedError(FileErrors.NoDatasets, folderPath);
+                Terminal(notification, NotificationSeverity.Warning, Strings.Toast_ExchangeSetFailed, ErrorText.Of(missing), missing.Code);
                 activity?.SetStatus(ActivityStatusCode.Error, "no cells");
                 return new ExchangeSetOpenResult
                 {
                     SourcePath = folderPath,
                     CatalogueNotFound = true,
-                    FailureMessage = emptyMsg,
+                    FailureMessage = missing.ToString(),
                 };
             }
 
@@ -974,15 +976,14 @@ internal sealed partial class ExchangeSetService : IExchangeSetService, IDisposa
                 tracked.Owner.Dispose();
                 _tracked.Remove(tracked);
 
-                var noneMsg = string.Format(
-                    Strings.Status_LooseCellFolderNoCells, folderPath);
-                Terminal(notification, NotificationSeverity.Warning, Strings.Toast_ExchangeSetFailed, noneMsg);
+                var missing = new CodedError(FileErrors.NoDatasets, folderPath);
+                Terminal(notification, NotificationSeverity.Warning, Strings.Toast_ExchangeSetFailed, ErrorText.Of(missing), missing.Code);
                 activity?.SetStatus(ActivityStatusCode.Error, "no loadable cells");
                 return new ExchangeSetOpenResult
                 {
                     SourcePath = folderPath,
                     CatalogueNotFound = true,
-                    FailureMessage = noneMsg,
+                    FailureMessage = missing.ToString(),
                 };
             }
 
@@ -1027,14 +1028,15 @@ internal sealed partial class ExchangeSetService : IExchangeSetService, IDisposa
         }
         catch (Exception ex)
         {
-            var failedMsg = string.Format(Strings.Status_ExchangeSetFailed, folderPath, ex.Message);
-            Terminal(notification, NotificationSeverity.Error, Strings.Toast_ExchangeSetFailed, failedMsg);
+            var error = CodedError.From(ex);
+            var failedMsg = string.Format(Strings.Status_ExchangeSetFailed, folderPath, ErrorText.WithDetail(error));
+            Terminal(notification, NotificationSeverity.Error, Strings.Toast_ExchangeSetFailed, failedMsg, error.Code);
             source?.Dispose();
             activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
             return new ExchangeSetOpenResult
             {
                 SourcePath = folderPath,
-                FailureMessage = ex.Message,
+                FailureMessage = error.ToString(),
             };
         }
     }

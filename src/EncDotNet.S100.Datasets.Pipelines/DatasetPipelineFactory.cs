@@ -686,7 +686,8 @@ public sealed class DatasetPipelineFactory : IDatasetProcessorFactory
     public IDatasetProcessor CreateProcessor(string path)
     {
         var spec = DetectProductSpec(path, _registry)
-            ?? throw new NotSupportedException(
+            ?? throw new UnrecognizedDatasetException(
+                path,
                 DescribeUnrecognizedDataset(path, _registry) is { } reason
                     ? $"Unrecognized dataset file: {Path.GetFileName(path)}. {reason}"
                     : $"Unrecognized dataset file: {Path.GetFileName(path)}");
@@ -728,7 +729,8 @@ public sealed class DatasetPipelineFactory : IDatasetProcessorFactory
         var spec = MapProductIdentifierToSpec(declaredProductSpec)
             ?? DeclaredNonS100Spec(declaredProductSpec)
             ?? DetectProductSpecFromSource(source, relativePath, _registry)
-            ?? throw new NotSupportedException(
+            ?? throw new UnrecognizedDatasetException(
+                relativePath,
                 $"Unable to determine product specification for '{relativePath}' " +
                 $"(declared='{declaredProductSpec ?? "<none>"}').");
 

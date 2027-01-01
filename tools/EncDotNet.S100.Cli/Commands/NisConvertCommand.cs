@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Nis;
 using EncDotNet.S100.Datasets.Nis.FileGdb;
 using EncDotNet.S100.Datasets.S101;
@@ -103,7 +104,7 @@ internal sealed class NisConvertCommand : Command<NisConvertCommandSettings>
         }
         catch (Exception ex) when (ex is InvalidDataException or InvalidOperationException or IOException or UnauthorizedAccessException)
         {
-            AnsiConsole.MarkupLineInterpolated($"[red]Error:[/] {ex.Message}");
+            AnsiConsole.MarkupLineInterpolated($"[red]Error:[/] {CodedError.From(ex)}");
             if (settings.Debug)
                 AnsiConsole.WriteException(ex);
             return 1;

@@ -53,9 +53,6 @@ internal static partial class Strings
     public static string Export_S421Audience => Get(nameof(Export_S421Audience));
     public static string Export_S421NoSquat => Get(nameof(Export_S421NoSquat));
     public static PluralText Export_StaleSchedulesDropped => Plural(nameof(Export_StaleSchedulesDropped));
-    public static string Import_NotARoute => Get(nameof(Import_NotARoute));
-    public static string Import_UnsupportedVersionFormat => Get(nameof(Import_UnsupportedVersionFormat));
-    public static string Import_TooFewWaypoints => Get(nameof(Import_TooFewWaypoints));
     public static string Copy_NameFormat => Get(nameof(Copy_NameFormat));
     public static string FilePicker_RouteTitle => Get(nameof(FilePicker_RouteTitle));
     public static string FilePicker_RouteType => Get(nameof(FilePicker_RouteType));

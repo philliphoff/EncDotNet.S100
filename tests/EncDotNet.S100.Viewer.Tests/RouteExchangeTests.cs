@@ -1,5 +1,6 @@
 using System.Text;
 using Avalonia.Controls;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.S421;
 using EncDotNet.S100.Datasets.S421.DataModel;
@@ -9,6 +10,7 @@ using EncDotNet.S100.Viewer.Routing.Exchange;
 using EncDotNet.S100.Viewer.Routing.Persistence;
 using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Tests.Headless;
+using EncDotNet.S100.Viewer.Tests.Notifications;
 using EncDotNet.S100.Viewer.ViewModels;
 using EncDotNet.S100.Viewer.Views;
 
@@ -369,12 +371,14 @@ public sealed class RouteExchangeTests(WarningsRouteScenarioFixture scenario) : 
         Assert.Null(result.Route);
         Assert.Equal("not_a_route", result.ErrorCode);
         Assert.Equal("This file isn't an RTZ or S-421 route.", result.Error);
+        Assert.Same(FileErrors.RouteUnrecognized, result.Code);
 
         var future = Path.Combine(_temp, "future.gml");
         File.WriteAllText(future, File.ReadAllText(Fixture("RTE-TEST-GMIN.s421.gml")).Replace("/S421/gml/cs0/1.0", "/S421/gml/cs0/2.0", StringComparison.Ordinal));
         result = await h.Exchange.ImportAsync(future);
         Assert.Equal("unsupported_version", result.ErrorCode);
         Assert.Equal("S-421 2.0 isn't supported yet.", result.Error);
+        Assert.Same(FileErrors.RouteVersionNotSupported, result.Code);
 
         var path = Fixture("RTE-TEST-GMIN.s421.gml");
         var first = await h.ImportAsync(path);
@@ -555,6 +559,25 @@ public sealed class RouteExchangeTests(WarningsRouteScenarioFixture scenario) : 
             where T : class => Shown.Add(dialog);
 
         public void Close(object dialog) => Shown.Remove(dialog);
+    }
+
+    [AvaloniaFact]
+    public async Task A_file_that_isnt_a_route_shows_its_code_with_a_link_to_its_help()
+    {
+        var h = new Harness();
+        var notRoute = Path.Combine(_temp, "notes.xml");
+        File.WriteAllText(notRoute, "<notes><note>Hello</note></notes>");
+        var dialogs = new RecordingDialogs(importPath: notRoute);
+        var urls = new RecordingUrls();
+        var footer = new RouteExchangeFooterViewModel(h.Routes, h.Exchange, dialogs, urls);
+
+        await footer.ImportRouteCommand.ExecuteAsync(null);
+
+        var dialog = Assert.IsType<RouteImportErrorDialogViewModel>(Assert.Single(dialogs.Shown));
+        using var host = ViewHost.Show(new RouteImportErrorDialogView { DataContext = dialog }, width: 420, height: 260);
+        Assert.Equal("SND1011", host.Find<SelectableTextBlock>("ErrorHelp.Code").Text);
+        host.Click(host.Find<Button>("ErrorHelp.Link"));
+        Assert.EndsWith("#snd1011", Assert.Single(urls.Opened), StringComparison.Ordinal);
     }
 
     [AvaloniaFact]

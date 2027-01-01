@@ -1,3 +1,4 @@
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Specifications;
 
 namespace EncDotNet.S100.Tests;
@@ -390,7 +391,7 @@ public sealed class FacadeTests
             using var factory = BundledDatasetProcessorFactory.Create();
 
             // Detection alone cannot classify a ".xml" file.
-            Assert.Throws<NotSupportedException>(() => factory.CreateProcessor(xml));
+            Assert.Throws<UnrecognizedDatasetException>(() => factory.CreateProcessor(xml));
 
             // The declared spec forces the S-125 pipeline.
             var processor = factory.CreateProcessor(xml, "S-125");

@@ -2760,7 +2760,8 @@ public partial class App : Application
         services.AddSingleton(sp => new RouteExchangeFooterViewModel(
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.RoutesService>(),
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.RouteExchangeService>(),
-            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.IRouteDialogs>()));
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.IRouteDialogs>(),
+            sp.GetRequiredService<IUrlOpener>()));
         services.AddSingleton(sp => new RoutesPanelViewModel(
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.RoutesService>(),
             sp.GetRequiredService<ICapabilityAccessor<IMapViewportController>>(),

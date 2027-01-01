@@ -1,3 +1,5 @@
+using EncDotNet.S100.Core;
+
 namespace EncDotNet.S100.Hdf5;
 
 /// <summary>
@@ -9,8 +11,14 @@ namespace EncDotNet.S100.Hdf5;
 /// applicable), and a citation into the relevant spec section so that
 /// callers can produce actionable diagnostics.
 /// </summary>
-public sealed class S100DatasetSchemaException : Exception
+public sealed class S100DatasetSchemaException : Exception, ICodedException
 {
+    /// <inheritdoc/>
+    public ErrorCode ErrorCode => FileErrors.SchemaInvalid;
+
+    /// <inheritdoc/>
+    public IReadOnlyList<object> ErrorValues => [Product, AttributeOrDataset ?? string.Empty, GroupPath];
+
     /// <summary>Product code, e.g. <c>"S-104"</c>.</summary>
     public string Product { get; }
 
@@ -59,7 +67,7 @@ public sealed class S100DatasetSchemaException : Exception
         string message,
         Exception? innerException = null,
         string? additionalContext = null)
-        : base(message, innerException)
+        : base($"{FileErrors.SchemaInvalid}: {message}", innerException)
     {
         ArgumentNullException.ThrowIfNull(product);
         ArgumentNullException.ThrowIfNull(groupPath);

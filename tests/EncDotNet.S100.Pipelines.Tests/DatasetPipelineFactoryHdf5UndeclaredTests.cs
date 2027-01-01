@@ -136,9 +136,9 @@ public sealed class DatasetPipelineFactoryHdf5UndeclaredTests : IDisposable
     {
         var path = WriteS102Shaped("undeclared.h5", new());
 
-        var error = Assert.Throws<NotSupportedException>(() => CreateFactory().CreateProcessor(path));
+        var error = Assert.Throws<UnrecognizedDatasetException>(() => CreateFactory().CreateProcessor(path));
         Assert.Equal(
-            "Unrecognized dataset file: undeclared.h5. " + DatasetPipelineFactory.Hdf5NoProductSpecificationMessage,
+            "SND1008: Unrecognized dataset file: undeclared.h5. " + DatasetPipelineFactory.Hdf5NoProductSpecificationMessage,
             error.Message);
     }
 

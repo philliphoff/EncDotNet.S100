@@ -587,7 +587,6 @@ internal static partial class Strings
     public static string Basemap_Online => Get(nameof(Basemap_Online));
 
     // Status messages
-    public static string Status_UnrecognizedFileType => Get(nameof(Status_UnrecognizedFileType));
     public static string Status_UnrecognizedDataset => Get(nameof(Status_UnrecognizedDataset));
     public static string Status_SelectPortrayalCatalogue => Get(nameof(Status_SelectPortrayalCatalogue));
     public static string Status_LoadingFile => Get(nameof(Status_LoadingFile));
@@ -597,10 +596,7 @@ internal static partial class Strings
     public static PluralText Status_ExchangeSetLoadedWithErrors => Plural(nameof(Status_ExchangeSetLoadedWithErrors));
     public static PluralText Status_ExchangeSetRegistered => Plural(nameof(Status_ExchangeSetRegistered));
     public static string Status_ExchangeSetFailed => Get(nameof(Status_ExchangeSetFailed));
-    public static string Status_ExchangeSetCatalogNotFound => Get(nameof(Status_ExchangeSetCatalogNotFound));
     public static string Status_ExchangeSetOnlyWithdrawals => Get(nameof(Status_ExchangeSetOnlyWithdrawals));
-    public static string Status_S57ExchangeSetNoCells => Get(nameof(Status_S57ExchangeSetNoCells));
-    public static string Status_LooseCellFolderNoCells => Get(nameof(Status_LooseCellFolderNoCells));
     public static string Status_ExchangeSetUnsupportedSpec => Get(nameof(Status_ExchangeSetUnsupportedSpec));
     public static string ProtectedData_NoSystemShort => Get(nameof(ProtectedData_NoSystemShort));
     public static string ProtectedData_PermitMissingShort => Get(nameof(ProtectedData_PermitMissingShort));
@@ -1015,9 +1011,6 @@ internal static partial class Strings
 
     // Load-failure toast
     public static string Toast_DatasetErrorTitle => Get(nameof(Toast_DatasetErrorTitle));
-    public static string LoadFailureToast_NotSupportedBody => Get(nameof(LoadFailureToast_NotSupportedBody));
-    public static string LoadFailureToast_SchemaBody => Get(nameof(LoadFailureToast_SchemaBody));
-    public static string LoadFailureToast_DamagedBody => Get(nameof(LoadFailureToast_DamagedBody));
     public static string LoadFailureToast_CopyDetails => Get(nameof(LoadFailureToast_CopyDetails));
 
     // Own-ship overlay (PR-D2)

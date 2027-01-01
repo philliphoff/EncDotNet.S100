@@ -229,7 +229,7 @@ internal sealed class InfoCommand : Command<DatasetCommandSettings>
         }
         catch (NotSupportedException ex)
         {
-            AnsiConsole.MarkupLineInterpolated($"[red]Not supported:[/] {ex.Message}");
+            AnsiConsole.MarkupLineInterpolated($"[red]Not supported:[/] {CodedError.From(ex)}");
             if (settings.Debug)
                 AnsiConsole.WriteException(ex);
             return 4;
@@ -240,21 +240,21 @@ internal sealed class InfoCommand : Command<DatasetCommandSettings>
             // format 1). Does not derive from NotSupportedException, so it needs
             // its own catch to map to exit 4 rather than the generic exit-1 path.
             // See issue #253.
-            AnsiConsole.MarkupLineInterpolated($"[red]Not supported:[/] {ex.Message}");
+            AnsiConsole.MarkupLineInterpolated($"[red]Not supported:[/] {CodedError.From(ex)}");
             if (settings.Debug)
                 AnsiConsole.WriteException(ex);
             return 4;
         }
         catch (S100DatasetSchemaException ex)
         {
-            AnsiConsole.MarkupLineInterpolated($"[yellow]Non-conforming dataset:[/] {ex.Message}");
+            AnsiConsole.MarkupLineInterpolated($"[yellow]Non-conforming dataset:[/] {CodedError.From(ex)}");
             if (settings.Debug)
                 AnsiConsole.WriteException(ex);
             return 5;
         }
         catch (Exception ex)
         {
-            AnsiConsole.MarkupLineInterpolated($"[red]Error:[/] {ex.Message}");
+            AnsiConsole.MarkupLineInterpolated($"[red]Error:[/] {CodedError.From(ex)}");
             if (settings.Debug)
                 AnsiConsole.WriteException(ex);
             return 1;

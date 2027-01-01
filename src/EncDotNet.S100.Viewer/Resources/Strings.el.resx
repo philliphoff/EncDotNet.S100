@@ -2212,10 +2212,6 @@
     <value>Νύχτα</value>
     <comment>machine 4e9f8db8</comment>
   </data>
-  <data name="Status_UnrecognizedFileType" xml:space="preserve">
-    <value>Μη αναγνωρισμένος τύπος αρχείου: {0}</value>
-    <comment>machine 006faa48</comment>
-  </data>
   <data name="Status_UnrecognizedDataset" xml:space="preserve">
     <value>Δεν ήταν δυνατό το άνοιγμα του {0}. {1}</value>
     <comment>machine 62259da5</comment>
@@ -2264,21 +2260,9 @@
     <value>Αποτυχία ανοίγματος του συνόλου ανταλλαγής {0}: {1}</value>
     <comment>machine 7693102e</comment>
   </data>
-  <data name="Status_ExchangeSetCatalogNotFound" xml:space="preserve">
-    <value>Δεν βρέθηκε CATALOG.XML στη θέση {0}.</value>
-    <comment>machine 670985b1</comment>
-  </data>
   <data name="Status_ExchangeSetOnlyWithdrawals" xml:space="preserve">
     <value>Όλα τα σύνολα δεδομένων στη θέση {0} είναι ακυρωμένα, επομένως δεν υπάρχει τίποτα για εμφάνιση.</value>
     <comment>machine 39c9061b</comment>
-  </data>
-  <data name="Status_S57ExchangeSetNoCells" xml:space="preserve">
-    <value>Δεν βρέθηκαν κυψέλες με δυνατότητα απεικόνισης στο σύνολο ανταλλαγής S-57 {0}.</value>
-    <comment>machine 9bb1b83c</comment>
-  </data>
-  <data name="Status_LooseCellFolderNoCells" xml:space="preserve">
-    <value>Δεν βρέθηκαν κυψέλες ENC με δυνατότητα απεικόνισης στη θέση {0}.</value>
-    <comment>machine bccb4b43</comment>
   </data>
   <data name="Status_ExchangeSetUnsupportedSpec" xml:space="preserve">
     <value>Παραλείφθηκε {0}: μη υποστηριζόμενη προδιαγραφή προϊόντος «{1}».</value>
@@ -3635,18 +3619,6 @@
   <data name="Toast_DatasetErrorTitle" xml:space="preserve">
     <value>Αποτυχία φόρτωσης: {0}</value>
     <comment>machine e862f407</comment>
-  </data>
-  <data name="LoadFailureToast_NotSupportedBody" xml:space="preserve">
-    <value>Το σύνολο δεδομένων {0} χρησιμοποιεί στοιχείο που δεν υποστηρίζεται ακόμη: {1}.</value>
-    <comment>machine be0a4d24</comment>
-  </data>
-  <data name="LoadFailureToast_SchemaBody" xml:space="preserve">
-    <value>Σε αυτό το αρχείο {0}, το «{1}» λείπει ή δεν είναι έγκυρο στη θέση «{2}».</value>
-    <comment>machine 64fbffb7</comment>
-  </data>
-  <data name="LoadFailureToast_DamagedBody" xml:space="preserve">
-    <value>Το αρχείο είναι κατεστραμμένο ή δεν έχει τη μορφή που υποδηλώνει το όνομά του. Η «Αντιγραφή λεπτομερειών» περιλαμβάνει την τεχνική αιτία.</value>
-    <comment>machine 489f8117</comment>
   </data>
   <data name="LoadFailureToast_CopyDetails" xml:space="preserve">
     <value>Αντιγραφή λεπτομερειών</value>
@@ -10103,18 +10075,6 @@
     <value>{0} χρονοδιάγραμμα δεν αντιστοιχεί πλέον στη διαδρομή και παραλείπεται.</value>
     <comment>machine eead46f4</comment>
   </data>
-  <data name="Import_NotARoute" xml:space="preserve">
-    <value>Αυτό το αρχείο δεν είναι διαδρομή RTZ ή S-421.</value>
-    <comment>machine 80a281fc</comment>
-  </data>
-  <data name="Import_UnsupportedVersionFormat" xml:space="preserve">
-    <value>Η μορφή {0} {1} δεν υποστηρίζεται ακόμη.</value>
-    <comment>machine 44f6cf53</comment>
-  </data>
-  <data name="Import_TooFewWaypoints" xml:space="preserve">
-    <value>Η διαδρομή έχει λιγότερα από δύο σημεία πορείας.</value>
-    <comment>machine 427865f9</comment>
-  </data>
   <data name="Copy_NameFormat" xml:space="preserve">
     <value>{0} (αντίγραφο)</value>
     <comment>machine c242571e</comment>
@@ -13519,14 +13479,6 @@
   <data name="ChartReference_Condition_Off" xml:space="preserve">
     <value>{0}: ανενεργό</value>
     <comment>machine b555a106</comment>
-  </data>
-  <data name="Catalogues_Refused_NotFound" xml:space="preserve">
-    <value>Το αρχείο ή ο φάκελος δεν υπάρχει.</value>
-    <comment>machine 8cc4723b</comment>
-  </data>
-  <data name="Catalogues_Refused_CantRead" xml:space="preserve">
-    <value>Δεν είναι δυνατή η ανάγνωση: {0}</value>
-    <comment>machine 189bb288</comment>
   </data>
   <data name="Catalogues_Refused_NoPortrayalXmlInFolder" xml:space="preserve">
     <value>Δεν υπάρχει portrayal_catalogue.xml σε αυτόν τον φάκελο.</value>

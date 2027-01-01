@@ -1,4 +1,5 @@
 using System.Globalization;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.S421.DataModel;
 using EncDotNet.S100.Routes.Rtz;
 using EncDotNet.S100.Viewer.Resources;
@@ -52,16 +53,14 @@ public sealed class RtzRouteFormat : IRouteFormat
         }
         catch (Exception ex) when (ex is RtzFormatException or IOException or UnauthorizedAccessException)
         {
-            throw new RouteImportException(Strings.Import_NotARoute, "not_a_route", ex);
+            throw new RouteImportException(new CodedError(FileErrors.RouteUnrecognized), ex);
         }
         if (!RtzVersions.IsSupported(rtz.Version))
         {
-            throw new RouteImportException(
-                string.Format(CultureInfo.CurrentCulture, Strings.Import_UnsupportedVersionFormat, Name, rtz.Version),
-                "unsupported_version");
+            throw new RouteImportException(new CodedError(FileErrors.RouteVersionNotSupported, Name, rtz.Version));
         }
         if (rtz.Waypoints.Count < 2)
-            throw new RouteImportException(Strings.Import_TooFewWaypoints, "too_few_waypoints");
+            throw new RouteImportException(new CodedError(FileErrors.RouteTooShort));
         return RouteRtzMapping.ToReceived(rtz, path);
     }
 

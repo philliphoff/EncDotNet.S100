@@ -303,7 +303,7 @@ public sealed class CataloguesViewModelTests : IDisposable
         var sheet = _dialogs.LastSheet;
         Assert.True(sheet.IsRefused);
         Assert.False(sheet.IsFound);
-        Assert.Equal(Strings.Catalogues_Refused_NotFound, sheet.Reason);
+        Assert.Equal("The file or folder doesn't exist. (SND1001)", sheet.Reason);
         Assert.False(sheet.ConfirmCommand.CanExecute(null));
 
         await sheet.ChooseAnotherCommand.ExecuteAsync(null);

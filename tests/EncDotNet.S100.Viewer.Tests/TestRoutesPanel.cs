@@ -2,6 +2,7 @@ using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Viewer.Routing;
 using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.PassageCheck;
+using EncDotNet.S100.Viewer.Tests.Notifications;
 using EncDotNet.S100.Viewer.ViewModels;
 
 namespace EncDotNet.S100.Viewer.Tests;
@@ -40,7 +41,7 @@ internal static class TestRoutesPanel
             viewport ?? new NoViewport(),
             formatting,
             Check(routes, check, findings, navigator, formatting),
-            new RouteExchangeFooterViewModel(routes, exchange ?? Exchange(routes), dialogs ?? new NoDialogs()),
+            new RouteExchangeFooterViewModel(routes, exchange ?? Exchange(routes), dialogs ?? new NoDialogs(), new RecordingUrls()),
             ownShipFollows ?? (static _ => { }),
             traffic,
             voyages,

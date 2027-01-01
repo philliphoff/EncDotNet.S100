@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Routing;
 using EncDotNet.S100.Viewer.Routing.Exchange;
@@ -180,6 +181,7 @@ internal sealed class RouteExportDialogViewModel : ViewModelBase
     private readonly RouteExchangeService _exchange;
     private readonly Route _route;
     private readonly IRouteDialogs? _dialogs;
+    private readonly IUrlOpener _urls;
     private readonly Action<RouteExportDialogViewModel> _close;
     private RouteExportFormatOption? _selected;
 
@@ -187,15 +189,18 @@ internal sealed class RouteExportDialogViewModel : ViewModelBase
     /// <param name="exchange">The export flow.</param>
     /// <param name="route">The route to export.</param>
     /// <param name="dialogs">The save picker and error dialog; none in some tests.</param>
+    /// <param name="urls">Opens an error's help page.</param>
     /// <param name="close">Closes the dialog.</param>
-    public RouteExportDialogViewModel(RouteExchangeService exchange, Route route, IRouteDialogs? dialogs, Action<RouteExportDialogViewModel> close)
+    public RouteExportDialogViewModel(RouteExchangeService exchange, Route route, IRouteDialogs? dialogs, IUrlOpener urls, Action<RouteExportDialogViewModel> close)
     {
         ArgumentNullException.ThrowIfNull(exchange);
         ArgumentNullException.ThrowIfNull(route);
+        ArgumentNullException.ThrowIfNull(urls);
         ArgumentNullException.ThrowIfNull(close);
         _exchange = exchange;
         _route = route;
         _dialogs = dialogs;
+        _urls = urls;
         _close = close;
         Formats = new ObservableCollection<RouteExportFormatOption>(exchange.Formats.Formats.Select(f =>
             new RouteExportFormatOption(this, f, f.Name == exchange.LastExportFormat ? exchange.LastExportVersion : null)));
@@ -319,10 +324,12 @@ internal sealed class RouteExportDialogViewModel : ViewModelBase
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
+            var error = CodedError.From(ex);
             _close(this);
             _dialogs?.Show(new RouteImportErrorDialogViewModel(
                 Strings.ExportDialog_Title,
-                string.Format(CultureInfo.CurrentCulture, Strings.ExportDialog_FailedFormat, ex.Message),
+                string.Format(CultureInfo.CurrentCulture, Strings.ExportDialog_FailedFormat, ErrorText.WithDetail(error)),
+                new ErrorHelp(error.Code, _urls),
                 d => _dialogs.Close(d)), 420);
             return;
         }
@@ -336,12 +343,14 @@ internal sealed class RouteImportErrorDialogViewModel : ViewModelBase
     /// <summary>Creates the dialog.</summary>
     /// <param name="title">The title.</param>
     /// <param name="message">The one line.</param>
+    /// <param name="help">The error's code with a link to its help, or <c>null</c>.</param>
     /// <param name="close">Closes the dialog.</param>
-    public RouteImportErrorDialogViewModel(string title, string message, Action<RouteImportErrorDialogViewModel> close)
+    public RouteImportErrorDialogViewModel(string title, string message, ErrorHelp? help, Action<RouteImportErrorDialogViewModel> close)
     {
         ArgumentNullException.ThrowIfNull(close);
         Title = title;
         Message = message;
+        ErrorHelp = help;
         CloseCommand = new RelayCommand(() => close(this));
     }
 
@@ -350,6 +359,12 @@ internal sealed class RouteImportErrorDialogViewModel : ViewModelBase
 
     /// <summary>The one line.</summary>
     public string Message { get; }
+
+    /// <summary>The error's code with a link to its help, or <c>null</c>.</summary>
+    public ErrorHelp? ErrorHelp { get; }
+
+    /// <summary>Whether <see cref="ErrorHelp"/> shows.</summary>
+    public bool HasErrorHelp => ErrorHelp is not null;
 
     /// <summary>The Close button's label.</summary>
     public string CloseLabel => Strings.Button_Close;

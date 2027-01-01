@@ -12,13 +12,141 @@ always in English:
 SND2106: Protected dataset '101ZZ00MIXNW.000' is edition 2, but its permit is for edition 1.
 ```
 
-Errors without a code aren't listed yet. If this page doesn't help, search the
+A **technical reason** after a message comes from the part of the software that
+failed. It's always in English, so include it when you report a problem.
+
+Errors about connections, such as live sources and downloads, don't have codes
+yet. If this page doesn't help, search the
 [issues](https://github.com/philliphoff/EncDotNet.S100/issues) for the code, or
 open a new one.
 
 | Codes | Area |
 |---|---|
+| `SND1001` to `SND1013` | [Files](#files) |
 | `SND2101` to `SND2109` | [Permits and protected data](#permits-and-protected-data) |
+| `SND9001` | [Anything else](#anything-else) |
+
+## Files
+
+These are about opening and saving datasets, exchange sets, catalogues, routes
+and lists. When a file in an exchange set can't be read, try getting the whole
+set again first.
+
+### SND1001
+
+**The file or folder doesn't exist.**
+
+- **Cause:** It was moved, renamed or deleted, or it's on a drive that isn't
+  connected.
+- **Fix:** Check the path, and connect the drive. Then open it again from where
+  it is now.
+
+### SND1002
+
+**There's no permission to read or write the file.**
+
+- **Cause:** Your account can't use the file or its folder, or the operating
+  system hasn't given SoundCharts access to the folder. This isn't about a chart
+  permit.
+- **Fix:** Check the permissions of the file and folder, or save to another
+  folder. On macOS, check **System Settings** > **Privacy & Security** > **Files
+  & Folders**.
+
+### SND1003
+
+**The file couldn't be read or written.**
+
+- **Cause:** The disk is full, another app is using the file, or the drive or
+  network share stopped answering. The technical reason says which.
+- **Fix:** Free some space, close the other app or reconnect the drive, and try
+  again.
+
+### SND1004
+
+**The file is damaged or isn't in the format its name suggests.**
+
+- **Cause:** The download or copy was cut short, or the file was renamed to an
+  extension that belongs to another format. For a catalogue, the XML can't be
+  read.
+- **Fix:** Get the file again. If it still fails, send its publisher the
+  technical reason. In SoundCharts, **Copy details** copies it.
+
+### SND1005
+
+**This S-104 file is missing or has an invalid 'values' at '/WaterLevel/WaterLevel.01'.**
+
+- **Cause:** The dataset doesn't have something its product specification
+  requires. Its producer's software wrote it wrongly, or for another edition.
+- **Fix:** Look for a newer version of the dataset, or tell its producer. The
+  message names what's missing.
+
+### SND1006
+
+**S-104 dataset uses data coding format 8, which is not yet supported.**
+
+- **Cause:** The dataset is valid, but it uses a part of its product
+  specification that SoundCharts and `s100` can't read yet.
+- **Fix:** Update to the latest version. If it isn't supported there, open an
+  issue and say which dataset you need.
+
+### SND1007
+
+**This uses something that isn't supported yet.**
+
+- **Cause:** The file is in a known format, but it needs something SoundCharts
+  and `s100` can't do yet, such as a compression method or a map projection. The
+  technical reason names it.
+- **Fix:** Update to the latest version, or get the data in another form.
+
+### SND1008
+
+**Unrecognized file type: .xyz**
+
+- **Cause:** The file isn't in a format that SoundCharts and `s100` read, or it
+  doesn't say which product it is. An encrypted file opened without its exchange
+  set can give this too.
+- **Fix:** Open the exchange set's folder or ZIP file instead of one file in it.
+  With `s100`, name the product with `--spec` if you know it.
+
+### SND1009
+
+**No CATALOG.XML found in /charts/approaches.**
+
+- **Cause:** The folder or ZIP file isn't an S-100 exchange set, its
+  `CATALOG.XML` is missing, or the catalogue lists no datasets.
+- **Fix:** Open the folder that has `CATALOG.XML` in it. If there isn't one, get
+  the exchange set again.
+
+### SND1010
+
+**No renderable cells found in /charts/approaches.**
+
+- **Cause:** The folder has no base cells (`.000` files), or the exchange set's
+  catalogue lists cells that aren't there.
+- **Fix:** Open the folder that has the cells. Update files such as `.001` need
+  their base cell.
+
+### SND1011
+
+**This file isn't an RTZ or S-421 route.**
+
+- **Cause:** The file is in another route format, or it's damaged.
+- **Fix:** Export the route again from the system it came from, as RTZ or S-421.
+
+### SND1012
+
+**RTZ 2.0 isn't supported yet.**
+
+- **Cause:** The route file is in a newer version of its format than SoundCharts
+  and `s100` read.
+- **Fix:** Export it in an older version, or update to the latest version.
+
+### SND1013
+
+**The route has fewer than two waypoints.**
+
+- **Cause:** A route needs a start and an end.
+- **Fix:** Add waypoints in the system it came from, and export it again.
 
 ## Permits and protected data
 
@@ -122,3 +250,16 @@ covers `s100`.
 - **Cause:** The encrypted file isn't a whole number of blocks long, or can't be
   decompressed. The download or copy was probably cut short.
 - **Fix:** Get the exchange set from your supplier again.
+
+## Anything else
+
+### SND9001
+
+**Something unexpected went wrong.**
+
+- **Cause:** An error that has no code of its own. It can be a fault in
+  SoundCharts or `s100`. The technical reason after it is in English.
+- **Fix:** Try again. If it keeps happening, search the
+  [issues](https://github.com/philliphoff/EncDotNet.S100/issues) for the
+  technical reason, or open one and include it. In SoundCharts, **Copy details**
+  copies everything that's needed.

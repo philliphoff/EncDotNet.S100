@@ -10,7 +10,7 @@ namespace EncDotNet.S100.Core;
 /// <remarks>
 /// <para>
 /// The first digit is the area: 1 for files, 2 for permits and data protection,
-/// 3 for connections. A code is never given to another error, and keeps its
+/// 3 for connections, 9 for anything else. A code is never given to another error, and keeps its
 /// number when its text changes. Each has an entry in <c>docs/error-codes.md</c>.
 /// </para>
 /// <para>
@@ -39,7 +39,10 @@ public sealed class ErrorCode
     /// <summary>The code, such as <c>SND2102</c>.</summary>
     public string Id { get; }
 
-    /// <summary>What's wrong, as an English sentence.</summary>
+    /// <summary>
+    /// What's wrong, as an English sentence. Some have placeholders such as
+    /// <c>{0}</c>, which <see cref="CodedError"/> fills in.
+    /// </summary>
     public string Message => GetMessage(CultureInfo.InvariantCulture);
 
     /// <summary>What's wrong, in a language, or in English when it isn't translated.</summary>

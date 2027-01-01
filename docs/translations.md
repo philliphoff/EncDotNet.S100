@@ -21,9 +21,9 @@ You don't need to know the code to report one.
 Report a warning, a direction, a unit or a safety setting that reads wrongly
 even if you don't know the right words for it.
 
-Some text is in English in every language, such as messages from the libraries.
-That isn't a wrong translation; it's tracked in
-[issue 2253](https://github.com/philliphoff/EncDotNet.S100/issues/2253).
+Some text is in English in every language, such as the technical reason after an
+error and other messages from the libraries. That isn't a wrong translation; it's
+tracked in [issue 2253](https://github.com/philliphoff/EncDotNet.S100/issues/2253).
 
 ## How text is translated
 

@@ -1,3 +1,4 @@
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.Pipelines.Catalog;
 using Spectre.Console;
@@ -17,8 +18,8 @@ internal static class UnrecognizedDatasetMessage
     /// <param name="path">The dataset path as the user gave it.</param>
     public static string Describe(string path) =>
         DatasetPipelineFactory.DescribeUnrecognizedDataset(path) is { } reason
-            ? $"Could not detect an S-100 product specification for: {path}. {reason}"
-            : $"Could not detect an S-100 product specification for: {path}";
+            ? $"{FileErrors.TypeUnrecognized}: Could not detect an S-100 product specification for: {path}. {reason}"
+            : $"{FileErrors.TypeUnrecognized}: Could not detect an S-100 product specification for: {path}";
 
     /// <summary>Writes the message to the console: the red line, then the reason.</summary>
     /// <param name="path">The dataset path as the user gave it.</param>
@@ -26,7 +27,7 @@ internal static class UnrecognizedDatasetMessage
     public static void Write(string path, IAnsiConsole? console = null)
     {
         console ??= AnsiConsole.Console;
-        console.MarkupLineInterpolated($"[red]Could not detect an S-100 product specification for:[/] {path}");
+        console.MarkupLineInterpolated($"[red]{FileErrors.TypeUnrecognized}: Could not detect an S-100 product specification for:[/] {path}");
         if (DatasetPipelineFactory.DescribeUnrecognizedDataset(path) is { } reason)
             console.MarkupLineInterpolated($"{reason}");
     }
@@ -39,6 +40,6 @@ internal static class UnrecognizedDatasetMessage
         (file is null
             ? DatasetPipelineFactory.DescribeUnrecognizedDataset(path)
             : DatasetPipelineFactory.DescribeUnrecognizedDataset(file.Source, file.RelativePath)) is { } reason
-            ? $"Skipped unsupported dataset (no known product specification): {shown ?? path}. {reason}"
-            : $"Skipped unsupported dataset (no known product specification): {shown ?? path}";
+            ? $"Skipped unsupported dataset (no known product specification, {FileErrors.TypeUnrecognized}): {shown ?? path}. {reason}"
+            : $"Skipped unsupported dataset (no known product specification, {FileErrors.TypeUnrecognized}): {shown ?? path}";
 }

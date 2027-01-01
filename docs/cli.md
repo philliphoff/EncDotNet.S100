@@ -198,6 +198,14 @@ standard error, suggests the closest option:
 Error: Unknown option '--textfont-scale' for 'tiles serve'. Did you mean '--text-scale'?
 ```
 
+When a file can't be read, the error starts with an
+[error code](error-codes.md#files), such as `SND1004`. Search for the code to
+find what causes it and how to fix it:
+
+```text
+Error: SND1004: The file is damaged or isn't in the format its name suggests. (Invalid numeric character 'U+000B' at position 0.)
+```
+
 ### Update notices
 
 Release and nightly builds check the repository's latest GitHub release at most
@@ -234,7 +242,7 @@ Every command logs warnings, such as a dataset it leaves out, to standard
 error. They don't mix with the command's result on standard output:
 
 ```text
-warn: S100.Datasets[0] Skipped unsupported dataset (no known product specification): charts/notes.gml
+warn: S100.Datasets[0] Skipped unsupported dataset (no known product specification, SND1008): charts/notes.gml
 ```
 
 The servers, `tiles serve`, `feed serve` and `mcp serve`, also log what they do

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.S421;
 using EncDotNet.S100.Datasets.S421.DataModel;
 using EncDotNet.S100.Viewer.Resources;
@@ -58,10 +59,10 @@ public sealed partial class S421RouteFormat : IRouteFormat
         }
         catch (Exception ex) when (ex is InvalidOperationException or InvalidDataException or IOException or System.Xml.XmlException or FormatException)
         {
-            throw new RouteImportException(Strings.Import_NotARoute, "not_a_route", ex);
+            throw new RouteImportException(new CodedError(FileErrors.RouteUnrecognized), ex);
         }
         if (s421.Waypoints.Count < 2)
-            throw new RouteImportException(Strings.Import_TooFewWaypoints, "too_few_waypoints");
+            throw new RouteImportException(new CodedError(FileErrors.RouteTooShort));
         return RouteS421Mapping.ToReceived(s421, path);
     }
 

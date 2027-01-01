@@ -2212,10 +2212,6 @@
     <value>Noite</value>
     <comment>machine 4e9f8db8</comment>
   </data>
-  <data name="Status_UnrecognizedFileType" xml:space="preserve">
-    <value>Tipo de arquivo não reconhecido: {0}</value>
-    <comment>machine 006faa48</comment>
-  </data>
   <data name="Status_UnrecognizedDataset" xml:space="preserve">
     <value>Não foi possível abrir {0}. {1}</value>
     <comment>machine 62259da5</comment>
@@ -2264,21 +2260,9 @@
     <value>Falha ao abrir o conjunto de troca {0}: {1}</value>
     <comment>machine 7693102e</comment>
   </data>
-  <data name="Status_ExchangeSetCatalogNotFound" xml:space="preserve">
-    <value>Nenhum CATALOG.XML encontrado em {0}.</value>
-    <comment>machine 670985b1</comment>
-  </data>
   <data name="Status_ExchangeSetOnlyWithdrawals" xml:space="preserve">
     <value>Todos os conjuntos de dados em {0} estão cancelados; portanto, não há nada para mostrar.</value>
     <comment>machine 39c9061b</comment>
-  </data>
-  <data name="Status_S57ExchangeSetNoCells" xml:space="preserve">
-    <value>Nenhuma célula que possa ser exibida foi encontrada no conjunto de troca S-57 {0}.</value>
-    <comment>machine 9bb1b83c</comment>
-  </data>
-  <data name="Status_LooseCellFolderNoCells" xml:space="preserve">
-    <value>Nenhuma célula ENC que possa ser exibida foi encontrada em {0}.</value>
-    <comment>machine bccb4b43</comment>
   </data>
   <data name="Status_ExchangeSetUnsupportedSpec" xml:space="preserve">
     <value>{0} ignorado: especificação de produto “{1}” não suportada.</value>
@@ -3635,18 +3619,6 @@
   <data name="Toast_DatasetErrorTitle" xml:space="preserve">
     <value>Não foi possível carregar {0}</value>
     <comment>machine e862f407</comment>
-  </data>
-  <data name="LoadFailureToast_NotSupportedBody" xml:space="preserve">
-    <value>O conjunto de dados {0} usa {1}, ainda sem suporte.</value>
-    <comment>machine be0a4d24</comment>
-  </data>
-  <data name="LoadFailureToast_SchemaBody" xml:space="preserve">
-    <value>Neste arquivo {0}, '{1}' está ausente ou é inválido em '{2}'.</value>
-    <comment>machine 64fbffb7</comment>
-  </data>
-  <data name="LoadFailureToast_DamagedBody" xml:space="preserve">
-    <value>O arquivo está danificado ou não está no formato que o nome sugere. Use Copiar detalhes para obter o motivo técnico.</value>
-    <comment>machine 489f8117</comment>
   </data>
   <data name="LoadFailureToast_CopyDetails" xml:space="preserve">
     <value>Copiar detalhes</value>
@@ -10103,18 +10075,6 @@
     <value>{0} programações não correspondem mais à rota e não serão incluídas.</value>
     <comment>machine 57d1acc3</comment>
   </data>
-  <data name="Import_NotARoute" xml:space="preserve">
-    <value>Este arquivo não é uma rota RTZ ou S-421.</value>
-    <comment>machine 80a281fc</comment>
-  </data>
-  <data name="Import_UnsupportedVersionFormat" xml:space="preserve">
-    <value>Ainda não há suporte para {0} {1}.</value>
-    <comment>machine 44f6cf53</comment>
-  </data>
-  <data name="Import_TooFewWaypoints" xml:space="preserve">
-    <value>A rota tem menos de dois waypoints.</value>
-    <comment>machine 427865f9</comment>
-  </data>
   <data name="Copy_NameFormat" xml:space="preserve">
     <value>{0} (cópia)</value>
     <comment>machine c242571e</comment>
@@ -13519,14 +13479,6 @@
   <data name="ChartReference_Condition_Off" xml:space="preserve">
     <value>{0}: desativado</value>
     <comment>machine b555a106</comment>
-  </data>
-  <data name="Catalogues_Refused_NotFound" xml:space="preserve">
-    <value>O arquivo ou a pasta não existe.</value>
-    <comment>machine 8cc4723b</comment>
-  </data>
-  <data name="Catalogues_Refused_CantRead" xml:space="preserve">
-    <value>Não é possível ler: {0}</value>
-    <comment>machine 189bb288</comment>
   </data>
   <data name="Catalogues_Refused_NoPortrayalXmlInFolder" xml:space="preserve">
     <value>Não há portrayal_catalogue.xml nesta pasta.</value>

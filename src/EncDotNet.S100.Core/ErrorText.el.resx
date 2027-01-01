@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <data name="SND1001" xml:space="preserve">
+    <value>Το αρχείο ή ο φάκελος δεν υπάρχει.</value>
+    <comment>machine 8cc4723b</comment>
+  </data>
+  <data name="SND1005" xml:space="preserve">
+    <value>Σε αυτό το αρχείο {0}, το «{1}» λείπει ή δεν είναι έγκυρο στη θέση «{2}».</value>
+    <comment>machine 64fbffb7</comment>
+  </data>
+  <data name="SND1006" xml:space="preserve">
+    <value>Το σύνολο δεδομένων {0} χρησιμοποιεί στοιχείο που δεν υποστηρίζεται ακόμη: {1}.</value>
+    <comment>machine be0a4d24</comment>
+  </data>
+  <data name="SND1008" xml:space="preserve">
+    <value>Μη αναγνωρισμένος τύπος αρχείου: {0}</value>
+    <comment>machine 006faa48</comment>
+  </data>
+  <data name="SND1009" xml:space="preserve">
+    <value>Δεν βρέθηκε CATALOG.XML στη θέση {0}.</value>
+    <comment>machine 670985b1</comment>
+  </data>
+  <data name="SND1010" xml:space="preserve">
+    <value>Δεν βρέθηκαν κυψέλες ENC με δυνατότητα απεικόνισης στη θέση {0}.</value>
+    <comment>machine bccb4b43</comment>
+  </data>
+  <data name="SND1011" xml:space="preserve">
+    <value>Αυτό το αρχείο δεν είναι διαδρομή RTZ ή S-421.</value>
+    <comment>machine 80a281fc</comment>
+  </data>
+  <data name="SND1012" xml:space="preserve">
+    <value>Η μορφή {0} {1} δεν υποστηρίζεται ακόμη.</value>
+    <comment>machine 44f6cf53</comment>
+  </data>
+  <data name="SND1013" xml:space="preserve">
+    <value>Η διαδρομή έχει λιγότερα από δύο σημεία πορείας.</value>
+    <comment>machine 427865f9</comment>
+  </data>
+</root>

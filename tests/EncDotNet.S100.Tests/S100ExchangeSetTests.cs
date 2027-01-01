@@ -70,7 +70,7 @@ public sealed class S100ExchangeSetTests
     {
         using var source = FileSystemAssetSource.Create(Renderable);
 
-        await Assert.ThrowsAsync<NotSupportedException>(
+        await Assert.ThrowsAsync<UnrecognizedDatasetException>(
             () => S100Dataset.OpenAsync(source, "Unsupported/placeholder.dat", TestContext.Current.CancellationToken));
     }
 
@@ -120,7 +120,7 @@ public sealed class S100ExchangeSetTests
         await using var exchangeSet = await S100ExchangeSet.OpenAsync(Renderable, TestContext.Current.CancellationToken);
 
         var unsupported = exchangeSet.Datasets.Single(d => d.Metadata.FileName.StartsWith("Unsupported/", StringComparison.Ordinal));
-        await Assert.ThrowsAsync<NotSupportedException>(() => unsupported.OpenAsync(TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<UnrecognizedDatasetException>(() => unsupported.OpenAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]

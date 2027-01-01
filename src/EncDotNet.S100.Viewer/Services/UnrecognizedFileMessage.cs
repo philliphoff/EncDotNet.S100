@@ -1,4 +1,5 @@
 using System.Globalization;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Viewer.Resources;
 
@@ -18,5 +19,5 @@ internal static class UnrecognizedFileMessage
     public static string For(string path) =>
         DatasetPipelineFactory.DescribeUnrecognizedDataset(path) is { } reason
             ? string.Format(CultureInfo.CurrentCulture, Strings.Status_UnrecognizedDataset, Path.GetFileName(path), reason)
-            : string.Format(CultureInfo.CurrentCulture, Strings.Status_UnrecognizedFileType, Path.GetExtension(path));
+            : ErrorText.Of(new CodedError(FileErrors.TypeUnrecognized, Path.GetExtension(path)));
 }
