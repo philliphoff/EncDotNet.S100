@@ -1,5 +1,6 @@
 using System.Globalization;
 using Avalonia.Media;
+using EncDotNet.S100.Collections.Library;
 using EncDotNet.S100.Datasets.Pipelines.Reference;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services.ChartReference;
@@ -326,8 +327,8 @@ internal sealed class VariantTableViewModel : ViewModelBase
         switch (probe.Kind)
         {
             case ProbeInputKind.Primitive:
-                var geometry = RuleConditionText.Geometry(value);
-                return geometry.Length == 0 ? value : char.ToUpperInvariant(geometry[0]) + geometry[1..];
+                var geometry = RuleConditionText.Geometry(value, ViewerRuleConditionWording.Instance);
+                return geometry.Length == 0 ? value : DisplayCase.UpperFirst(geometry);
             case ProbeInputKind.ContextParameter:
                 return value.ToLowerInvariant() switch
                 {

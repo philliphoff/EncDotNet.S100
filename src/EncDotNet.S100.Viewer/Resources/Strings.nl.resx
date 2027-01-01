@@ -13328,14 +13328,6 @@
     <value>Geen enkele weergaveregel tekent dit symbool.</value>
     <comment>machine a8a353e8</comment>
   </data>
-  <data name="ChartReference_Condition_On" xml:space="preserve">
-    <value>{0}: aan</value>
-    <comment>machine 567046a6</comment>
-  </data>
-  <data name="ChartReference_Condition_Off" xml:space="preserve">
-    <value>{0}: uit</value>
-    <comment>machine b555a106</comment>
-  </data>
   <data name="Catalogues_Refused_NoPortrayalXmlInFolder" xml:space="preserve">
     <value>Deze map bevat geen portrayal_catalogue.xml.</value>
     <comment>machine b8790374</comment>

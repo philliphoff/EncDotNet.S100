@@ -111,10 +111,6 @@ internal static partial class Strings
 
     public static string ChartReference_UnreachedNote => Get(nameof(ChartReference_UnreachedNote));
 
-    public static string ChartReference_Condition_On => Get(nameof(ChartReference_Condition_On));
-
-    public static string ChartReference_Condition_Off => Get(nameof(ChartReference_Condition_Off));
-
     public static string ChartReference_HeaderName => Get(nameof(ChartReference_HeaderName));
 
     public static string ChartReference_Header_SourceFormat => Get(nameof(ChartReference_Header_SourceFormat));

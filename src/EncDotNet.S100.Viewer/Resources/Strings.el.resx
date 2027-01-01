@@ -13328,14 +13328,6 @@
     <value>Κανένας κανόνας απεικόνισης δεν σχεδιάζει αυτό το σύμβολο.</value>
     <comment>machine a8a353e8</comment>
   </data>
-  <data name="ChartReference_Condition_On" xml:space="preserve">
-    <value>{0}: ενεργό</value>
-    <comment>machine 567046a6</comment>
-  </data>
-  <data name="ChartReference_Condition_Off" xml:space="preserve">
-    <value>{0}: ανενεργό</value>
-    <comment>machine b555a106</comment>
-  </data>
   <data name="Catalogues_Refused_NoPortrayalXmlInFolder" xml:space="preserve">
     <value>Δεν υπάρχει portrayal_catalogue.xml σε αυτόν τον φάκελο.</value>
     <comment>machine b8790374</comment>

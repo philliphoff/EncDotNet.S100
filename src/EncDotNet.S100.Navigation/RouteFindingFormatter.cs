@@ -574,6 +574,11 @@ public class RouteFindingFormatter
     /// <returns>The kind.</returns>
     protected virtual string HazardKind(string featureType)
     {
+        if (RouteFindingText.GetHazardKind(featureType) is { } text)
+        {
+            return text.ToString();
+        }
+
         var words = new List<string>();
         var start = 0;
         for (var i = 1; i <= featureType.Length; i++)
@@ -708,7 +713,7 @@ public class RouteFindingFormatter
     /// <summary>A <c>restriction</c> code's label (from the S-101 Edition 2.0.0 Feature Catalogue).</summary>
     /// <param name="code">The code.</param>
     /// <returns>The label.</returns>
-    protected virtual string RestrictionLabel(int code) => Label(RouteAreaLabels.Restrictions, code);
+    protected virtual string RestrictionLabel(int code) => RouteFindingText.GetRestriction(code)?.ToString() ?? Format(UnknownCodeFormat, code);
 
     /// <summary>
     /// A category code's label: <c>categoryOfMilitaryPracticeArea</c>,
@@ -718,14 +723,8 @@ public class RouteFindingFormatter
     /// <param name="kind">The area's kind.</param>
     /// <param name="code">The code.</param>
     /// <returns>The label.</returns>
-    protected virtual string CategoryLabel(RouteAreaKind kind, int code) => Label(
-        kind switch
-        {
-            RouteAreaKind.MilitaryPracticeArea => RouteAreaLabels.MilitaryPracticeAreaCategories,
-            RouteAreaKind.AnchorageArea => RouteAreaLabels.AnchorageCategories,
-            _ => RouteAreaLabels.RestrictedAreaCategories,
-        },
-        code);
+    protected virtual string CategoryLabel(RouteAreaKind kind, int code) =>
+        RouteFindingText.GetCategory(kind, code)?.ToString() ?? Format(UnknownCodeFormat, code);
 
     /// <summary>The title of an area finding.</summary>
     /// <param name="finding">The finding.</param>
@@ -815,9 +814,6 @@ public class RouteFindingFormatter
             _ => null,
         };
     }
-
-    private string Label(IReadOnlyDictionary<int, string> labels, int code) =>
-        labels.TryGetValue(code, out var label) ? label : Format(UnknownCodeFormat, code);
 
     // The IUCN category of a categoryOfMarineProtectedArea code (1 Ia … 7 VI).
     private static string? Iucn(int code) => code switch

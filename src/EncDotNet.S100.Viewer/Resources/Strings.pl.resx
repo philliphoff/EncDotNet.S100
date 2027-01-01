@@ -13881,14 +13881,6 @@
     <value>Żadna reguła zobrazowania nie rysuje tego symbolu.</value>
     <comment>machine a8a353e8</comment>
   </data>
-  <data name="ChartReference_Condition_On" xml:space="preserve">
-    <value>Włączone: {0}</value>
-    <comment>machine 567046a6</comment>
-  </data>
-  <data name="ChartReference_Condition_Off" xml:space="preserve">
-    <value>Wyłączone: {0}</value>
-    <comment>machine b555a106</comment>
-  </data>
   <data name="Catalogues_Refused_NoPortrayalXmlInFolder" xml:space="preserve">
     <value>W tym folderze nie ma pliku portrayal_catalogue.xml.</value>
     <comment>machine b8790374</comment>

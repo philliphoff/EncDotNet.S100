@@ -1,4 +1,3 @@
-using System.Resources;
 using EncDotNet.S100.Core;
 using EncDotNet.S100.DataModel;
 
@@ -222,8 +221,6 @@ public static class ClearanceDatumCheck
 /// </summary>
 public static class ClearanceAdjustmentText
 {
-    private static readonly ResourceManager Text = new("EncDotNet.S100.Navigation.NavigationText", typeof(ClearanceAdjustmentText).Assembly);
-
     /// <summary>Why a clearance wasn't adjusted, in English, as a lower-case phrase without a full stop.</summary>
     /// <param name="status">The status.</param>
     /// <returns>The phrase; empty for <see cref="ClearanceAdjustmentStatus.Adjusted"/>.</returns>
@@ -233,7 +230,7 @@ public static class ClearanceAdjustmentText
     /// <summary>Why a clearance wasn't adjusted, in any language the library is translated to.</summary>
     /// <param name="status">The status, other than <see cref="ClearanceAdjustmentStatus.Adjusted"/>.</param>
     /// <returns>The phrase, in lower case and without a full stop.</returns>
-    public static LocalizableText GetText(ClearanceAdjustmentStatus status) => new(Text, status switch
+    public static LocalizableText GetText(ClearanceAdjustmentStatus status) => NavigationText.Of(status switch
     {
         ClearanceAdjustmentStatus.NoWaterLevel => "ClearanceAdjustment_NoWaterLevel",
         ClearanceAdjustmentStatus.PartlyOutsideWaterLevel => "ClearanceAdjustment_PartlyOutsideWaterLevel",

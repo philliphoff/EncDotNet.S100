@@ -242,13 +242,13 @@ internal static class PickReasons
         // read as one run; the others say what the value is.
         void Flush()
         {
-            words.AddRange(RuleConditionText.DescribeParts(asWritten, index, geometry));
+            words.AddRange(RuleConditionText.DescribeParts(asWritten, index, geometry, ViewerRuleConditionWording.Instance));
             asWritten.Clear();
         }
 
         foreach (var condition in use.Conditions)
         {
-            var check = RuleConditionText.Check(condition, index, context);
+            var check = RuleConditionText.Check(condition, index, context, ViewerRuleConditionWording.Instance);
             if (check.Truth == ConditionTruth.Fails)
             {
                 if (!traced)
@@ -287,7 +287,7 @@ internal static class PickReasons
         var lines = new List<TermText>();
         var common = cases.Count > 1 ? cases[0].Where(p => cases.All(c => c.Contains(p))).ToList() : [];
         if (common.Count > 0)
-            lines.Add(TermText.Format(Strings.Reference_CasesWhen, TermText.Join(RuleConditionText.Separator, common).LowerFirst()));
+            lines.Add(TermText.Format(Strings.Reference_CasesWhen, ViewerRuleConditionWording.Instance.LowerFirst(TermText.Join(RuleConditionText.Separator, common))));
         var rest = cases
             .Select(c => TermText.Join(RuleConditionText.Separator, c.Where(p => !common.Contains(p))))
             .Select(c => c.IsEmpty ? (TermText)Strings.Reference_NoFurtherCondition : c)

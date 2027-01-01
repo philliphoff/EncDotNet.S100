@@ -1950,6 +1950,12 @@ namespace EncDotNet.S100.Navigation
         Port = 1,
         Starboard = 2,
     }
+    public static class RouteFindingText
+    {
+        public static EncDotNet.S100.Core.LocalizableText? GetCategory(EncDotNet.S100.Navigation.RouteAreaKind kind, int code) { }
+        public static EncDotNet.S100.Core.LocalizableText? GetHazardKind(string featureType) { }
+        public static EncDotNet.S100.Core.LocalizableText? GetRestriction(int code) { }
+    }
     public enum RouteFindingThreshold
     {
         SafetyContour = 0,

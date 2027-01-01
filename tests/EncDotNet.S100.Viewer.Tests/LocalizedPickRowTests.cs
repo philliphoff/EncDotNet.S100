@@ -119,6 +119,7 @@ public sealed partial class LocalizedPickRowTests : IDisposable
     [InlineData("EncDotNet.S100.DynamicSources.Nmea", "PickText")]
     [InlineData("EncDotNet.S100.Navigation", "NavigationText")]
     [InlineData("EncDotNet.S100.Datasets.Pipelines", "LegendText")]
+    [InlineData("EncDotNet.S100.Datasets.Pipelines", "ConditionText")]
     [InlineData("EncDotNet.S100.Datasets.S102", "S102Text")]
     [InlineData("EncDotNet.S100.Datasets.S104", "S104Text")]
     [InlineData("EncDotNet.S100.Datasets.S111", "S111Text")]
@@ -136,12 +137,17 @@ public sealed partial class LocalizedPickRowTests : IDisposable
         // A code in a list ("Cap_Severity_Minor", "VerticalDatum_12") is put together from the list and the code.
         Assert.DoesNotContain(keys, k => !code.Contains($"\"{k}\"", StringComparison.Ordinal)
             && !code.Contains($"\"{k[(k.LastIndexOf('_') + 1)..]}\"", StringComparison.Ordinal)
-            && !k.StartsWith("VerticalDatum_", StringComparison.Ordinal));
+            && !k.StartsWith("VerticalDatum_", StringComparison.Ordinal)
+            && !RouteFindingCodeKey().IsMatch(k));
         Assert.DoesNotContain(UsedKey().Matches(code).Where(m => m.Groups[1].Value == file).Select(m => m.Groups[2].Value), k => !keys.Contains(k));
     }
 
-    [GeneratedRegex("""(CoreText|PickText|LegendText|S102Text|S104Text|S111Text|WeatherText)\.Of\(\s*"(\w+)"(?! \+)""")]
+    [GeneratedRegex("""(CoreText|PickText|LegendText|NavigationText|S102Text|S104Text|S111Text|WeatherText)\.Of\(\s*"(\w+)"(?! \+)""")]
     private static partial Regex UsedKey();
+
+    // Checked against the catalogues by RouteFindingTextTests.
+    [GeneratedRegex("^(Restriction|RestrictedAreaCategory|MilitaryPracticeAreaCategory|AnchorageCategory|Hazard)_")]
+    private static partial Regex RouteFindingCodeKey();
 
     private static string SourceFolder([CallerFilePath] string source = "") =>
         Path.GetFullPath(Path.Combine(Path.GetDirectoryName(source)!, "..", "..", "src"));

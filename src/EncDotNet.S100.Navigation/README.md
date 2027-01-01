@@ -572,6 +572,20 @@ An area's `ProductName` is the product a finding names: a translated S-57 cell's
 areas say `S-57` and an S-401 cell's `S-401`, although both are
 `RouteAreaProduct.S101`.
 
+`RouteFindingText` has the words for the codes a finding names: an area's
+`restriction` and category, and the feature type of a hazard. They are in
+English unless you ask for another language, and `null` for a code it doesn't
+know:
+
+```csharp
+var english = RouteFindingText.GetRestriction(7)?.ToString();   // entry prohibited
+var german = RouteFindingText.GetRestriction(7)?.GetText(CultureInfo.GetCultureInfo("de"));
+```
+
+`RouteFindingFormatter` uses the English ones. To show findings in another
+language, derive from it and override `RestrictionLabel`, `CategoryLabel` and
+`HazardKind` along with its other phrases.
+
 The S-101 areas are those whose portrayal raises the `ProhAre` alert:
 restricted, military practice, caution, anchorage and mooring, traffic
 separation, inshore traffic, submarine transit, offshore production,

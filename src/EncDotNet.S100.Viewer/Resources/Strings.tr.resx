@@ -13328,14 +13328,6 @@
     <value>Hiçbir gösterim kuralı bu sembolü çizmez.</value>
     <comment>machine a8a353e8</comment>
   </data>
-  <data name="ChartReference_Condition_On" xml:space="preserve">
-    <value>{0} açık</value>
-    <comment>machine 567046a6</comment>
-  </data>
-  <data name="ChartReference_Condition_Off" xml:space="preserve">
-    <value>{0} kapalı</value>
-    <comment>machine b555a106</comment>
-  </data>
   <data name="Catalogues_Refused_NoPortrayalXmlInFolder" xml:space="preserve">
     <value>Bu klasörde portrayal_catalogue.xml yok.</value>
     <comment>machine b8790374</comment>

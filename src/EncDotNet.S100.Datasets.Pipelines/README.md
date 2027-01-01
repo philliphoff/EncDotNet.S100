@@ -1627,6 +1627,16 @@ artwork and builds its legend row for `LegendGlyphRenderer`. SoundCharts'
 Reference tab and `s100 reference export` both use them, so they say and
 draw the same things.
 
+The words are English. For another language, pass a `RuleConditionWording`:
+
+```csharp
+var german = new RuleConditionWording(CultureInfo.GetCultureInfo("de"));
+var words = RuleConditionText.Describe(use.Conditions, index, wording: german);
+```
+
+The catalogue's own names, such as "Colour" and "red", stay as they are. Words
+without a translation are in English.
+
 `LeadGlyph.For` prefers, in turn: the feature type's own point symbol (never
 the default `?`), its colour fills as an area patch, its area fill, then its
 line. A line feature type (only the `curve` primitive) tries its line first,
