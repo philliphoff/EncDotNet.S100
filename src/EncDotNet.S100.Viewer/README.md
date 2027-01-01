@@ -3123,8 +3123,8 @@ errors arrived since you last looked.
   copies the selected message, `End` follows new messages again, and `↑`/`↓`
   move the selection.
 - **Copy** copies the messages shown, **Clear** empties the list and **Send
-  feedback** opens the **Report Feedback** dialog, whose report includes
-  these logs.
+  feedback** opens the **Report Feedback** dialog, where you can include the
+  recent warnings and errors.
 
 Log messages are in English. The logs stay in memory and are lost when
 SoundCharts quits; use `--log-file` to keep them.
@@ -3135,54 +3135,58 @@ To report a problem, choose **Help** > **Report Feedback…** or the feedback
 button in the title bar, next to the theme toggle. The **Report Feedback**
 dialog:
 
-- Says that your feedback becomes a public GitHub issue, what's sent to GitHub
-  and what stays on your computer.
-- Has a box for **Your feedback**.
-- Has **Include this screenshot of the application**, which is off until you
-  select it. It then previews the application window (or, if that fails, the
-  map). A screenshot can show your position, routes, vessel names and licensed
-  charts.
-- Shows everything in the report under **Show what the report contains**.
+- Says that your feedback becomes a public GitHub issue, and what's sent there.
+- Asks whether it's a **Problem**, an **Idea** or a **Question**.
+- Has a box for **Your feedback** and one for **Technical details**. Change or
+  delete anything in them: what you see is what's sent.
 
-When you choose **Submit Feedback**, SoundCharts:
+An idea or a question has only the SoundCharts version in **Technical details**.
+For a problem it also has:
 
-1. Saves a ZIP file to your temp folder. It contains your message as
-   `feedback.txt`, `diagnostics.json`, the messages in the [Logs](#logs) tab as
-   `logs.txt` and, if included, `screenshot.png`.
-2. If you included a screenshot, also saves it next to the ZIP file as
-   `…-screenshot.png` and copies it to the clipboard.
-3. Opens a prefilled GitHub new-issue page in your browser, and shows the saved
-   file in your file manager.
+- The operating system, architecture, .NET version, language and graphics
+  backend.
+- The products loaded, with the number of datasets of each, and any catalogue
+  that isn't built in or didn't load.
+- The latest unhandled error, with its [code](../../docs/error-codes.md) if it
+  has one, and the versions and last crash-log entry of
+  [crashes](#crash-recovery) found at start-up.
 
-| | Sent to GitHub when the page opens | Saved in the ZIP file |
+These are left out until you select them. You can change the text of each:
+
+| Option | What it adds | Where it goes |
 |---|---|---|
-| Your message | Yes | Yes |
-| App version, theme, palette, operating system, .NET version and language | Yes | Yes |
-| Products loaded, with the number of datasets of each | Yes | Yes |
-| Most recent error, and the versions and last crash-log entry of [crashes](#crash-recovery) found at start-up | Yes | Yes, with more of the logs |
-| Bounds of the map view | No | Yes |
-| Each dataset's name, visibility and validation counts | No | Yes |
-| Catalogues in use | No | Yes |
-| Recent log messages | No | Yes |
-| Screenshot | No | If you include it |
+| **Include the map area** | The bounds of the map, rounded to tenths of a degree | GitHub page |
+| **Include the names of the datasets** | Each dataset's product and name, and whether it's hidden | GitHub page |
+| **Include recent warnings and errors** | Up to 200 warnings and errors from the [logs](#logs), and up to 200 from a session that crashed | Text file |
+| **Include this screenshot of the application** | The application window or, if that fails, the map. It can show your position, routes, vessel names and licensed charts. Also available for an idea or a question | Picture file |
 
-GitHub receives the first column as part of the page's address, before you post
-the issue, and the address stays in your browser's history. Paths show your
-home folder as `~`, but the text of an error can still name a file or server.
-Change or delete anything you don't want to publish before you post. After you
-post the issue, anyone can read it.
+SoundCharts removes folders, server addresses, credentials, e-mail addresses,
+positions and MMSIs from errors and logs. A file's own name stays. It finds them
+by their form, so a bare server name, for example, can get through: read the
+text before you send it.
 
-The address is kept under 3,500 characters, because GitHub refuses longer ones.
-A long error is shortened. If your message is too long, SoundCharts copies all
-of it to the clipboard, in place of the screenshot, so that you can paste it
-over the text in the form.
+Choose how to send the report:
 
-SoundCharts uploads no files. The logs, the map view and the dataset names are
-published only if you attach the ZIP file. Look through it first.
+- **Continue on GitHub** opens a filled-in issue page in your browser. You post
+  it there, and then anyone can read it.
+- **Copy report** copies the text to the clipboard, and **Save report…** saves
+  it to a text file with any screenshot next to it. Nothing is sent, and you
+  don't need a GitHub account.
 
-To add the screenshot to the issue, paste it with Cmd+V or Ctrl+V. If GitHub
-reports "failed to upload image.png", drag the `…-screenshot.png` file into the
-form's **Screenshot** field instead.
+GitHub receives the filled-in text as part of the page's address, before you
+post the issue, and the address stays in your browser's history. The address is
+kept under 3,500 characters, because GitHub refuses longer ones. If a text is
+too long, the page gets the start of it. If that's your message, SoundCharts
+also copies all of it to the clipboard, so that you can paste it over the text
+in the form.
+
+SoundCharts uploads no files. If you included logs or a screenshot, or a text
+was shortened, it saves them to the `SoundChartsFeedback` folder in your temp
+folder and shows them in your file manager. Otherwise it saves nothing. Attach
+them to the issue if anyone may see what's in them. The screenshot is also
+copied to the clipboard: paste it with Cmd+V or Ctrl+V. If GitHub reports
+"failed to upload image.png", drag the `…-screenshot.png` file into the form's
+**Screenshot** field instead.
 
 ## About and updates
 
@@ -3228,14 +3232,12 @@ that session ended abnormally:
 
 - A **Viewer recovered from an unexpected shutdown** notification appears,
   with a **Send feedback** button.
-- Each detected session's start time, process ID and version, the end of
-  `viewer-crash.log`, and the end of the most recent crashed session's log
-  (from the rolling logs in the `logs` folder next to your settings, at most
-  5 files of 1 MB) are added to the feedback report automatically. Your home
-  folder is shown as `~` in those log excerpts. They're
-  kept separately from the most-recent-error slot, so a later, non-fatal error
-  doesn't replace them before you send feedback. Every detected crash is
-  reported, not only the latest.
+- The version of each session that crashed and the newest entry in
+  `viewer-crash.log` are added to the feedback report's technical details. They
+  stay there when another error happens later.
+- The warnings and errors in the most recent crashed session's log (from the
+  rolling logs in the `logs` folder next to your settings, at most 5 files of
+  1 MB) are added if you select **Include recent warnings and errors**.
 
 Markers are per process, so this works when you run several copies of
 SoundCharts side by side: one copy's normal exit never removes another's crash

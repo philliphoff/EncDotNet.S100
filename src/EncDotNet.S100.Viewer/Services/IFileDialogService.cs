@@ -90,4 +90,9 @@ internal interface IFileDialogService
     /// <param name="topLevel">The window.</param>
     /// <param name="suggestedName">The suggested file name, with its extension.</param>
     Task<string?> SaveFleetCsvAsync(TopLevel? topLevel, string suggestedName) => Task.FromResult<string?>(null);
+
+    /// <summary>Picks where the Report Feedback dialog saves its report, a text file.</summary>
+    /// <param name="topLevel">The window.</param>
+    /// <param name="suggestedName">The suggested file name, with its extension.</param>
+    Task<string?> SaveFeedbackAsync(TopLevel? topLevel, string suggestedName) => Task.FromResult<string?>(null);
 }

@@ -342,16 +342,12 @@ public sealed class CatalogueEntryPointTests : IDisposable
     }
 
     [Fact]
-    public void The_feedback_report_carries_the_same_catalogue_table()
+    public void The_feedback_report_names_only_the_catalogues_that_arent_built_in()
     {
+        Assert.Empty(FeedbackService.DescribeUnusual(_registry.Products));
+
         UseCustomPortrayal("9.1.0");
 
-        var s102 = FeedbackService.DescribeCatalogues(_registry).Single(c => c.Spec == "S-102");
-
-        Assert.Equal(BuiltIn, s102.FeatureVersion);
-        Assert.Equal("BuiltIn", s102.FeatureSource);
-        Assert.Equal("9.1.0", s102.PortrayalVersion);
-        Assert.Equal("Custom", s102.PortrayalSource);
-        Assert.Equal("InUse", s102.PortrayalStatus);
+        Assert.Equal(["S-102 portrayal 9.1.0, Custom, InUse"], FeedbackService.DescribeUnusual(_registry.Products));
     }
 }

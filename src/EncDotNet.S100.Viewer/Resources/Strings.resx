@@ -582,16 +582,9 @@
     <value>Your feedback becomes a public issue on GitHub, under your GitHub account. Anyone can read it.</value>
     <comment>Notice in the feedback dialog, before the user sends anything. GitHub issue: a report on the GitHub website. Privacy: keep that it is public and that anyone can read it.</comment>
   </data>
-  <data name="Feedback_DataSummary" xml:space="preserve">
-    <value>Submit Feedback opens GitHub in your browser and sends it your words and a short technical summary to fill in the form. An error in the summary can name a file. You can change everything there before you post it. The map position, dataset names, recent logs and any screenshot are saved in a ZIP file on this computer, and are shared only if you attach them.</value>
-    <comment>Text in the feedback dialog. "Submit Feedback" is the button Feedback_Submit. Privacy: keep what is sent to GitHub and what stays on the computer.</comment>
-  </data>
   <data name="Feedback_YourFeedbackLabel" xml:space="preserve">
     <value>Your feedback</value>
     <comment>Label of the text box where the user writes comments about the program.</comment>
-  </data>
-  <data name="Feedback_FeedbackWatermark" xml:space="preserve">
-    <value>Describe what happened or what could be improved…</value>
   </data>
   <data name="Feedback_IncludeScreenshot" xml:space="preserve">
     <value>Include this screenshot of the application</value>
@@ -603,18 +596,6 @@
     <value>A screenshot can show your position, routes, vessel names and licensed charts.</value>
     <comment>Note under the "Include this screenshot" check box in the feedback dialog, which is off until the user ticks it. Licensed charts: charts the user may not publish.</comment>
   </data>
-  <data name="Feedback_ReportContentsHeader" xml:space="preserve">
-    <value>Show what the report contains</value>
-    <comment>Button in the feedback dialog that shows or hides the technical details.</comment>
-  </data>
-  <data name="Feedback_IssueDetailsHeader" xml:space="preserve">
-    <value>Filled in on GitHub (shortened if it’s long)</value>
-    <comment>Heading in the feedback dialog, above the technical summary that is sent to the GitHub website.</comment>
-  </data>
-  <data name="Feedback_ZipDetailsHeader" xml:space="preserve">
-    <value>Saved in the ZIP file on this computer (diagnostics.json)</value>
-    <comment>Heading in the feedback dialog, above technical details that stay on the computer. diagnostics.json is a file name.</comment>
-  </data>
   <data name="Feedback_Cancel" xml:space="preserve">
     <value>Cancel</value>
     <comment>Button in the feedback dialog: closes it without sending.</comment>
@@ -622,12 +603,105 @@
   <data name="Feedback_CancelTooltip" xml:space="preserve">
     <value>Dismiss without sending feedback</value>
   </data>
-  <data name="Feedback_Submit" xml:space="preserve">
-    <value>Submit Feedback</value>
-    <comment>Button in the feedback dialog: opens a filled-in form in the web browser.</comment>
+  <data name="Feedback_WhatIsSent" xml:space="preserve">
+    <value>Continue on GitHub opens a page in your browser and fills it in by sending your words, the technical details and what you include below. Change or delete anything first. Logs and screenshots aren’t sent: you attach them on the page yourself.</value>
+    <comment>Text in the feedback dialog. "Continue on GitHub" is the button Feedback_Continue. Privacy: keep what is sent and what isn’t.</comment>
   </data>
-  <data name="Feedback_SubmitTooltip" xml:space="preserve">
-    <value>Save a feedback bundle and open a prefilled GitHub issue</value>
+  <data name="Feedback_KindProblem" xml:space="preserve">
+    <value>Problem</value>
+    <comment>Choice in the feedback dialog: something went wrong in the program. One of Problem, Idea, Question.</comment>
+  </data>
+  <data name="Feedback_KindIdea" xml:space="preserve">
+    <value>Idea</value>
+    <comment>Choice in the feedback dialog: a suggestion to make the program better. One of Problem, Idea, Question.</comment>
+  </data>
+  <data name="Feedback_KindQuestion" xml:space="preserve">
+    <value>Question</value>
+    <comment>Choice in the feedback dialog: the user asks something. One of Problem, Idea, Question.</comment>
+  </data>
+  <data name="Feedback_ProblemPlaceholder" xml:space="preserve">
+    <value>What happened, and what did you expect?</value>
+    <comment>Hint in the empty text box of the feedback dialog, for a problem.</comment>
+  </data>
+  <data name="Feedback_IdeaPlaceholder" xml:space="preserve">
+    <value>What would you like to do, and what would help?</value>
+    <comment>Hint in the empty text box of the feedback dialog, for an idea.</comment>
+  </data>
+  <data name="Feedback_QuestionPlaceholder" xml:space="preserve">
+    <value>What would you like to know?</value>
+    <comment>Hint in the empty text box of the feedback dialog, for a question.</comment>
+  </data>
+  <data name="Feedback_DetailsLabel" xml:space="preserve">
+    <value>Technical details</value>
+    <comment>Label of a text box in the feedback dialog, with the version, the operating system and the latest error. The user can change it.</comment>
+  </data>
+  <data name="Feedback_IncludeMapArea" xml:space="preserve">
+    <value>Include the map area</value>
+    <comment>Check box in the feedback dialog: adds roughly where the map is.</comment>
+  </data>
+  <data name="Feedback_IncludeDatasetNames" xml:space="preserve">
+    <value>Include the names of the datasets</value>
+    <comment>Check box in the feedback dialog: adds the names of the charts and other data that are open.</comment>
+  </data>
+  <data name="Feedback_IncludeLogs" xml:space="preserve">
+    <value>Include recent warnings and errors</value>
+    <comment>Check box in the feedback dialog: adds messages from the program’s logs.</comment>
+  </data>
+  <data name="Feedback_LogsNote" xml:space="preserve">
+    <value>Saved in a text file for you to attach on GitHub.</value>
+    <comment>Note under the check box Feedback_IncludeLogs in the feedback dialog. Attaching: adding a file to the page on the GitHub website.</comment>
+  </data>
+  <data name="Feedback_Copy" xml:space="preserve">
+    <value>Copy report</value>
+    <comment>Button in the feedback dialog: copies the whole report to the clipboard. Verb.</comment>
+  </data>
+  <data name="Feedback_CopyTooltip" xml:space="preserve">
+    <value>Copy the report’s text to the clipboard. Nothing is sent.</value>
+    <comment>Tooltip of the button Feedback_Copy.</comment>
+  </data>
+  <data name="Feedback_Save" xml:space="preserve">
+    <value>Save report…</value>
+    <comment>Button in the feedback dialog: saves the whole report to a file. Verb.</comment>
+  </data>
+  <data name="Feedback_SaveTooltip" xml:space="preserve">
+    <value>Save the report to a text file, with any screenshot next to it. Nothing is sent.</value>
+    <comment>Tooltip of the button Feedback_Save.</comment>
+  </data>
+  <data name="Feedback_Continue" xml:space="preserve">
+    <value>Continue on GitHub</value>
+    <comment>Main button in the feedback dialog: opens a filled-in form on the GitHub website, where the user still has to send it.</comment>
+  </data>
+  <data name="Feedback_ContinueTooltip" xml:space="preserve">
+    <value>Open a filled-in GitHub issue in your browser. You post it there.</value>
+    <comment>Tooltip of the button Feedback_Continue. GitHub issue: a report on the GitHub website.</comment>
+  </data>
+  <data name="Feedback_GitHubOpened" xml:space="preserve">
+    <value>A filled-in GitHub issue was opened in your browser. Check it, then post it there.</value>
+    <comment>Message after the feedback dialog. GitHub issue: a report on the GitHub website.</comment>
+  </data>
+  <data name="Feedback_ReportSaved" xml:space="preserve">
+    <value>The page doesn’t have all of your report. The full report was saved to {0}. Attach it there if anyone may see what’s in it.</value>
+    <comment>Follows Feedback_GitHubOpened or a Feedback_SubmittedBody message. {0}: path of the saved text file. The page is on the GitHub website, and is public.</comment>
+  </data>
+  <data name="Feedback_CopiedTitle" xml:space="preserve">
+    <value>Report copied</value>
+    <comment>Title of a message: the feedback report is on the clipboard.</comment>
+  </data>
+  <data name="Feedback_CopyFailedTitle" xml:space="preserve">
+    <value>Could not copy the report</value>
+    <comment>Title of a message: the feedback report couldn’t be put on the clipboard.</comment>
+  </data>
+  <data name="Feedback_SavedTitle" xml:space="preserve">
+    <value>Report saved</value>
+    <comment>Title of a message: the feedback report was saved to a file, whose path is below it.</comment>
+  </data>
+  <data name="FilePicker_SaveFeedbackTitle" xml:space="preserve">
+    <value>Save feedback report</value>
+    <comment>Title of the window for saving the feedback report to a file. Verb.</comment>
+  </data>
+  <data name="FilePicker_TextType" xml:space="preserve">
+    <value>Text file</value>
+    <comment>Kind of file in the window for saving a file.</comment>
   </data>
   <data name="Feedback_SubmittedTitle" xml:space="preserve">
     <value>Feedback ready</value>
@@ -637,17 +711,9 @@
     <value>A prefilled GitHub issue was opened in your browser. Your screenshot was saved to {0} — drag it into the form's Screenshot field.</value>
     <comment>Message after the feedback dialog. {0}: path of the saved picture. GitHub issue: a report on the GitHub website. "Screenshot" is the name of a field there.</comment>
   </data>
-  <data name="Feedback_SubmittedBodyNoScreenshot" xml:space="preserve">
-    <value>A prefilled GitHub issue was opened in your browser. Check it, then post it there. The full report was saved to {0}. Attach it only if anyone may see what’s in it.</value>
-    <comment>Message after the feedback dialog, when there is no picture. {0}: path of the saved ZIP file. GitHub issue: a report on the GitHub website, which is public.</comment>
-  </data>
   <data name="Feedback_MessageOnClipboard" xml:space="preserve">
     <value>Your message was too long to fill in completely. All of it is on the clipboard: paste it over the text in the form.</value>
     <comment>Follows one of the Feedback_SubmittedBody messages. The form is on the GitHub website.</comment>
-  </data>
-  <data name="Feedback_MessageInZip" xml:space="preserve">
-    <value>Your message was too long to fill in completely. All of it is in feedback.txt in {0}.</value>
-    <comment>Follows one of the Feedback_SubmittedBody messages. {0}: path of the saved ZIP file. feedback.txt is a file name.</comment>
   </data>
   <data name="Feedback_SubmittedBodyClipboard" xml:space="preserve">
     <value>A prefilled GitHub issue was opened in your browser. Paste your screenshot with ⌘V / Ctrl+V; if the upload fails, drag the file we revealed at {0} into the form instead.</value>
@@ -760,9 +826,9 @@
     <value>Send feedback</value>
     <comment>Logs panel button that opens the feedback dialog (#1080).</comment>
   </data>
-  <data name="Tooltip_LogsSendFeedback" xml:space="preserve">
-    <value>Report a problem; the report includes these logs, and you can review them first</value>
-    <comment>Tooltip of the Logs panel's Send feedback button (#1080).</comment>
+  <data name="Tooltip_LogsReportProblem" xml:space="preserve">
+    <value>Report a problem. You can add recent warnings and errors.</value>
+    <comment>Tooltip of the button "Send feedback" in the Logs panel.</comment>
   </data>
   <data name="Logs_Empty" xml:space="preserve">
     <value>No log entries yet.</value>
@@ -967,10 +1033,6 @@
   <data name="LogArea_System" xml:space="preserve">
     <value>System</value>
     <comment>Logs panel area: .NET and third-party libraries (#1080).</comment>
-  </data>
-  <data name="Feedback_RawLogsHeader" xml:space="preserve">
-    <value>Recent logs (logs.txt)</value>
-    <comment>Feedback dialog raw-data section: heading of the recent log entries, which go in the bundle's logs.txt (#1080).</comment>
   </data>
 
   <!-- File picker -->

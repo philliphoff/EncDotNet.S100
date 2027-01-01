@@ -564,10 +564,6 @@
     <value>フィードバック</value>
     <comment>machine cdb1c0a5</comment>
   </data>
-  <data name="Feedback_FeedbackWatermark" xml:space="preserve">
-    <value>発生した問題や改善してほしい点を記入してください…</value>
-    <comment>machine d3681d81</comment>
-  </data>
   <data name="Feedback_IncludeScreenshot" xml:space="preserve">
     <value>このアプリのスクリーンショットを含める</value>
     <comment>machine eeb3e460</comment>
@@ -583,14 +579,6 @@
   <data name="Feedback_CancelTooltip" xml:space="preserve">
     <value>フィードバックを送信せずに閉じます</value>
     <comment>machine b4fabc4b</comment>
-  </data>
-  <data name="Feedback_Submit" xml:space="preserve">
-    <value>フィードバックを送信</value>
-    <comment>machine f9f33b66</comment>
-  </data>
-  <data name="Feedback_SubmitTooltip" xml:space="preserve">
-    <value>フィードバック一式を保存し、入力済みのGitHub Issueを開きます</value>
-    <comment>machine e98f862c</comment>
   </data>
   <data name="Feedback_SubmittedTitle" xml:space="preserve">
     <value>フィードバックの準備完了</value>
@@ -711,10 +699,6 @@
   <data name="Logs_SendFeedback" xml:space="preserve">
     <value>フィードバックを送信</value>
     <comment>machine 8235980b</comment>
-  </data>
-  <data name="Tooltip_LogsSendFeedback" xml:space="preserve">
-    <value>問題を報告します。報告にはこのログが含まれ、送信前に内容を確認できます</value>
-    <comment>machine 6084e145</comment>
   </data>
   <data name="Logs_Empty" xml:space="preserve">
     <value>ログエントリはまだありません。</value>
@@ -903,10 +887,6 @@
   <data name="LogArea_System" xml:space="preserve">
     <value>システム</value>
     <comment>machine 6725e7bb</comment>
-  </data>
-  <data name="Feedback_RawLogsHeader" xml:space="preserve">
-    <value>最近のログ（logs.txt）</value>
-    <comment>machine 5ae832bc</comment>
   </data>
   <data name="FilePicker_OpenDatasetTitle" xml:space="preserve">
     <value>データセットを開く</value>

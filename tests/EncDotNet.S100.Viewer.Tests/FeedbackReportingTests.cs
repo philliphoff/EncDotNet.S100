@@ -1,8 +1,7 @@
-using System.IO.Compression;
-using System.Text;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
+using Avalonia.Input.Platform;
 using EncDotNet.S100.Viewer.Diagnostics;
+using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.Notifications;
 using EncDotNet.S100.Viewer.Tests.Headless;
@@ -14,128 +13,152 @@ using Microsoft.Extensions.Logging;
 namespace EncDotNet.S100.Viewer.Tests;
 
 /// <summary>
-/// Covers the feedback reporter's pure logic: the diagnostic report
-/// serialisation, the GitHub issue-URL builder, and the on-disk bundle
-/// writer, and the dialog.
+/// Covers the feedback report's texts, the GitHub issue link, the saved files
+/// and the dialog.
 /// </summary>
 public class FeedbackReportingTests
 {
-    private static FeedbackReport SampleReport(bool withViewport = true, bool withError = true) =>
-        new()
+    private static readonly DateTimeOffset LogTime = new(2026, 6, 14, 11, 58, 0, TimeSpan.Zero);
+
+    private static LogEntry Log(LogLevel level, string message) =>
+        new(1, LogTime, LogTime, level, "EncDotNet.S100.Viewer.Services.DatasetLoaderService", message, null);
+
+    private static FeedbackSnapshot Snapshot() => new()
+    {
+        Application = "SoundCharts 1.2.3",
+        OperatingSystem = "macOS 15",
+        Architecture = "Arm64",
+        Framework = ".NET 10.0",
+        Language = "en",
+        GraphicsBackend = "Metal",
+        MapArea = new FeedbackMapArea(50.123456, -5.987654, 50.223456, -5.887654),
+        Datasets = [new("US5MA1BO", "S-101", true), new("US5MA1BP", "S-101", false), new("Tides", "S-104", true)],
+        LastError = new LastErrorRecord(
+            default, "UIThread.UnhandledException", "System.InvalidOperationException", "boom",
+            "System.InvalidOperationException: boom /Users/alice/Charts/a.000\n   at X()", "SND1005"),
+        Logs =
+        [
+            Log(LogLevel.Information, "Opened the chart"),
+            Log(LogLevel.Warning, "No answer from https://charts.example.com/feed"),
+        ],
+    };
+
+    private static FeedbackDraft Draft(string message = "hi", string details = "SoundCharts 1.2.3", string? logs = null, byte[]? png = null) =>
+        new(FeedbackKind.Problem, message, details, logs, png);
+
+    // ── The report's texts ──────────────────────────────────────────────
+
+    [Fact]
+    public void A_problem_has_versions_products_and_the_error()
+    {
+        var details = FeedbackReport.From(Snapshot()).ProblemDetails;
+
+        Assert.Equal(
+            """
+            SoundCharts 1.2.3
+            macOS 15, Arm64, .NET 10.0, en
+            Graphics: Metal
+            Loaded: S-101 x2, S-104 x1
+
+            Last error SND1005 (UIThread.UnhandledException):
+            System.InvalidOperationException: boom a.000
+               at X()
+            """.ReplaceLineEndings("\n"),
+            details);
+    }
+
+    [Fact]
+    public void What_can_identify_the_user_is_only_in_the_parts_they_choose()
+    {
+        var report = FeedbackReport.From(Snapshot());
+
+        Assert.Equal("SoundCharts 1.2.3", report.Version);
+        Assert.DoesNotContain("US5MA1BO", report.ProblemDetails);
+        Assert.DoesNotContain("50.1", report.ProblemDetails);
+        Assert.Equal("50.1 to 50.3 latitude, -6.0 to -5.8 longitude", report.MapArea);
+        Assert.Equal("S-101 US5MA1BO\nS-101 US5MA1BP (hidden)\nS-104 Tides", report.DatasetNames);
+    }
+
+    [Fact]
+    public void Logs_have_only_warnings_and_errors_without_addresses()
+    {
+        var logs = FeedbackReport.From(Snapshot()).Logs;
+
+        Assert.NotNull(logs);
+        Assert.Contains("No answer from <address>", logs);
+        Assert.DoesNotContain("Opened the chart", logs);
+        Assert.Null(FeedbackReport.From(Snapshot() with { Logs = [Log(LogLevel.Information, "fine")] }).Logs);
+    }
+
+    [Fact]
+    public void A_crash_adds_its_newest_log_entry_and_its_sessions_warnings()
+    {
+        var when = new DateTime(2026, 6, 14, 10, 0, 0, DateTimeKind.Utc);
+        var report = FeedbackReport.From(Snapshot() with
         {
-            GeneratedUtc = new DateTimeOffset(2026, 6, 14, 12, 0, 0, TimeSpan.Zero),
-            Application = new FeedbackAppInfo("SoundCharts", "1.2.3", "Dark", "Day"),
-            Runtime = new FeedbackRuntimeInfo("macOS 15", "Arm64", ".NET 10.0", "en-US"),
-            Viewport = withViewport
-                ? new FeedbackViewportInfo(50.0, -5.0, 51.0, -4.0)
-                : null,
-            Datasets = new[]
-            {
-                new FeedbackDatasetInfo("US5MA1BO", "S-101", true, 0, 0, 2),
-            },
-            LastError = withError
-                ? new FeedbackErrorInfo(
-                    new DateTimeOffset(2026, 6, 14, 11, 59, 0, TimeSpan.Zero),
-                    "UIThread.UnhandledException", "System.InvalidOperationException",
-                    "boom", "System.InvalidOperationException: boom\n   at X()")
-                : null,
-        };
+            CrashedVersions = ["1.2.2", null],
+            CrashLogTail = "2026-06-01T10:00:00.0000000Z [UI] older\n\n2026-06-14T10:00:00.0000000Z [UI] newest\n   at Y()\n\n",
+            CrashedSessionLogTail = "rest of a cut entry\n"
+                + FileLoggerProvider.FormatLine(when, LogLevel.Information, "C", "all well", null)
+                + FileLoggerProvider.FormatLine(when, LogLevel.Error, "C", "it broke", new InvalidOperationException("why")),
+        });
 
-    [Fact]
-    public void ToJson_IncludesKeyFields()
-    {
-        var json = SampleReport().ToJson();
-
-        Assert.Contains("\"Version\": \"1.2.3\"", json);
-        Assert.Contains("\"Palette\": \"Day\"", json);
-        Assert.Contains("US5MA1BO", json);
-        Assert.Contains("\"ProductSpec\": \"S-101\"", json);
-        Assert.Contains("boom", json);
+        Assert.Contains("Crashed before: 1.2.2, unknown version", report.ProblemDetails);
+        Assert.Contains("newest\n   at Y()", report.ProblemDetails);
+        Assert.DoesNotContain("older", report.ProblemDetails);
+        Assert.NotNull(report.Logs);
+        Assert.Contains("it broke", report.Logs);
+        Assert.Contains("why", report.Logs);
+        Assert.DoesNotContain("all well", report.Logs);
+        Assert.DoesNotContain("cut entry", report.Logs);
     }
 
     [Fact]
-    public void ToJson_IncludesPreviousCrashes()
+    public void Only_an_error_with_its_own_code_has_one()
     {
-        var report = SampleReport() with
-        {
-            PreviousCrashes = new[]
-            {
-                new FeedbackCrashInfo(
-                    new DateTimeOffset(2026, 6, 14, 10, 0, 0, TimeSpan.Zero), 4242, "1.2.2"),
-                new FeedbackCrashInfo(
-                    new DateTimeOffset(2026, 6, 14, 11, 0, 0, TimeSpan.Zero), 4343, "1.2.3"),
-            },
-            CrashLogTail = "[UIThread.UnhandledException] kaboom",
-        };
+        var tracker = new LastErrorTracker(Microsoft.Extensions.Logging.Abstractions.NullLogger<LastErrorTracker>.Instance);
 
-        var json = report.ToJson();
+        tracker.Record("UI", new FileNotFoundException("x"));
+        Assert.Equal(EncDotNet.S100.Core.FileErrors.NotFound.Id, tracker.Current?.Code);
 
-        Assert.Contains("PreviousCrashes", json);
-        Assert.Contains("\"Pid\": 4242", json);
-        Assert.Contains("\"Pid\": 4343", json);
-        Assert.Contains("CrashLogTail", json);
-        Assert.Contains("kaboom", json);
+        tracker.Record("UI", new InvalidOperationException("x"));
+        Assert.NotNull(tracker.Current);
+        Assert.Null(tracker.Current.Code);
     }
 
-    [Fact]
-    public void ToJson_OmitsCrashLogTailWhenNoCrash()
-    {
-        // Default report has an empty crash list and a null tail.
-        var json = SampleReport().ToJson();
-
-        Assert.DoesNotContain("CrashLogTail", json);
-    }
-
-    [Fact]
-    public void ToJson_OmitsNullSections()
-    {
-        var json = SampleReport(withViewport: false, withError: false).ToJson();
-
-        Assert.DoesNotContain("Viewport", json);
-        Assert.DoesNotContain("LastError", json);
-    }
+    // ── The GitHub link ─────────────────────────────────────────────────
 
     private static string Field(string url, string name) => Uri.UnescapeDataString(
         url[(url.IndexOf('?', StringComparison.Ordinal) + 1)..].Split('&')
             .Select(p => p.Split('=', 2))
             .Single(p => p[0] == name)[1]);
 
-    [Fact]
-    public void BuildIssueUrl_TargetsFeedbackFormAndPrefillsFields()
+    [Theory]
+    [InlineData(nameof(FeedbackKind.Problem))]
+    [InlineData(nameof(FeedbackKind.Idea))]
+    [InlineData(nameof(FeedbackKind.Question))]
+    public void The_link_fills_in_the_feedback_form(string kind)
     {
-        var url = FeedbackService.BuildIssueUrl(
-            SampleReport(), "Depth labels overlap", screenshotPath: null, screenshotOnClipboard: false);
+        var link = FeedbackService.BuildIssueLink(
+            Draft("Depth labels overlap\nMore") with { Kind = Enum.Parse<FeedbackKind>(kind) }, screenshotPath: null, screenshotOnClipboard: false);
 
-        Assert.StartsWith("https://github.com/philliphoff/EncDotNet.S100/issues/new?template=feedback.yml&", url);
-        Assert.Equal("Depth labels overlap", Field(url, "feedback"));
-        Assert.Equal("[Feedback]: Depth labels overlap", Field(url, "title"));
-        var diagnostics = Field(url, "diagnostics");
-        Assert.Contains("SoundCharts 1.2.3", diagnostics);
-        Assert.Contains("Loaded: S-101 x1", diagnostics);
-        Assert.Contains("System.InvalidOperationException: boom", diagnostics);
-        Assert.DoesNotContain("&screenshot=", url);
-    }
-
-    [Fact]
-    public void BuildIssueUrl_LeavesOutTheMapViewDatasetNamesAndLocalPaths()
-    {
-        var url = FeedbackService.BuildIssueUrl(
-            SampleReport(), "hi", "/Volumes/Secret/feedback-x-screenshot.png", screenshotOnClipboard: false);
-
-        Assert.DoesNotContain("US5MA1BO", url);
-        Assert.DoesNotContain("Latitude", url);
-        Assert.DoesNotContain("Secret", url);
+        Assert.StartsWith("https://github.com/philliphoff/EncDotNet.S100/issues/new?template=feedback.yml&", link.Url);
+        Assert.Equal($"[{kind}]: Depth labels overlap", Field(link.Url, "title"));
+        Assert.Equal("Depth labels overlap\nMore", Field(link.Url, "feedback"));
+        Assert.Equal("```text\nSoundCharts 1.2.3\n```", Field(link.Url, "diagnostics"));
+        Assert.DoesNotContain("&screenshot=", link.Url);
+        Assert.False(link.IsShortened);
     }
 
     [Theory]
-    [InlineData(true, "(Paste the screenshot here, or drag in feedback-y-screenshot.png)")]
-    [InlineData(false, "(Drag feedback-y-screenshot.png here)")]
-    public void BuildIssueUrl_SaysHowToAddTheScreenshot(bool onClipboard, string expected)
+    [InlineData(true, "(Paste the screenshot here, or drag in x-screenshot.png)")]
+    [InlineData(false, "(Drag x-screenshot.png here)")]
+    public void The_link_says_how_to_add_the_screenshot_without_its_folder(bool onClipboard, string expected)
     {
-        var url = FeedbackService.BuildIssueUrl(
-            SampleReport(), "hi", "/tmp/S100ViewerFeedback/feedback-y-screenshot.png", onClipboard);
+        var link = FeedbackService.BuildIssueLink(Draft(), "/Volumes/Secret/x-screenshot.png", onClipboard);
 
-        Assert.Equal(expected, Field(url, "screenshot"));
+        Assert.Equal(expected, Field(link.Url, "screenshot"));
+        Assert.DoesNotContain("Secret", link.Url);
     }
 
     [Theory]
@@ -143,103 +166,201 @@ public class FeedbackReportingTests
     [InlineData("\n")]
     [InlineData("海")]
     [InlineData("🚢")]
-    public void BuildIssueUrl_NeverExceedsTheLimit_AndKeepsTheStartOfTheError(string unit)
+    [InlineData("a🚢")]
+    public void The_link_never_exceeds_the_limit_and_keeps_the_start_of_both_texts(string unit)
     {
-        var text = string.Concat(Enumerable.Repeat(unit, 20_000));
-        var report = SampleReport() with
-        {
-            LastError = new FeedbackErrorInfo(default, "UI", "T", "m", "FirstLine " + text),
-            PreviousCrashes = [new FeedbackCrashInfo(default, 1, "1.2.2")],
-            CrashLogTail = text,
-        };
+        var text = string.Concat(Enumerable.Repeat(unit, 20_000)) + "end";
 
-        var url = FeedbackService.BuildIssueUrl(
-            report, "Start" + text, "/tmp/feedback-z-screenshot.png", screenshotOnClipboard: true);
+        var link = FeedbackService.BuildIssueLink(
+            Draft("Start" + text, "FirstLine " + text), "/tmp/z-screenshot.png", screenshotOnClipboard: true);
 
-        Assert.True(url.Length <= FeedbackService.MaxIssueUrlLength, $"URL too long: {url.Length}");
-        Assert.StartsWith("Start", Field(url, "feedback"));
-        Assert.Contains("shortened", Field(url, "feedback"));
-        Assert.Contains("FirstLine", Field(url, "diagnostics"));
-        Assert.EndsWith("\n```", Field(url, "diagnostics"));
+        Assert.True(link.Url.Length <= FeedbackService.MaxIssueUrlLength, $"URL too long: {link.Url.Length}");
+        Assert.True(link.IsShortened);
+        Assert.StartsWith("Start", Field(link.Url, "feedback"));
+        Assert.Contains("shortened", Field(link.Url, "feedback"));
+        Assert.Contains("FirstLine", Field(link.Url, "diagnostics"));
+        Assert.EndsWith("\n```", Field(link.Url, "diagnostics"));
         // Cut between characters, never inside one.
-        Assert.DoesNotContain('\uFFFD', Uri.UnescapeDataString(url));
+        Assert.DoesNotContain('\uFFFD', Uri.UnescapeDataString(link.Url));
     }
 
     [Fact]
-    public void The_error_survives_in_the_issue_with_many_catalogues_and_datasets()
+    public void The_link_has_no_logs()
     {
-        var report = SampleReport() with
+        var link = FeedbackService.BuildIssueLink(Draft(logs: "SecretLog"), screenshotPath: null, screenshotOnClipboard: false);
+
+        Assert.DoesNotContain("SecretLog", link.Url);
+    }
+
+    // ── Files ───────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task Saving_writes_the_text_and_the_screenshot_next_to_it()
+    {
+        var folder = Directory.CreateTempSubdirectory("feedback-test");
+        try
         {
-            Catalogues = [.. Enumerable.Range(0, 30).Select(i =>
-                new FeedbackCatalogueInfo($"S-{i}", "2.0.0", "BuiltIn", "InUse", "2.0.0", "BuiltIn", "InUse"))],
-            Datasets = [.. Enumerable.Range(0, 200).Select(i =>
-                new FeedbackDatasetInfo($"US5MA{i}", "S-101", true, 0, 0, 0))],
-        };
+            byte[] png = [1, 2, 3];
+            var path = Path.Combine(folder.FullName, "report.txt");
 
-        var diagnostics = Field(
-            FeedbackService.BuildIssueUrl(report, "hi", screenshotPath: null, screenshotOnClipboard: false), "diagnostics");
+            var (text, screenshot) = await FeedbackService.WriteAsync(
+                Draft("It broke", logs: "a warning", png: png), path, withText: true, TestContext.Current.CancellationToken);
 
-        Assert.Contains("Loaded: S-101 x200", diagnostics);
-        Assert.Contains("InvalidOperationException: boom\n   at X()", diagnostics);
+            Assert.Equal(path, text);
+            Assert.Equal(Path.Combine(folder.FullName, "report-screenshot.png"), screenshot);
+            Assert.Equal(png, await File.ReadAllBytesAsync(Path.Combine(folder.FullName, "report-screenshot.png"), TestContext.Current.CancellationToken));
+            var written = await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken);
+            Assert.Contains("It broke", written);
+            Assert.Contains("SoundCharts 1.2.3", written);
+            Assert.Contains("a warning", written);
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
     }
 
     [Fact]
-    public void ToIssueText_HasOnlyTheNewestCrashLogEntry()
+    public void The_next_steps_name_only_what_was_saved_and_copied()
     {
-        var report = SampleReport(withError: false) with
-        {
-            PreviousCrashes = [new FeedbackCrashInfo(default, 4242, "1.2.2")],
-            CrashLogTail = "2026-06-01T10:00:00.0000000Z [UI] older\n\n2026-06-14T10:00:00.0000000Z [UI] newest\n   at Y()\n\n",
-        };
+        var all = FeedbackDialogViewModel.NextSteps(new FeedbackGitHubResult("u", null, null, false, false));
+        Assert.Equal(Strings.Feedback_GitHubOpened, all);
 
-        var text = report.ToIssueText();
+        var file = FeedbackDialogViewModel.NextSteps(new FeedbackGitHubResult("u", "/t/r.txt", null, false, true));
+        Assert.Contains("/t/r.txt", file);
+        Assert.Contains(Strings.Feedback_MessageOnClipboard, file);
+        Assert.DoesNotContain("screenshot", file, StringComparison.OrdinalIgnoreCase);
 
-        Assert.Contains("Crashed before: 1.2.2", text);
-        Assert.Contains("newest\n   at Y()", text);
-        Assert.DoesNotContain("older", text);
-        Assert.DoesNotContain("4242", text);
+        var screenshot = FeedbackDialogViewModel.NextSteps(new FeedbackGitHubResult("u", null, "/t/s.png", true, false));
+        Assert.Contains("/t/s.png", screenshot);
     }
 
-    [Theory]
-    [InlineData(null, false, false, false, "bundle.zip")]
-    [InlineData("/t/s.png", true, false, false, "/t/s.png")]
-    [InlineData(null, false, true, true, "clipboard")]
-    [InlineData(null, false, true, false, "feedback.txt")]
-    public void The_confirmation_names_what_was_saved_and_copied(
-        string? screenshot, bool screenshotCopied, bool shortened, bool messageCopied, string expected)
-    {
-        var text = FeedbackDialogViewModel.SubmittedText(
-            new FeedbackSubmitResult("/t/bundle.zip", "u", screenshotCopied, screenshot, shortened, messageCopied));
+    // ── The dialog ──────────────────────────────────────────────────────
 
-        Assert.Contains(expected, text);
-        if (screenshot is null)
-            Assert.DoesNotContain("screenshot", text, StringComparison.OrdinalIgnoreCase);
-    }
-
-    [AvaloniaFact]
-    public async Task The_dialog_warns_that_feedback_is_public_and_sends_no_screenshot_unless_chosen()
+    private static async Task<(FeedbackDialogViewModel Dialog, FakeFeedbackService Service)> DialogAsync()
     {
         var service = new FakeFeedbackService();
         var dialog = new FeedbackDialogViewModel(
             new ShadUI.DialogManager(), service,
             new NotificationService(new ImmediateUiDispatcher(), TimeProvider.System, new RecordingUrls()));
         await dialog.InitializeAsync();
-        using var host = ViewHost.Show(new FeedbackDialogView { DataContext = dialog }, 560, 600);
+        return (dialog, service);
+    }
+
+    [AvaloniaFact]
+    public async Task Nothing_optional_is_sent_unless_it_is_chosen()
+    {
+        var (dialog, service) = await DialogAsync();
+        using var host = ViewHost.Show(new FeedbackDialogView { DataContext = dialog, Height = 1400 }, 600, 1400);
 
         Assert.Contains("public", host.Find<TextBlock>("Feedback.PublicNotice").Text);
-        var include = host.Find<CheckBox>("Feedback.IncludeScreenshot");
-        Assert.False(include.IsChecked);
+        Assert.Equal(3, host.FindAll<CheckBox>("Feedback.Section.Include").Count);
+        host.Click(host.Find<Button>("Feedback.Continue"));
 
-        host.Click(host.Find<ToggleButton>("Feedback.ShowRawData"));
-        Assert.Equal(SampleReport().ToIssueText(), host.Find<SelectableTextBlock>("Feedback.IssueDetails").Text);
+        Assert.NotNull(service.Sent);
+        Assert.Equal(dialog.Details, service.Sent.Details);
+        Assert.Null(service.Sent.Logs);
+        Assert.Null(service.Sent.ScreenshotPng);
+    }
 
-        host.Click(host.Find<Button>("Feedback.Submit"));
-        Assert.NotNull(service.Submitted);
-        Assert.Null(service.Submitted.ScreenshotPng);
+    [AvaloniaFact]
+    public async Task What_is_chosen_is_sent_as_the_user_left_it()
+    {
+        var (dialog, service) = await DialogAsync();
+        using var host = ViewHost.Show(new FeedbackDialogView { DataContext = dialog, Height = 1400 }, 600, 1400);
 
-        host.Click(include);
-        host.Click(host.Find<Button>("Feedback.Submit"));
-        Assert.NotNull(service.Submitted.ScreenshotPng);
+        host.Find<TextBox>("Feedback.Details").Text = "my details";
+        host.Settle();
+        foreach (var include in host.FindAll<CheckBox>("Feedback.Section.Include"))
+            host.Click(include);
+        host.FindAll<TextBox>("Feedback.Section.Text")[1].Text = "one chart";
+        host.Settle();
+        host.Click(host.Find<CheckBox>("Feedback.IncludeScreenshot"));
+        host.Click(host.Find<Button>("Feedback.Copy"));
+
+        Assert.NotNull(service.Copied);
+        Assert.Equal(
+            "my details\n\nMap area:\n50.1 to 50.3 latitude, -6.0 to -5.8 longitude\n\nDatasets:\none chart",
+            service.Copied.Details);
+        Assert.Contains("No answer from", service.Copied.Logs);
+        Assert.NotNull(service.Copied.ScreenshotPng);
+    }
+
+    [AvaloniaFact]
+    public async Task An_idea_has_only_the_version_and_going_back_keeps_changes()
+    {
+        var (dialog, service) = await DialogAsync();
+        using var host = ViewHost.Show(new FeedbackDialogView { DataContext = dialog, Height = 1400 }, 600, 1400);
+        foreach (var include in host.FindAll<CheckBox>("Feedback.Section.Include"))
+            host.Click(include);
+        host.Find<TextBox>("Feedback.Details").Text = "my details";
+        host.Settle();
+
+        host.Click(host.Find<RadioButton>("Feedback.Kind.Idea"));
+        Assert.Equal("SoundCharts 1.2.3", host.Find<TextBox>("Feedback.Details").Text);
+        host.Click(host.Find<Button>("Feedback.Save"));
+
+        Assert.NotNull(service.Saved);
+        Assert.Equal(FeedbackKind.Idea, service.Saved.Kind);
+        Assert.Equal("SoundCharts 1.2.3", service.Saved.Details);
+        Assert.Null(service.Saved.Logs);
+
+        host.Click(host.Find<RadioButton>("Feedback.Kind.Problem"));
+        Assert.Equal("my details", host.Find<TextBox>("Feedback.Details").Text);
+    }
+
+    private static FeedbackService Service(Control? window, IUrlOpener urls, Action<string> reveal) => new(
+        new DatasetsViewModel(new FakeDatasetLoaderService()),
+        new LegendServiceTests.FakeNotifier(),
+        new FakeActiveMap(),
+        new LastErrorTracker(Microsoft.Extensions.Logging.Abstractions.NullLogger<LastErrorTracker>.Instance),
+        new CrashHistory(),
+        new FakeAppScreenshotProvider { Target = window },
+        new MapCapabilityAccessor<IImageRenderer>(),
+        new FileDialogService(),
+        urls,
+        logs: null)
+    {
+        Reveal = reveal,
+    };
+
+    [AvaloniaFact]
+    public async Task A_report_that_fits_the_page_leaves_no_file()
+    {
+        var urls = new RecordingUrls();
+        var service = Service(window: null, urls, path => Assert.Fail($"Showed {path}"));
+
+        var result = await service.ContinueOnGitHubAsync(Draft("A short one"), TestContext.Current.CancellationToken);
+
+        Assert.Equal([result.IssueUrl], urls.Opened);
+        Assert.Equal("A short one", Field(result.IssueUrl, "feedback"));
+        Assert.Null(result.ReportPath);
+        Assert.Null(result.ScreenshotPath);
+    }
+
+    [AvaloniaFact]
+    public async Task A_long_message_goes_to_the_clipboard_and_a_file()
+    {
+        var message = string.Concat(Enumerable.Repeat("海図が読めない。", 200));
+        using var host = ViewHost.Show(new TextBlock(), 100, 100);
+        var shown = new List<string>();
+        var service = Service(host.Window, new RecordingUrls(), shown.Add);
+
+        var result = await service.ContinueOnGitHubAsync(Draft(message), TestContext.Current.CancellationToken);
+
+        Assert.NotNull(result.ReportPath);
+        try
+        {
+            Assert.True(result.MessageOnClipboard);
+            Assert.NotNull(host.Window.Clipboard);
+            Assert.Equal(message, await host.Window.Clipboard.TryGetTextAsync());
+            Assert.Equal([result.ReportPath], shown);
+            Assert.Contains(message, await File.ReadAllTextAsync(result.ReportPath, TestContext.Current.CancellationToken));
+        }
+        finally
+        {
+            File.Delete(result.ReportPath);
+        }
     }
 
     private sealed class FakeFeedbackService : IFeedbackService
@@ -247,180 +368,31 @@ public class FeedbackReportingTests
         private static readonly byte[] Png = Convert.FromBase64String(
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==");
 
-        public FeedbackSubmitRequest? Submitted { get; private set; }
+        public FeedbackDraft? Sent { get; private set; }
+
+        public FeedbackDraft? Copied { get; private set; }
+
+        public FeedbackDraft? Saved { get; private set; }
 
         public Task<FeedbackCollectResult> CollectAsync(CancellationToken cancellationToken = default) =>
-            Task.FromResult(new FeedbackCollectResult(SampleReport(), Png));
+            Task.FromResult(new FeedbackCollectResult(FeedbackReport.From(Snapshot()), Png));
 
-        public Task<FeedbackSubmitResult> SubmitAsync(
-            FeedbackSubmitRequest request, CancellationToken cancellationToken = default)
+        public Task<FeedbackGitHubResult> ContinueOnGitHubAsync(FeedbackDraft draft, CancellationToken cancellationToken = default)
         {
-            Submitted = request;
-            return Task.FromResult(new FeedbackSubmitResult("/t/b.zip", "u", false, null, false, false));
+            Sent = draft;
+            return Task.FromResult(new FeedbackGitHubResult("u", null, null, false, false));
         }
-    }
 
-    [Fact]
-    public void WriteArtifacts_WritesBundleAndStandaloneScreenshot()
-    {
-        var json = SampleReport().ToJson();
-        var png = new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A };
-
-        var (bundlePath, screenshotPath) = FeedbackService.WriteArtifacts(json, "please fix", png);
-        try
+        public Task<bool> CopyAsync(FeedbackDraft draft)
         {
-            Assert.True(File.Exists(bundlePath));
-            Assert.NotNull(screenshotPath);
-            Assert.True(File.Exists(screenshotPath));
-            // The loose PNG carries the raw bytes (the reliable drag source).
-            Assert.Equal(png, File.ReadAllBytes(screenshotPath!));
-            Assert.EndsWith("-screenshot.png", screenshotPath);
+            Copied = draft;
+            return Task.FromResult(true);
         }
-        finally
+
+        public Task<string?> SaveAsync(FeedbackDraft draft, CancellationToken cancellationToken = default)
         {
-            File.Delete(bundlePath);
-            if (screenshotPath is not null)
-                File.Delete(screenshotPath);
-        }
-    }
-
-    [Fact]
-    public void WriteArtifacts_OmitsStandaloneScreenshotWhenNull()
-    {
-        var (bundlePath, screenshotPath) = FeedbackService.WriteArtifacts("{}", "", screenshotPng: null);
-        try
-        {
-            Assert.True(File.Exists(bundlePath));
-            Assert.Null(screenshotPath);
-        }
-        finally
-        {
-            File.Delete(bundlePath);
-        }
-    }
-
-    [Fact]
-    public void WriteBundle_WritesJsonMessageAndScreenshot()
-    {
-        var json = SampleReport().ToJson();
-        var png = new byte[] { 0x89, 0x50, 0x4E, 0x47 };
-
-        var path = FeedbackService.WriteBundle(json, "please fix", png);
-        try
-        {
-            Assert.True(File.Exists(path));
-            using var archive = ZipFile.OpenRead(path);
-
-            var names = archive.Entries.Select(e => e.FullName).ToArray();
-            Assert.Contains("diagnostics.json", names);
-            Assert.Contains("feedback.txt", names);
-            Assert.Contains("screenshot.png", names);
-
-            using var reader = new StreamReader(
-                archive.GetEntry("diagnostics.json")!.Open(), Encoding.UTF8);
-            Assert.Contains("US5MA1BO", reader.ReadToEnd());
-
-            using var msg = new StreamReader(
-                archive.GetEntry("feedback.txt")!.Open(), Encoding.UTF8);
-            Assert.Equal("please fix", msg.ReadToEnd());
-        }
-        finally
-        {
-            File.Delete(path);
-        }
-    }
-
-    [Fact]
-    public void WriteBundle_OmitsScreenshotWhenNull()
-    {
-        var path = FeedbackService.WriteBundle("{}", "", screenshotPng: null);
-        try
-        {
-            using var archive = ZipFile.OpenRead(path);
-            Assert.DoesNotContain("screenshot.png", archive.Entries.Select(e => e.FullName));
-        }
-        finally
-        {
-            File.Delete(path);
-        }
-    }
-
-    // ── Recent logs (#1080) ─────────────────────────────────────────────
-
-    private static readonly DateTimeOffset LogTime = new(2026, 6, 14, 11, 58, 0, TimeSpan.Zero);
-
-    private static FeedbackReport ReportWithLogs() => FeedbackService.Redacted(
-        SampleReport() with { CrashLogTail = "[Crash] at /Users/alice/Charts/US5MA1BO.000" },
-        [
-            new LogEntry(1, LogTime, LogTime, LogLevel.Information, "EncDotNet.S100.Viewer.Services.DatasetLoaderService", "Opened /Users/alice/Charts/US5MA1BO.000", null),
-            new LogEntry(2, LogTime, LogTime.AddSeconds(4), LogLevel.Warning, "EncDotNet.S100.Viewer.Services.Secom.SecomClient", "SECOM fetch failed", "System.Net.Http.HttpRequestException: 503\n   at /Users/alice/src/x.cs:line 1", Count: 3),
-        ],
-        text => HomePathRedactor.Redact(text, "/Users/alice", ignoreCase: false));
-
-    [Fact]
-    public void Report_carries_recent_logs_with_the_home_directory_redacted()
-    {
-        var report = ReportWithLogs();
-
-        Assert.Equal(2, report.RecentLogs.Count);
-        Assert.Equal("Opened ~/Charts/US5MA1BO.000", report.RecentLogs[0].Message);
-        Assert.Contains("at ~/src/x.cs", report.RecentLogs[1].Exception);
-        Assert.Equal("[Crash] at ~/Charts/US5MA1BO.000", report.CrashLogTail);
-
-        var text = report.LogsToText();
-        Assert.Contains("INFO  [Datasets] EncDotNet.S100.Viewer.Services.DatasetLoaderService: Opened ~/Charts/US5MA1BO.000", text);
-        Assert.Contains("WARN  [SECOM]", text);
-        Assert.Contains("(×3, last ", text);
-        Assert.DoesNotContain("/Users/alice", text);
-    }
-
-    [Fact]
-    public void Recent_logs_stay_out_of_the_json_and_the_issue_url()
-    {
-        var report = ReportWithLogs();
-        var json = report.ToJson();
-
-        Assert.DoesNotContain("RecentLogs", json);
-        Assert.DoesNotContain("SECOM fetch failed", json);
-
-        var url = FeedbackService.BuildIssueUrl(report, "Broken", screenshotPath: null, screenshotOnClipboard: false);
-        Assert.DoesNotContain(Uri.EscapeDataString("SECOM fetch failed"), url);
-        Assert.DoesNotContain("SECOM%20fetch%20failed", url);
-    }
-
-    [Fact]
-    public void WriteBundle_WritesLogsTxt()
-    {
-        var report = ReportWithLogs();
-
-        var path = FeedbackService.WriteBundle(report.ToJson(), "please fix", screenshotPng: null, report.LogsToText());
-        try
-        {
-            using var archive = ZipFile.OpenRead(path);
-            using var reader = new StreamReader(archive.GetEntry("logs.txt")!.Open(), Encoding.UTF8);
-            var logs = reader.ReadToEnd();
-            Assert.Equal(report.LogsToText(), logs);
-            Assert.Contains("SECOM fetch failed", logs);
-        }
-        finally
-        {
-            File.Delete(path);
-        }
-    }
-
-    [Fact]
-    public void WriteBundle_SaysSoWhenThereAreNoLogs()
-    {
-        var path = FeedbackService.WriteBundle("{}", "", screenshotPng: null, logsText: string.Empty);
-        try
-        {
-            using var archive = ZipFile.OpenRead(path);
-            using var reader = new StreamReader(archive.GetEntry("logs.txt")!.Open(), Encoding.UTF8);
-            Assert.Equal("(no log entries)", reader.ReadToEnd());
-        }
-        finally
-        {
-            File.Delete(path);
+            Saved = draft;
+            return Task.FromResult<string?>("/t/r.txt");
         }
     }
 
@@ -439,15 +411,15 @@ public class FeedbackReportingTests
             activeMap,
             new LastErrorTracker(Microsoft.Extensions.Logging.Abstractions.NullLogger<LastErrorTracker>.Instance),
             new CrashHistory(),
-            new ThemeService(),
-            new ViewerSettingsService(new ViewerSettings()),
             new FakeAppScreenshotProvider(),
             new MapCapabilityAccessor<IImageRenderer>(),
+            new FileDialogService(),
+            new RecordingUrls(),
             logs: null);
 
-        Assert.True(Assert.Single(service.BuildReport().Datasets).IsVisible);
+        Assert.True(Assert.Single(service.TakeSnapshot().Datasets).IsVisible);
 
         activeMap.Activate(second);
-        Assert.False(Assert.Single(service.BuildReport().Datasets).IsVisible);
+        Assert.False(Assert.Single(service.TakeSnapshot().Datasets).IsVisible);
     }
 }
