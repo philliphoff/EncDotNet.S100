@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Text;
 using CommunityToolkit.Mvvm.Input;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Tracking.Watch;
 using EncDotNet.S100.Viewer.Resources;
@@ -306,13 +307,15 @@ internal sealed class WatchReportsViewModel : ViewModelBase
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Notify(Strings.Watch_Log_ExportFailedTitle, ex.Message, NotificationSeverity.Error);
+            var error = CodedError.From(ex);
+            Notify(Strings.Watch_Log_ExportFailedTitle, ErrorText.WithDetail(error), NotificationSeverity.Error, error.Code);
         }
     }
 
-    private void Notify(string title, string content, NotificationSeverity severity) => _services.Notifications?
+    private void Notify(string title, string content, NotificationSeverity severity, ErrorCode? code = null) => _services.Notifications?
         .Create(title)
         .WithContent(content)
+        .WithErrorCode(code)
         .WithSeverity(severity)
         .AutoDismiss(TimeSpan.FromSeconds(6))
         .Show();

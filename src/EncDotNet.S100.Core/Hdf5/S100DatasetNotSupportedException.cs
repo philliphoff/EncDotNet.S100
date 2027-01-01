@@ -1,3 +1,5 @@
+using EncDotNet.S100.Core;
+
 namespace EncDotNet.S100.Hdf5;
 
 /// <summary>
@@ -7,8 +9,14 @@ namespace EncDotNet.S100.Hdf5;
 /// <see cref="S100DatasetSchemaException"/>: the file is conforming;
 /// it just exercises a region of the spec we haven't built yet.
 /// </summary>
-public sealed class S100DatasetNotSupportedException : Exception
+public sealed class S100DatasetNotSupportedException : Exception, ICodedException
 {
+    /// <inheritdoc/>
+    public ErrorCode ErrorCode => FileErrors.FeatureNotSupported;
+
+    /// <inheritdoc/>
+    public IReadOnlyList<object> ErrorValues => [Product, Feature];
+
     /// <summary>Product code, e.g. <c>"S-104"</c>.</summary>
     public string Product { get; }
 
@@ -42,7 +50,7 @@ public sealed class S100DatasetNotSupportedException : Exception
         string? specReference,
         string message,
         Exception? innerException = null)
-        : base(message, innerException)
+        : base($"{FileErrors.FeatureNotSupported}: {message}", innerException)
     {
         ArgumentNullException.ThrowIfNull(product);
         ArgumentNullException.ThrowIfNull(feature);

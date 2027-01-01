@@ -114,6 +114,31 @@ public class ExchangeSetServiceLoaderTests
     }
 
     [Fact]
+    public async Task A_set_that_cant_be_opened_shows_its_code_and_reports_it_in_English()
+    {
+        var folder = Directory.CreateTempSubdirectory("s100-badset-").FullName;
+        try
+        {
+            var notifications = Notifications.TestNotifications.Create();
+            using var service = new ExchangeSetService(
+                new DatasetsViewModel(new NoopLoader()), notifications, lazyCoordinator: null, metadataReader: null, s57CatalogCache: null);
+
+            // No catalogue, then one that isn't XML.
+            var missing = await service.OpenAsync(folder, cancellationToken: TestContext.Current.CancellationToken);
+            await File.WriteAllTextAsync(Path.Combine(folder, "CATALOG.XML"), "not xml", TestContext.Current.CancellationToken);
+            var damaged = await service.OpenAsync(folder, cancellationToken: TestContext.Current.CancellationToken);
+
+            Assert.Equal($"SND1009: No CATALOG.XML found in {folder}.", missing.FailureMessage);
+            Assert.StartsWith("SND1004: The file is damaged or isn't in the format its name suggests. (", damaged.FailureMessage, StringComparison.Ordinal);
+            Assert.Equal(["SND1004", "SND1009"], notifications.Active.Select(n => n.ErrorHelp?.CodeText).Order());
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task OpenAsync_S57FramedFixture_ReopenServesCatalogueFromCache()
     {
         var cacheDir = Path.Combine(Path.GetTempPath(), "s57cat-e2e-" + Guid.NewGuid().ToString("N"));

@@ -2212,10 +2212,6 @@
     <value>Natt</value>
     <comment>machine 4e9f8db8</comment>
   </data>
-  <data name="Status_UnrecognizedFileType" xml:space="preserve">
-    <value>Okänd filtyp: {0}</value>
-    <comment>machine 006faa48</comment>
-  </data>
   <data name="Status_UnrecognizedDataset" xml:space="preserve">
     <value>Det gick inte att öppna {0}. {1}</value>
     <comment>machine 62259da5</comment>
@@ -2264,21 +2260,9 @@
     <value>Det gick inte att öppna utbytessetet {0}: {1}</value>
     <comment>machine 7693102e</comment>
   </data>
-  <data name="Status_ExchangeSetCatalogNotFound" xml:space="preserve">
-    <value>Ingen CATALOG.XML hittades i {0}.</value>
-    <comment>machine 670985b1</comment>
-  </data>
   <data name="Status_ExchangeSetOnlyWithdrawals" xml:space="preserve">
     <value>Alla datamängder i {0} är upphävda, så det finns inget att visa.</value>
     <comment>machine 39c9061b</comment>
-  </data>
-  <data name="Status_S57ExchangeSetNoCells" xml:space="preserve">
-    <value>Inga celler som kan visas hittades i S-57-utbytessetet {0}.</value>
-    <comment>machine 9bb1b83c</comment>
-  </data>
-  <data name="Status_LooseCellFolderNoCells" xml:space="preserve">
-    <value>Inga ENC-celler som kan visas hittades i {0}.</value>
-    <comment>machine bccb4b43</comment>
   </data>
   <data name="Status_ExchangeSetUnsupportedSpec" xml:space="preserve">
     <value>Hoppade över {0}: produktspecifikationen ”{1}” stöds inte.</value>
@@ -3635,18 +3619,6 @@
   <data name="Toast_DatasetErrorTitle" xml:space="preserve">
     <value>Det gick inte att läsa in {0}</value>
     <comment>machine e862f407</comment>
-  </data>
-  <data name="LoadFailureToast_NotSupportedBody" xml:space="preserve">
-    <value>{0}-datamängden använder {1}, vilket ännu inte stöds.</value>
-    <comment>machine be0a4d24</comment>
-  </data>
-  <data name="LoadFailureToast_SchemaBody" xml:space="preserve">
-    <value>”{1}” saknas eller är ogiltigt på ”{2}” i den här {0}-filen.</value>
-    <comment>machine 64fbffb7</comment>
-  </data>
-  <data name="LoadFailureToast_DamagedBody" xml:space="preserve">
-    <value>Filen är skadad eller har inte det format som namnet antyder. Välj Kopiera detaljer för att få den tekniska orsaken.</value>
-    <comment>machine 489f8117</comment>
   </data>
   <data name="LoadFailureToast_CopyDetails" xml:space="preserve">
     <value>Kopiera detaljer</value>
@@ -10103,18 +10075,6 @@
     <value>{0} tidsplan stämmer inte längre med rutten och utelämnas.</value>
     <comment>machine eead46f4</comment>
   </data>
-  <data name="Import_NotARoute" xml:space="preserve">
-    <value>Den här filen är inte en RTZ- eller S-421-rutt.</value>
-    <comment>machine 80a281fc</comment>
-  </data>
-  <data name="Import_UnsupportedVersionFormat" xml:space="preserve">
-    <value>{0} {1} stöds inte ännu.</value>
-    <comment>machine 44f6cf53</comment>
-  </data>
-  <data name="Import_TooFewWaypoints" xml:space="preserve">
-    <value>Rutten har färre än två waypoints.</value>
-    <comment>machine 427865f9</comment>
-  </data>
   <data name="Copy_NameFormat" xml:space="preserve">
     <value>{0} (kopia)</value>
     <comment>machine c242571e</comment>
@@ -13519,14 +13479,6 @@
   <data name="ChartReference_Condition_Off" xml:space="preserve">
     <value>{0} är av</value>
     <comment>machine b555a106</comment>
-  </data>
-  <data name="Catalogues_Refused_NotFound" xml:space="preserve">
-    <value>Filen eller mappen finns inte.</value>
-    <comment>machine 8cc4723b</comment>
-  </data>
-  <data name="Catalogues_Refused_CantRead" xml:space="preserve">
-    <value>Det går inte att läsa filen eller mappen: {0}</value>
-    <comment>machine 189bb288</comment>
   </data>
   <data name="Catalogues_Refused_NoPortrayalXmlInFolder" xml:space="preserve">
     <value>Det finns ingen portrayal_catalogue.xml i den här mappen.</value>

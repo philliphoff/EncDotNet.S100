@@ -809,12 +809,12 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
     {
         if (format == OutputFormat.Json)
         {
-            EmitJsonError(output, label.ToLowerInvariant().Replace(' ', '-'), ex.Message);
+            EmitJsonError(output, label.ToLowerInvariant().Replace(' ', '-'), CodedError.From(ex).ToString());
             return;
         }
 
         var colour = warning ? "yellow" : "red";
-        output.Console.MarkupLineInterpolated($"[{colour}]{label}:[/] {ex.Message}");
+        output.Console.MarkupLineInterpolated($"[{colour}]{label}:[/] {CodedError.From(ex)}");
         if (debug)
             output.Console.WriteException(ex);
     }

@@ -18,16 +18,19 @@ internal sealed class RouteExchangeFooterViewModel : ViewModelBase
     private readonly RoutesService _routes;
     private readonly RouteExchangeService _exchange;
     private readonly IRouteDialogs _dialogs;
+    private readonly IUrlOpener _urls;
 
-    /// <summary>Creates the footer over the routes, the exchange service and the dialogs.</summary>
-    public RouteExchangeFooterViewModel(RoutesService routes, RouteExchangeService exchange, IRouteDialogs dialogs)
+    /// <summary>Creates the footer over the routes, the exchange service, the dialogs and what opens an error's help page.</summary>
+    public RouteExchangeFooterViewModel(RoutesService routes, RouteExchangeService exchange, IRouteDialogs dialogs, IUrlOpener urls)
     {
         ArgumentNullException.ThrowIfNull(routes);
         ArgumentNullException.ThrowIfNull(exchange);
         ArgumentNullException.ThrowIfNull(dialogs);
+        ArgumentNullException.ThrowIfNull(urls);
         _routes = routes;
         _exchange = exchange;
         _dialogs = dialogs;
+        _urls = urls;
 
         ImportRouteCommand = new AsyncRelayCommand(ImportRouteAsync);
         CopyToEditCommand = new RelayCommand<RouteRowViewModel>(
@@ -111,7 +114,8 @@ internal sealed class RouteExchangeFooterViewModel : ViewModelBase
         var result = await _exchange.ImportAsync(path);
         if (result.Route is null)
         {
-            _dialogs.Show(new RouteImportErrorDialogViewModel(Strings.ImportError_Title, result.Error ?? Strings.Import_NotARoute, d => _dialogs.Close(d)), 420);
+            var help = result.Code is { } code ? new ErrorHelp(code, _urls) : null;
+            _dialogs.Show(new RouteImportErrorDialogViewModel(Strings.ImportError_Title, result.Error!, help, d => _dialogs.Close(d)), 420);
             return;
         }
         Imported?.Invoke(this, EventArgs.Empty);
@@ -129,6 +133,6 @@ internal sealed class RouteExchangeFooterViewModel : ViewModelBase
     {
         if (route is not { Waypoints.Count: >= 2 })
             return;
-        _dialogs.Show(new RouteExportDialogViewModel(_exchange, route, _dialogs, d => _dialogs.Close(d)), 500);
+        _dialogs.Show(new RouteExportDialogViewModel(_exchange, route, _dialogs, _urls, d => _dialogs.Close(d)), 500);
     }
 }

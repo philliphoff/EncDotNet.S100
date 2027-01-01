@@ -6,6 +6,7 @@ using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.Pipelines.Portrayal;
 using EncDotNet.S100.Viewer.Resources;
@@ -1105,10 +1106,11 @@ public partial class MainWindow : ShadUI.Window, IMapPaneHost
         }
         catch (Exception ex)
         {
+            var error = CodedError.From(ex);
             _viewModel.DatasetOpening.EndExchangeSetLoad(new Services.ExchangeSetOpenResult
             {
                 SourcePath = sourcePath,
-                FailureMessage = ex.Message,
+                FailureMessage = error.ToString(),
             });
 
             // OpenAsync handles its own failures and drives the
@@ -1120,8 +1122,9 @@ public partial class MainWindow : ShadUI.Window, IMapPaneHost
                 notification.SetActions();
                 notification.Update(
                     title: Strings.Toast_ExchangeSetFailed,
-                    message: ex.Message,
+                    message: Services.ErrorText.WithDetail(error),
                     severity: NotificationSeverity.Error);
+                notification.SetErrorCode(error.Code);
                 notification.ScheduleAutoDismiss(
                     NotificationService.DefaultDelayFor(NotificationSeverity.Error));
             }

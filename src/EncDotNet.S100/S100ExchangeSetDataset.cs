@@ -1,3 +1,4 @@
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.ExchangeSets;
 
@@ -80,7 +81,8 @@ public sealed class S100ExchangeSetDataset
             ?? await DatasetPipelineFactory
                 .DetectProductSpecFromSourceAsync(source, relativePath, cancellationToken)
                 .ConfigureAwait(false)
-            ?? throw new NotSupportedException(
+            ?? throw new UnrecognizedDatasetException(
+                relativePath,
                 $"Could not determine the S-100 product specification of '{relativePath}' " +
                 $"(declared: '{Metadata.ProductSpecification?.ProductIdentifier ?? Metadata.ProductSpecification?.Name ?? "none"}').");
 

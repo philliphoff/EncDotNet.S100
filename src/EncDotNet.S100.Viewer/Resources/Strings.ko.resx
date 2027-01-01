@@ -2136,10 +2136,6 @@
     <value>야간</value>
     <comment>machine 4e9f8db8</comment>
   </data>
-  <data name="Status_UnrecognizedFileType" xml:space="preserve">
-    <value>인식할 수 없는 파일 형식: {0}</value>
-    <comment>machine 006faa48</comment>
-  </data>
   <data name="Status_UnrecognizedDataset" xml:space="preserve">
     <value>{0}을(를) 열 수 없습니다. {1}</value>
     <comment>machine 62259da5</comment>
@@ -2176,21 +2172,9 @@
     <value>교환 세트 {0}을(를) 열지 못했습니다: {1}</value>
     <comment>machine 7693102e</comment>
   </data>
-  <data name="Status_ExchangeSetCatalogNotFound" xml:space="preserve">
-    <value>{0}에 CATALOG.XML이 없습니다.</value>
-    <comment>machine 670985b1</comment>
-  </data>
   <data name="Status_ExchangeSetOnlyWithdrawals" xml:space="preserve">
     <value>{0}의 모든 데이터셋이 취소되어 표시할 항목이 없습니다.</value>
     <comment>machine 39c9061b</comment>
-  </data>
-  <data name="Status_S57ExchangeSetNoCells" xml:space="preserve">
-    <value>S-57 교환 세트 {0}에 표시할 수 있는 셀이 없습니다.</value>
-    <comment>machine 9bb1b83c</comment>
-  </data>
-  <data name="Status_LooseCellFolderNoCells" xml:space="preserve">
-    <value>{0}에 표시할 수 있는 ENC 셀이 없습니다.</value>
-    <comment>machine bccb4b43</comment>
   </data>
   <data name="Status_ExchangeSetUnsupportedSpec" xml:space="preserve">
     <value>{0} 건너뜀: 지원되지 않는 제품 사양 '{1}'.</value>
@@ -3507,18 +3491,6 @@
   <data name="Toast_DatasetErrorTitle" xml:space="preserve">
     <value>{0}을(를) 불러올 수 없음</value>
     <comment>machine e862f407</comment>
-  </data>
-  <data name="LoadFailureToast_NotSupportedBody" xml:space="preserve">
-    <value>{0} 데이터셋이 아직 지원되지 않는 {1}을(를) 사용합니다.</value>
-    <comment>machine be0a4d24</comment>
-  </data>
-  <data name="LoadFailureToast_SchemaBody" xml:space="preserve">
-    <value>이 {0} 파일은 '{2}'에 '{1}'이(가) 없거나 유효하지 않습니다.</value>
-    <comment>machine 64fbffb7</comment>
-  </data>
-  <data name="LoadFailureToast_DamagedBody" xml:space="preserve">
-    <value>파일이 손상되었거나 이름이 나타내는 형식이 아닙니다. 기술적인 원인은 '세부 정보 복사'로 확인할 수 있습니다.</value>
-    <comment>machine 489f8117</comment>
   </data>
   <data name="LoadFailureToast_CopyDetails" xml:space="preserve">
     <value>세부 정보 복사</value>
@@ -9694,18 +9666,6 @@
     <value>일정 {0}개가 더 이상 항로와 일치하지 않아 제외됩니다.</value>
     <comment>machine 57d1acc3</comment>
   </data>
-  <data name="Import_NotARoute" xml:space="preserve">
-    <value>이 파일은 RTZ 또는 S-421 항로가 아닙니다.</value>
-    <comment>machine 80a281fc</comment>
-  </data>
-  <data name="Import_UnsupportedVersionFormat" xml:space="preserve">
-    <value>{0} {1}은(는) 아직 지원되지 않습니다.</value>
-    <comment>machine 44f6cf53</comment>
-  </data>
-  <data name="Import_TooFewWaypoints" xml:space="preserve">
-    <value>항로의 변침점이 2개 미만입니다.</value>
-    <comment>machine 427865f9</comment>
-  </data>
   <data name="Copy_NameFormat" xml:space="preserve">
     <value>{0} (사본)</value>
     <comment>machine c242571e</comment>
@@ -12966,14 +12926,6 @@
   <data name="ChartReference_Condition_Off" xml:space="preserve">
     <value>{0} 꺼짐</value>
     <comment>machine b555a106</comment>
-  </data>
-  <data name="Catalogues_Refused_NotFound" xml:space="preserve">
-    <value>파일 또는 폴더가 없습니다.</value>
-    <comment>machine 8cc4723b</comment>
-  </data>
-  <data name="Catalogues_Refused_CantRead" xml:space="preserve">
-    <value>읽을 수 없습니다: {0}</value>
-    <comment>machine 189bb288</comment>
   </data>
   <data name="Catalogues_Refused_NoPortrayalXmlInFolder" xml:space="preserve">
     <value>이 폴더에 portrayal_catalogue.xml이 없습니다.</value>

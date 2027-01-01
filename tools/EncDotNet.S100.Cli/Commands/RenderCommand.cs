@@ -857,7 +857,7 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
         switch (ex)
         {
             case NotSupportedException:
-                AnsiConsole.MarkupLineInterpolated($"[red]Not supported:[/] {ex.Message}");
+                AnsiConsole.MarkupLineInterpolated($"[red]Not supported:[/] {CodedError.From(ex)}");
                 if (debug) AnsiConsole.WriteException(ex);
                 return 4;
 
@@ -866,17 +866,17 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
             // derive from NotSupportedException, so it
             // needs its own case to avoid the generic exit-1 path. See issue #253.
             case S100DatasetNotSupportedException:
-                AnsiConsole.MarkupLineInterpolated($"[red]Not supported:[/] {ex.Message}");
+                AnsiConsole.MarkupLineInterpolated($"[red]Not supported:[/] {CodedError.From(ex)}");
                 if (debug) AnsiConsole.WriteException(ex);
                 return 4;
 
             case S100DatasetSchemaException:
-                AnsiConsole.MarkupLineInterpolated($"[yellow]Non-conforming dataset:[/] {ex.Message}");
+                AnsiConsole.MarkupLineInterpolated($"[yellow]Non-conforming dataset:[/] {CodedError.From(ex)}");
                 if (debug) AnsiConsole.WriteException(ex);
                 return 5;
 
             default:
-                AnsiConsole.MarkupLineInterpolated($"[red]Error:[/] {ex.Message}");
+                AnsiConsole.MarkupLineInterpolated($"[red]Error:[/] {CodedError.From(ex)}");
                 if (debug) AnsiConsole.WriteException(ex);
                 return 1;
         }

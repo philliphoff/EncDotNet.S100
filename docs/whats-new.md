@@ -6,6 +6,12 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **Error codes for files.** When a file can't be opened or saved, SoundCharts
+  now says why in its own language, with a code and a **Help** link. `s100` and
+  the logs give the same code. Files have `SND1001` to `SND1013`, and anything
+  unexpected is `SND9001`. See [Error codes](error-codes.md). In the libraries,
+  `CodedError.From` gives any exception a code, and a file that no product
+  recognises throws `UnrecognizedDatasetException`.
 - **Error codes for protected data.** When a permit or a protected dataset can't
   be used, SoundCharts, `s100` and the logs give a code from `SND2101` to
   `SND2109` that's the same in every language. In SoundCharts it has a **Help**

@@ -57,7 +57,7 @@ public sealed class UnrecognizedHdf5MessageTests : IDisposable
         var (exit, stdout) = RunCapturingAnsiConsole(["info", path]);
 
         Assert.Equal(2, exit);
-        Assert.Contains($"Could not detect an S-100 product specification for: {path}", stdout);
+        Assert.Contains($"SND1008: Could not detect an S-100 product specification for: {path}", stdout);
         Assert.Contains(Reason, stdout);
     }
 
@@ -83,7 +83,7 @@ public sealed class UnrecognizedHdf5MessageTests : IDisposable
         using var doc = JsonDocument.Parse(stdout);
         Assert.Equal("spec-not-detected", doc.RootElement.GetProperty("error").GetString());
         Assert.Equal(
-            $"Could not detect an S-100 product specification for: {path}. {Reason}",
+            $"SND1008: Could not detect an S-100 product specification for: {path}. {Reason}",
             doc.RootElement.GetProperty("message").GetString());
     }
 
@@ -103,7 +103,7 @@ public sealed class UnrecognizedHdf5MessageTests : IDisposable
             Console.SetError(original);
         }
 
-        Assert.Contains($"Skipped unsupported dataset (no known product specification): {path}. {Reason}", stderr.ToString());
+        Assert.Contains($"Skipped unsupported dataset (no known product specification, SND1008): {path}. {Reason}", stderr.ToString());
     }
 
     [Fact]

@@ -1,4 +1,5 @@
 using EncDotNet.S100.Collections;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Viewer.Library;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services.Notifications;
@@ -52,7 +53,8 @@ internal sealed class LibraryRouteOpener
         {
             _notifications?.Create(Strings.Library_OpenAsRoute)
                 .WithSeverity(NotificationSeverity.Warning)
-                .WithContent(warning ?? Strings.Import_NotARoute)
+                .WithContent(warning ?? ErrorText.Of(FileErrors.RouteUnrecognized))
+                .WithErrorCode(FileErrors.RouteUnrecognized)
                 .Show();
             return null;
         }

@@ -1,4 +1,5 @@
 using System.Text;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.S421;
 using EncDotNet.S100.Datasets.S421.DataModel;
@@ -57,11 +58,11 @@ internal static class RouteFileReader
     public static RouteFile Read(string path)
     {
         if (!File.Exists(path))
-            throw new RouteFileException($"Route file not found: {path}");
+            throw new RouteFileException($"{FileErrors.NotFound}: Route file not found: {path}");
 
         var route = RtzVersions.Sniff(Head(path)) is { } version ? ReadRtz(path, version) : ReadS421(path);
         if (route.Waypoints.Count < 2)
-            throw new RouteFileException($"The route in {path} has fewer than two waypoints.");
+            throw new RouteFileException($"{FileErrors.RouteTooShort}: The route in {path} has fewer than two waypoints.");
         return route;
     }
 
@@ -76,7 +77,7 @@ internal static class RouteFileReader
     private static RouteFile ReadRtz(string path, string version)
     {
         if (!RtzVersions.IsSupported(version))
-            throw new RouteFileException($"RTZ {version} isn't supported (supported: {string.Join(", ", RtzVersions.Supported)}).");
+            throw new RouteFileException($"{FileErrors.RouteVersionNotSupported}: RTZ {version} isn't supported (supported: {string.Join(", ", RtzVersions.Supported)}).");
 
         RtzRoute rtz;
         try
@@ -85,7 +86,7 @@ internal static class RouteFileReader
         }
         catch (Exception ex) when (ex is FormatException or System.Xml.XmlException or IOException)
         {
-            throw new RouteFileException($"Not a readable RTZ route: {ex.Message}", ex);
+            throw new RouteFileException($"{FileErrors.RouteUnrecognized}: Not a readable RTZ route: {ex.Message}", ex);
         }
 
         return new RouteFile(
@@ -111,7 +112,7 @@ internal static class RouteFileReader
         }
         catch (Exception ex) when (ex is InvalidOperationException or InvalidDataException or IOException or System.Xml.XmlException or FormatException)
         {
-            throw new RouteFileException($"Not an RTZ or S-421 route: {ex.Message}", ex);
+            throw new RouteFileException($"{FileErrors.RouteUnrecognized}: Not an RTZ or S-421 route: {ex.Message}", ex);
         }
 
         return new RouteFile(

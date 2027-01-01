@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <data name="SND1001" xml:space="preserve">
+    <value>文件或文件夹不存在。</value>
+    <comment>machine 8cc4723b</comment>
+  </data>
+  <data name="SND1005" xml:space="preserve">
+    <value>此{0}文件在“{2}”处缺少“{1}”或其无效。</value>
+    <comment>machine 64fbffb7</comment>
+  </data>
+  <data name="SND1006" xml:space="preserve">
+    <value>{0}数据集使用了{1}，目前尚不支持。</value>
+    <comment>machine be0a4d24</comment>
+  </data>
+  <data name="SND1008" xml:space="preserve">
+    <value>无法识别的文件类型：{0}</value>
+    <comment>machine 006faa48</comment>
+  </data>
+  <data name="SND1009" xml:space="preserve">
+    <value>在{0}中未找到CATALOG.XML。</value>
+    <comment>machine 670985b1</comment>
+  </data>
+  <data name="SND1010" xml:space="preserve">
+    <value>在{0}中未找到可绘制的ENC海图单元。</value>
+    <comment>machine bccb4b43</comment>
+  </data>
+  <data name="SND1011" xml:space="preserve">
+    <value>此文件不是RTZ或S-421航线。</value>
+    <comment>machine 80a281fc</comment>
+  </data>
+  <data name="SND1012" xml:space="preserve">
+    <value>暂不支持{0} {1}。</value>
+    <comment>machine 44f6cf53</comment>
+  </data>
+  <data name="SND1013" xml:space="preserve">
+    <value>航线的航路点少于两个。</value>
+    <comment>machine 427865f9</comment>
+  </data>
+</root>

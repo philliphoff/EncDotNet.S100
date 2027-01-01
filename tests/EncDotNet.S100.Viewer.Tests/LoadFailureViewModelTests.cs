@@ -1,6 +1,6 @@
+using EncDotNet.S100.Core;
 using EncDotNet.S100.ExchangeSets.Protection;
 using EncDotNet.S100.Hdf5;
-using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services;
 
 namespace EncDotNet.S100.Viewer.Tests;
@@ -32,10 +32,8 @@ public class LoadFailureViewModelTests
 
         var vm = LoadFailureViewModel.FromException("My Dataset", "/tmp/test.h5", ex);
 
-        var expected = string.Format(
-            Strings.LoadFailureToast_SchemaBody,
-            "S-104", "values", "/WaterLevel/WaterLevel.01");
-        Assert.Equal(expected, vm.PrimaryMessage);
+        Assert.Equal("This S-104 file is missing or has an invalid 'values' at '/WaterLevel/WaterLevel.01'.", vm.PrimaryMessage);
+        Assert.Same(FileErrors.SchemaInvalid, vm.ErrorCode);
     }
 
     [Fact]
@@ -50,20 +48,31 @@ public class LoadFailureViewModelTests
 
         var vm = LoadFailureViewModel.FromException("My Dataset", "/tmp/test.h5", ex);
 
-        var expected = string.Format(
-            Strings.LoadFailureToast_NotSupportedBody,
-            "S-104", "data coding format 8 (time series at fixed stations)");
-        Assert.Equal(expected, vm.PrimaryMessage);
+        Assert.Equal("S-104 dataset uses data coding format 8 (time series at fixed stations), which is not yet supported.", vm.PrimaryMessage);
+        Assert.Same(FileErrors.FeatureNotSupported, vm.ErrorCode);
     }
 
     [Fact]
-    public void FromException_Generic_UsesExceptionMessage()
+    public void An_unexpected_error_says_so_with_the_technical_reason()
     {
         var ex = new InvalidOperationException("Some other failure.");
 
         var vm = LoadFailureViewModel.FromException("My Dataset", "/tmp/test.dat", ex);
 
-        Assert.Equal("Some other failure.", vm.PrimaryMessage);
+        Assert.Equal("Something unexpected went wrong. Technical reason: Some other failure.", vm.PrimaryMessage);
+        Assert.Same(FileErrors.Unexpected, vm.ErrorCode);
+        Assert.Contains("SND9001: Some other failure.", vm.Details, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_damaged_file_keeps_the_readers_reason_in_the_details()
+    {
+        var failure = LoadFailureViewModel.FromException(
+            "US5GARBG.000", "/charts/US5GARBG.000", new InvalidDataException("Invalid numeric character '\u000B' at position 0."));
+
+        Assert.Equal("The file is damaged or isn't in the format its name suggests.", failure.PrimaryMessage);
+        Assert.Same(FileErrors.Damaged, failure.ErrorCode);
+        Assert.Contains("(Invalid numeric character 'U+000B' at position 0.)", failure.Details, StringComparison.Ordinal);
     }
 
     [Fact]

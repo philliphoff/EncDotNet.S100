@@ -2212,10 +2212,6 @@
     <value>Yö</value>
     <comment>machine 4e9f8db8</comment>
   </data>
-  <data name="Status_UnrecognizedFileType" xml:space="preserve">
-    <value>Tuntematon tiedostotyyppi: {0}</value>
-    <comment>machine 006faa48</comment>
-  </data>
   <data name="Status_UnrecognizedDataset" xml:space="preserve">
     <value>Tiedostoa {0} ei voitu avata. {1}</value>
     <comment>machine 62259da5</comment>
@@ -2264,21 +2260,9 @@
     <value>Siirtoaineiston {0} avaaminen epäonnistui: {1}</value>
     <comment>machine 7693102e</comment>
   </data>
-  <data name="Status_ExchangeSetCatalogNotFound" xml:space="preserve">
-    <value>CATALOG.XML-tiedostoa ei löytynyt sijainnista {0}.</value>
-    <comment>machine 670985b1</comment>
-  </data>
   <data name="Status_ExchangeSetOnlyWithdrawals" xml:space="preserve">
     <value>Siirtoaineiston {0} kaikki tietoaineistot on peruutettu, joten näytettävää ei ole.</value>
     <comment>machine 39c9061b</comment>
-  </data>
-  <data name="Status_S57ExchangeSetNoCells" xml:space="preserve">
-    <value>S-57-siirtoaineistosta {0} ei löytynyt piirrettäviä karttasoluja.</value>
-    <comment>machine 9bb1b83c</comment>
-  </data>
-  <data name="Status_LooseCellFolderNoCells" xml:space="preserve">
-    <value>Kansiosta {0} ei löytynyt piirrettäviä ENC-karttasoluja.</value>
-    <comment>machine bccb4b43</comment>
   </data>
   <data name="Status_ExchangeSetUnsupportedSpec" xml:space="preserve">
     <value>Ohitettiin {0}: tuotemäärittelyä ”{1}” ei tueta.</value>
@@ -3635,18 +3619,6 @@
   <data name="Toast_DatasetErrorTitle" xml:space="preserve">
     <value>Lataus epäonnistui: {0}</value>
     <comment>machine e862f407</comment>
-  </data>
-  <data name="LoadFailureToast_NotSupportedBody" xml:space="preserve">
-    <value>{0}-tietoaineisto käyttää ominaisuutta, jota ei vielä tueta: {1}.</value>
-    <comment>machine be0a4d24</comment>
-  </data>
-  <data name="LoadFailureToast_SchemaBody" xml:space="preserve">
-    <value>Tästä {0}-tiedostosta puuttuu ”{1}” tai se on virheellinen sijainnissa ”{2}”.</value>
-    <comment>machine 64fbffb7</comment>
-  </data>
-  <data name="LoadFailureToast_DamagedBody" xml:space="preserve">
-    <value>Tiedosto on vioittunut tai se ei ole nimensä mukaisessa muodossa. Tekninen syy sisältyy tietoihin, jotka saat valitsemalla Kopioi tiedot.</value>
-    <comment>machine 489f8117</comment>
   </data>
   <data name="LoadFailureToast_CopyDetails" xml:space="preserve">
     <value>Kopioi tiedot</value>
@@ -10103,18 +10075,6 @@
     <value>{0} aikataulu ei enää vastaa reittiä, joten se jätetään pois.</value>
     <comment>machine eead46f4</comment>
   </data>
-  <data name="Import_NotARoute" xml:space="preserve">
-    <value>Tämä tiedosto ei ole RTZ- tai S-421-reitti.</value>
-    <comment>machine 80a281fc</comment>
-  </data>
-  <data name="Import_UnsupportedVersionFormat" xml:space="preserve">
-    <value>{0} {1} ei ole vielä tuettu.</value>
-    <comment>machine 44f6cf53</comment>
-  </data>
-  <data name="Import_TooFewWaypoints" xml:space="preserve">
-    <value>Reitillä on alle kaksi reittipistettä.</value>
-    <comment>machine 427865f9</comment>
-  </data>
   <data name="Copy_NameFormat" xml:space="preserve">
     <value>{0} (kopio)</value>
     <comment>machine c242571e</comment>
@@ -13519,14 +13479,6 @@
   <data name="ChartReference_Condition_Off" xml:space="preserve">
     <value>{0}: pois käytöstä</value>
     <comment>machine b555a106</comment>
-  </data>
-  <data name="Catalogues_Refused_NotFound" xml:space="preserve">
-    <value>Tiedostoa tai kansiota ei ole.</value>
-    <comment>machine 8cc4723b</comment>
-  </data>
-  <data name="Catalogues_Refused_CantRead" xml:space="preserve">
-    <value>Lukeminen ei onnistu: {0}</value>
-    <comment>machine 189bb288</comment>
   </data>
   <data name="Catalogues_Refused_NoPortrayalXmlInFolder" xml:space="preserve">
     <value>Tässä kansiossa ei ole tiedostoa portrayal_catalogue.xml.</value>

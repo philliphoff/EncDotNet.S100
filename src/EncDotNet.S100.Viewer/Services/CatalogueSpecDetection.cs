@@ -45,21 +45,21 @@ internal static class CatalogueSpecDetection
     public static CatalogueDetectionResult Detect(string path)
     {
         if (string.IsNullOrWhiteSpace(path))
-            return CatalogueDetectionResult.Refused(Strings.Catalogues_Refused_NotFound);
+            return CatalogueDetectionResult.Refused(ErrorText.WithCode(new CodedError(FileErrors.NotFound)));
 
         try
         {
             if (Directory.Exists(path))
                 return DetectFolder(path);
             if (!File.Exists(path))
-                return CatalogueDetectionResult.Refused(Strings.Catalogues_Refused_NotFound);
+                return CatalogueDetectionResult.Refused(ErrorText.WithCode(new CodedError(FileErrors.NotFound)));
             if (IsZip(path))
                 return DetectZip(path);
             return DetectXmlFile(path);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return CatalogueDetectionResult.Refused(string.Format(Strings.Catalogues_Refused_CantRead, ex.Message));
+            return CatalogueDetectionResult.Refused(ErrorText.WithCode(CodedError.From(ex)));
         }
     }
 
@@ -95,7 +95,7 @@ internal static class CatalogueSpecDetection
         }
         catch (InvalidDataException ex)
         {
-            return CatalogueDetectionResult.Refused(string.Format(Strings.Catalogues_Refused_CantRead, ex.Message));
+            return CatalogueDetectionResult.Refused(ErrorText.WithCode(CodedError.From(ex)));
         }
 
         using (archive)
@@ -129,7 +129,7 @@ internal static class CatalogueSpecDetection
         }
         catch (XmlException ex)
         {
-            return CatalogueDetectionResult.Refused(string.Format(Strings.Catalogues_Refused_NotXml, ex.Message));
+            return CatalogueDetectionResult.Refused(ErrorText.WithCode(string.Format(Strings.Catalogues_Refused_NotXml, ex.Message), FileErrors.Damaged));
         }
 
         if (root == PortrayalCatalogueRoot)
@@ -152,7 +152,7 @@ internal static class CatalogueSpecDetection
         }
         catch (Exception ex) when (ex is XmlException or InvalidOperationException or FormatException)
         {
-            return CatalogueDetectionResult.Refused(string.Format(Strings.Catalogues_Refused_BadFeatureCatalogue, ex.Message));
+            return CatalogueDetectionResult.Refused(ErrorText.WithCode(string.Format(Strings.Catalogues_Refused_BadFeatureCatalogue, ex.Message), FileErrors.Damaged));
         }
 
         var spec = FeatureCatalogueSpec(catalogue);
@@ -177,7 +177,7 @@ internal static class CatalogueSpecDetection
         }
         catch (XmlException ex)
         {
-            return CatalogueDetectionResult.Refused(string.Format(Strings.Catalogues_Refused_BadPortrayalCatalogue, ex.Message));
+            return CatalogueDetectionResult.Refused(ErrorText.WithCode(string.Format(Strings.Catalogues_Refused_BadPortrayalCatalogue, ex.Message), FileErrors.Damaged));
         }
 
         if (!SpecName.TryNormalize(catalogue.ProductId, out var spec) || SpecName.IsNonS100Format(spec))

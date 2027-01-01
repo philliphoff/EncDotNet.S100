@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <data name="SND1001" xml:space="preserve">
+    <value>The file or folder doesn't exist.</value>
+    <comment>Error when opening a file or folder.</comment>
+  </data>
+  <data name="SND1002" xml:space="preserve">
+    <value>There's no permission to read or write the file.</value>
+    <comment>Error when opening or saving a file: the operating system refuses it. Here "permission" isn't a chart permit.</comment>
+  </data>
+  <data name="SND1003" xml:space="preserve">
+    <value>The file couldn't be read or written.</value>
+    <comment>Error when opening or saving a file, e.g. a full disk or another app using the file. A technical reason can follow.</comment>
+  </data>
+  <data name="SND1004" xml:space="preserve">
+    <value>The file is damaged or isn't in the format its name suggests.</value>
+    <comment>Error when opening a file with bytes its format doesn't allow: a corrupt or cut-off file, or one that was renamed.</comment>
+  </data>
+  <data name="SND1005" xml:space="preserve">
+    <value>This {0} file is missing or has an invalid '{1}' at '{2}'.</value>
+    <comment>Error when opening a dataset. {0}: product code, e.g. "S-104"; {1}: attribute or dataset name; {2}: HDF5 group path.</comment>
+  </data>
+  <data name="SND1006" xml:space="preserve">
+    <value>{0} dataset uses {1}, which is not yet supported.</value>
+    <comment>Error when opening a dataset. {0}: product code, e.g. "S-104"; {1}: what isn't supported, in English, e.g. "data coding format 8".</comment>
+  </data>
+  <data name="SND1007" xml:space="preserve">
+    <value>This uses something that isn't supported yet.</value>
+    <comment>Error when opening a file. A technical reason can follow.</comment>
+  </data>
+  <data name="SND1008" xml:space="preserve">
+    <value>Unrecognized file type: {0}</value>
+    <comment>Warning when a file can't be opened. {0}: the file's extension, e.g. ".xyz".</comment>
+  </data>
+  <data name="SND1009" xml:space="preserve">
+    <value>No CATALOG.XML found in {0}.</value>
+    <comment>Warning when opening an exchange set. {0}: path of the folder or ZIP file. CATALOG.XML is a file name.</comment>
+  </data>
+  <data name="SND1010" xml:space="preserve">
+    <value>No renderable cells found in {0}.</value>
+    <comment>Warning when a folder or an S-57 exchange set has no charts that can be drawn. {0}: path.</comment>
+  </data>
+  <data name="SND1011" xml:space="preserve">
+    <value>This file isn't an RTZ or S-421 route.</value>
+    <comment>Error when importing a route file. RTZ and S-421 are route file formats.</comment>
+  </data>
+  <data name="SND1012" xml:space="preserve">
+    <value>{0} {1} isn't supported yet.</value>
+    <comment>Error when importing a route file. {0}: file format, e.g. "RTZ" or "S-421"; {1}: its version, e.g. "2.0".</comment>
+  </data>
+  <data name="SND1013" xml:space="preserve">
+    <value>The route has fewer than two waypoints.</value>
+    <comment>Error when importing a route file.</comment>
+  </data>
+  <data name="SND9001" xml:space="preserve">
+    <value>Something unexpected went wrong.</value>
+    <comment>Error that the app has no better explanation for. A technical reason in English can follow.</comment>
+  </data>
+</root>

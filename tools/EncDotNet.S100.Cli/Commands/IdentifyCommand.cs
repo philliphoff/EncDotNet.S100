@@ -269,7 +269,7 @@ internal sealed class IdentifyCommand : Command<IdentifyCommand.Settings>
         }
         catch (Exception ex)
         {
-            AnsiConsole.MarkupLineInterpolated($"[red]Error:[/] {ex.Message}");
+            AnsiConsole.MarkupLineInterpolated($"[red]Error:[/] {CodedError.From(ex)}");
             if (settings.Debug)
                 AnsiConsole.WriteException(ex);
             return 1;

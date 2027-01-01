@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using EncDotNet.S100.Cli.Infrastructure;
 using EncDotNet.S100.Cli.Infrastructure.Logging;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.S101;
 using EncDotNet.S100.Datasets.S57;
@@ -117,7 +118,7 @@ internal sealed class S57ConvertCommand : Command<S57ConvertCommandSettings>
         catch (NotSupportedException ex)
         {
             CliTelemetry.RecordException(activity, ex);
-            AnsiConsole.MarkupLineInterpolated($"[red]Not supported:[/] {ex.Message}");
+            AnsiConsole.MarkupLineInterpolated($"[red]Not supported:[/] {CodedError.From(ex)}");
             if (settings.Debug)
                 AnsiConsole.WriteException(ex);
             return 4;
@@ -125,7 +126,7 @@ internal sealed class S57ConvertCommand : Command<S57ConvertCommandSettings>
         catch (Exception ex)
         {
             CliTelemetry.RecordException(activity, ex);
-            AnsiConsole.MarkupLineInterpolated($"[red]Error:[/] {ex.Message}");
+            AnsiConsole.MarkupLineInterpolated($"[red]Error:[/] {CodedError.From(ex)}");
             if (settings.Debug)
                 AnsiConsole.WriteException(ex);
             return 1;

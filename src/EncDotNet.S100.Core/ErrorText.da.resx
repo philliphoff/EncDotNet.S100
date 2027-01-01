@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <data name="SND1001" xml:space="preserve">
+    <value>Filen eller mappen findes ikke.</value>
+    <comment>machine 8cc4723b</comment>
+  </data>
+  <data name="SND1005" xml:space="preserve">
+    <value>Denne {0}-fil mangler eller har en ugyldig '{1}' ved '{2}'.</value>
+    <comment>machine 64fbffb7</comment>
+  </data>
+  <data name="SND1006" xml:space="preserve">
+    <value>{0}-datasættet bruger {1}, som endnu ikke understøttes.</value>
+    <comment>machine be0a4d24</comment>
+  </data>
+  <data name="SND1008" xml:space="preserve">
+    <value>Ukendt filtype: {0}</value>
+    <comment>machine 006faa48</comment>
+  </data>
+  <data name="SND1009" xml:space="preserve">
+    <value>Ingen CATALOG.XML fundet i {0}.</value>
+    <comment>machine 670985b1</comment>
+  </data>
+  <data name="SND1010" xml:space="preserve">
+    <value>Ingen ENC-celler, der kan vises, fundet i {0}.</value>
+    <comment>machine bccb4b43</comment>
+  </data>
+  <data name="SND1011" xml:space="preserve">
+    <value>Denne fil er ikke en RTZ- eller S-421-rute.</value>
+    <comment>machine 80a281fc</comment>
+  </data>
+  <data name="SND1012" xml:space="preserve">
+    <value>{0} {1} understøttes ikke endnu.</value>
+    <comment>machine 44f6cf53</comment>
+  </data>
+  <data name="SND1013" xml:space="preserve">
+    <value>Ruten har færre end to waypoints.</value>
+    <comment>machine 427865f9</comment>
+  </data>
+</root>

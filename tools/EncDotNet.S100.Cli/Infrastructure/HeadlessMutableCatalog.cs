@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using EncDotNet.S100.Cli.Infrastructure.Logging;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.Pipelines.Catalog;
 using EncDotNet.S100.Datasets.Pipelines.Portrayal;
@@ -458,7 +459,7 @@ internal sealed class HeadlessMutableCatalog : IMutableDatasetCatalog, IDisposab
                 or InvalidOperationException or FormatException or NotSupportedException or CryptographicException
                 or ArgumentException or S100DatasetSchemaException)
             {
-                Skip($"Skipped unreadable dataset '{input.Path}': {ex.Message}");
+                Skip($"Skipped unreadable dataset '{input.Path}': {CodedError.From(ex)}");
                 _usedIds.Remove(id.Value);
                 continue;
             }
@@ -487,7 +488,7 @@ internal sealed class HeadlessMutableCatalog : IMutableDatasetCatalog, IDisposab
                 or InvalidOperationException or FormatException or NotSupportedException or CryptographicException
                 or S100DatasetSchemaException)
             {
-                Skip($"Skipped unreadable dataset '{input.Path}': {ex.Message}");
+                Skip($"Skipped unreadable dataset '{input.Path}': {CodedError.From(ex)}");
                 (processor as IDisposable)?.Dispose();
                 _usedIds.Remove(id.Value);
                 continue;

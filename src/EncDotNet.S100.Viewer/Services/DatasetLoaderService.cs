@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using Avalonia.Input.Platform;
 using EncDotNet.S100.Collections.Library;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Core.Scheduling;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.Pipelines.Interoperability;
@@ -721,7 +722,7 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapDepthAdj
         {
             _logger.LogError(ex,
                 "Could not load {Spec} dataset {Dataset} from {Path}: {Reason}",
-                spec, entry.DisplayName, entry.FilePath, LoadFailureClassifier.Describe(ex));
+                spec, entry.DisplayName, entry.FilePath, CodedError.From(ex));
             if (!fromExchangeSet)
             {
                 // Shape the notification around the innermost structured
@@ -1008,12 +1009,13 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapDepthAdj
         if (spec is null)
         {
             _logger.LogWarning(
-                "Could not open {Path}: the file type {Extension} is not a recognized S-100 dataset. {Reason}",
-                entry.FilePath, Path.GetExtension(entry.FilePath),
+                "{Code}: Could not open {Path}: the file type {Extension} is not a recognized S-100 dataset. {Reason}",
+                FileErrors.TypeUnrecognized, entry.FilePath, Path.GetExtension(entry.FilePath),
                 DatasetPipelineFactory.DescribeUnrecognizedDataset(entry.FilePath));
             _notifications.Create(Strings.Toast_Warning)
                 .WithSeverity(NotificationSeverity.Warning)
                 .WithContent(UnrecognizedFileMessage.For(entry.FilePath))
+                .WithErrorCode(FileErrors.TypeUnrecognized)
                 .Show();
         }
 

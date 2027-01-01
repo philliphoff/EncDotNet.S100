@@ -9,4 +9,7 @@ public interface ICodedException
 {
     /// <summary>What kind of error it is.</summary>
     ErrorCode ErrorCode { get; }
+
+    /// <summary>The values in the code's text, in order; none by default.</summary>
+    IReadOnlyList<object> ErrorValues => [];
 }

@@ -571,12 +571,28 @@ thread's culture. `GetMessage(culture)` returns the text in a language you ask
 for. An exception that has a code implements `ICodedException`, and its message
 starts with the code.
 
+`CodedError.From(exception)` gives any exception a code, including .NET's own
+such as `FileNotFoundException`. Use it where an app would show an exception's
+message:
+
+```csharp
+catch (Exception ex)
+{
+    var error = CodedError.From(ex);
+    logger.LogError(ex, "{Error}", error);                  // English, with the code
+    Show(error.Code.Id, error.GetMessage(language), error.Detail);
+}
+```
+
+`FileErrors` has the codes for files, and `Unexpected` for everything else.
+
 To add an error to a library:
 
 1. Take the next free number in its area: 1xxx for files, 2xxx for permits and
-   data protection, 3xxx for connections. Never reuse or renumber a code.
+   data protection, 3xxx for connections, 9xxx for anything else. Never reuse or renumber a code.
 2. Add the English sentence to the library's `ErrorText.resx`, named by the
-   code. The translation workflow adds the other languages.
+   code. It can have placeholders, which the exception's `ErrorValues` fill
+   in. The translation workflow adds the other languages.
 3. Define the `ErrorCode` beside the library's others, such as in
    `ProtectionErrors`.
 4. Describe its cause and fix in `docs/error-codes.md`. A test fails if the

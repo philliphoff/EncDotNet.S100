@@ -1,3 +1,4 @@
+using EncDotNet.S100.Core;
 namespace EncDotNet.S100.Viewer.Routing.Exchange;
 
 /// <summary>
@@ -114,21 +115,21 @@ public sealed record RouteCopyDescription(IReadOnlyList<string> Keeps, IReadOnly
 /// <param name="ScheduleCount">How many preserved schedules can go stale.</param>
 public sealed record RoutePreservedContent(string Format, object Model, int WaypointCount, int ScheduleCount);
 
-/// <summary>A file couldn't be read as a route; <see cref="Exception.Message"/> is the one line Import shows.</summary>
+/// <summary>A file couldn't be read as a route.</summary>
 public sealed class RouteImportException : Exception
 {
     /// <summary>Creates the exception.</summary>
-    /// <param name="message">The one-line, user-facing reason.</param>
-    /// <param name="code">A stable code: <c>not_a_route</c>, <c>unsupported_version</c> or <c>too_few_waypoints</c>.</param>
+    /// <param name="error">Why.</param>
     /// <param name="inner">The underlying failure, if any.</param>
-    public RouteImportException(string message, string code, Exception? inner = null)
-        : base(message, inner)
+    public RouteImportException(CodedError error, Exception? inner = null)
+        : base(error?.ToString(), inner)
     {
-        Code = code;
+        ArgumentNullException.ThrowIfNull(error);
+        Error = error;
     }
 
-    /// <summary>The stable code.</summary>
-    public string Code { get; }
+    /// <summary>Why, which Import shows in one line.</summary>
+    public CodedError Error { get; }
 }
 
 /// <summary>

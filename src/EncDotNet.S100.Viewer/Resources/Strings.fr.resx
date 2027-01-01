@@ -2212,10 +2212,6 @@
     <value>Nuit</value>
     <comment>machine 4e9f8db8</comment>
   </data>
-  <data name="Status_UnrecognizedFileType" xml:space="preserve">
-    <value>Type de fichier non reconnu : {0}</value>
-    <comment>machine 006faa48</comment>
-  </data>
   <data name="Status_UnrecognizedDataset" xml:space="preserve">
     <value>Impossible d’ouvrir {0}. {1}</value>
     <comment>machine 62259da5</comment>
@@ -2264,21 +2260,9 @@
     <value>Impossible d’ouvrir l’ensemble d’échange {0} : {1}</value>
     <comment>machine 7693102e</comment>
   </data>
-  <data name="Status_ExchangeSetCatalogNotFound" xml:space="preserve">
-    <value>Aucun fichier CATALOG.XML trouvé dans {0}.</value>
-    <comment>machine 670985b1</comment>
-  </data>
   <data name="Status_ExchangeSetOnlyWithdrawals" xml:space="preserve">
     <value>Tous les jeux de données de {0} sont annulés ; il n’y a donc rien à afficher.</value>
     <comment>machine 39c9061b</comment>
-  </data>
-  <data name="Status_S57ExchangeSetNoCells" xml:space="preserve">
-    <value>Aucune cellule affichable trouvée dans l’ensemble d’échange S-57 {0}.</value>
-    <comment>machine 9bb1b83c</comment>
-  </data>
-  <data name="Status_LooseCellFolderNoCells" xml:space="preserve">
-    <value>Aucune cellule ENC affichable trouvée dans {0}.</value>
-    <comment>machine bccb4b43</comment>
   </data>
   <data name="Status_ExchangeSetUnsupportedSpec" xml:space="preserve">
     <value>{0} ignoré : spécification de produit « {1} » non prise en charge.</value>
@@ -3635,18 +3619,6 @@
   <data name="Toast_DatasetErrorTitle" xml:space="preserve">
     <value>Impossible de charger {0}</value>
     <comment>machine e862f407</comment>
-  </data>
-  <data name="LoadFailureToast_NotSupportedBody" xml:space="preserve">
-    <value>Le jeu de données {0} utilise {1}, ce qui n’est pas encore pris en charge.</value>
-    <comment>machine be0a4d24</comment>
-  </data>
-  <data name="LoadFailureToast_SchemaBody" xml:space="preserve">
-    <value>Dans ce fichier {0}, « {1} » est absent ou non valide à l’emplacement « {2} ».</value>
-    <comment>machine 64fbffb7</comment>
-  </data>
-  <data name="LoadFailureToast_DamagedBody" xml:space="preserve">
-    <value>Le fichier est endommagé ou n’est pas au format que son nom suggère. « Copier les détails » fournit la raison technique.</value>
-    <comment>machine 489f8117</comment>
   </data>
   <data name="LoadFailureToast_CopyDetails" xml:space="preserve">
     <value>Copier les détails</value>
@@ -10103,18 +10075,6 @@
     <value>{0} horaires ne correspondent plus à l’itinéraire et sont exclus.</value>
     <comment>machine 57d1acc3</comment>
   </data>
-  <data name="Import_NotARoute" xml:space="preserve">
-    <value>Ce fichier n’est pas un itinéraire RTZ ou S-421.</value>
-    <comment>machine 80a281fc</comment>
-  </data>
-  <data name="Import_UnsupportedVersionFormat" xml:space="preserve">
-    <value>{0} {1} n’est pas encore pris en charge.</value>
-    <comment>machine 44f6cf53</comment>
-  </data>
-  <data name="Import_TooFewWaypoints" xml:space="preserve">
-    <value>L’itinéraire a moins de deux points de route.</value>
-    <comment>machine 427865f9</comment>
-  </data>
   <data name="Copy_NameFormat" xml:space="preserve">
     <value>{0} (copie)</value>
     <comment>machine c242571e</comment>
@@ -13519,14 +13479,6 @@
   <data name="ChartReference_Condition_Off" xml:space="preserve">
     <value>{0} : désactivé</value>
     <comment>machine b555a106</comment>
-  </data>
-  <data name="Catalogues_Refused_NotFound" xml:space="preserve">
-    <value>Le fichier ou le dossier n’existe pas.</value>
-    <comment>machine 8cc4723b</comment>
-  </data>
-  <data name="Catalogues_Refused_CantRead" xml:space="preserve">
-    <value>Lecture impossible : {0}</value>
-    <comment>machine 189bb288</comment>
   </data>
   <data name="Catalogues_Refused_NoPortrayalXmlInFolder" xml:space="preserve">
     <value>Ce dossier ne contient pas de fichier portrayal_catalogue.xml.</value>

@@ -2136,10 +2136,6 @@
     <value>夜间</value>
     <comment>machine 4e9f8db8</comment>
   </data>
-  <data name="Status_UnrecognizedFileType" xml:space="preserve">
-    <value>无法识别的文件类型：{0}</value>
-    <comment>machine 006faa48</comment>
-  </data>
   <data name="Status_UnrecognizedDataset" xml:space="preserve">
     <value>无法打开{0}。{1}</value>
     <comment>machine 62259da5</comment>
@@ -2176,21 +2172,9 @@
     <value>无法打开交换集{0}：{1}</value>
     <comment>machine 7693102e</comment>
   </data>
-  <data name="Status_ExchangeSetCatalogNotFound" xml:space="preserve">
-    <value>在{0}中未找到CATALOG.XML。</value>
-    <comment>machine 670985b1</comment>
-  </data>
   <data name="Status_ExchangeSetOnlyWithdrawals" xml:space="preserve">
     <value>{0}中的所有数据集均已取消，因此没有可显示的内容。</value>
     <comment>machine 39c9061b</comment>
-  </data>
-  <data name="Status_S57ExchangeSetNoCells" xml:space="preserve">
-    <value>在S-57交换集{0}中未找到可绘制的海图单元。</value>
-    <comment>machine 9bb1b83c</comment>
-  </data>
-  <data name="Status_LooseCellFolderNoCells" xml:space="preserve">
-    <value>在{0}中未找到可绘制的ENC海图单元。</value>
-    <comment>machine bccb4b43</comment>
   </data>
   <data name="Status_ExchangeSetUnsupportedSpec" xml:space="preserve">
     <value>已跳过{0}：不支持的产品规范“{1}”。</value>
@@ -3507,18 +3491,6 @@
   <data name="Toast_DatasetErrorTitle" xml:space="preserve">
     <value>无法加载{0}</value>
     <comment>machine e862f407</comment>
-  </data>
-  <data name="LoadFailureToast_NotSupportedBody" xml:space="preserve">
-    <value>{0}数据集使用了{1}，目前尚不支持。</value>
-    <comment>machine be0a4d24</comment>
-  </data>
-  <data name="LoadFailureToast_SchemaBody" xml:space="preserve">
-    <value>此{0}文件在“{2}”处缺少“{1}”或其无效。</value>
-    <comment>machine 64fbffb7</comment>
-  </data>
-  <data name="LoadFailureToast_DamagedBody" xml:space="preserve">
-    <value>文件已损坏，或其格式与文件名所示不符。技术原因可通过“复制详细信息”获取。</value>
-    <comment>machine 489f8117</comment>
   </data>
   <data name="LoadFailureToast_CopyDetails" xml:space="preserve">
     <value>复制详细信息</value>
@@ -9694,18 +9666,6 @@
     <value>{0}个时间表与航线不再匹配，不会导出。</value>
     <comment>machine 57d1acc3</comment>
   </data>
-  <data name="Import_NotARoute" xml:space="preserve">
-    <value>此文件不是RTZ或S-421航线。</value>
-    <comment>machine 80a281fc</comment>
-  </data>
-  <data name="Import_UnsupportedVersionFormat" xml:space="preserve">
-    <value>暂不支持{0} {1}。</value>
-    <comment>machine 44f6cf53</comment>
-  </data>
-  <data name="Import_TooFewWaypoints" xml:space="preserve">
-    <value>航线的航路点少于两个。</value>
-    <comment>machine 427865f9</comment>
-  </data>
   <data name="Copy_NameFormat" xml:space="preserve">
     <value>{0}（副本）</value>
     <comment>machine c242571e</comment>
@@ -12966,14 +12926,6 @@
   <data name="ChartReference_Condition_Off" xml:space="preserve">
     <value>{0}已关闭</value>
     <comment>machine b555a106</comment>
-  </data>
-  <data name="Catalogues_Refused_NotFound" xml:space="preserve">
-    <value>文件或文件夹不存在。</value>
-    <comment>machine 8cc4723b</comment>
-  </data>
-  <data name="Catalogues_Refused_CantRead" xml:space="preserve">
-    <value>无法读取：{0}</value>
-    <comment>machine 189bb288</comment>
   </data>
   <data name="Catalogues_Refused_NoPortrayalXmlInFolder" xml:space="preserve">
     <value>此文件夹中没有portrayal_catalogue.xml。</value>

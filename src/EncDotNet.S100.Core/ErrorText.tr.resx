@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <data name="SND1001" xml:space="preserve">
+    <value>Dosya veya klasör yok.</value>
+    <comment>machine 8cc4723b</comment>
+  </data>
+  <data name="SND1005" xml:space="preserve">
+    <value>Bu {0} dosyasında, “{2}” konumundaki “{1}” eksik veya geçersiz.</value>
+    <comment>machine 64fbffb7</comment>
+  </data>
+  <data name="SND1006" xml:space="preserve">
+    <value>{0} veri seti, henüz desteklenmeyen bir özellik kullanıyor: {1}.</value>
+    <comment>machine be0a4d24</comment>
+  </data>
+  <data name="SND1008" xml:space="preserve">
+    <value>Tanınmayan dosya türü: {0}</value>
+    <comment>machine 006faa48</comment>
+  </data>
+  <data name="SND1009" xml:space="preserve">
+    <value>CATALOG.XML bulunamadı: {0}.</value>
+    <comment>machine 670985b1</comment>
+  </data>
+  <data name="SND1010" xml:space="preserve">
+    <value>Görüntülenebilir ENC hücresi bulunamadı: {0}.</value>
+    <comment>machine bccb4b43</comment>
+  </data>
+  <data name="SND1011" xml:space="preserve">
+    <value>Bu dosya bir RTZ veya S-421 rotası değil.</value>
+    <comment>machine 80a281fc</comment>
+  </data>
+  <data name="SND1012" xml:space="preserve">
+    <value>{0} {1} henüz desteklenmiyor.</value>
+    <comment>machine 44f6cf53</comment>
+  </data>
+  <data name="SND1013" xml:space="preserve">
+    <value>Rotada ikiden az rota noktası var.</value>
+    <comment>machine 427865f9</comment>
+  </data>
+</root>

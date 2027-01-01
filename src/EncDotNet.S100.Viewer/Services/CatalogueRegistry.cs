@@ -494,7 +494,7 @@ internal sealed class CatalogueRegistry
         }
         catch (Exception ex)
         {
-            return ex.Message;
+            return ErrorText.WithCode(CodedError.From(ex));
         }
     }
 
@@ -523,7 +523,7 @@ internal sealed class CatalogueRegistry
             // The portrayal manager opens the catalogue eagerly; a broken one
             // throws here, before it owns the source.
             source.Dispose();
-            return ex.Message;
+            return ErrorText.WithCode(CodedError.From(ex));
         }
     }
 

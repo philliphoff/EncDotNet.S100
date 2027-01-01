@@ -1,6 +1,4 @@
 using EncDotNet.S100.Core;
-using EncDotNet.S100.Hdf5;
-using EncDotNet.S100.Viewer.Resources;
 
 namespace EncDotNet.S100.Viewer.Services;
 
@@ -13,7 +11,7 @@ namespace EncDotNet.S100.Viewer.Services;
 /// </summary>
 internal sealed class LoadFailureViewModel
 {
-    public LoadFailureViewModel(string primaryMessage, string details, ErrorCode? errorCode)
+    public LoadFailureViewModel(string primaryMessage, string details, ErrorCode errorCode)
     {
         ErrorCode = errorCode;
         PrimaryMessage = primaryMessage;
@@ -22,13 +20,13 @@ internal sealed class LoadFailureViewModel
 
     /// <summary>
     /// Short, localized one-line message shaped from the innermost
-    /// structured S-100 exception when present, otherwise the raw
-    /// exception message. Suitable for use as the toast content.
+    /// structured S-100 exception when present, otherwise from the kind
+    /// of exception. Suitable for use as the toast content.
     /// </summary>
     public string PrimaryMessage { get; }
 
-    /// <summary>The error's code, or <see langword="null"/> when it has none.</summary>
-    public ErrorCode? ErrorCode { get; }
+    /// <summary>The error's code, for its Help link.</summary>
+    public ErrorCode ErrorCode { get; }
 
     /// <summary>
     /// Full clipboard payload built from the outermost exception
@@ -55,37 +53,19 @@ internal sealed class LoadFailureViewModel
         ArgumentNullException.ThrowIfNull(filePath);
         ArgumentNullException.ThrowIfNull(originalException);
 
-        var unwrapped = LoadFailureClassifier.Unwrap(originalException);
-
-        string primary = unwrapped switch
-        {
-            ICodedException coded => ErrorText.Of(coded.ErrorCode),
-
-            S100DatasetNotSupportedException ns => string.Format(
-                Strings.LoadFailureToast_NotSupportedBody,
-                ns.Product, ns.Feature),
-
-            S100DatasetSchemaException sx => string.Format(
-                Strings.LoadFailureToast_SchemaBody,
-                sx.Product, sx.AttributeOrDataset ?? string.Empty, sx.GroupPath),
-
+        var error = CodedError.From(originalException);
+        return new LoadFailureViewModel(
             // The reader's own message ("Invalid numeric character … at
             // position 0") means nothing to most users; it stays in Copy details.
-            _ when LoadFailureClassifier.FindDamagedFileException(originalException) is not null =>
-                Strings.LoadFailureToast_DamagedBody,
-
-            _ => LoadFailureClassifier.Printable(unwrapped.Message),
-        };
-
-        return new LoadFailureViewModel(
-            primaryMessage: primary,
-            details: BuildDetails(displayName, filePath, originalException),
-            errorCode: (unwrapped as ICodedException)?.ErrorCode);
+            primaryMessage: error.Code == FileErrors.Damaged ? ErrorText.Of(error) : ErrorText.WithDetail(error),
+            details: BuildDetails(displayName, filePath, error, originalException),
+            errorCode: error.Code);
     }
 
-    private static string BuildDetails(string displayName, string filePath, Exception ex) =>
+    private static string BuildDetails(string displayName, string filePath, CodedError error, Exception ex) =>
         $"Dataset: {displayName}{Environment.NewLine}" +
         $"File: {filePath}{Environment.NewLine}" +
+        $"Error: {error}{Environment.NewLine}" +
         $"{Environment.NewLine}" +
         ex;
 }
