@@ -2664,38 +2664,6 @@
     <value>Neuvedena</value>
     <comment>machine b02009e4</comment>
   </data>
-  <data name="ClearanceAdjustment_NoWaterLevel" xml:space="preserve">
-    <value>v místě objektu není pro tento čas k dispozici výška hladiny</value>
-    <comment>machine cab3964c</comment>
-  </data>
-  <data name="ClearanceAdjustment_PartlyOutsideWaterLevel" xml:space="preserve">
-    <value>část objektu je mimo oblast výšky hladiny</value>
-    <comment>machine 378d6738</comment>
-  </data>
-  <data name="ClearanceAdjustment_ClearanceDatumNotDeclared" xml:space="preserve">
-    <value>vztažná hladina vůle není uvedena, takže k ní nelze výšku hladiny vztáhnout</value>
-    <comment>machine f107e779</comment>
-  </data>
-  <data name="ClearanceAdjustment_WaterLevelDatumNotDeclared" xml:space="preserve">
-    <value>vztažná hladina pro výšku hladiny není uvedena</value>
-    <comment>machine c58799c6</comment>
-  </data>
-  <data name="ClearanceAdjustment_SeparationNotGiven" xml:space="preserve">
-    <value>námořní mapa neudává výšku vztažné hladiny vůlí nad vztažnou hladinou hloubkových údajů</value>
-    <comment>machine 6dcd75fc</comment>
-  </data>
-  <data name="ClearanceAdjustment_WaterLevelDatumNotRelated" xml:space="preserve">
-    <value>výška hladiny není vztažena ke vztažné hladině vůlí ani ke vztažné hladině hloubkových údajů</value>
-    <comment>machine 23a655e0</comment>
-  </data>
-  <data name="ClearanceAdjustment_SeparationInconsistent" xml:space="preserve">
-    <value>podle rozdílu vztažných hladin v námořní mapě leží vztažná hladina vůlí pod vztažnou hladinou hloubkových údajů</value>
-    <comment>machine 7c02312b</comment>
-  </data>
-  <data name="ClearanceAdjustment_NoEta" xml:space="preserve">
-    <value>úsek nemá zadanou rychlost, takže pro mostní pole není k dispozici ETA</value>
-    <comment>machine 16cabb78</comment>
-  </data>
   <data name="Status_DepthBasisPopup_ClearancesLabel" xml:space="preserve">
     <value>Vůle</value>
     <comment>machine 9f114002</comment>

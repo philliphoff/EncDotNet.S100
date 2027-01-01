@@ -1342,6 +1342,10 @@ For the design, see [S-98 interoperability](../../docs/design/s98-interoperabili
   `FeatureInfoBuilder`, `PickAttribute`, `CoveragePickHelper` and
   `StationTimeSeriesSnapshot`: shared building blocks for the processors'
   render, feature info and coverage info methods.
+- The names and values that the processors word themselves are in
+  `PickText.resx`, and reach a pick row as `PickAttribute.NameText` and
+  `ValueText`. `Name` and `DisplayValue` are always English; see
+  [Texts in other languages](../EncDotNet.S100.Core/README.md#texts-in-other-languages).
 - `FeatureInfoBuilder.Build(attributes, decoder)`: the pick rows of a GML
   feature from its `S100AttributeSet` (S-100 Part 3 §3-5.3), in encoded order:
   one row per value of a repeated attribute and nested rows for complex

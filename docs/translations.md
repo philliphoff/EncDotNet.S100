@@ -27,8 +27,9 @@ tracked in [issue 2253](https://github.com/philliphoff/EncDotNet.S100/issues/225
 
 ## How text is translated
 
-- Developers write the English text in `Strings.resx`, with notes that tell a
-  translator what it means and where it's shown.
+- Developers write the English text in `Strings.resx`, or in a `.resx` file of
+  the library that words it, with notes that tell a translator what it means and
+  where it's shown.
 - A workflow translates new and changed text every week, and opens a pull
   request. A [glossary](https://github.com/philliphoff/EncDotNet.S100/blob/main/tools/EncDotNet.S100.Translations/glossary.json)
   keeps nautical terms the same everywhere.

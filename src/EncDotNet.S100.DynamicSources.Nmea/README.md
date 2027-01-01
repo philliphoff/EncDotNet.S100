@@ -87,7 +87,7 @@ within-plane priority 110, above NDBC observations.
 | `NmeaWeatherSourceOptions` | Id, display name, motion age, drop age, publish interval, retry delay, parse options. |
 | `OwnShipWeather` / `OwnShipReference` | The weather at own ship; the host's own-ship fix. |
 | `OwnShipWeatherPortrayal` | The glyph as drawing instructions. Implements `IDynamicFeaturePortrayal`. |
-| `NmeaWeatherFormatter` | The pick-report rows (true wind and its basis, relative wind, heading, temperatures, pressure, update time) and chart labels. |
+| `NmeaWeatherFormatter` | The pick-report rows (true wind and its basis, relative wind, heading, temperatures, pressure, update time), in English unless a host asks for another language (`PickText.resx`), and chart labels. |
 
 ## See also
 

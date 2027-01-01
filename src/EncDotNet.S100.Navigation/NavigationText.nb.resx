@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <data name="ClearanceAdjustment_NoWaterLevel" xml:space="preserve">
+    <value>ingen vannstand ved objektet på dette tidspunktet</value>
+    <comment>machine cab3964c</comment>
+  </data>
+  <data name="ClearanceAdjustment_PartlyOutsideWaterLevel" xml:space="preserve">
+    <value>en del av objektet ligger utenfor området med vannstand</value>
+    <comment>machine 378d6738</comment>
+  </data>
+  <data name="ClearanceAdjustment_ClearanceDatumNotDeclared" xml:space="preserve">
+    <value>referansenivået for klaring er ikke oppgitt, så vannstanden kan ikke relateres til det</value>
+    <comment>machine f107e779</comment>
+  </data>
+  <data name="ClearanceAdjustment_WaterLevelDatumNotDeclared" xml:space="preserve">
+    <value>referansenivået for vannstanden er ikke oppgitt</value>
+    <comment>machine c58799c6</comment>
+  </data>
+  <data name="ClearanceAdjustment_SeparationNotGiven" xml:space="preserve">
+    <value>sjøkartet oppgir ikke hvor høyt referansenivået for klaring ligger over referansenivået for dybdetall</value>
+    <comment>machine 6dcd75fc</comment>
+  </data>
+  <data name="ClearanceAdjustment_WaterLevelDatumNotRelated" xml:space="preserve">
+    <value>vannstanden er verken målt fra referansenivået for klaring eller referansenivået for dybdetall</value>
+    <comment>machine 23a655e0</comment>
+  </data>
+  <data name="ClearanceAdjustment_SeparationInconsistent" xml:space="preserve">
+    <value>sjøkartets avstand mellom referansenivåene plasserer referansenivået for klaring under referansenivået for dybdetall</value>
+    <comment>machine 7c02312b</comment>
+  </data>
+  <data name="ClearanceAdjustment_NoEta" xml:space="preserve">
+    <value>leggen har ingen fart, så det finnes ingen ETA ved spennet</value>
+    <comment>machine 16cabb78</comment>
+  </data>
+</root>

@@ -1,0 +1,211 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <data name="PickRow_Data" xml:space="preserve">
+    <value>Data</value>
+    <comment>Name of a row in Object information: how recent or reliable the data is, e.g. "Real-time" or "Forecast".</comment>
+  </data>
+  <data name="VerticalDatum_1" xml:space="preserve">
+    <value>Mean Low Water Springs</value>
+    <comment>Safety: Name of a vertical datum: the level that depths, heights or the water level are measured from. Use the name on your country's official charts, if it has one.</comment>
+  </data>
+  <data name="VerticalDatum_2" xml:space="preserve">
+    <value>Mean Lower Low Water Springs</value>
+    <comment>Safety: Name of a vertical datum: the level that depths, heights or the water level are measured from. Use the name on your country's official charts, if it has one.</comment>
+  </data>
+  <data name="VerticalDatum_3" xml:space="preserve">
+    <value>Mean Sea Level</value>
+    <comment>Safety: Name of a vertical datum: the level that depths, heights or the water level are measured from. Use the name on your country's official charts, if it has one.</comment>
+  </data>
+  <data name="VerticalDatum_4" xml:space="preserve">
+    <value>Lowest Low Water</value>
+    <comment>Safety: Name of a vertical datum: the level that depths, heights or the water level are measured from. Use the name on your country's official charts, if it has one.</comment>
+  </data>
+  <data name="VerticalDatum_5" xml:space="preserve">
+    <value>Mean Low Water</value>
+    <comment>Safety: Name of a vertical datum: the level that depths, heights or the water level are measured from. Use the name on your country's official charts, if it has one.</comment>
+  </data>
+  <data name="VerticalDatum_6" xml:space="preserve">
+    <value>Lowest Low Water Springs</value>
+    <comment>Safety: Name of a vertical datum: the level that depths, heights or the water level are measured from. Use the name on your country's official charts, if it has one.</comment>
+  </data>
+  <data name="VerticalDatum_7" xml:space="preserve">
+    <value>Approximate Mean Low Water Springs</value>
+    <comment>Safety: Name of a vertical datum: the level that depths, heights or the water level are measured from. Use the name on your country's official charts, if it has one.</comment>
+  </data>
+  <data name="VerticalDatum_8" xml:space="preserve">
+    <value>Indian Spring Low Water</value>
+    <comment>Safety: Name of a vertical datum: the level that depths, heights or the water level are measured from. Use the name on your country's official charts, if it has one.</comment>
+  </data>
+  <data name="VerticalDatum_9" xml:space="preserve">
+    <value>Low Water Springs</value>
+    <comment>Safety: Name of a vertical datum: the level that depths, heights or the water level are measured from. Use the name on your country's official charts, if it has one.</comment>
+  </data>
+  <data name="VerticalDatum_10" xml:space="preserve">
+    <value>Approximate Lowest Astronomical Tide</value>
+    <comment>Safety: Name of a vertical datum: the level that depths, heights or the water level are measured from. Use the name on your country's official charts, if it has one.</comment>
+  </data>
+  <data name="VerticalDatum_11" xml:space="preserve">
+    <value>Nearly Lowest Low Water</value>
+    <comment>Safety: Name of a vertical datum: the level that depths, heights or the water level are measured from. Use the name on your country's official charts, if it has one.</comment>
+  </data>
+  <data name="VerticalDatum_12" xml:space="preserve">
+    <value>Mean Lower Low Water</value>
+    <comment>Safety: Name of a vertical datum: the level that depths, heights or the water level are measured from. Use the name on your country's official charts, if it has one.</comment>
+  </data>
+  <data name="VerticalDatum_13" xml:space="preserve">
+    <value>Low Water</value>
+    <comment>Safety: Name of a vertical datum: the level that depths, heights or the water level are measured from. Use the name on your country's official charts, if it has one.</comment>
+  </data>
+  <data name="VerticalDatum_14" xml:space="preserve">
+    <value>Approximate Mean Low Water</value>
+    <comment>Safety: Name of a vertical datum: the level that depths, heights or the water level are measured from. Use the name on your country's official charts, if it has one.</comment>
+  </data>
+  <data name="VerticalDatum_15" xml:space="preserve">
+    <value>Approximate Mean Lower Low Water</value>
+    <comment>Safety: Name of a vertical datum: the level that depths, heights or the water level are measured from. Use the name on your country's official charts, if it has one.</comment>
+  </data>
+  <data name="VerticalDatum_16" xml:space="preserve">
+    <value>Mean High Water</value>
+    <comment>Safety: Name of a vertical datum: the level that depths, heights or the water level are measured from. Use the name on your country's official charts, if it has one.</comment>
+  </data>
+  <data name="VerticalDatum_17" xml:space="preserve">
+    <value>Mean High Water Springs</value>
+    <comment>Safety: Name of a vertical datum: the level that depths, heights or the water level are measured from. Use the name on your country's official charts, if it has one.</comment>
+  </data>
+  <data name="VerticalDatum_18" xml:space="preserve">
+    <value>High Water</value>
+    <comment>Safety: Name of a vertical datum: the level that depths, heights or the water level are measured from. Use the name on your country's official charts, if it has one.</comment>
+  </data>
+  <data name="VerticalDatum_19" xml:space="preserve">
+    <value>Approximate Mean Sea Level</value>
+    <comment>Safety: Name of a vertical datum: the level that depths, heights or the water level are measured from. Use the name on your country's official charts, if it has one.</comment>
+  </data>
+  <data name="VerticalDatum_20" xml:space="preserve">
+    <value>High Water Springs</value>
+    <comment>Safety: Name of a vertical datum: the level that depths, heights or the water level are measured from. Use the name on your country's official charts, if it has one.</comment>
+  </data>
+  <data name="VerticalDatum_21" xml:space="preserve">
+    <value>Mean Higher High Water</value>
+    <comment>Safety: Name of a vertical datum: the level that depths, heights or the water level are measured from. Use the name on your country's official charts, if it has one.</comment>
+  </data>
+  <data name="VerticalDatum_22" xml:space="preserve">
+    <value>Equinoctial Spring Low Water</value>
+    <comment>Safety: Name of a vertical datum: the level that depths, heights or the water level are measured from. Use the name on your country's official charts, if it has one.</comment>
+  </data>
+  <data name="VerticalDatum_23" xml:space="preserve">
+    <value>Lowest Astronomical Tide</value>
+    <comment>Safety: Name of a vertical datum: the level that depths, heights or the water level are measured from. Use the name on your country's official charts, if it has one.</comment>
+  </data>
+  <data name="VerticalDatum_24" xml:space="preserve">
+    <value>Local Datum</value>
+    <comment>Safety: Name of a vertical datum: the level that depths, heights or the water level are measured from. Use the name on your country's official charts, if it has one.</comment>
+  </data>
+  <data name="VerticalDatum_25" xml:space="preserve">
+    <value>International Great Lakes Datum 1985</value>
+    <comment>Safety: Name of a vertical datum: the level that depths, heights or the water level are measured from. Use the name on your country's official charts, if it has one.</comment>
+  </data>
+  <data name="VerticalDatum_26" xml:space="preserve">
+    <value>Mean Water Level</value>
+    <comment>Safety: Name of a vertical datum: the level that depths, heights or the water level are measured from. Use the name on your country's official charts, if it has one.</comment>
+  </data>
+  <data name="VerticalDatum_27" xml:space="preserve">
+    <value>Lower Low Water Large Tide</value>
+    <comment>Safety: Name of a vertical datum: the level that depths, heights or the water level are measured from. Use the name on your country's official charts, if it has one.</comment>
+  </data>
+  <data name="VerticalDatum_28" xml:space="preserve">
+    <value>Higher High Water Large Tide</value>
+    <comment>Safety: Name of a vertical datum: the level that depths, heights or the water level are measured from. Use the name on your country's official charts, if it has one.</comment>
+  </data>
+  <data name="VerticalDatum_29" xml:space="preserve">
+    <value>Nearly Highest High Water</value>
+    <comment>Safety: Name of a vertical datum: the level that depths, heights or the water level are measured from. Use the name on your country's official charts, if it has one.</comment>
+  </data>
+  <data name="VerticalDatum_30" xml:space="preserve">
+    <value>Highest Astronomical Tide</value>
+    <comment>Safety: Name of a vertical datum: the level that depths, heights or the water level are measured from. Use the name on your country's official charts, if it has one.</comment>
+  </data>
+  <data name="VerticalDatum_31" xml:space="preserve">
+    <value>Local Low Water Reference Level</value>
+    <comment>Safety: Name of a vertical datum: the level that depths, heights or the water level are measured from. Use the name on your country's official charts, if it has one.</comment>
+  </data>
+  <data name="VerticalDatum_32" xml:space="preserve">
+    <value>Local High Water Reference Level</value>
+    <comment>Safety: Name of a vertical datum: the level that depths, heights or the water level are measured from. Use the name on your country's official charts, if it has one.</comment>
+  </data>
+  <data name="VerticalDatum_33" xml:space="preserve">
+    <value>Local Mean Water Reference Level</value>
+    <comment>Safety: Name of a vertical datum: the level that depths, heights or the water level are measured from. Use the name on your country's official charts, if it has one.</comment>
+  </data>
+  <data name="VerticalDatum_34" xml:space="preserve">
+    <value>Equivalent Height of Water (German GlW)</value>
+    <comment>Safety: Name of a vertical datum: the level that depths, heights or the water level are measured from. Use the name on your country's official charts, if it has one. "GlW" is the German abbreviation; keep it.</comment>
+  </data>
+  <data name="VerticalDatum_35" xml:space="preserve">
+    <value>Highest Shipping Height of Water (German HSW)</value>
+    <comment>Safety: Name of a vertical datum: the level that depths, heights or the water level are measured from. Use the name on your country's official charts, if it has one. "HSW" is the German abbreviation; keep it.</comment>
+  </data>
+  <data name="VerticalDatum_36" xml:space="preserve">
+    <value>Reference Low Water Level According to Danube Commission</value>
+    <comment>Safety: Name of a vertical datum: the level that depths, heights or the water level are measured from. Use the name on your country's official charts, if it has one.</comment>
+  </data>
+  <data name="VerticalDatum_37" xml:space="preserve">
+    <value>Highest Shipping Height of Water According to Danube Commission</value>
+    <comment>Safety: Name of a vertical datum: the level that depths, heights or the water level are measured from. Use the name on your country's official charts, if it has one.</comment>
+  </data>
+  <data name="VerticalDatum_38" xml:space="preserve">
+    <value>Dutch River Low Water Reference Level (OLR)</value>
+    <comment>Safety: Name of a vertical datum: the level that depths, heights or the water level are measured from. Use the name on your country's official charts, if it has one. "OLR" is the Dutch abbreviation; keep it.</comment>
+  </data>
+  <data name="VerticalDatum_39" xml:space="preserve">
+    <value>Russian Project Water Level</value>
+    <comment>Safety: Name of a vertical datum: the level that depths, heights or the water level are measured from. Use the name on your country's official charts, if it has one.</comment>
+  </data>
+  <data name="VerticalDatum_40" xml:space="preserve">
+    <value>Russian Normal Backwater Level</value>
+    <comment>Safety: Name of a vertical datum: the level that depths, heights or the water level are measured from. Use the name on your country's official charts, if it has one. A backwater level is the water level upstream of a dam.</comment>
+  </data>
+  <data name="VerticalDatum_41" xml:space="preserve">
+    <value>Ohio River Datum</value>
+    <comment>Safety: Name of a vertical datum: the level that depths, heights or the water level are measured from. Use the name on your country's official charts, if it has one.</comment>
+  </data>
+  <data name="VerticalDatum_43" xml:space="preserve">
+    <value>Dutch High Water Reference Level</value>
+    <comment>Safety: Name of a vertical datum: the level that depths, heights or the water level are measured from. Use the name on your country's official charts, if it has one.</comment>
+  </data>
+  <data name="VerticalDatum_44" xml:space="preserve">
+    <value>Baltic Sea Chart Datum 2000</value>
+    <comment>Safety: Name of a vertical datum: the level that depths, heights or the water level are measured from. Use the name on your country's official charts, if it has one.</comment>
+  </data>
+  <data name="VerticalDatum_45" xml:space="preserve">
+    <value>Dutch Estuary Low Water Reference Level (OLW)</value>
+    <comment>Safety: Name of a vertical datum: the level that depths, heights or the water level are measured from. Use the name on your country's official charts, if it has one. "OLW" is the Dutch abbreviation; keep it.</comment>
+  </data>
+  <data name="VerticalDatum_46" xml:space="preserve">
+    <value>International Great Lakes Datum 2020</value>
+    <comment>Safety: Name of a vertical datum: the level that depths, heights or the water level are measured from. Use the name on your country's official charts, if it has one.</comment>
+  </data>
+  <data name="VerticalDatum_47" xml:space="preserve">
+    <value>Sea Floor</value>
+    <comment>Safety: Name of a vertical datum: the level that depths, heights or the water level are measured from. Use the name on your country's official charts, if it has one.</comment>
+  </data>
+  <data name="VerticalDatum_48" xml:space="preserve">
+    <value>Sea Surface</value>
+    <comment>Safety: Name of a vertical datum: the level that depths, heights or the water level are measured from. Use the name on your country's official charts, if it has one.</comment>
+  </data>
+  <data name="VerticalDatum_49" xml:space="preserve">
+    <value>Hydrographic Zero</value>
+    <comment>Safety: Name of a vertical datum: the level that depths, heights or the water level are measured from. Use the name on your country's official charts, if it has one.</comment>
+  </data>
+</root>

@@ -6,6 +6,17 @@ month. For package versions and release assets, see
 
 ## January 2027
 
+- **Object information in your language.** SoundCharts can now translate the rows
+  and names it words itself in **Object Information**: weather, storms, fronts,
+  warnings, water levels, currents, adjusted clearances, radio schedules, weather
+  buoys and your own instruments. The names of vertical datums can be translated
+  everywhere in the app. Long names and values now wrap instead of being cut
+  off. Names from an official catalogue and the text of a
+  warning stay as they are, and `s100`, MCP and the logs stay in English. In the
+  libraries, `LocalizableText` is a text in English that you can ask for in
+  another language. `PickAttribute`, `FeatureInfo` and `DynamicFeatureProperty` have one
+  for each name and value they word, and `VerticalDatums.GetText` gives a datum's
+  name.
 - **Display controls in your language.** SoundCharts can now translate the
   labels of the viewing groups in **Display controls**, the warning that a
   dataset was made for another edition, and the notes on portrayal workarounds

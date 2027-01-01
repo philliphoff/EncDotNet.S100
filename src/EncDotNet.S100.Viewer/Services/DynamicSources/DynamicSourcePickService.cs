@@ -63,6 +63,7 @@ internal sealed class DynamicSourcePickService : IDynamicSourcePickService
         {
             FeatureType = info.FeatureType,
             FeatureTypeName = info.FeatureTypeName,
+            FeatureTypeNameText = info.FeatureTypeNameText,
             FeatureRef = info.FeatureRef,
             Attributes = info.Attributes,
             Geometry = info.Geometry,

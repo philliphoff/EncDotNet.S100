@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Own-ship weather</value>
+    <comment>Title in Object information: weather that the ship's own instruments measure.</comment>
+  </data>
+  <data name="TrueWind" xml:space="preserve">
+    <value>True wind</value>
+    <comment>Name of a row in Object information, for the weather that the ship's own instruments measure. The wind over the ground, without the effect of the ship moving.</comment>
+  </data>
+  <data name="TrueWindFrom" xml:space="preserve">
+    <value>True wind from</value>
+    <comment>Name of a row in Object information, for the weather that the ship's own instruments measure. Which instruments the true wind is worked out from, not its direction.</comment>
+  </data>
+  <data name="WindSource_Mwd" xml:space="preserve">
+    <value>Instruments (MWD)</value>
+    <comment>Value of the row True wind from. MWD is the code of an instrument message: keep it.</comment>
+  </data>
+  <data name="WindSource_DerivedOverGround" xml:space="preserve">
+    <value>Relative wind, heading and motion over the ground</value>
+    <comment>Value of the row True wind from: what it is calculated from.</comment>
+  </data>
+  <data name="WindSource_MwvTrue" xml:space="preserve">
+    <value>Instruments (MWV true angle) and heading</value>
+    <comment>Value of the row True wind from. MWV is the code of an instrument message: keep it.</comment>
+  </data>
+  <data name="WindSource_DerivedThroughWater" xml:space="preserve">
+    <value>Relative wind, heading and speed through the water</value>
+    <comment>Value of the row True wind from: what it is calculated from.</comment>
+  </data>
+  <data name="WindSource_None" xml:space="preserve">
+    <value>None</value>
+    <comment>Value of the row True wind from: there is no true wind.</comment>
+  </data>
+  <data name="RelativeWind" xml:space="preserve">
+    <value>Relative wind</value>
+    <comment>Name of a row in Object information, for the weather that the ship's own instruments measure. The wind felt on board a moving ship.</comment>
+  </data>
+  <data name="Starboard" xml:space="preserve">
+    <value>{0} starboard</value>
+    <comment>Safety: An angle from the bow, to the right-hand side of the ship. {0}: e.g. "045°".</comment>
+  </data>
+  <data name="Port" xml:space="preserve">
+    <value>{0} port</value>
+    <comment>Safety: An angle from the bow, to the left-hand side of the ship. {0}: e.g. "045°".</comment>
+  </data>
+  <data name="NoTrueWindHeading" xml:space="preserve">
+    <value>{0} (no true wind: heading unknown)</value>
+    <comment>The true wind can't be worked out. {0}: the relative wind, e.g. "045° starboard 12.0 kn".</comment>
+  </data>
+  <data name="NoTrueWindSpeed" xml:space="preserve">
+    <value>{0} (no true wind: speed unknown)</value>
+    <comment>The true wind can't be worked out without the ship's speed. {0}: the relative wind, e.g. "045° starboard 12.0 kn".</comment>
+  </data>
+  <data name="Heading" xml:space="preserve">
+    <value>Heading</value>
+    <comment>Name of a row in Object information, for the weather that the ship's own instruments measure. The direction the bow points.</comment>
+  </data>
+  <data name="WaterTemperature" xml:space="preserve">
+    <value>Water temperature</value>
+    <comment>Name of a row in Object information, for the weather that the ship's own instruments measure.</comment>
+  </data>
+  <data name="AirTemperature" xml:space="preserve">
+    <value>Air temperature</value>
+    <comment>Name of a row in Object information, for the weather that the ship's own instruments measure.</comment>
+  </data>
+  <data name="Pressure" xml:space="preserve">
+    <value>Pressure</value>
+    <comment>Name of a row in Object information, for the weather that the ship's own instruments measure. Air pressure.</comment>
+  </data>
+  <data name="Updated" xml:space="preserve">
+    <value>Updated</value>
+    <comment>Name of a row in Object information, for the weather that the ship's own instruments measure. When it last changed.</comment>
+  </data>
+  <data name="TimeAndAge" xml:space="preserve">
+    <value>{0} UTC ({1})</value>
+    <comment>{0}: date and time; {1}: how long ago that is, e.g. "5 min ago".</comment>
+  </data>
+  <data name="InTheFuture" xml:space="preserve">
+    <value>in the future</value>
+    <comment>Says how old a measurement is, in brackets after its time.</comment>
+  </data>
+  <data name="JustNow" xml:space="preserve">
+    <value>just now</value>
+    <comment>Says how old a measurement is, in brackets after its time.</comment>
+  </data>
+  <data name="SecondsAgo" xml:space="preserve">
+    <value>{0} s ago</value>
+    <comment>Says how old a measurement is, in brackets after its time.</comment>
+  </data>
+  <data name="MinutesAgo" xml:space="preserve">
+    <value>{0} min ago</value>
+    <comment>Says how old a measurement is, in brackets after its time.</comment>
+  </data>
+  <data name="Source" xml:space="preserve">
+    <value>Source</value>
+    <comment>Name of a row in Object information, for the weather that the ship's own instruments measure. Where the data comes from.</comment>
+  </data>
+  <data name="SourceNote" xml:space="preserve">
+    <value>Own-ship NMEA 0183 instruments. Not for navigation.</value>
+    <comment>Safety: NMEA 0183 is the name of a standard.</comment>
+  </data>
+</root>

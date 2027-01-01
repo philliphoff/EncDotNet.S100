@@ -191,7 +191,8 @@ internal sealed class PickMapPresencePresenter : IDisposable
         if (info is null)
             return null;
         var values = TimeVaryingCodes
-            .Select(code => info.Attributes.FirstOrDefault(a => a.Code == code)?.DisplayValue)
+            .Select(code => info.Attributes.FirstOrDefault(a => a.Code == code))
+            .Select(a => a?.ValueText is { } text ? LocalizedText.Of(text) : a?.DisplayValue)
             .Where(v => v is { Length: > 0 })
             .ToList();
         return values.Count == 0 ? null : string.Join(" ", values);

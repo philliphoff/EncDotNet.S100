@@ -440,8 +440,8 @@ internal sealed class DepthOverTimeViewModel : StationTimeSeriesViewModel
                 CultureInfo.CurrentCulture,
                 refusal.Predicted ? Strings.Pick_Depth_Refused_DifferentDatumPredicted : Strings.Pick_Depth_Refused_DifferentDatum,
                 product,
-                VerticalDatums.GetLabel(refusal.DepthDatumCode),
-                VerticalDatums.GetLabel(refusal.WaterLevelDatumCode));
+                DepthBasisText.DatumLabel(refusal.DepthDatumCode),
+                DepthBasisText.DatumLabel(refusal.WaterLevelDatumCode));
         }
 
         var depthDeclared = refusal.DepthDatumCode is { } d && VerticalDatums.TryGetLabel(d, out _);

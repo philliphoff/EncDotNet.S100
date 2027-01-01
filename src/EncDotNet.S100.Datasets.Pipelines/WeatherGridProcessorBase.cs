@@ -410,16 +410,17 @@ public abstract class WeatherGridProcessorBase :
             new()
             {
                 Code = "model",
-                Name = "Model",
+                NameText = PickText.Of("Weather_Model"),
                 RawValue = GridSet.Origin.Model,
-                DisplayValue = ReferenceTime is { } run
-                    ? string.Create(CultureInfo.InvariantCulture, $"{GridSet.Origin.Model}, run {run:yyyy-MM-dd HH}Z")
-                    : GridSet.Origin.Model,
+                DisplayValue = ReferenceTime is null ? GridSet.Origin.Model : null,
+                ValueText = ReferenceTime is { } run
+                    ? PickText.Of("Weather_ModelRun", GridSet.Origin.Model, run.ToString("yyyy-MM-dd HH", CultureInfo.InvariantCulture) + "Z")
+                    : null,
             },
             new()
             {
                 Code = "timePoint",
-                Name = "Valid time",
+                NameText = PickText.Of("Weather_ValidTime"),
                 RawValue = validTime.ToString("u", CultureInfo.InvariantCulture),
                 DateTimeValue = validTime,
             },
@@ -435,7 +436,7 @@ public abstract class WeatherGridProcessorBase :
         {
             FeatureRef = string.Create(CultureInfo.InvariantCulture, $"({node.Row},{node.Col})"),
             FeatureType = "WeatherGridPoint",
-            FeatureTypeName = "Weather grid point",
+            FeatureTypeNameText = PickText.Of("Type_WeatherGridPoint"),
             Attributes = attributes,
         };
     }
@@ -491,64 +492,101 @@ public abstract class WeatherGridProcessorBase :
     }
 
     // The rate in mm/h, with its intensity from 0.1 mm/h: "3.1 mm/h (moderate)".
-    private static string PrecipitationText(double kilogramsPerSquareMetrePerSecond)
+    private static LocalizableText PrecipitationText(double kilogramsPerSquareMetrePerSecond)
     {
         double rate = PrecipitationStyle.ToMillimetresPerHour(kilogramsPerSquareMetrePerSecond);
         string text = rate.ToString("0.0", CultureInfo.InvariantCulture) + " mm/h";
-        var band = PrecipitationStyle.Bands.FirstOrDefault(b => kilogramsPerSquareMetrePerSecond >= b.Minimum && kilogramsPerSquareMetrePerSecond < b.Maximum);
-        return band.Label is { } label ? $"{text} ({label[..label.IndexOf(',', StringComparison.Ordinal)].ToLowerInvariant()})" : text;
+        int band = PrecipitationStyle.Bands
+            .TakeWhile(b => !(kilogramsPerSquareMetrePerSecond >= b.Minimum && kilogramsPerSquareMetrePerSecond < b.Maximum))
+            .Count();
+        // The two lightest bands are both light rain.
+        string? intensity = band switch
+        {
+            0 or 1 => "Precipitation_Light",
+            2 => "Precipitation_Moderate",
+            3 => "Precipitation_Heavy",
+            4 => "Precipitation_VeryHeavy",
+            5 => "Precipitation_Violent",
+            _ => null,
+        };
+        return intensity is null ? LocalizableText.Literal(text) : PickText.Of(intensity, text);
     }
 
     // The amount in millimetres with the period it fell in: "4.2 mm in the 3 h to 12:00Z".
     // A total without its period can't be read, so one the data doesn't give is said so.
-    private static string AmountText(double kilogramsPerSquareMetre, SampledPeriod? period)
+    private static LocalizableText AmountText(double kilogramsPerSquareMetre, SampledPeriod? period)
     {
         string text = kilogramsPerSquareMetre.ToString("0.0", CultureInfo.InvariantCulture) + " mm";
         return period is { } p
-            ? $"{text} {new WeatherInterval(p.Start, p.End, WeatherStatistic.Accumulation).Describe(p.End)}"
-            : $"{text} (period not given)";
+            ? PickText.Of(
+                "Precipitation_AmountInPeriod",
+                text,
+                WeatherInterval.DescribeLength(p.End - p.Start),
+                p.End.ToString("HH:mm'Z'", CultureInfo.InvariantCulture))
+            : PickText.Of("Precipitation_AmountWithoutPeriod", text);
     }
 
     // CAPE in J/kg, with the thunderstorm risk from 1000 J/kg: "1850 J/kg (moderate thunderstorm risk)".
-    private static string CapeText(double joulesPerKilogram)
+    private static LocalizableText CapeText(double joulesPerKilogram)
     {
         string text = joulesPerKilogram.ToString("0", CultureInfo.InvariantCulture) + " J/kg";
-        return ThunderstormRiskStyle.Classify(joulesPerKilogram) is { } risk ? $"{text} ({risk} thunderstorm risk)" : text;
+        return ThunderstormRiskStyle.Classify(joulesPerKilogram) switch
+        {
+            null => LocalizableText.Literal(text),
+            "moderate" => PickText.Of("Thunderstorm_ModerateRisk", text),
+            "high" => PickText.Of("Thunderstorm_HighRisk", text),
+            _ => PickText.Of("Thunderstorm_ExtremeRisk", text),
+        };
     }
+
+    // The class of freezing spray and its predictor: "Moderate (predictor 32)".
+    private static LocalizableText FreezingSprayText(FreezingSprayClass? spray, string predictor) => PickText.Of(
+        spray switch
+        {
+            FreezingSprayClass.Light => "FreezingSpray_Light",
+            FreezingSprayClass.Moderate => "FreezingSpray_Moderate",
+            FreezingSprayClass.Heavy => "FreezingSpray_Heavy",
+            FreezingSprayClass.Extreme => "FreezingSpray_Extreme",
+            _ => "FreezingSpray_None",
+        },
+        predictor);
 
     private static PickAttribute? Pick(SampledField field)
     {
         string Number(double value, string format) => value.ToString(format, CultureInfo.InvariantCulture);
         string raw = field.Value is { } v ? Number(v, "0.##########") : "NoData";
         string? Display(Func<double, string> format) => field.Value is { } value ? format(value) : "—";
+        // For a value with words: the dash without one, else its text.
+        string? missing = field.Value is null ? "—" : null;
+        LocalizableText? Worded(Func<double, LocalizableText> word) => field.Value is { } value ? word(value) : null;
 
         return field.Name switch
         {
-            WeatherParameters.WaveHeight => new() { Code = field.Name, Name = "Significant wave height", RawValue = raw, DisplayValue = Display(x => $"{Number(x, "0.0#")} m") },
-            WeatherParameters.WaveDirection => new() { Code = field.Name, Name = "Wave direction (from)", RawValue = raw, DisplayValue = Display(x => $"{Number(x, "0")}°") },
-            WeatherParameters.WavePeriod => new() { Code = field.Name, Name = "Wave period", RawValue = raw, DisplayValue = Display(x => $"{Number(x, "0.#")} s") },
-            WeatherParameters.WindSeaHeight => new() { Code = field.Name, Name = "Wind-sea height", RawValue = raw, DisplayValue = Display(x => $"{Number(x, "0.0#")} m") },
-            WeatherParameters.WindSeaDirection => new() { Code = field.Name, Name = "Wind-sea direction (from)", RawValue = raw, DisplayValue = Display(x => $"{Number(x, "0")}°") },
-            WeatherParameters.SwellHeight => new() { Code = field.Name, Name = "Swell height", RawValue = raw, DisplayValue = Display(x => $"{Number(x, "0.0#")} m") },
-            WeatherParameters.WindSpeed => new() { Code = field.Name, Name = "Wind speed", RawValue = raw, DisplayValue = Display(x => $"{Number(Speed.FromMetresPerSecond(x).TotalKnots, "0.#")} kn") },
-            WeatherParameters.WindFromDirection => new() { Code = field.Name, Name = "Wind direction (from)", RawValue = raw, DisplayValue = Display(x => $"{Number(x, "0")}°") },
-            WeatherParameters.WindGust => new() { Code = field.Name, Name = "Wind gust", RawValue = raw, DisplayValue = Display(x => $"{Number(Speed.FromMetresPerSecond(x).TotalKnots, "0.#")} kn") },
-            WeatherParameters.WindU => new() { Code = field.Name, Name = "Wind, eastward component", RawValue = raw, DisplayValue = Display(x => $"{Number(x, "0.0#")} m/s") },
-            WeatherParameters.WindV => new() { Code = field.Name, Name = "Wind, northward component", RawValue = raw, DisplayValue = Display(x => $"{Number(x, "0.0#")} m/s") },
-            WeatherParameters.PressureMsl => new() { Code = field.Name, Name = "Mean sea level pressure", RawValue = raw, DisplayValue = Display(x => $"{Number(x / 100, "0.#")} hPa") },
-            WeatherParameters.SeaSurfaceTemperature => new() { Code = field.Name, Name = "Sea surface temperature", RawValue = raw, DisplayValue = Display(x => $"{Number(SeaTemperatureStyle.ToCelsius(x), "0.0")} °C") },
-            WeatherParameters.CurrentSpeed => new() { Code = field.Name, Name = "Current speed", RawValue = raw, DisplayValue = Display(x => $"{Number(Speed.FromMetresPerSecond(x).TotalKnots, "0.0")} kn") },
-            WeatherParameters.CurrentToDirection => new() { Code = field.Name, Name = "Current direction (to)", RawValue = raw, DisplayValue = Display(x => $"{Number(x, "0")}°") },
-            WeatherParameters.CurrentU => new() { Code = field.Name, Name = "Current, eastward component", RawValue = raw, DisplayValue = Display(x => $"{Number(x, "0.0#")} m/s") },
-            WeatherParameters.CurrentV => new() { Code = field.Name, Name = "Current, northward component", RawValue = raw, DisplayValue = Display(x => $"{Number(x, "0.0#")} m/s") },
-            WeatherParameters.Visibility => new() { Code = field.Name, Name = "Visibility", RawValue = raw, DisplayValue = Display(VisibilityText) },
-            WeatherParameters.AirTemperature => new() { Code = field.Name, Name = "Air temperature at 2 m", RawValue = raw, DisplayValue = Display(x => $"{Number(SeaTemperatureStyle.ToCelsius(x), "0.0")} °C") },
-            WeatherParameters.SurfaceTemperature => new() { Code = field.Name, Name = "Surface temperature", RawValue = raw, DisplayValue = Display(x => $"{Number(SeaTemperatureStyle.ToCelsius(x), "0.0")} °C") },
-            WeatherParameters.FreezingSprayPredictor => new() { Code = field.Name, Name = "Freezing spray", RawValue = raw, DisplayValue = Display(x => $"{FreezingSpray.GetLabel(FreezingSpray.Classify(x)!.Value)} (predictor {Number(x, "0")})") },
-            WeatherParameters.PrecipitationRate => new() { Code = field.Name, Name = "Precipitation rate", RawValue = raw, DisplayValue = Display(PrecipitationText) },
-            WeatherParameters.PrecipitationAmount => new() { Code = field.Name, Name = "Precipitation amount", RawValue = raw, DisplayValue = Display(x => AmountText(x, field.Period)) },
-            WeatherParameters.Cape => new() { Code = field.Name, Name = "CAPE (convective energy)", RawValue = raw, DisplayValue = Display(CapeText) },
-            WeatherParameters.CloudCover => new() { Code = field.Name, Name = "Total cloud cover", RawValue = raw, DisplayValue = Display(x => $"{Number(x, "0")} %") },
+            WeatherParameters.WaveHeight => new() { Code = field.Name, NameText = PickText.Of("Weather_SignificantWaveHeight"), RawValue = raw, DisplayValue = Display(x => $"{Number(x, "0.0#")} m") },
+            WeatherParameters.WaveDirection => new() { Code = field.Name, NameText = PickText.Of("Weather_WaveDirectionFrom"), RawValue = raw, DisplayValue = Display(x => $"{Number(x, "0")}°") },
+            WeatherParameters.WavePeriod => new() { Code = field.Name, NameText = PickText.Of("Weather_WavePeriod"), RawValue = raw, DisplayValue = Display(x => $"{Number(x, "0.#")} s") },
+            WeatherParameters.WindSeaHeight => new() { Code = field.Name, NameText = PickText.Of("Weather_WindSeaHeight"), RawValue = raw, DisplayValue = Display(x => $"{Number(x, "0.0#")} m") },
+            WeatherParameters.WindSeaDirection => new() { Code = field.Name, NameText = PickText.Of("Weather_WindSeaDirectionFrom"), RawValue = raw, DisplayValue = Display(x => $"{Number(x, "0")}°") },
+            WeatherParameters.SwellHeight => new() { Code = field.Name, NameText = PickText.Of("Weather_SwellHeight"), RawValue = raw, DisplayValue = Display(x => $"{Number(x, "0.0#")} m") },
+            WeatherParameters.WindSpeed => new() { Code = field.Name, NameText = PickText.Of("Weather_WindSpeed"), RawValue = raw, DisplayValue = Display(x => $"{Number(Speed.FromMetresPerSecond(x).TotalKnots, "0.#")} kn") },
+            WeatherParameters.WindFromDirection => new() { Code = field.Name, NameText = PickText.Of("Weather_WindDirectionFrom"), RawValue = raw, DisplayValue = Display(x => $"{Number(x, "0")}°") },
+            WeatherParameters.WindGust => new() { Code = field.Name, NameText = PickText.Of("Weather_WindGust"), RawValue = raw, DisplayValue = Display(x => $"{Number(Speed.FromMetresPerSecond(x).TotalKnots, "0.#")} kn") },
+            WeatherParameters.WindU => new() { Code = field.Name, NameText = PickText.Of("Weather_WindEastwardComponent"), RawValue = raw, DisplayValue = Display(x => $"{Number(x, "0.0#")} m/s") },
+            WeatherParameters.WindV => new() { Code = field.Name, NameText = PickText.Of("Weather_WindNorthwardComponent"), RawValue = raw, DisplayValue = Display(x => $"{Number(x, "0.0#")} m/s") },
+            WeatherParameters.PressureMsl => new() { Code = field.Name, NameText = PickText.Of("Weather_MeanSeaLevelPressure"), RawValue = raw, DisplayValue = Display(x => $"{Number(x / 100, "0.#")} hPa") },
+            WeatherParameters.SeaSurfaceTemperature => new() { Code = field.Name, NameText = PickText.Of("Weather_SeaSurfaceTemperature"), RawValue = raw, DisplayValue = Display(x => $"{Number(SeaTemperatureStyle.ToCelsius(x), "0.0")} °C") },
+            WeatherParameters.CurrentSpeed => new() { Code = field.Name, NameText = PickText.Of("Weather_CurrentSpeed"), RawValue = raw, DisplayValue = Display(x => $"{Number(Speed.FromMetresPerSecond(x).TotalKnots, "0.0")} kn") },
+            WeatherParameters.CurrentToDirection => new() { Code = field.Name, NameText = PickText.Of("Weather_CurrentDirectionTo"), RawValue = raw, DisplayValue = Display(x => $"{Number(x, "0")}°") },
+            WeatherParameters.CurrentU => new() { Code = field.Name, NameText = PickText.Of("Weather_CurrentEastwardComponent"), RawValue = raw, DisplayValue = Display(x => $"{Number(x, "0.0#")} m/s") },
+            WeatherParameters.CurrentV => new() { Code = field.Name, NameText = PickText.Of("Weather_CurrentNorthwardComponent"), RawValue = raw, DisplayValue = Display(x => $"{Number(x, "0.0#")} m/s") },
+            WeatherParameters.Visibility => new() { Code = field.Name, NameText = PickText.Of("Weather_Visibility"), RawValue = raw, DisplayValue = Display(VisibilityText) },
+            WeatherParameters.AirTemperature => new() { Code = field.Name, NameText = PickText.Of("Weather_AirTemperatureAt2M"), RawValue = raw, DisplayValue = Display(x => $"{Number(SeaTemperatureStyle.ToCelsius(x), "0.0")} °C") },
+            WeatherParameters.SurfaceTemperature => new() { Code = field.Name, NameText = PickText.Of("Weather_SurfaceTemperature"), RawValue = raw, DisplayValue = Display(x => $"{Number(SeaTemperatureStyle.ToCelsius(x), "0.0")} °C") },
+            WeatherParameters.FreezingSprayPredictor => new() { Code = field.Name, NameText = PickText.Of("Weather_FreezingSpray"), RawValue = raw, DisplayValue = missing, ValueText = Worded(x => FreezingSprayText(FreezingSpray.Classify(x), Number(x, "0"))) },
+            WeatherParameters.PrecipitationRate => new() { Code = field.Name, NameText = PickText.Of("Weather_PrecipitationRate"), RawValue = raw, DisplayValue = missing, ValueText = Worded(PrecipitationText) },
+            WeatherParameters.PrecipitationAmount => new() { Code = field.Name, NameText = PickText.Of("Weather_PrecipitationAmount"), RawValue = raw, DisplayValue = missing, ValueText = Worded(x => AmountText(x, field.Period)) },
+            WeatherParameters.Cape => new() { Code = field.Name, NameText = PickText.Of("Weather_CAPEConvectiveEnergy"), RawValue = raw, DisplayValue = missing, ValueText = Worded(CapeText) },
+            WeatherParameters.CloudCover => new() { Code = field.Name, NameText = PickText.Of("Weather_TotalCloudCover"), RawValue = raw, DisplayValue = Display(x => $"{Number(x, "0")} %") },
             // The knots copies of the wind and current speeds, the Celsius
             // copies of the sea and air temperatures, the nautical-mile copy
             // of the visibility, the mm/h copy of the precipitation rate, the

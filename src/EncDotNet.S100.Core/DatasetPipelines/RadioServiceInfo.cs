@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json.Serialization;
+using EncDotNet.S100.Core;
 
 namespace EncDotNet.S100.Datasets.Pipelines;
 
@@ -56,12 +57,26 @@ public sealed record RadioFrequencyInfo(
 /// <summary>A schedule line of a radio service: service hours, transmission times or hours of watch.</summary>
 /// <param name="Label">What the schedule is for, such as <c>"Normal Operation"</c> or a broadcast's name, or <c>null</c>.</param>
 /// <param name="Text">The schedule, such as <c>"Monday–Friday 08:00–17:00 UTC"</c>.</param>
-public sealed record RadioScheduleInfo(string? Label, string Text);
+public sealed record RadioScheduleInfo(string? Label, string Text)
+{
+    /// <summary><see cref="Label"/> when this library words it, for hosts that show it in another language.</summary>
+    [JsonIgnore]
+    public LocalizableText? LocalizableLabel { get; init; }
+
+    /// <summary><see cref="Text"/> when this library words it, for hosts that show it in another language.</summary>
+    [JsonIgnore]
+    public LocalizableText? LocalizableDetail { get; init; }
+}
 
 /// <summary>One way of reaching a radio contact, such as a telephone number or e-mail address.</summary>
 /// <param name="Service">The service, such as <c>"Voice"</c> or <c>"Email"</c>, or <c>null</c>.</param>
 /// <param name="Value">The number, address or URL.</param>
-public sealed record RadioContactLine(string? Service, string Value);
+public sealed record RadioContactLine(string? Service, string Value)
+{
+    /// <summary><see cref="Service"/> when this library words it, for hosts that show it in another language.</summary>
+    [JsonIgnore]
+    public LocalizableText? LocalizableService { get; init; }
+}
 
 /// <summary>A contact of a radio service: a station, coast radio, rescue centre or authority.</summary>
 /// <param name="Name">The contact's name, or <c>null</c>.</param>
@@ -74,7 +89,12 @@ public sealed record RadioContactInfo(
     string? CallSign,
     string? Mmsi,
     IReadOnlyList<RadioContactLine> Lines,
-    string? Instructions);
+    string? Instructions)
+{
+    /// <summary><see cref="Name"/> when this library words it, for hosts that show it in another language.</summary>
+    [JsonIgnore]
+    public LocalizableText? LocalizableName { get; init; }
+}
 
 /// <summary>
 /// The radio information of a picked feature, projected for object

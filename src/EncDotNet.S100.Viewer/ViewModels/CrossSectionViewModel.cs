@@ -9,6 +9,7 @@ using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Routing;
 using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.CrossSections;
+using EncDotNet.S100.Viewer.Services.Depth;
 using EncDotNet.S100.Viewer.Tools;
 
 namespace EncDotNet.S100.Viewer.ViewModels;
@@ -583,7 +584,7 @@ internal sealed class CrossSectionViewModel : ViewModelBase
         if (depths.Count > 0)
         {
             var datums = depths.Select(s => s.Depth!.VerticalDatum).Distinct()
-                .Select(d => d is { } code ? VerticalDatums.GetLabel(code) : Strings.Clearance_DatumUnknown);
+                .Select(d => d is { } code ? DepthBasisText.DatumLabel(code) : Strings.Clearance_DatumUnknown);
             parts.Add(string.Format(CultureInfo.CurrentCulture, Strings.CrossSection_SourceDatumFormat, string.Join(", ", datums)));
         }
 

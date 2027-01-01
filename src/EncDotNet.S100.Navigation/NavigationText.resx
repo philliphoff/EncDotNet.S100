@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!--
+    UI strings for SoundCharts (the S-100 viewer). Every user-visible string in the viewer
+    must live here so that future translations are mechanical. Keys use a
+    "Section_PurposeOrControl" naming convention.
+  -->
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+
+  <!-- Window -->
+  <data name="ClearanceAdjustment_NoWaterLevel" xml:space="preserve">
+    <value>no water level at the feature at this time</value>
+    <comment>Safety: Reason, in lower case, why the water level wasn't applied to a clearance under a bridge or cable. "The feature" is that bridge or cable. Joined into a sentence.</comment>
+  </data>
+  <data name="ClearanceAdjustment_PartlyOutsideWaterLevel" xml:space="preserve">
+    <value>part of the feature is outside the water level area</value>
+    <comment>Safety: Reason, in lower case, why the water level wasn't applied to a clearance under a bridge or cable. "The feature" is that bridge or cable. Joined into a sentence.</comment>
+  </data>
+  <data name="ClearanceAdjustment_ClearanceDatumNotDeclared" xml:space="preserve">
+    <value>the clearance datum isn't declared, so the water level can't be related to it</value>
+    <comment>Safety: Reason, in lower case, why the water level wasn't applied to a clearance under a bridge or cable. The chart doesn't say which level the clearance is measured from.</comment>
+  </data>
+  <data name="ClearanceAdjustment_WaterLevelDatumNotDeclared" xml:space="preserve">
+    <value>the water level's datum isn't declared</value>
+    <comment>Safety: Reason, in lower case, why the water level wasn't applied to a clearance under a bridge or cable. The data doesn't say which level the water level is measured from.</comment>
+  </data>
+  <data name="ClearanceAdjustment_SeparationNotGiven" xml:space="preserve">
+    <value>the chart doesn't give the clearance datum's height above the sounding datum</value>
+    <comment>Safety: Reason, in lower case, why the water level wasn't applied to a clearance under a bridge or cable. The clearance datum is the level clearances are measured from; the sounding datum is the one for depths.</comment>
+  </data>
+  <data name="ClearanceAdjustment_WaterLevelDatumNotRelated" xml:space="preserve">
+    <value>the water level is on neither the clearance datum nor the sounding datum</value>
+    <comment>Safety: Reason, in lower case, why the water level wasn't applied to a clearance under a bridge or cable. It is measured from some third level. Joined into a sentence.</comment>
+  </data>
+  <data name="ClearanceAdjustment_SeparationInconsistent" xml:space="preserve">
+    <value>the chart's datum separation puts the clearance datum below the sounding datum</value>
+    <comment>Safety: Reason, in lower case, why the water level wasn't applied to a clearance under a bridge or cable. "Separation" is the height between the two levels. This one is implausible.</comment>
+  </data>
+  <data name="ClearanceAdjustment_NoEta" xml:space="preserve">
+    <value>the leg has no speed, so there is no ETA at the span</value>
+    <comment>Safety: Reason, in lower case, why the water level wasn't applied to a clearance under a bridge or cable. From a route check: without a speed, the time of passing under the bridge ("span") isn't known.</comment>
+  </data>
+</root>

@@ -52,4 +52,7 @@ internal sealed class FeatureSearchHit
     public required string FeatureType { get; init; }
 
     public string? FeatureTypeName { get; init; }
+
+    /// <summary>The name in the UI language when a library words it, rather than a catalogue.</summary>
+    public string? LocalizedFeatureTypeName { get; init; }
 }

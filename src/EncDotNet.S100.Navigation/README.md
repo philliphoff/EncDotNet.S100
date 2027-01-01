@@ -931,8 +931,9 @@ gives a `ClearanceDatumRelation`:
 
 The separation is taken as positive when the clearance datum is above the
 sounding datum; a negative separation for a datum at or above mean sea level
-is refused as `SeparationInconsistent`. `ClearanceAdjustmentText.Reason`
-gives the words the pick report uses for each status.
+is refused as `SeparationInconsistent`. `ClearanceAdjustmentText.GetText`
+gives the words the pick report uses for each status, in any language they're
+translated to; `Reason` gives them in English.
 
 The chart check applies the same rule to bridge spans. The chart source
 gives each span's `RouteChartFeature.ClearanceDatum` and `SoundingDatum`;

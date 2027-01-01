@@ -1,0 +1,859 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <data name="Type_BathymetryCoverage" xml:space="preserve">
+    <value>Bathymetry Coverage</value>
+    <comment>Name of an object in Object information: a grid of measured depths.</comment>
+  </data>
+  <data name="Type_SurfaceCurrent" xml:space="preserve">
+    <value>Surface Current</value>
+    <comment>Name of an object in Object information, for the water level or current at a point.</comment>
+  </data>
+  <data name="Type_SurfaceCurrentStation" xml:space="preserve">
+    <value>Surface Current (Station)</value>
+    <comment>Name of an object in Object information, for the water level or current at a point. From a measuring station instead of a grid.</comment>
+  </data>
+  <data name="Type_WaterLevel" xml:space="preserve">
+    <value>Water Level</value>
+    <comment>Name of an object in Object information, for the water level or current at a point.</comment>
+  </data>
+  <data name="Type_WaterLevelStation" xml:space="preserve">
+    <value>Water Level (Station)</value>
+    <comment>Name of an object in Object information, for the water level or current at a point. From a measuring station instead of a grid.</comment>
+  </data>
+  <data name="Type_WeatherGridPoint" xml:space="preserve">
+    <value>Weather grid point</value>
+    <comment>Name of an object in Object information: a point of a weather forecast grid.</comment>
+  </data>
+  <data name="Type_WeatherWarning" xml:space="preserve">
+    <value>Weather warning</value>
+    <comment>Name of an object in Object information, for a warning that does not say what it is about.</comment>
+  </data>
+  <data name="Type_UnknownS57Object" xml:space="preserve">
+    <value>Unknown S-57 object</value>
+    <comment>Name of an object in Object information: one of a kind that the S-57 standard does not define.</comment>
+  </data>
+  <data name="Type_UnknownS57ObjectOfClass" xml:space="preserve">
+    <value>Unknown S-57 object {0}</value>
+    <comment>Name of an object in Object information. {0}: its code and number, e.g. "TS_PAD (138)".</comment>
+  </data>
+  <data name="Row_Position" xml:space="preserve">
+    <value>Position</value>
+    <comment>Name of a row in Object information: latitude and longitude.</comment>
+  </data>
+  <data name="Row_Pressure" xml:space="preserve">
+    <value>Pressure</value>
+    <comment>Name of a row in Object information: air pressure.</comment>
+  </data>
+  <data name="Row_Depth" xml:space="preserve">
+    <value>Depth</value>
+    <comment>Name of a row in Object information: measured water depth.</comment>
+  </data>
+  <data name="Row_Uncertainty" xml:space="preserve">
+    <value>Uncertainty</value>
+    <comment>Name of a row in Object information: how far the measured depth can be off.</comment>
+  </data>
+  <data name="Row_Station" xml:space="preserve">
+    <value>Station</value>
+    <comment>Name of a row in Object information: the name of a measuring station.</comment>
+  </data>
+  <data name="Row_Time" xml:space="preserve">
+    <value>Time</value>
+    <comment>Name of a row in Object information: when the value is for.</comment>
+  </data>
+  <data name="Row_SampleCount" xml:space="preserve">
+    <value>Sample Count</value>
+    <comment>Name of a row in Object information: how many values a station has over time.</comment>
+  </data>
+  <data name="Row_TimeRange" xml:space="preserve">
+    <value>Time Range</value>
+    <comment>Name of a row in Object information: first and last time a station has values for.</comment>
+  </data>
+  <data name="Row_WaterLevelHeight" xml:space="preserve">
+    <value>Water Level Height</value>
+    <comment>Name of a row in Object information.</comment>
+  </data>
+  <data name="Row_WaterLevelTrend" xml:space="preserve">
+    <value>Water Level Trend</value>
+    <comment>Name of a row in Object information: whether the water is rising or falling.</comment>
+  </data>
+  <data name="Row_CurrentSpeed" xml:space="preserve">
+    <value>Current Speed</value>
+    <comment>Name of a row in Object information: speed of the water.</comment>
+  </data>
+  <data name="Row_CurrentDirectionGoingTo" xml:space="preserve">
+    <value>Current Direction (going to)</value>
+    <comment>Safety: Name of a row in Object information: the direction the water flows towards, not where it comes from.</comment>
+  </data>
+  <data name="Trend_Decreasing" xml:space="preserve">
+    <value>Decreasing</value>
+    <comment>Safety: Value of Water Level Trend: the water is falling.</comment>
+  </data>
+  <data name="Trend_Increasing" xml:space="preserve">
+    <value>Increasing</value>
+    <comment>Safety: Value of Water Level Trend: the water is rising.</comment>
+  </data>
+  <data name="Trend_Steady" xml:space="preserve">
+    <value>Steady</value>
+    <comment>Value of Water Level Trend: the water is neither rising nor falling.</comment>
+  </data>
+  <data name="Trend_Unknown" xml:space="preserve">
+    <value>Unknown</value>
+    <comment>Value of Water Level Trend.</comment>
+  </data>
+  <data name="Clearance_WaterLevel" xml:space="preserve">
+    <value>Water level</value>
+    <comment>Name of a row in Object information.</comment>
+  </data>
+  <data name="Clearance_Adjusted" xml:space="preserve">
+    <value>Adjusted clearance</value>
+    <comment>Safety: Object information, for a bridge or cable. Name of the row with the height under it at the present water level.</comment>
+  </data>
+  <data name="Clearance_AboveClearanceDatum" xml:space="preserve">
+    <value>Above clearance datum</value>
+    <comment>Safety: Object information, for a bridge or cable. Name of the row with the height of the water level above the level that the charted clearance is measured from.</comment>
+  </data>
+  <data name="Clearance_UndeclaredDatum" xml:space="preserve">
+    <value>an undeclared datum</value>
+    <comment>Safety: Stands in for the name of a vertical datum, as in "+1.2 m above an undeclared datum": the data does not say which.</comment>
+  </data>
+  <data name="Clearance_AboveDatum" xml:space="preserve">
+    <value>{0} m above {1}</value>
+    <comment>Safety: Water level. {0}: height with its sign, e.g. "+1.2"; {1}: name of the vertical datum it is measured from.</comment>
+  </data>
+  <data name="Clearance_AboveDatumWithUncertainty" xml:space="preserve">
+    <value>{0} m above {1} ±{2} m</value>
+    <comment>Safety: Water level. {0}: height with its sign, e.g. "+1.2"; {1}: name of the vertical datum it is measured from; {2}: uncertainty of the height.</comment>
+  </data>
+  <data name="Clearance_HighestAboveDatum" xml:space="preserve">
+    <value>{0} m above {1} (highest over the feature, rounded up to 0.1 m)</value>
+    <comment>Safety: Water level at a bridge or cable. {0}: height with its sign, e.g. "+1.2"; {1}: name of the vertical datum it is measured from.</comment>
+  </data>
+  <data name="Clearance_NotAdjusted" xml:space="preserve">
+    <value>Not adjusted: {0}.</value>
+    <comment>Safety: Object information, for a bridge or cable. The water level was not applied to its clearance. {0}: the reason, in lower case.</comment>
+  </data>
+  <data name="Clearance_NotAdjustedCharted" xml:space="preserve">
+    <value>Not adjusted: {0}. The charted {1} m is shown.</value>
+    <comment>Safety: Object information, for a bridge or cable. The water level was not applied to its clearance. {0}: the reason, in lower case; {1}: the height on the chart.</comment>
+  </data>
+  <data name="Adjusted_Charted" xml:space="preserve">
+    <value>{0} m (charted {1} m)</value>
+    <comment>Safety: A depth or clearance with the water level taken into account. {0}: the adjusted value; {1}: the value on the chart.</comment>
+  </data>
+  <data name="Adjusted_ChartedWithUncertainty" xml:space="preserve">
+    <value>{0} m ±{1} m (charted {2} m)</value>
+    <comment>Safety: A clearance with the water level taken into account. {0}: the adjusted value; {1}: its uncertainty; {2}: the value on the chart.</comment>
+  </data>
+  <data name="Adjusted_Attribute" xml:space="preserve">
+    <value>Adjusted {0}</value>
+    <comment>Name of a row in Object information: a depth with the water level added. {0}: the name of the depth in the official catalogue, which can be in English, e.g. "Depth range minimum value".</comment>
+  </data>
+  <data name="Adjusted_LowestWaterLevel" xml:space="preserve">
+    <value>{0} m (lowest over the feature in the adjusted area, rounded down to 0.1 m)</value>
+    <comment>Safety: Water level added to the depths of one object on the chart. {0}: height with its sign, e.g. "+1.2".</comment>
+  </data>
+  <data name="Adjusted_WaterLevelAdjustment" xml:space="preserve">
+    <value>Water level adjustment</value>
+    <comment>Name of a row in Object information, for depth soundings.</comment>
+  </data>
+  <data name="Adjusted_Soundings" xml:space="preserve">
+    <value>Each sounding in the adjusted area shows charted depth + water level at its position (marked ◆).</value>
+    <comment>Safety: Object information, for depth soundings. A sounding is one depth printed on the chart.</comment>
+  </data>
+  <data name="Weather_Model" xml:space="preserve">
+    <value>Model</value>
+    <comment>Name of a row in Object information: the name of the weather model and when it was run.</comment>
+  </data>
+  <data name="Weather_ModelRun" xml:space="preserve">
+    <value>{0}, run {1}</value>
+    <comment>Value of the row Model. {0}: name of a weather model, e.g. "GFS"; {1}: date and time of the forecast run, e.g. "2027-01-01 06Z".</comment>
+  </data>
+  <data name="Weather_ValidTime" xml:space="preserve">
+    <value>Valid time</value>
+    <comment>Name of a row in Object information: the time the forecast is for.</comment>
+  </data>
+  <data name="Weather_SignificantWaveHeight" xml:space="preserve">
+    <value>Significant wave height</value>
+    <comment>Name of a row in Object information, for a point of a weather forecast.</comment>
+  </data>
+  <data name="Weather_WaveDirectionFrom" xml:space="preserve">
+    <value>Wave direction (from)</value>
+    <comment>Safety: Name of a row in Object information, for a point of a weather forecast. Where the waves come from.</comment>
+  </data>
+  <data name="Weather_WavePeriod" xml:space="preserve">
+    <value>Wave period</value>
+    <comment>Name of a row in Object information, for a point of a weather forecast.</comment>
+  </data>
+  <data name="Weather_WindSeaHeight" xml:space="preserve">
+    <value>Wind-sea height</value>
+    <comment>Name of a row in Object information, for a point of a weather forecast. Wind sea: waves raised by the local wind, not swell.</comment>
+  </data>
+  <data name="Weather_WindSeaDirectionFrom" xml:space="preserve">
+    <value>Wind-sea direction (from)</value>
+    <comment>Safety: Name of a row in Object information, for a point of a weather forecast. Where the waves raised by the local wind come from.</comment>
+  </data>
+  <data name="Weather_SwellHeight" xml:space="preserve">
+    <value>Swell height</value>
+    <comment>Name of a row in Object information, for a point of a weather forecast.</comment>
+  </data>
+  <data name="Weather_WindSpeed" xml:space="preserve">
+    <value>Wind speed</value>
+    <comment>Name of a row in Object information, for a point of a weather forecast.</comment>
+  </data>
+  <data name="Weather_WindDirectionFrom" xml:space="preserve">
+    <value>Wind direction (from)</value>
+    <comment>Safety: Name of a row in Object information, for a point of a weather forecast. Where the wind comes from.</comment>
+  </data>
+  <data name="Weather_WindGust" xml:space="preserve">
+    <value>Wind gust</value>
+    <comment>Name of a row in Object information, for a point of a weather forecast. Speed of the gusts.</comment>
+  </data>
+  <data name="Weather_WindEastwardComponent" xml:space="preserve">
+    <value>Wind, eastward component</value>
+    <comment>Name of a row in Object information, for a point of a weather forecast. The part of the wind speed that blows towards the east.</comment>
+  </data>
+  <data name="Weather_WindNorthwardComponent" xml:space="preserve">
+    <value>Wind, northward component</value>
+    <comment>Name of a row in Object information, for a point of a weather forecast. The part of the wind speed that blows towards the north.</comment>
+  </data>
+  <data name="Weather_MeanSeaLevelPressure" xml:space="preserve">
+    <value>Mean sea level pressure</value>
+    <comment>Name of a row in Object information, for a point of a weather forecast. Air pressure.</comment>
+  </data>
+  <data name="Weather_SeaSurfaceTemperature" xml:space="preserve">
+    <value>Sea surface temperature</value>
+    <comment>Name of a row in Object information, for a point of a weather forecast.</comment>
+  </data>
+  <data name="Weather_CurrentSpeed" xml:space="preserve">
+    <value>Current speed</value>
+    <comment>Name of a row in Object information, for a point of a weather forecast. Speed of the water.</comment>
+  </data>
+  <data name="Weather_CurrentDirectionTo" xml:space="preserve">
+    <value>Current direction (to)</value>
+    <comment>Safety: Name of a row in Object information, for a point of a weather forecast. The direction the water flows towards.</comment>
+  </data>
+  <data name="Weather_CurrentEastwardComponent" xml:space="preserve">
+    <value>Current, eastward component</value>
+    <comment>Name of a row in Object information, for a point of a weather forecast. The part of the speed of the water towards the east.</comment>
+  </data>
+  <data name="Weather_CurrentNorthwardComponent" xml:space="preserve">
+    <value>Current, northward component</value>
+    <comment>Name of a row in Object information, for a point of a weather forecast. The part of the speed of the water towards the north.</comment>
+  </data>
+  <data name="Weather_Visibility" xml:space="preserve">
+    <value>Visibility</value>
+    <comment>Name of a row in Object information, for a point of a weather forecast. How far one can see.</comment>
+  </data>
+  <data name="Weather_AirTemperatureAt2M" xml:space="preserve">
+    <value>Air temperature at 2 m</value>
+    <comment>Name of a row in Object information, for a point of a weather forecast. Two metres above the surface.</comment>
+  </data>
+  <data name="Weather_SurfaceTemperature" xml:space="preserve">
+    <value>Surface temperature</value>
+    <comment>Name of a row in Object information, for a point of a weather forecast. Of the sea or the ground.</comment>
+  </data>
+  <data name="Weather_FreezingSpray" xml:space="preserve">
+    <value>Freezing spray</value>
+    <comment>Name of a row in Object information, for a point of a weather forecast. Sea spray that freezes onto the ship.</comment>
+  </data>
+  <data name="Weather_PrecipitationRate" xml:space="preserve">
+    <value>Precipitation rate</value>
+    <comment>Name of a row in Object information, for a point of a weather forecast.</comment>
+  </data>
+  <data name="Weather_PrecipitationAmount" xml:space="preserve">
+    <value>Precipitation amount</value>
+    <comment>Name of a row in Object information, for a point of a weather forecast.</comment>
+  </data>
+  <data name="Weather_CAPEConvectiveEnergy" xml:space="preserve">
+    <value>CAPE (convective energy)</value>
+    <comment>Name of a row in Object information, for a point of a weather forecast. CAPE is an abbreviation used in every language: a measure of how likely thunderstorms are.</comment>
+  </data>
+  <data name="Weather_TotalCloudCover" xml:space="preserve">
+    <value>Total cloud cover</value>
+    <comment>Name of a row in Object information, for a point of a weather forecast.</comment>
+  </data>
+  <data name="Precipitation_Light" xml:space="preserve">
+    <value>{0} (light)</value>
+    <comment>How hard it rains. {0}: the rate, e.g. "3.1 mm/h".</comment>
+  </data>
+  <data name="Precipitation_Moderate" xml:space="preserve">
+    <value>{0} (moderate)</value>
+    <comment>How hard it rains. {0}: the rate, e.g. "3.1 mm/h".</comment>
+  </data>
+  <data name="Precipitation_Heavy" xml:space="preserve">
+    <value>{0} (heavy)</value>
+    <comment>How hard it rains. {0}: the rate, e.g. "3.1 mm/h".</comment>
+  </data>
+  <data name="Precipitation_VeryHeavy" xml:space="preserve">
+    <value>{0} (very heavy)</value>
+    <comment>How hard it rains. {0}: the rate, e.g. "3.1 mm/h".</comment>
+  </data>
+  <data name="Precipitation_Violent" xml:space="preserve">
+    <value>{0} (violent)</value>
+    <comment>How hard it rains. {0}: the rate, e.g. "3.1 mm/h".</comment>
+  </data>
+  <data name="Precipitation_AmountInPeriod" xml:space="preserve">
+    <value>{0} in the {1} to {2}</value>
+    <comment>Amount of rain. {0}: the amount, e.g. "3.1 mm"; {1}: a length of time, e.g. "6 h"; {2}: the time the period ends, e.g. "12:00Z". It means "in the 6 h before 12:00".</comment>
+  </data>
+  <data name="Precipitation_AmountWithoutPeriod" xml:space="preserve">
+    <value>{0} (period not given)</value>
+    <comment>Amount of rain. {0}: the amount, e.g. "3.1 mm". The data does not say over how long it falls.</comment>
+  </data>
+  <data name="Thunderstorm_ModerateRisk" xml:space="preserve">
+    <value>{0} (moderate thunderstorm risk)</value>
+    <comment>Safety: {0}: energy available for thunderstorms, e.g. "1500 J/kg".</comment>
+  </data>
+  <data name="Thunderstorm_HighRisk" xml:space="preserve">
+    <value>{0} (high thunderstorm risk)</value>
+    <comment>Safety: {0}: energy available for thunderstorms, e.g. "1500 J/kg".</comment>
+  </data>
+  <data name="Thunderstorm_ExtremeRisk" xml:space="preserve">
+    <value>{0} (extreme thunderstorm risk)</value>
+    <comment>Safety: {0}: energy available for thunderstorms, e.g. "1500 J/kg".</comment>
+  </data>
+  <data name="FreezingSpray_None" xml:space="preserve">
+    <value>None (predictor {0})</value>
+    <comment>Safety: How much sea spray freezes onto the ship. {0}: the number it is classed by, e.g. "32".</comment>
+  </data>
+  <data name="FreezingSpray_Light" xml:space="preserve">
+    <value>Light (predictor {0})</value>
+    <comment>Safety: How much sea spray freezes onto the ship. {0}: the number it is classed by, e.g. "32".</comment>
+  </data>
+  <data name="FreezingSpray_Moderate" xml:space="preserve">
+    <value>Moderate (predictor {0})</value>
+    <comment>Safety: How much sea spray freezes onto the ship. {0}: the number it is classed by, e.g. "32".</comment>
+  </data>
+  <data name="FreezingSpray_Heavy" xml:space="preserve">
+    <value>Heavy (predictor {0})</value>
+    <comment>Safety: How much sea spray freezes onto the ship. {0}: the number it is classed by, e.g. "32".</comment>
+  </data>
+  <data name="FreezingSpray_Extreme" xml:space="preserve">
+    <value>Extreme (predictor {0})</value>
+    <comment>Safety: How much sea spray freezes onto the ship. {0}: the number it is classed by, e.g. "32".</comment>
+  </data>
+  <data name="Cap_Headline" xml:space="preserve">
+    <value>Headline</value>
+    <comment>Name of a row in Object information, for a weather warning. The text comes from the weather service.</comment>
+  </data>
+  <data name="Cap_Event" xml:space="preserve">
+    <value>Event</value>
+    <comment>Name of a row in Object information, for a weather warning. What the warning is about, e.g. "Gale Warning".</comment>
+  </data>
+  <data name="Cap_Severity" xml:space="preserve">
+    <value>Severity</value>
+    <comment>Name of a row in Object information, for a weather warning.</comment>
+  </data>
+  <data name="Cap_Urgency" xml:space="preserve">
+    <value>Urgency</value>
+    <comment>Name of a row in Object information, for a weather warning. How soon to act.</comment>
+  </data>
+  <data name="Cap_Certainty" xml:space="preserve">
+    <value>Certainty</value>
+    <comment>Name of a row in Object information, for a weather warning. How likely it is.</comment>
+  </data>
+  <data name="Cap_Effective" xml:space="preserve">
+    <value>Effective</value>
+    <comment>Name of a row in Object information, for a weather warning. When it takes effect.</comment>
+  </data>
+  <data name="Cap_Onset" xml:space="preserve">
+    <value>Onset</value>
+    <comment>Name of a row in Object information, for a weather warning. When the hazard is expected to begin.</comment>
+  </data>
+  <data name="Cap_Expires" xml:space="preserve">
+    <value>Expires</value>
+    <comment>Name of a row in Object information, for a weather warning. When the warning is no longer valid.</comment>
+  </data>
+  <data name="Cap_HazardEnds" xml:space="preserve">
+    <value>Hazard ends</value>
+    <comment>Name of a row in Object information, for a weather warning. When the hazard is expected to end.</comment>
+  </data>
+  <data name="Cap_Sent" xml:space="preserve">
+    <value>Sent</value>
+    <comment>Name of a row in Object information, for a weather warning. When it was sent.</comment>
+  </data>
+  <data name="Cap_Sender" xml:space="preserve">
+    <value>Sender</value>
+    <comment>Name of a row in Object information, for a weather warning.</comment>
+  </data>
+  <data name="Cap_Area" xml:space="preserve">
+    <value>Area</value>
+    <comment>Name of a row in Object information, for a weather warning. The area it is for.</comment>
+  </data>
+  <data name="Cap_Zones" xml:space="preserve">
+    <value>Zones</value>
+    <comment>Name of a row in Object information, for a weather warning. Codes of the forecast zones it is for.</comment>
+  </data>
+  <data name="Cap_ZonesNotFound" xml:space="preserve">
+    <value>Zones not found</value>
+    <comment>Name of a row in Object information, for a weather warning. Codes of forecast zones that are not drawn on the map because their outline is not known.</comment>
+  </data>
+  <data name="Cap_MessageType" xml:space="preserve">
+    <value>Message type</value>
+    <comment>Name of a row in Object information, for a weather warning.</comment>
+  </data>
+  <data name="Cap_SupersededBy" xml:space="preserve">
+    <value>Superseded by</value>
+    <comment>Name of a row in Object information, for a weather warning. The newer warning that replaces this one.</comment>
+  </data>
+  <data name="Cap_Description" xml:space="preserve">
+    <value>Description</value>
+    <comment>Name of a row in Object information, for a weather warning.</comment>
+  </data>
+  <data name="Cap_Instruction" xml:space="preserve">
+    <value>Instruction</value>
+    <comment>Name of a row in Object information, for a weather warning. What the weather service says to do.</comment>
+  </data>
+  <data name="Cap_Identifier" xml:space="preserve">
+    <value>Identifier</value>
+    <comment>Name of a row in Object information, for a weather warning.</comment>
+  </data>
+  <data name="Cap_MessageTypeAndStatus" xml:space="preserve">
+    <value>{0} ({1})</value>
+    <comment>Value of the row Message type. {0}: e.g. "Alert" or "Update"; {1}: e.g. "Actual" or "Test".</comment>
+  </data>
+  <data name="Cap_Severity_Unknown" xml:space="preserve">
+    <value>Unknown</value>
+    <comment>Safety: How severe the hazard in a weather warning is: Minor, Moderate, Severe or Extreme, in rising order, or Unknown.</comment>
+  </data>
+  <data name="Cap_Severity_Minor" xml:space="preserve">
+    <value>Minor</value>
+    <comment>Safety: How severe the hazard in a weather warning is: Minor, Moderate, Severe or Extreme, in rising order, or Unknown.</comment>
+  </data>
+  <data name="Cap_Severity_Moderate" xml:space="preserve">
+    <value>Moderate</value>
+    <comment>Safety: How severe the hazard in a weather warning is: Minor, Moderate, Severe or Extreme, in rising order, or Unknown.</comment>
+  </data>
+  <data name="Cap_Severity_Severe" xml:space="preserve">
+    <value>Severe</value>
+    <comment>Safety: How severe the hazard in a weather warning is: Minor, Moderate, Severe or Extreme, in rising order, or Unknown.</comment>
+  </data>
+  <data name="Cap_Severity_Extreme" xml:space="preserve">
+    <value>Extreme</value>
+    <comment>Safety: How severe the hazard in a weather warning is: Minor, Moderate, Severe or Extreme, in rising order, or Unknown.</comment>
+  </data>
+  <data name="Cap_Urgency_Immediate" xml:space="preserve">
+    <value>Immediate</value>
+    <comment>Safety: When to act on a weather warning: Immediate (now), Expected (within the hour), Future, Past (no longer needed) or Unknown.</comment>
+  </data>
+  <data name="Cap_Urgency_Expected" xml:space="preserve">
+    <value>Expected</value>
+    <comment>Safety: When to act on a weather warning: Immediate (now), Expected (within the hour), Future, Past (no longer needed) or Unknown.</comment>
+  </data>
+  <data name="Cap_Urgency_Future" xml:space="preserve">
+    <value>Future</value>
+    <comment>Safety: When to act on a weather warning: Immediate (now), Expected (within the hour), Future, Past (no longer needed) or Unknown.</comment>
+  </data>
+  <data name="Cap_Urgency_Past" xml:space="preserve">
+    <value>Past</value>
+    <comment>Safety: When to act on a weather warning: Immediate (now), Expected (within the hour), Future, Past (no longer needed) or Unknown.</comment>
+  </data>
+  <data name="Cap_Urgency_Unknown" xml:space="preserve">
+    <value>Unknown</value>
+    <comment>Safety: When to act on a weather warning: Immediate (now), Expected (within the hour), Future, Past (no longer needed) or Unknown.</comment>
+  </data>
+  <data name="Cap_Certainty_Observed" xml:space="preserve">
+    <value>Observed</value>
+    <comment>Safety: How certain the hazard in a weather warning is: Observed (it is happening), Likely, Possible, Unlikely or Unknown.</comment>
+  </data>
+  <data name="Cap_Certainty_Likely" xml:space="preserve">
+    <value>Likely</value>
+    <comment>Safety: How certain the hazard in a weather warning is: Observed (it is happening), Likely, Possible, Unlikely or Unknown.</comment>
+  </data>
+  <data name="Cap_Certainty_Possible" xml:space="preserve">
+    <value>Possible</value>
+    <comment>Safety: How certain the hazard in a weather warning is: Observed (it is happening), Likely, Possible, Unlikely or Unknown.</comment>
+  </data>
+  <data name="Cap_Certainty_Unlikely" xml:space="preserve">
+    <value>Unlikely</value>
+    <comment>Safety: How certain the hazard in a weather warning is: Observed (it is happening), Likely, Possible, Unlikely or Unknown.</comment>
+  </data>
+  <data name="Cap_Certainty_Unknown" xml:space="preserve">
+    <value>Unknown</value>
+    <comment>Safety: How certain the hazard in a weather warning is: Observed (it is happening), Likely, Possible, Unlikely or Unknown.</comment>
+  </data>
+  <data name="Cap_MessageType_Alert" xml:space="preserve">
+    <value>Alert</value>
+    <comment>Safety: Kind of a weather warning message: Alert (a new warning), Update, Cancel (the warning is withdrawn), Ack (acknowledgement) or Error.</comment>
+  </data>
+  <data name="Cap_MessageType_Update" xml:space="preserve">
+    <value>Update</value>
+    <comment>Safety: Kind of a weather warning message: Alert (a new warning), Update, Cancel (the warning is withdrawn), Ack (acknowledgement) or Error.</comment>
+  </data>
+  <data name="Cap_MessageType_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>Safety: Kind of a weather warning message: Alert (a new warning), Update, Cancel (the warning is withdrawn), Ack (acknowledgement) or Error.</comment>
+  </data>
+  <data name="Cap_MessageType_Ack" xml:space="preserve">
+    <value>Ack</value>
+    <comment>Safety: Kind of a weather warning message: Alert (a new warning), Update, Cancel (the warning is withdrawn), Ack (acknowledgement) or Error.</comment>
+  </data>
+  <data name="Cap_MessageType_Error" xml:space="preserve">
+    <value>Error</value>
+    <comment>Safety: Kind of a weather warning message: Alert (a new warning), Update, Cancel (the warning is withdrawn), Ack (acknowledgement) or Error.</comment>
+  </data>
+  <data name="Cap_Status_Actual" xml:space="preserve">
+    <value>Actual</value>
+    <comment>Safety: Whether a weather warning is real: Actual (act on it), or Exercise, System, Test or Draft (do not).</comment>
+  </data>
+  <data name="Cap_Status_Exercise" xml:space="preserve">
+    <value>Exercise</value>
+    <comment>Safety: Whether a weather warning is real: Actual (act on it), or Exercise, System, Test or Draft (do not).</comment>
+  </data>
+  <data name="Cap_Status_System" xml:space="preserve">
+    <value>System</value>
+    <comment>Safety: Whether a weather warning is real: Actual (act on it), or Exercise, System, Test or Draft (do not).</comment>
+  </data>
+  <data name="Cap_Status_Test" xml:space="preserve">
+    <value>Test</value>
+    <comment>Safety: Whether a weather warning is real: Actual (act on it), or Exercise, System, Test or Draft (do not).</comment>
+  </data>
+  <data name="Cap_Status_Draft" xml:space="preserve">
+    <value>Draft</value>
+    <comment>Safety: Whether a weather warning is real: Actual (act on it), or Exercise, System, Test or Draft (do not).</comment>
+  </data>
+  <data name="Front_Cold" xml:space="preserve">
+    <value>Cold front</value>
+    <comment>Name of an object in Object information, from a weather map.</comment>
+  </data>
+  <data name="Front_Warm" xml:space="preserve">
+    <value>Warm front</value>
+    <comment>Name of an object in Object information, from a weather map.</comment>
+  </data>
+  <data name="Front_Occluded" xml:space="preserve">
+    <value>Occluded front</value>
+    <comment>Name of an object in Object information, from a weather map.</comment>
+  </data>
+  <data name="Front_Stationary" xml:space="preserve">
+    <value>Stationary front</value>
+    <comment>Name of an object in Object information, from a weather map.</comment>
+  </data>
+  <data name="Front_Trough" xml:space="preserve">
+    <value>Trough</value>
+    <comment>Name of an object in Object information, from a weather map. A line of low air pressure.</comment>
+  </data>
+  <data name="Front_HighPressureCentre" xml:space="preserve">
+    <value>High {0} hPa</value>
+    <comment>Name of an object in Object information, from a weather map. An area of high air pressure. {0}: the pressure.</comment>
+  </data>
+  <data name="Front_LowPressureCentre" xml:space="preserve">
+    <value>Low {0} hPa</value>
+    <comment>Name of an object in Object information, from a weather map. An area of low air pressure. {0}: the pressure.</comment>
+  </data>
+  <data name="Front_Valid" xml:space="preserve">
+    <value>Valid</value>
+    <comment>Name of a row in Object information, for a front, high or low on a weather map. The time the forecast is for.</comment>
+  </data>
+  <data name="Front_Forecast" xml:space="preserve">
+    <value>Forecast</value>
+    <comment>Name of a row in Object information, for a front, high or low on a weather map. How far ahead it is, e.g. "24 h".</comment>
+  </data>
+  <data name="Front_Analysis" xml:space="preserve">
+    <value>Analysis</value>
+    <comment>Name of a row in Object information, for a front, high or low on a weather map. When the weather on the map was analysed.</comment>
+  </data>
+  <data name="Front_NextAnalysis" xml:space="preserve">
+    <value>Next analysis</value>
+    <comment>Name of a row in Object information, for a front, high or low on a weather map. When the next map is due.</comment>
+  </data>
+  <data name="Front_Strength" xml:space="preserve">
+    <value>Strength</value>
+    <comment>Name of a row in Object information, for a front, high or low on a weather map.</comment>
+  </data>
+  <data name="Front_Strength_Weak" xml:space="preserve">
+    <value>Weak</value>
+    <comment>Strength of a weather front.</comment>
+  </data>
+  <data name="Front_Strength_Moderate" xml:space="preserve">
+    <value>Moderate</value>
+    <comment>Strength of a weather front.</comment>
+  </data>
+  <data name="Front_Strength_Strong" xml:space="preserve">
+    <value>Strong</value>
+    <comment>Strength of a weather front.</comment>
+  </data>
+  <data name="Front_Points" xml:space="preserve">
+    <value>Points</value>
+    <comment>Name of a row in Object information, for a front, high or low on a weather map. The points its line goes through.</comment>
+  </data>
+  <data name="Front_PointsFromTo" xml:space="preserve">
+    <value>{0}, from {1} to {2}</value>
+    <comment>Value of the row Points. {0}: number of points; {1} and {2}: first and last position, e.g. "45.0°N 030.0°W".</comment>
+  </data>
+  <data name="Front_StaleAnalysis" xml:space="preserve">
+    <value>This analysis is {0} h old. A newer one is likely.</value>
+    <comment>Safety: Warning about an old weather map. {0}: its age in hours.</comment>
+  </data>
+  <data name="Front_StaleForecast" xml:space="preserve">
+    <value>This forecast is {0} h old. A newer one is likely.</value>
+    <comment>Safety: Warning about an old weather map. {0}: its age in hours.</comment>
+  </data>
+  <data name="Cyclone_Name" xml:space="preserve">
+    <value>Name</value>
+    <comment>Name of a row in Object information, for a tropical cyclone.</comment>
+  </data>
+  <data name="Cyclone_Advisory" xml:space="preserve">
+    <value>Advisory</value>
+    <comment>Name of a row in Object information, for a tropical cyclone. Number of the forecast bulletin.</comment>
+  </data>
+  <data name="Cyclone_FinalAdvisoryIssued" xml:space="preserve">
+    <value>Final advisory issued</value>
+    <comment>Name of a row in Object information, for a tropical cyclone. When the last forecast bulletin about it was issued. There will be no more.</comment>
+  </data>
+  <data name="Cyclone_Issued" xml:space="preserve">
+    <value>Issued</value>
+    <comment>Name of a row in Object information, for a tropical cyclone. When the forecast bulletin was issued.</comment>
+  </data>
+  <data name="Cyclone_NextAdvisory" xml:space="preserve">
+    <value>Next advisory</value>
+    <comment>Name of a row in Object information, for a tropical cyclone. When the next forecast bulletin is due.</comment>
+  </data>
+  <data name="Cyclone_AtViewTime" xml:space="preserve">
+    <value>At view time</value>
+    <comment>Name of a row in Object information, for a tropical cyclone. The view time is the time the map shows, which the user chooses.</comment>
+  </data>
+  <data name="Cyclone_Basis" xml:space="preserve">
+    <value>Basis</value>
+    <comment>Name of a row in Object information, for a tropical cyclone. Where the position at the view time comes from.</comment>
+  </data>
+  <data name="Cyclone_MaxWind" xml:space="preserve">
+    <value>Max wind</value>
+    <comment>Name of a row in Object information, for a tropical cyclone. Highest wind speed.</comment>
+  </data>
+  <data name="Cyclone_Movement" xml:space="preserve">
+    <value>Movement</value>
+    <comment>Name of a row in Object information, for a tropical cyclone. Direction and speed, e.g. "NNW 9 kn".</comment>
+  </data>
+  <data name="Cyclone_PickedPart" xml:space="preserve">
+    <value>Picked part</value>
+    <comment>Name of a row in Object information, for a tropical cyclone. Which part of it was clicked on the map.</comment>
+  </data>
+  <data name="Cyclone_WindRadii" xml:space="preserve">
+    <value>{0} kn radii</value>
+    <comment>Name of a row in Object information, for a tropical cyclone. How far from its centre the wind blows at {0} knots or more.</comment>
+  </data>
+  <data name="Cyclone_RadiiByQuadrant" xml:space="preserve">
+    <value>{0} nm (NE/SE/SW/NW)</value>
+    <comment>Safety: Distances from the centre of a tropical cyclone in each quarter of the compass. {0}: four distances, e.g. "120 / 90 / 60 / 100". Keep the order of the directions.</comment>
+  </data>
+  <data name="Cyclone_Cone" xml:space="preserve">
+    <value>Cone</value>
+    <comment>Name of a row in Object information, for a tropical cyclone. The area on the map in which its centre will probably stay.</comment>
+  </data>
+  <data name="Cyclone_ConeCaution" xml:space="preserve">
+    <value>The centre stays inside about two-thirds of the time. Winds reach well outside it.</value>
+    <comment>Safety: About the cone of a tropical cyclone forecast on the map.</comment>
+  </data>
+  <data name="Cyclone_BeforeTrack" xml:space="preserve">
+    <value>Before the track</value>
+    <comment>Value of the row At view time: the map shows a time before the first known position of the tropical cyclone.</comment>
+  </data>
+  <data name="Cyclone_BeyondForecast" xml:space="preserve">
+    <value>Beyond the forecast</value>
+    <comment>Safety: Value of the row At view time: the map shows a time after the end of the forecast.</comment>
+  </data>
+  <data name="Cyclone_BasisEstimated" xml:space="preserve">
+    <value>Estimated between forecast points; NHC doesn't forecast this position.</value>
+    <comment>Safety: Value of the row Basis. NHC is the US National Hurricane Center.</comment>
+  </data>
+  <data name="Cyclone_BasisBestTrack" xml:space="preserve">
+    <value>Best track, observed before the advisory.</value>
+    <comment>Value of the row Basis. The best track is the path the tropical cyclone has already taken.</comment>
+  </data>
+  <data name="Cyclone_BasisForecastPoint" xml:space="preserve">
+    <value>Forecast point +{0} h.</value>
+    <comment>Value of the row Basis. {0}: hours after the forecast was made.</comment>
+  </data>
+  <data name="Cyclone_Stationary" xml:space="preserve">
+    <value>stationary</value>
+    <comment>Value of the row Movement: the tropical cyclone is not moving.</comment>
+  </data>
+  <data name="Cyclone_WindAndGusts" xml:space="preserve">
+    <value>{0} kn, gusts {1} kn</value>
+    <comment>Value of the row Max wind.</comment>
+  </data>
+  <data name="Cyclone_Stale" xml:space="preserve">
+    <value>Advisory {0} is {1} h old. NHC has probably issued a newer one.</value>
+    <comment>Safety: Warning about an old tropical cyclone forecast. {0}: number of the bulletin; {1}: its age in hours. NHC is the US National Hurricane Center.</comment>
+  </data>
+  <data name="Cyclone_Class_Category" xml:space="preserve">
+    <value>Category {0}</value>
+    <comment>Class of a tropical cyclone, as the US National Hurricane Center gives it. {0}: 1 to 5, on the Saffir–Simpson scale.</comment>
+  </data>
+  <data name="Cyclone_Class_TropicalCyclone" xml:space="preserve">
+    <value>Tropical cyclone</value>
+    <comment>Class of a tropical cyclone, as the US National Hurricane Center gives it.</comment>
+  </data>
+  <data name="Cyclone_Class_TropicalDepression" xml:space="preserve">
+    <value>Tropical depression</value>
+    <comment>Class of a tropical cyclone, as the US National Hurricane Center gives it.</comment>
+  </data>
+  <data name="Cyclone_Class_TropicalStorm" xml:space="preserve">
+    <value>Tropical storm</value>
+    <comment>Class of a tropical cyclone, as the US National Hurricane Center gives it.</comment>
+  </data>
+  <data name="Cyclone_Class_Hurricane" xml:space="preserve">
+    <value>Hurricane</value>
+    <comment>Class of a tropical cyclone, as the US National Hurricane Center gives it.</comment>
+  </data>
+  <data name="Cyclone_Class_Typhoon" xml:space="preserve">
+    <value>Typhoon</value>
+    <comment>Class of a tropical cyclone, as the US National Hurricane Center gives it.</comment>
+  </data>
+  <data name="Cyclone_Class_SuperTyphoon" xml:space="preserve">
+    <value>Super typhoon</value>
+    <comment>Class of a tropical cyclone, as the US National Hurricane Center gives it.</comment>
+  </data>
+  <data name="Cyclone_Class_SubtropicalDepression" xml:space="preserve">
+    <value>Subtropical depression</value>
+    <comment>Class of a tropical cyclone, as the US National Hurricane Center gives it.</comment>
+  </data>
+  <data name="Cyclone_Class_SubtropicalStorm" xml:space="preserve">
+    <value>Subtropical storm</value>
+    <comment>Class of a tropical cyclone, as the US National Hurricane Center gives it.</comment>
+  </data>
+  <data name="Cyclone_Class_PostTropical" xml:space="preserve">
+    <value>Post-tropical</value>
+    <comment>Class of a tropical cyclone, as the US National Hurricane Center gives it.</comment>
+  </data>
+  <data name="Cyclone_Class_Low" xml:space="preserve">
+    <value>Low</value>
+    <comment>Class of a tropical cyclone, as the US National Hurricane Center gives it. An area of low air pressure.</comment>
+  </data>
+  <data name="Cyclone_Class_Disturbance" xml:space="preserve">
+    <value>Disturbance</value>
+    <comment>Class of a tropical cyclone, as the US National Hurricane Center gives it.</comment>
+  </data>
+  <data name="Cyclone_Class_TropicalWave" xml:space="preserve">
+    <value>Tropical wave</value>
+    <comment>Class of a tropical cyclone, as the US National Hurricane Center gives it. Not waves on the sea.</comment>
+  </data>
+  <data name="Cyclone_Class_PotentialTropicalCyclone" xml:space="preserve">
+    <value>Potential tropical cyclone</value>
+    <comment>Class of a tropical cyclone, as the US National Hurricane Center gives it.</comment>
+  </data>
+  <data name="Cyclone_Class_Storm" xml:space="preserve">
+    <value>Storm</value>
+    <comment>Class of a tropical cyclone, as the US National Hurricane Center gives it.</comment>
+  </data>
+  <data name="Cyclone_Part_StormEstimated" xml:space="preserve">
+    <value>Storm, estimated between forecast points</value>
+    <comment>Part of a tropical cyclone forecast that was clicked on the map.</comment>
+  </data>
+  <data name="Cyclone_Part_StormBestTrack" xml:space="preserve">
+    <value>Storm, on the best track</value>
+    <comment>Part of a tropical cyclone forecast that was clicked on the map. The best track is the path it has already taken.</comment>
+  </data>
+  <data name="Cyclone_Part_StormAtAdvisory" xml:space="preserve">
+    <value>Storm, at the advisory</value>
+    <comment>Part of a tropical cyclone forecast that was clicked on the map. Its position when the forecast bulletin was made.</comment>
+  </data>
+  <data name="Cyclone_Part_StormAtForecastPoint" xml:space="preserve">
+    <value>Storm, at forecast point +{0} h</value>
+    <comment>Part of a tropical cyclone forecast that was clicked on the map. {0}: hours after the forecast was made.</comment>
+  </data>
+  <data name="Cyclone_Part_WindRadius" xml:space="preserve">
+    <value>{0} kn wind radius</value>
+    <comment>Part of a tropical cyclone forecast that was clicked on the map. The area with winds of {0} knots or more.</comment>
+  </data>
+  <data name="Cyclone_Part_ForecastPoint" xml:space="preserve">
+    <value>Forecast point +{0} h</value>
+    <comment>Part of a tropical cyclone forecast that was clicked on the map. {0}: hours after the forecast was made.</comment>
+  </data>
+  <data name="Cyclone_Part_ForecastPointWind" xml:space="preserve">
+    <value>Forecast point +{0} h, {1} kn</value>
+    <comment>Part of a tropical cyclone forecast that was clicked on the map. {0}: hours after the forecast was made; {1}: wind speed.</comment>
+  </data>
+  <data name="Cyclone_Part_BestTrackPoint" xml:space="preserve">
+    <value>Best-track point −{0} h</value>
+    <comment>Part of a tropical cyclone forecast that was clicked on the map. A position it has already passed. {0}: hours before the forecast was made.</comment>
+  </data>
+  <data name="Cyclone_Part_BestTrackPointWind" xml:space="preserve">
+    <value>Best-track point −{0} h, {1} kn</value>
+    <comment>Part of a tropical cyclone forecast that was clicked on the map. A position it has already passed. {0}: hours before the forecast was made; {1}: wind speed.</comment>
+  </data>
+  <data name="Cyclone_Part_ForecastTrack" xml:space="preserve">
+    <value>Forecast track</value>
+    <comment>Part of a tropical cyclone forecast that was clicked on the map.</comment>
+  </data>
+  <data name="Cyclone_Part_PastTrack" xml:space="preserve">
+    <value>Past track</value>
+    <comment>Part of a tropical cyclone forecast that was clicked on the map.</comment>
+  </data>
+  <data name="Cyclone_Part_ConeDaysOneToThree" xml:space="preserve">
+    <value>Cone, days 1–3</value>
+    <comment>Part of a tropical cyclone forecast that was clicked on the map. The area in which its centre will probably stay.</comment>
+  </data>
+  <data name="Cyclone_Part_ConeDaysFourToFive" xml:space="preserve">
+    <value>Cone, days 4–5</value>
+    <comment>Part of a tropical cyclone forecast that was clicked on the map. The area in which its centre will probably stay.</comment>
+  </data>
+  <data name="Live_CourseOverGround" xml:space="preserve">
+    <value>Course over ground</value>
+    <comment>Name of a row in Object information, for a vessel or other live source.</comment>
+  </data>
+  <data name="Live_Heading" xml:space="preserve">
+    <value>Heading</value>
+    <comment>Name of a row in Object information, for a vessel or other live source. The direction the bow points.</comment>
+  </data>
+  <data name="Live_SpeedOverGround" xml:space="preserve">
+    <value>Speed over ground</value>
+    <comment>Name of a row in Object information, for a vessel or other live source.</comment>
+  </data>
+  <data name="Live_LastUpdated" xml:space="preserve">
+    <value>Last updated</value>
+    <comment>Name of a row in Object information, for a vessel or other live source.</comment>
+  </data>
+  <data name="Radio_HoursOfWatch" xml:space="preserve">
+    <value>Hours of watch</value>
+    <comment>Label, for a radio station: the hours when somebody listens.</comment>
+  </data>
+  <data name="Radio_ServiceHours" xml:space="preserve">
+    <value>Service hours</value>
+    <comment>Label, for a radio station.</comment>
+  </data>
+  <data name="Radio_Broadcast" xml:space="preserve">
+    <value>Broadcast</value>
+    <comment>Label, for the times a radio station sends.</comment>
+  </data>
+  <data name="Radio_ControlCentre" xml:space="preserve">
+    <value>Radio control centre</value>
+    <comment>Label, for the hours of a radio control centre without a name.</comment>
+  </data>
+  <data name="Radio_Channel" xml:space="preserve">
+    <value>Channel</value>
+    <comment>Label, for VHF radio channel numbers.</comment>
+  </data>
+  <data name="Radio_Web" xml:space="preserve">
+    <value>Web</value>
+    <comment>Label, for a web address.</comment>
+  </data>
+  <data name="Radio_TelemedicalAssistance" xml:space="preserve">
+    <value>Telemedical assistance</value>
+    <comment>Name of a contact: medical advice by radio for ships.</comment>
+  </data>
+  <data name="Radio_EveryHour" xml:space="preserve">
+    <value>H+{0} every hour</value>
+    <comment>Times a radio station sends, in Object information. {0}: minutes past the hour, e.g. "15". Keep "H+".</comment>
+  </data>
+  <data name="Radio_EveryEvenHour" xml:space="preserve">
+    <value>H+{0} every even hour</value>
+    <comment>Times a radio station sends, in Object information. At 00, 02, 04 and so on. {0}: minutes past the hour, e.g. "15". Keep "H+".</comment>
+  </data>
+  <data name="Radio_EveryOddHour" xml:space="preserve">
+    <value>H+{0} every odd hour</value>
+    <comment>Times a radio station sends, in Object information. At 01, 03, 05 and so on. {0}: minutes past the hour, e.g. "15". Keep "H+".</comment>
+  </data>
+</root>

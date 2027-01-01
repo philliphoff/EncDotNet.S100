@@ -2552,38 +2552,6 @@
     <value>Ei ilmoitettu</value>
     <comment>machine b02009e4</comment>
   </data>
-  <data name="ClearanceAdjustment_NoWaterLevel" xml:space="preserve">
-    <value>kohteelle ei ole vedenkorkeutta tänä ajankohtana</value>
-    <comment>machine cab3964c</comment>
-  </data>
-  <data name="ClearanceAdjustment_PartlyOutsideWaterLevel" xml:space="preserve">
-    <value>osa kohteesta on vedenkorkeusalueen ulkopuolella</value>
-    <comment>machine 378d6738</comment>
-  </data>
-  <data name="ClearanceAdjustment_ClearanceDatumNotDeclared" xml:space="preserve">
-    <value>varan vertaustasoa ei ole ilmoitettu, joten vedenkorkeutta ei voi suhteuttaa siihen</value>
-    <comment>machine f107e779</comment>
-  </data>
-  <data name="ClearanceAdjustment_WaterLevelDatumNotDeclared" xml:space="preserve">
-    <value>vedenkorkeuden vertaustasoa ei ole ilmoitettu</value>
-    <comment>machine c58799c6</comment>
-  </data>
-  <data name="ClearanceAdjustment_SeparationNotGiven" xml:space="preserve">
-    <value>merikartta ei ilmoita varan vertaustason korkeutta syvyyslukujen vertaustasosta</value>
-    <comment>machine 6dcd75fc</comment>
-  </data>
-  <data name="ClearanceAdjustment_WaterLevelDatumNotRelated" xml:space="preserve">
-    <value>vedenkorkeuden vertaustaso ei ole varan eikä syvyyslukujen vertaustaso</value>
-    <comment>machine 23a655e0</comment>
-  </data>
-  <data name="ClearanceAdjustment_SeparationInconsistent" xml:space="preserve">
-    <value>merikartan vertaustasojen korkeusero sijoittaa varan vertaustason syvyyslukujen vertaustason alapuolelle</value>
-    <comment>machine 7c02312b</comment>
-  </data>
-  <data name="ClearanceAdjustment_NoEta" xml:space="preserve">
-    <value>reittiosuudella ei ole nopeutta, joten siltajänteelle ei ole ETA-aikaa</value>
-    <comment>machine 16cabb78</comment>
-  </data>
   <data name="Status_DepthBasisPopup_ClearancesLabel" xml:space="preserve">
     <value>Varat</value>
     <comment>machine 9f114002</comment>

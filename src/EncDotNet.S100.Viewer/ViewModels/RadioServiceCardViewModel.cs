@@ -1,6 +1,8 @@
 using System.Globalization;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Viewer.Resources;
+using EncDotNet.S100.Viewer.Services;
 
 namespace EncDotNet.S100.Viewer.ViewModels;
 
@@ -17,7 +19,7 @@ internal sealed class RadioServiceCardViewModel
 
         Title = Join(" · ", service.Category, service.Status);
         Frequencies = [.. service.Frequencies.Select(Frequency)];
-        Schedules = [.. service.Schedules.Select(s => new RadioCardRow(s.Label ?? Strings.Pick_Radio_Schedule, s.Text))];
+        Schedules = [.. service.Schedules.Select(s => new RadioCardRow(Localized(s.LocalizableLabel, s.Label) ?? Strings.Pick_Radio_Schedule, Localized(s.LocalizableDetail, s.Text)))];
         Contacts = [.. service.Contacts.Select(Contact)];
     }
 
@@ -62,10 +64,13 @@ internal sealed class RadioServiceCardViewModel
         };
         lines.AddRange(c.Lines.Select(l => l.Service is null
             ? l.Value
-            : string.Format(CultureInfo.CurrentCulture, Strings.Pick_Radio_ContactLineFormat, l.Service, l.Value)));
+            : string.Format(CultureInfo.CurrentCulture, Strings.Pick_Radio_ContactLineFormat, Localized(l.LocalizableService, l.Service), l.Value)));
         lines.Add(c.Instructions);
-        return new RadioCardRow(c.Name ?? Strings.Pick_Radio_Contact, Join(Environment.NewLine, [.. lines]));
+        return new RadioCardRow(Localized(c.LocalizableName, c.Name) ?? Strings.Pick_Radio_Contact, Join(Environment.NewLine, [.. lines]));
     }
+
+    // A text in the UI language where a library words it, else as the dataset has it.
+    private static string? Localized(LocalizableText? text, string? asGiven) => text is null ? asGiven : LocalizedText.Of(text);
 
     private static string? Join(string separator, params string?[] parts)
     {

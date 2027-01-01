@@ -350,7 +350,8 @@ public sealed class CapDatasetProcessor :
         {
             FeatureRef = area.Id,
             FeatureType = FeatureType,
-            FeatureTypeName = string.IsNullOrWhiteSpace(info.Event) ? "Weather warning" : info.Event,
+            FeatureTypeName = string.IsNullOrWhiteSpace(info.Event) ? null : info.Event,
+            FeatureTypeNameText = string.IsNullOrWhiteSpace(info.Event) ? PickText.Of("Type_WeatherWarning") : null,
             Attributes = DescribeArea(area),
         };
     }
@@ -370,10 +371,10 @@ public sealed class CapDatasetProcessor :
             PickAttribute.NavigationNotice(NotForNavigationNotice),
         };
 
-        void Add(string code, string name, string? value)
+        void Add(string code, string name, string? value, LocalizableText? text = null)
         {
             if (!string.IsNullOrWhiteSpace(value))
-                attributes.Add(Text(code, name, value));
+                attributes.Add(new() { Code = code, NameText = PickText.Of("Cap_" + name), RawValue = value, DisplayValue = value, ValueText = text });
         }
 
         void AddTime(string code, string name, DateTimeOffset? value)
@@ -383,7 +384,7 @@ public sealed class CapDatasetProcessor :
                 attributes.Add(new PickAttribute
                 {
                     Code = code,
-                    Name = name,
+                    NameText = PickText.Of("Cap_" + name),
                     RawValue = time.ToString("o", CultureInfo.InvariantCulture),
                     DisplayValue = time.UtcDateTime.ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture),
                     DateTimeValue = time.UtcDateTime,
@@ -393,13 +394,13 @@ public sealed class CapDatasetProcessor :
 
         Add("headline", "Headline", info.Headline);
         Add("event", "Event", info.Event);
-        Add("severity", "Severity", info.Severity.ToString());
-        Add("urgency", "Urgency", info.Urgency);
-        Add("certainty", "Certainty", info.Certainty);
+        Add("severity", "Severity", info.Severity.ToString(), CodeText("Severity", info.Severity.ToString(), ["Unknown", "Minor", "Moderate", "Severe", "Extreme"]));
+        Add("urgency", "Urgency", info.Urgency, CodeText("Urgency", info.Urgency, ["Immediate", "Expected", "Future", "Past", "Unknown"]));
+        Add("certainty", "Certainty", info.Certainty, CodeText("Certainty", info.Certainty, ["Observed", "Likely", "Possible", "Unlikely", "Unknown"]));
         AddTime(info.Onset is null ? "effective" : "onset", info.Onset is null ? "Effective" : "Onset", info.Onset ?? info.Effective);
         AddTime("expires", "Expires", info.Expires);
         if (info.Ends is { } ends && ends != info.Expires)
-            AddTime("ends", "Hazard ends", ends);
+            AddTime("ends", "HazardEnds", ends);
         AddTime("sent", "Sent", alert.Sent == default ? null : alert.Sent);
         Add("sender", "Sender", info.SenderName is { } senderName && alert.Sender.Length > 0
             ? $"{senderName} ({alert.Sender})"
@@ -408,10 +409,13 @@ public sealed class CapDatasetProcessor :
         if (area.ShapeSource == CapShapeSource.Zones || area.Zones.Count > 0)
             Add("zones", "Zones", string.Join(", ", area.Zones.Select(z => z.Code)));
         if (area.UnmatchedZoneCodes.Count > 0)
-            Add("unmatchedZones", "Zones not found", string.Join(", ", area.UnmatchedZoneCodes));
-        Add("msgType", "Message type", $"{alert.MessageType} ({alert.Status})");
+            Add("unmatchedZones", "ZonesNotFound", string.Join(", ", area.UnmatchedZoneCodes));
+        Add("msgType", "MessageType", $"{alert.MessageType} ({alert.Status})", PickText.Of(
+            "Cap_MessageTypeAndStatus",
+            CodeText("MessageType", alert.MessageType.ToString(), ["Alert", "Update", "Cancel", "Ack", "Error"]) ?? (object)alert.MessageType.ToString(),
+            CodeText("Status", alert.Status, ["Actual", "Exercise", "System", "Test", "Draft"]) ?? (object)alert.Status));
         if (area.SupersededBy is { } by)
-            Add("supersededBy", "Superseded by", by);
+            Add("supersededBy", "SupersededBy", by);
         Add("description", "Description", info.Description);
         Add("instruction", "Instruction", info.Instruction);
         Add("identifier", "Identifier", alert.Identifier);
@@ -476,8 +480,10 @@ public sealed class CapDatasetProcessor :
         return new GeographicBounds(e.WestLongitude - lonPad, e.SouthLatitude - latPad, e.EastLongitude + lonPad, e.NorthLatitude + latPad);
     }
 
-    private static PickAttribute Text(string code, string name, string value) =>
-        new() { Code = code, Name = name, RawValue = value, DisplayValue = value };
+    // A code of the CAP standard's fixed lists (CAP 1.2 §3.2), or null for a
+    // value the lists don't have, which is shown as it was sent.
+    private static LocalizableText? CodeText(string list, string value, ReadOnlySpan<string> codes) =>
+        codes.Contains(value) ? PickText.Of($"Cap_{list}_{value}") : null;
 
     private static DateTimeOffset? ToOffset(DateTime? time) =>
         time is { } t ? new DateTimeOffset(DateTime.SpecifyKind(t, DateTimeKind.Utc)) : null;

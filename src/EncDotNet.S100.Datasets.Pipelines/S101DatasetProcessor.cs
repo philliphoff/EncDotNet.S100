@@ -1881,8 +1881,8 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
     private static IEnumerable<PickAttribute> ClearanceRows(IReadOnlyList<S101ClearanceAdjustment.Row> rows)
     {
         var c = System.Globalization.CultureInfo.InvariantCulture;
-        static string Datum(int? code) =>
-            code is { } d && VerticalDatums.TryGetLabel(d, out var label) ? label : "an undeclared datum";
+        static LocalizableText Datum(int? code) =>
+            (code is { } d ? VerticalDatums.GetText(d) : null) ?? PickText.Of("Clearance_UndeclaredDatum");
         static string Signed(double metres) => metres.ToString("+0.0;-0.0;0.0", System.Globalization.CultureInfo.InvariantCulture);
 
         foreach (var row in rows)
@@ -1890,25 +1890,28 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
             var code = row.Clearance.AttributeCode;
             if (row.WaterLevel is { } level)
             {
-                var uncertainty = level.UncertaintyMeters is { } u ? $" ±{u.ToString("0.0#", c)} m" : "";
                 yield return new PickAttribute
                 {
                     Code = $"waterLevelAdjustment.{code}.waterLevel",
-                    Name = "Water level",
+                    NameText = PickText.Of("Clearance_WaterLevel"),
                     RawValue = level.HeightMeters.ToString("0.0#", c),
-                    DisplayValue = $"{Signed(level.HeightMeters)} m above {Datum(level.VerticalDatum)}{uncertainty}",
+                    ValueText = level.UncertaintyMeters is { } u
+                        ? PickText.Of("Clearance_AboveDatumWithUncertainty", Signed(level.HeightMeters), Datum(level.VerticalDatum), u.ToString("0.0#", c))
+                        : PickText.Of("Clearance_AboveDatum", Signed(level.HeightMeters), Datum(level.VerticalDatum)),
                 };
             }
 
             if (row.Status != ClearanceAdjustmentStatus.Adjusted || row.AboveClearanceDatum is not { } above)
             {
-                var charted = row.Clearance.ValueMeters is { } value ? $" The charted {value.ToString("0.0#", c)} m is shown." : "";
+                var reason = ClearanceAdjustmentText.GetText(row.Status);
                 yield return new PickAttribute
                 {
                     Code = $"waterLevelAdjustment.{code}",
-                    Name = "Adjusted clearance",
+                    NameText = PickText.Of("Clearance_Adjusted"),
                     RawValue = row.Status.ToString(),
-                    DisplayValue = $"Not adjusted: {ClearanceAdjustmentText.Reason(row.Status)}.{charted}",
+                    ValueText = row.Clearance.ValueMeters is { } value
+                        ? PickText.Of("Clearance_NotAdjustedCharted", reason, value.ToString("0.0#", c))
+                        : PickText.Of("Clearance_NotAdjusted", reason),
                 };
                 continue;
             }
@@ -1918,23 +1921,22 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
                 yield return new PickAttribute
                 {
                     Code = $"waterLevelAdjustment.{code}.aboveClearanceDatum",
-                    Name = "Above clearance datum",
+                    NameText = PickText.Of("Clearance_AboveClearanceDatum"),
                     RawValue = above.ToString("0.0", c),
-                    DisplayValue = $"{Signed(above)} m above {Datum(row.Datum.VerticalDatum)} (highest over the feature, rounded up to 0.1 m)",
+                    ValueText = PickText.Of("Clearance_HighestAboveDatum", Signed(above), Datum(row.Datum.VerticalDatum)),
                 };
             }
 
             if (row.AdjustedMeters is { } adjusted && row.Clearance.ValueMeters is { } chartedValue)
             {
-                var combined = Combined(row.Clearance.UncertaintyMeters, row.WaterLevel?.UncertaintyMeters) is { } sigma
-                    ? $" ±{sigma.ToString("0.0#", c)} m"
-                    : "";
                 yield return new PickAttribute
                 {
                     Code = $"waterLevelAdjustment.{code}",
-                    Name = "Adjusted clearance",
+                    NameText = PickText.Of("Clearance_Adjusted"),
                     RawValue = adjusted.ToString("0.0#", c),
-                    DisplayValue = $"{adjusted.ToString("0.0#", c)} m{combined} (charted {chartedValue.ToString("0.0#", c)} m)",
+                    ValueText = Combined(row.Clearance.UncertaintyMeters, row.WaterLevel?.UncertaintyMeters) is { } sigma
+                        ? PickText.Of("Adjusted_ChartedWithUncertainty", adjusted.ToString("0.0#", c), sigma.ToString("0.0#", c), chartedValue.ToString("0.0#", c))
+                        : PickText.Of("Adjusted_Charted", adjusted.ToString("0.0#", c), chartedValue.ToString("0.0#", c)),
                 };
             }
         }
@@ -1959,9 +1961,9 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
             yield return new PickAttribute
             {
                 Code = "waterLevelAdjustment",
-                Name = "Water level adjustment",
+                NameText = PickText.Of("Adjusted_WaterLevelAdjustment"),
                 RawValue = "sounding",
-                DisplayValue = "Each sounding in the adjusted area shows charted depth + water level at its position (marked ◆).",
+                ValueText = PickText.Of("Adjusted_Soundings"),
             };
             yield break;
         }
@@ -1972,9 +1974,9 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
         yield return new PickAttribute
         {
             Code = "waterLevelAdjustment",
-            Name = "Water level",
+            NameText = PickText.Of("Clearance_WaterLevel"),
             RawValue = h.ToString("0.0", c),
-            DisplayValue = $"{h.ToString("+0.0;-0.0;0.0", c)} m (lowest over the feature in the adjusted area, rounded down to 0.1 m)",
+            ValueText = PickText.Of("Adjusted_LowestWaterLevel", h.ToString("+0.0;-0.0;0.0", c)),
         };
         foreach (var attribute in S101VerticalShift.DepthAttributes)
         {
@@ -1985,9 +1987,9 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
                 yield return new PickAttribute
                 {
                     Code = "adjusted." + attribute,
-                    Name = $"Adjusted {attribute}",
+                    NameText = PickText.Of("Adjusted_Attribute", attribute),
                     RawValue = (charted + h).ToString("0.0#", c),
-                    DisplayValue = $"{(charted + h).ToString("0.0#", c)} m (charted {charted.ToString("0.0#", c)} m)",
+                    ValueText = PickText.Of("Adjusted_Charted", (charted + h).ToString("0.0#", c), charted.ToString("0.0#", c)),
                 };
             }
         }

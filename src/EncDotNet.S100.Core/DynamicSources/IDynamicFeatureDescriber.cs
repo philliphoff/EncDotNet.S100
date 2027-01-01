@@ -1,3 +1,5 @@
+using EncDotNet.S100.Core;
+
 namespace EncDotNet.S100.DynamicSources;
 
 /// <summary>
@@ -27,6 +29,9 @@ public interface IDynamicFeatureDescriber
 /// <param name="Properties">The feature's values, in display order.</param>
 public sealed record DynamicFeatureDescription(string Title, IReadOnlyList<DynamicFeatureProperty> Properties)
 {
+    /// <summary><see cref="Title"/> when a library words it, for hosts that show it in another language.</summary>
+    public LocalizableText? LocalizableTitle { get; init; }
+
     /// <summary>
     /// Pick sections for the feature, such as a predicted tide station's
     /// (data source design note P3, slice 7d); a host presents the kinds it
@@ -38,4 +43,23 @@ public sealed record DynamicFeatureDescription(string Title, IReadOnlyList<Dynam
 /// <summary>One labelled value in a <see cref="DynamicFeatureDescription"/>.</summary>
 /// <param name="Label">The value's label, e.g. <c>"Wind"</c>.</param>
 /// <param name="Value">The formatted value with its unit, e.g. <c>"270° 15.6 kn (8.0 m/s)"</c>.</param>
-public sealed record DynamicFeatureProperty(string Label, string Value);
+public sealed record DynamicFeatureProperty(string Label, string Value)
+{
+    /// <summary>A labelled value a library words, in English until a host asks for another language.</summary>
+    /// <param name="label">The label.</param>
+    /// <param name="value">The value: a <see cref="LocalizableText"/>, or a text that's the same in every language.</param>
+    public DynamicFeatureProperty(LocalizableText label, object value)
+        : this(
+            (label ?? throw new ArgumentNullException(nameof(label))).ToString(),
+            (value ?? throw new ArgumentNullException(nameof(value))).ToString() ?? string.Empty)
+    {
+        LocalizableLabel = label;
+        LocalizableValue = value as LocalizableText;
+    }
+
+    /// <summary><see cref="Label"/> when a library words it, or <see langword="null"/>.</summary>
+    public LocalizableText? LocalizableLabel { get; }
+
+    /// <summary><see cref="Value"/> when a library words it, or <see langword="null"/>.</summary>
+    public LocalizableText? LocalizableValue { get; }
+}

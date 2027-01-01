@@ -143,6 +143,7 @@ namespace EncDotNet.S100.Navigation
     }
     public static class ClearanceAdjustmentText
     {
+        public static EncDotNet.S100.Core.LocalizableText GetText(EncDotNet.S100.Navigation.ClearanceAdjustmentStatus status) { }
         public static string Reason(EncDotNet.S100.Navigation.ClearanceAdjustmentStatus status) { }
     }
     public enum ClearanceBand
