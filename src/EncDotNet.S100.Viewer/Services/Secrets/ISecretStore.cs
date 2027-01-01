@@ -1,3 +1,5 @@
+using EncDotNet.S100.Core;
+
 namespace EncDotNet.S100.Viewer.Services.Secrets;
 
 /// <summary>
@@ -32,16 +34,20 @@ internal interface ISecretStore
     void Delete(string name);
 }
 
-/// <summary>A secret store refused to save a secret.</summary>
-internal sealed class SecretStoreException : Exception
+/// <summary>A secret store refused a secret, or there's no store.</summary>
+internal sealed class SecretStoreException : CodedException
 {
-    public SecretStoreException(string message)
-        : base(message)
+    /// <summary>Creates the exception of a store that refused.</summary>
+    /// <param name="reason">What the store said, in English.</param>
+    /// <param name="innerException">The cause, if there is one.</param>
+    public SecretStoreException(string reason, Exception? innerException = null)
+        : base(new CodedError(ConnectionErrors.SecretNotSaved).WithDetail(reason), innerException)
     {
     }
 
-    public SecretStoreException(string message, Exception innerException)
-        : base(message, innerException)
+    /// <summary>Creates the exception of a computer without a store.</summary>
+    public SecretStoreException()
+        : base(new CodedError(ConnectionErrors.NoSecretStore))
     {
     }
 }
@@ -84,7 +90,7 @@ internal sealed class UnavailableSecretStore : ISecretStore
     public bool IsAvailable => false;
 
     public void Write(string name, string value) =>
-        throw new SecretStoreException("There's no secret store on this machine.");
+        throw new SecretStoreException();
 
     public string? Read(string name) => null;
 

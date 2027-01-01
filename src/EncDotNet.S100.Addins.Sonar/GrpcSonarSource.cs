@@ -2,11 +2,11 @@ using System.Runtime.CompilerServices;
 using EncDotNet.S100.Addins.Host;
 using EncDotNet.S100.Addins.Protocol;
 using EncDotNet.S100.Addins.Protocol.Sonar.V1;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Sonar;
 using EncDotNet.S100.DynamicSources.Sonar.Transport;
 using EncDotNet.S100.Quantities;
-using Grpc.Core;
 using Grpc.Net.Client;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -32,8 +32,12 @@ public sealed class GrpcSonarSource : ISonarSource
     private readonly SonarReconnectOptions _options;
     private readonly ILogger _logger;
 
+    // What an error names: the address, or a local add-in's name.
+    private readonly string _address;
+
     private GrpcSonarSource(
         SonarSourceMetadata metadata,
+        string address,
         Func<Connection> createConnection,
         TimeProvider timeProvider,
         Action<SonarProviderCapabilities>? onCapabilities,
@@ -48,6 +52,7 @@ public sealed class GrpcSonarSource : ISonarSource
         }
 
         Metadata = metadata;
+        _address = address;
         _createConnection = createConnection;
         _time = timeProvider;
         _onCapabilities = onCapabilities;
@@ -84,7 +89,7 @@ public sealed class GrpcSonarSource : ISonarSource
         ArgumentNullException.ThrowIfNull(addins);
         ArgumentException.ThrowIfNullOrWhiteSpace(addinId);
         ArgumentNullException.ThrowIfNull(resolveConfig);
-        return new GrpcSonarSource(metadata, () => new AddinConnection(addins, addinId, resolveConfig), timeProvider, onCapabilities, options, logger);
+        return new GrpcSonarSource(metadata, metadata?.DisplayName ?? addinId, () => new AddinConnection(addins, addinId, resolveConfig), timeProvider, onCapabilities, options, logger);
     }
 
     /// <summary>A service at an address.</summary>
@@ -112,7 +117,7 @@ public sealed class GrpcSonarSource : ISonarSource
             throw new ArgumentException("The address must use https, unless it's on this computer.", nameof(address));
         }
 
-        return new GrpcSonarSource(metadata, () => new EndpointConnection(address, config), timeProvider, onCapabilities, options, logger);
+        return new GrpcSonarSource(metadata, address.AbsoluteUri, () => new EndpointConnection(address, config), timeProvider, onCapabilities, options, logger);
     }
 
     /// <inheritdoc />
@@ -185,12 +190,6 @@ public sealed class GrpcSonarSource : ISonarSource
         bool IsOptional(int length) => length == 0 || length == count;
     }
 
-    internal static string ErrorText(Exception exception) => exception is RpcException rpc
-        ? rpc.StatusCode == StatusCode.Unimplemented ? $"It doesn't offer {AddinCapabilities.SonarProviderV1}."
-            : rpc.Status.DebugException is { } inner && rpc.StatusCode == StatusCode.Unavailable ? inner.GetBaseException().Message
-            : rpc.Status.Detail is { Length: > 0 } detail ? detail : rpc.Message
-        : exception.Message;
-
     private sealed class Subscription(GrpcSonarSource source)
         : ReconnectingSonarSubscription(source.Metadata.DisplayName, reconnects: true, source._options, source._time, source._logger)
     {
@@ -232,7 +231,7 @@ public sealed class GrpcSonarSource : ISonarSource
                         SetState(SonarConnectionState.Connected, null);
                         break;
                     case SonarStreamState.Error:
-                        SetState(SonarConnectionState.Waiting, message.Status is { Message: { Length: > 0 } text } ? text : "The add-in reported an error.");
+                        SetState(SonarConnectionState.Waiting, new CodedError(ConnectionErrors.ReportedBySource).WithDetail(message.Status?.Message));
                         break;
                 }
 
@@ -254,7 +253,8 @@ public sealed class GrpcSonarSource : ISonarSource
 
         protected override ValueTask CloseAsync() => _connection.DisposeAsync();
 
-        protected override string Describe(Exception exception) => ErrorText(exception);
+        protected override CodedError Describe(Exception exception) =>
+            AddinErrors.FromCall(exception, source._address, AddinCapabilities.SonarProviderV1);
     }
 
     /// <summary>How one reading reaches its service.</summary>
@@ -292,7 +292,7 @@ public sealed class GrpcSonarSource : ISonarSource
             // would take the process away from its other capabilities.
             if (_lease is { Host.Status: { State: OutOfProcAddinState.Restarting or OutOfProcAddinState.Starting } status })
             {
-                throw new InvalidOperationException(status.Error ?? "The add-in is being started again.");
+                throw new CodedException(status.Error ?? new CodedError(AddinErrors.Stopped).WithDetail("The add-in is being started again."));
             }
 
             if (_lease is not { Host: { IsRunning: true, Channel: not null } })

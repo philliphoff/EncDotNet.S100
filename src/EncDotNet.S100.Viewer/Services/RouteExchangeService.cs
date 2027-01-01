@@ -96,9 +96,9 @@ internal sealed class RouteExchangeService
             var entry = await _openDataset(path).ConfigureAwait(true);
             if (entry is not { IsLoaded: true })
                 return RouteImportResult.Failed(new CodedError(FileErrors.RouteUnrecognized));
-            var (route, warning) = _received.Open(entry);
+            var (route, refusal) = _received.Open(entry);
             if (route is null)
-                return RouteImportResult.Failed(new CodedError(FileErrors.RouteUnrecognized), warning);
+                return RouteImportResult.Refused(refusal);
             // Not this dataset's route: the same route ID and edition was already open from another file.
             return RouteImportResult.Opened(route, alreadyOpen: !ReferenceEquals(_received.DatasetOf(route), entry));
         }
@@ -116,7 +116,7 @@ internal sealed class RouteExchangeService
         var (admitted, refused) = _received.Receive(read);
         return admitted is not null
             ? RouteImportResult.Opened(admitted, alreadyOpen: !ReferenceEquals(admitted, read))
-            : RouteImportResult.OlderEdition(refused!);
+            : RouteImportResult.Refused(refused);
     }
 
     /// <summary>
@@ -131,9 +131,9 @@ internal sealed class RouteExchangeService
         if (_findDataset?.Invoke(datasetId) is not { IsLoaded: true } entry)
             return RouteImportResult.Failed(new CodedError(FileErrors.RouteUnrecognized));
         var wasOpen = _received.RouteOf(entry) is not null;
-        var (route, warning) = _received.Open(entry);
+        var (route, refusal) = _received.Open(entry);
         return route is null
-            ? RouteImportResult.Failed(new CodedError(FileErrors.RouteUnrecognized), warning)
+            ? RouteImportResult.Refused(refusal)
             : RouteImportResult.Opened(route, alreadyOpen: wasOpen || !ReferenceEquals(_received.DatasetOf(route), entry));
     }
 
@@ -319,25 +319,38 @@ internal sealed class RouteExchangeService
 /// <param name="ErrorCode">Why it failed: <c>not_a_route</c>, <c>unsupported_version</c>, <c>too_few_waypoints</c> or <c>older_edition</c>.</param>
 /// <param name="Error">The one line the error dialog shows.</param>
 /// <param name="Code">The error's code, for its Help link; <c>null</c> for <c>older_edition</c>, which is a choice and not an error in the file.</param>
-internal sealed record RouteImportResult(Route? Route, bool AlreadyOpen, string? ErrorCode, string? Error, ErrorCode? Code)
+/// <param name="EnglishError">The same in English and with its code, for MCP.</param>
+internal sealed record RouteImportResult(
+    Route? Route,
+    bool AlreadyOpen,
+    string? ErrorCode,
+    string? Error,
+    ErrorCode? Code,
+    string? EnglishError)
 {
-    public static RouteImportResult Opened(Route route, bool alreadyOpen) => new(route, alreadyOpen, null, null, null);
+    public static RouteImportResult Opened(Route route, bool alreadyOpen) => new(route, alreadyOpen, null, null, null, null);
 
     /// <summary>The file couldn't be opened.</summary>
     /// <param name="error">Why.</param>
-    /// <param name="text">A more exact reason to show than the code's text, if any.</param>
-    public static RouteImportResult Failed(CodedError error, string? text = null) => new(
-        null,
-        false,
-        error.Code == FileErrors.RouteVersionNotSupported ? "unsupported_version"
-            : error.Code == FileErrors.RouteTooShort ? "too_few_waypoints"
-            : "not_a_route",
-        text ?? ErrorText.WithDetail(error),
-        error.Code);
+    public static RouteImportResult Failed(CodedError error) => Refused(new RouteRefusal(error));
 
-    /// <summary>A newer edition of the route is already open.</summary>
-    /// <param name="text">The one line that says so.</param>
-    public static RouteImportResult OlderEdition(string text) => new(null, false, "older_edition", text, null);
+    /// <summary>The file was read, but isn't shown as a route.</summary>
+    /// <param name="refusal">Why; <see langword="null"/> when it isn't known, which reads as a file that isn't a route.</param>
+    public static RouteImportResult Refused(RouteRefusal? refusal)
+    {
+        refusal ??= new RouteRefusal(new CodedError(FileErrors.RouteUnrecognized));
+        var code = refusal.Error?.Code;
+        return new(
+            null,
+            false,
+            code is null ? "older_edition"
+                : code == FileErrors.RouteVersionNotSupported ? "unsupported_version"
+                : code == FileErrors.RouteTooShort ? "too_few_waypoints"
+                : "not_a_route",
+            refusal.Text,
+            code,
+            refusal.EnglishText);
+    }
 }
 
 /// <summary>What Copy to edit would make.</summary>

@@ -48,4 +48,48 @@
     <value>Trasa má méně než dva traťové body.</value>
     <comment>machine 427865f9</comment>
   </data>
+  <data name="SND3001" xml:space="preserve">
+    <value>Počítač s názvem {0} nebyl nalezen. Zkontrolujte adresu.</value>
+    <comment>machine 185938c6</comment>
+  </data>
+  <data name="SND3002" xml:space="preserve">
+    <value>Na adrese {0} nic neodpovídá. Zkontrolujte, zda je zdroj v provozu a adresa správná.</value>
+    <comment>machine 4e464889</comment>
+  </data>
+  <data name="SND3003" xml:space="preserve">
+    <value>Server {0} neodpověděl včas.</value>
+    <comment>machine ca960d9b</comment>
+  </data>
+  <data name="SND3004" xml:space="preserve">
+    <value>Server {0} je dostupný, ale tento počítač nedůvěřuje jeho certifikátu.</value>
+    <comment>machine fb1909e9</comment>
+  </data>
+  <data name="SND3005" xml:space="preserve">
+    <value>Server {0} odpověděl, ale ne zabezpečeným připojením. Zkontrolujte port.</value>
+    <comment>machine 5bf8fe70</comment>
+  </data>
+  <data name="SND3006" xml:space="preserve">
+    <value>Koncový bod nenabízí {0}.</value>
+    <comment>machine 2bd606e9</comment>
+  </data>
+  <data name="SND3007" xml:space="preserve">
+    <value>Klíč byl odmítnut. Zadejte jiný.</value>
+    <comment>machine 0a365d41</comment>
+  </data>
+  <data name="SND3010" xml:space="preserve">
+    <value>Připojení se nezdařilo. Podrobnosti jsou v protokolech.</value>
+    <comment>machine a2e63d86</comment>
+  </data>
+  <data name="SND3014" xml:space="preserve">
+    <value>Tento počítač nemá bezpečné úložiště pro hesla a klíče, proto je nelze uložit.</value>
+    <comment>machine b8a84414</comment>
+  </data>
+  <data name="SND3016" xml:space="preserve">
+    <value>{0}: nenastaveno.</value>
+    <comment>machine 3c4a5ae5</comment>
+  </data>
+  <data name="SND3018" xml:space="preserve">
+    <value>Pro jiný počítač použijte https. http funguje jen s localhost.</value>
+    <comment>machine 8550043b</comment>
+  </data>
 </root>

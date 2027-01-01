@@ -169,7 +169,7 @@ public sealed class LibrarySourceAdder
             // A SECOM service that can't be read yet can still be added, to list later (#883).
             if (!request.Wait || draft.Scope is not SecomScope waiting)
                 return Fail(new LibraryChangeRejected($"the catalogue could not be loaded: {error}"));
-            waiting.Wait(request.Choices is { Count: > 0 } wanted ? wanted : draft.Known?.Product is { } product ? [product] : null, error);
+            waiting.Wait(request.Choices is { Count: > 0 } wanted ? wanted : draft.Known?.Product is { } product ? [product] : null, error.ToString());
         }
 
         if (request.InMapView)

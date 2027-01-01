@@ -48,4 +48,48 @@
     <value>La ruta tiene menos de dos waypoints.</value>
     <comment>machine 427865f9</comment>
   </data>
+  <data name="SND3001" xml:space="preserve">
+    <value>No se encontró ningún equipo llamado {0}. Compruebe la dirección.</value>
+    <comment>machine 185938c6</comment>
+  </data>
+  <data name="SND3002" xml:space="preserve">
+    <value>Nada responde en {0}. Compruebe que esté en funcionamiento y que la dirección sea correcta.</value>
+    <comment>machine 4e464889</comment>
+  </data>
+  <data name="SND3003" xml:space="preserve">
+    <value>{0} no respondió a tiempo.</value>
+    <comment>machine ca960d9b</comment>
+  </data>
+  <data name="SND3004" xml:space="preserve">
+    <value>Se contactó con {0}, pero este equipo no confía en su certificado.</value>
+    <comment>machine fb1909e9</comment>
+  </data>
+  <data name="SND3005" xml:space="preserve">
+    <value>{0} respondió, pero no con una conexión segura. Compruebe el puerto.</value>
+    <comment>machine 5bf8fe70</comment>
+  </data>
+  <data name="SND3006" xml:space="preserve">
+    <value>El punto de conexión no ofrece {0}.</value>
+    <comment>machine 2bd606e9</comment>
+  </data>
+  <data name="SND3007" xml:space="preserve">
+    <value>La clave fue rechazada. Introduzca otra.</value>
+    <comment>machine 0a365d41</comment>
+  </data>
+  <data name="SND3010" xml:space="preserve">
+    <value>Error de conexión. Los detalles están en los registros.</value>
+    <comment>machine a2e63d86</comment>
+  </data>
+  <data name="SND3014" xml:space="preserve">
+    <value>Este equipo no tiene un lugar seguro para contraseñas y claves, por lo que no se pueden guardar.</value>
+    <comment>machine b8a84414</comment>
+  </data>
+  <data name="SND3016" xml:space="preserve">
+    <value>Falta configurar: {0}.</value>
+    <comment>machine 3c4a5ae5</comment>
+  </data>
+  <data name="SND3018" xml:space="preserve">
+    <value>Use https para otro equipo. http solo funciona con localhost.</value>
+    <comment>machine 8550043b</comment>
+  </data>
 </root>

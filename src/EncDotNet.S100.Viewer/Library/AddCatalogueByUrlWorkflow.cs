@@ -1,6 +1,8 @@
 using System.Globalization;
 using EncDotNet.S100.Collections.KnownSources;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Viewer.Resources;
+using EncDotNet.S100.Viewer.Services;
 
 namespace EncDotNet.S100.Viewer.Library;
 
@@ -55,7 +57,7 @@ internal sealed class AddCatalogueByUrlWorkflow
         {
             return AddCatalogueByUrlOutcome.Fail(recognised.Problem switch
             {
-                CatalogueUrlProblem.Unreadable => recognised.Detail ?? string.Empty,
+                CatalogueUrlProblem.Unreadable => ErrorText.WithCode(recognised.Error ?? new CodedError(ConnectionErrors.Failed)),
                 CatalogueUrlProblem.Json => Strings.Library_DirectoryUrlJson,
                 CatalogueUrlProblem.UnsupportedRoot => string.Format(CultureInfo.CurrentCulture, Strings.Library_DirectoryUrlUnsupportedFormat, recognised.Detail),
                 _ => Strings.Library_DirectoryUrlNotXml,

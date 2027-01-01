@@ -5,6 +5,7 @@ using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.S421;
 using EncDotNet.S100.Datasets.S421.DataModel;
 using EncDotNet.S100.Viewer.McpTools;
+using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Routing;
 using EncDotNet.S100.Viewer.Routing.Exchange;
 using EncDotNet.S100.Viewer.Routing.Persistence;
@@ -362,6 +363,29 @@ public sealed class RouteExchangeTests(WarningsRouteScenarioFixture scenario) : 
     }
 
     [Fact]
+    public void A_refused_route_reads_in_the_app_s_language_and_in_English_for_mcp()
+    {
+        var before = Strings.Culture;
+        Strings.Culture = System.Globalization.CultureInfo.GetCultureInfo("de");
+        try
+        {
+            var notRoute = RouteImportResult.Failed(new CodedError(FileErrors.RouteUnrecognized));
+            Assert.Equal("SND1011: This file isn't an RTZ or S-421 route.", notRoute.EnglishError);
+            Assert.DoesNotContain("This file", notRoute.Error, StringComparison.Ordinal);
+
+            var older = RouteImportResult.Refused(new RouteRefusal(openEdition: 3));
+            Assert.Equal("older_edition", older.ErrorCode);
+            Assert.Null(older.Code);
+            Assert.Equal("Not shown as a route: edition 3 of this route is already open.", older.EnglishError);
+            Assert.DoesNotContain("already open", older.Error, StringComparison.Ordinal);
+        }
+        finally
+        {
+            Strings.Culture = before;
+        }
+    }
+
+    [Fact]
     public async Task Import_sniffs_the_format_and_reports_errors_in_one_line()
     {
         var h = new Harness();
@@ -494,6 +518,7 @@ public sealed class RouteExchangeTests(WarningsRouteScenarioFixture scenario) : 
         Assert.True((await import.InvokeAsync(new ImportRouteRequest(Content: "not a route"), ct)).TryGetError(out var failed));
         var importFailed = Assert.IsType<RouteImportFailed>(failed);
         Assert.Equal("not_a_route", importFailed.Reason);
+        Assert.Equal("SND1011: This file isn't an RTZ or S-421 route.", importFailed.Detail);
         Assert.True((await import.InvokeAsync(new ImportRouteRequest(), ct)).TryGetError(out var neither));
         Assert.IsType<Datasets.Pipelines.Query.InvalidArgument>(neither);
 

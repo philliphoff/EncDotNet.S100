@@ -440,7 +440,7 @@ public sealed class SourceDatasetTests
         Assert.Equal(SourceStatusKind.Live, SourceStatus.Evaluate(SourceRunState.Running, registration, Noon.AddMinutes(-3), error, Noon).Kind);
         var failed = SourceStatus.Evaluate(SourceRunState.Running, registration, null, error, Noon);
         Assert.Equal(SourceStatusKind.Failed, failed.Kind);
-        Assert.Equal("503 Service Unavailable", failed.Detail);
+        Assert.Equal("The connection failed. Logs have the details. Technical reason: 503 Service Unavailable (SND3010)", failed.Detail);
         Assert.Equal(SourceStatusKind.Failed, SourceStatus.Evaluate(SourceRunState.Running, registration, Noon.AddMinutes(-42), error, Noon).Kind);
     }
 

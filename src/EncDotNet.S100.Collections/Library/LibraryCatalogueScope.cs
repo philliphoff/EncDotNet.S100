@@ -2,6 +2,7 @@ using System.Globalization;
 using EncDotNet.S100.Collections.Indexing;
 using EncDotNet.S100.Collections.Noaa;
 using EncDotNet.S100.Collections.Usace;
+using EncDotNet.S100.Core;
 
 namespace EncDotNet.S100.Collections.Library;
 
@@ -90,7 +91,7 @@ public abstract class LibraryCatalogueScope
     /// <summary>Reads the catalogue and creates its choices.</summary>
     /// <param name="cancellationToken">Cancels the read.</param>
     /// <returns>Why the catalogue could not be read, or null when it was.</returns>
-    public abstract Task<string?> LoadAsync(CancellationToken cancellationToken = default);
+    public abstract Task<CodedError?> LoadAsync(CancellationToken cancellationToken = default);
 
     /// <summary>The source the scope describes.</summary>
     /// <param name="id">The new source's id.</param>
@@ -101,7 +102,7 @@ public abstract class LibraryCatalogueScope
     public abstract CollectionSource Build(Guid id, string? name);
 
     /// <summary>Runs <paramref name="load"/>, turning the expected failures of reading a catalogue into a message.</summary>
-    protected static async Task<string?> TryLoadAsync(Func<Task> load)
+    protected async Task<CodedError?> TryLoadAsync(Func<Task> load)
     {
         ArgumentNullException.ThrowIfNull(load);
         try
@@ -112,7 +113,7 @@ public abstract class LibraryCatalogueScope
         catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidDataException or System.Xml.XmlException or TaskCanceledException
             or System.Text.Json.JsonException or NotSupportedException)
         {
-            return ex.Message;
+            return ConnectionErrors.From(ex, CatalogUri.AbsoluteUri);
         }
     }
 
@@ -163,7 +164,7 @@ public sealed class NoaaEncScope : LibraryCatalogueScope
     };
 
     /// <inheritdoc />
-    public override Task<string?> LoadAsync(CancellationToken cancellationToken = default) => TryLoadAsync(async () =>
+    public override Task<CodedError?> LoadAsync(CancellationToken cancellationToken = default) => TryLoadAsync(async () =>
     {
         var catalog = await _load(CatalogUri, cancellationToken).ConfigureAwait(false);
         var facets = NoaaEncFacets.Compute(catalog);
@@ -262,7 +263,7 @@ public sealed class UsaceIencScope : LibraryCatalogueScope
     };
 
     /// <inheritdoc />
-    public override Task<string?> LoadAsync(CancellationToken cancellationToken = default) => TryLoadAsync(async () =>
+    public override Task<CodedError?> LoadAsync(CancellationToken cancellationToken = default) => TryLoadAsync(async () =>
     {
         var catalog = await _load(CatalogUri, cancellationToken).ConfigureAwait(false);
         _groups = [new(LibraryText.Get("Library_UsaceRivers"), [.. UsaceIencFeedIndexer.Rivers(catalog).Select(f => new LibraryChoice(f, f.Value))])];

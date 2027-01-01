@@ -1,6 +1,7 @@
 using EncDotNet.S100.Collections;
 using EncDotNet.S100.Collections.Indexing;
 using EncDotNet.S100.Collections.Library;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Viewer.ViewModels;
 
 namespace EncDotNet.S100.Viewer.Tests;
@@ -92,7 +93,7 @@ public sealed class LibraryNodeViewModelTests
 
         // Offline with a cached catalogue.
         var offline = Node(source, index, health: _ => new FeedHealth(
-            DateTimeOffset.UtcNow, "Connection refused", DateTimeOffset.UtcNow, new DateTimeOffset(2026, 9, 29, 12, 0, 0, TimeSpan.Zero)));
+            DateTimeOffset.UtcNow, new CodedError(ConnectionErrors.Unreachable, "noaa-s100-pds.s3.amazonaws.com:443"), DateTimeOffset.UtcNow, new DateTimeOffset(2026, 9, 29, 12, 0, 0, TimeSpan.Zero)));
         Assert.StartsWith("Offline · catalogue cached ", offline.StatusLine, StringComparison.Ordinal);
     }
 
@@ -177,13 +178,17 @@ public sealed class LibraryNodeViewModelTests
 
         Assert.Equal(("Reachable · bridge-pc.local:8100", LibraryNodeStatusKind.Ok), (node.StatusLine, node.StatusKind));
 
-        health = new FeedHealth(now, "Connection refused", now.AddMinutes(-29), now.AddHours(-2));
+        health = new FeedHealth(now, new CodedError(ConnectionErrors.Unreachable, "charts.example.com:443"), now.AddMinutes(-29), now.AddHours(-2));
         Assert.StartsWith("Unreachable since ", node.StatusLine);
         Assert.EndsWith("cached index, 2 h old", node.StatusLine);
         Assert.Equal(LibraryNodeStatusKind.Warning, node.StatusKind);
 
-        health = new FeedHealth(now, "404 Not Found", now, now.AddHours(-2));
+        health = new FeedHealth(now, new CodedError(ConnectionErrors.NothingThere, "charts.example.com"), now, now.AddHours(-2));
         Assert.StartsWith("Access denied", node.StatusLine);
+
+        // With no copy to fall back on, the line says why, and the code to search for.
+        health = new FeedHealth(now, new CodedError(ConnectionErrors.TimedOut, "charts.example.com"), now, null);
+        Assert.Equal("Unreachable · charts.example.com didn't answer in time. (SND3003)", node.StatusLine);
         Assert.Equal(LibraryNodeStatusKind.Error, node.StatusKind);
     }
 

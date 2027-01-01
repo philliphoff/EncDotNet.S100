@@ -2,6 +2,7 @@ using System.Threading.Channels;
 using EncDotNet.S100.Addins.Alerts;
 using EncDotNet.S100.Addins.Host;
 using EncDotNet.S100.Addins.Protocol.Alerts.V1;
+using EncDotNet.S100.Core;
 using Grpc.Core;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -141,7 +142,8 @@ public sealed class AlertFeedTests : IAsyncLifetime
 
         _provider.Send(new AlertsServerEvent { Status = new AlertsStreamStatus { State = AlertsStreamState.Error, Message = "No depth" } });
         await WaitForAsync(feed, () => feed.State == AddinAlertFeedState.Waiting);
-        Assert.Equal("No depth", feed.Error);
+        Assert.Equal(ConnectionErrors.ReportedBySource, feed.Error?.Code);
+        Assert.Equal("No depth", feed.Error?.Detail);
 
         _provider.Send(new AlertsServerEvent { Status = new AlertsStreamStatus { State = AlertsStreamState.Watching } });
         await WaitForAsync(feed, () => feed.State == AddinAlertFeedState.Watching);

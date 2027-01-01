@@ -7,6 +7,7 @@ using EncDotNet.S100.Collections;
 using EncDotNet.S100.Collections.KnownSources;
 using EncDotNet.S100.Collections.Library;
 using EncDotNet.S100.Viewer.Resources;
+using EncDotNet.S100.Viewer.Services;
 
 namespace EncDotNet.S100.Viewer.ViewModels;
 
@@ -503,7 +504,7 @@ internal sealed partial class AddToLibraryDialogViewModel : ViewModelBase
             if (IsManifest || error is null)
                 ShowGroups(scope);
             if (!IsManifest)
-                LoadError = error;
+                LoadError = error is null ? null : ErrorText.WithCode(error);
             SetCatalogueDate(scope.CatalogueDate);
             UpdateSelection();
         }

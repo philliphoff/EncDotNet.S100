@@ -585,6 +585,10 @@ catch (Exception ex)
 ```
 
 `FileErrors` has the codes for files, and `Unexpected` for everything else.
+`ConnectionErrors` has those for live sources and downloads. For a failed
+connection, use `ConnectionErrors.From(exception, address)`, which puts the
+address in the text. To throw an error that has no exception type of its own, use
+`CodedException`.
 
 To add an error to a library:
 

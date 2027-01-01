@@ -2,7 +2,9 @@ using System.Globalization;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
 using EncDotNet.S100.Collections.KnownSources;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Viewer.Resources;
+using EncDotNet.S100.Viewer.Services;
 
 namespace EncDotNet.S100.Viewer.ViewModels;
 
@@ -104,7 +106,7 @@ internal sealed class SharedFeedDialogViewModel : ViewModelBase
         }
         catch (Exception ex) when (ex is HttpRequestException or IOException or TaskCanceledException)
         {
-            Error = string.Format(CultureInfo.CurrentCulture, Strings.Library_SharedFeedUnreachableFormat, ex.Message);
+            Error = string.Format(CultureInfo.CurrentCulture, Strings.Library_SharedFeedUnreachableFormat, ErrorText.WithCode(ConnectionErrors.From(ex, uri.AbsoluteUri)));
         }
         finally
         {

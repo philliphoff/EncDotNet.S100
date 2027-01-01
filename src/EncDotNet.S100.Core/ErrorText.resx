@@ -64,6 +64,82 @@
     <value>The route has fewer than two waypoints.</value>
     <comment>Error when importing a route file.</comment>
   </data>
+  <data name="SND3001" xml:space="preserve">
+    <value>No computer named {0} was found. Check the address.</value>
+    <comment>Error when connecting to a live source or downloading. {0}: host name, e.g. "ais.example.com".</comment>
+  </data>
+  <data name="SND3002" xml:space="preserve">
+    <value>Nothing answers at {0}. Check that it's running and the address is right.</value>
+    <comment>Error when connecting: no program accepts the connection. {0}: address, e.g. "https://ais.example.com:5001".</comment>
+  </data>
+  <data name="SND3003" xml:space="preserve">
+    <value>{0} didn't answer in time.</value>
+    <comment>Error when connecting to a live source or downloading. {0}: host name or the name of a source.</comment>
+  </data>
+  <data name="SND3004" xml:space="preserve">
+    <value>Reached {0}, but its certificate isn't trusted by this computer.</value>
+    <comment>Error when connecting. {0}: host name. The certificate is a TLS (https) certificate.</comment>
+  </data>
+  <data name="SND3005" xml:space="preserve">
+    <value>{0} answered, but not with a secure connection. Check the port.</value>
+    <comment>Error when connecting: the server does not speak TLS (https). {0}: host name.</comment>
+  </data>
+  <data name="SND3006" xml:space="preserve">
+    <value>The endpoint does not offer {0}.</value>
+    <comment>Error when connecting to another program. {0}: technical name of the service it lacks, e.g. "fleet.provider.v1".</comment>
+  </data>
+  <data name="SND3007" xml:space="preserve">
+    <value>The key was refused. Enter another one.</value>
+    <comment>Error when connecting to a live source: the service does not accept the API key, token or password.</comment>
+  </data>
+  <data name="SND3008" xml:space="preserve">
+    <value>{0} refused access.</value>
+    <comment>Error when downloading: the web server does not let this user in (HTTP 401 or 403). {0}: host name, e.g. "charts.example.com".</comment>
+  </data>
+  <data name="SND3009" xml:space="preserve">
+    <value>{0} answered with an error: {1}.</value>
+    <comment>Error when downloading. {0}: host name, e.g. "charts.example.com"; {1}: HTTP status in English, e.g. "404 NotFound".</comment>
+  </data>
+  <data name="SND3010" xml:space="preserve">
+    <value>The connection failed. Logs have the details.</value>
+    <comment>Error when connecting that the app has no better explanation for. A technical reason in English can follow.</comment>
+  </data>
+  <data name="SND3011" xml:space="preserve">
+    <value>The source reported a problem.</value>
+    <comment>Error of a live source, e.g. an AIS, position or sonar source, in its own words. They follow in the language the source uses.</comment>
+  </data>
+  <data name="SND3012" xml:space="preserve">
+    <value>There's no permission to use this source.</value>
+    <comment>Error of a live source, e.g. a GPS receiver: the operating system or the source refuses it. Here "permission" is not a chart permit.</comment>
+  </data>
+  <data name="SND3013" xml:space="preserve">
+    <value>This source isn't available.</value>
+    <comment>Error of a live source, e.g. a GPS receiver that is not connected, or location services that this computer lacks.</comment>
+  </data>
+  <data name="SND3014" xml:space="preserve">
+    <value>This computer has no place to keep passwords and keys safe, so they can't be saved.</value>
+    <comment>Error when saving a key or password: the operating system has no key store that can be used.</comment>
+  </data>
+  <data name="SND3015" xml:space="preserve">
+    <value>The key couldn't be saved or read on this computer.</value>
+    <comment>Error when saving a key or password: the operating system's key store refused it. A technical reason can follow.</comment>
+  </data>
+  <data name="SND3016" xml:space="preserve">
+    <value>{0} isn't set.</value>
+    <comment>A setting of an input or a source has no value. {0}: the setting's label, e.g. "API key".</comment>
+  </data>
+  <data name="SND3017" xml:space="preserve">
+    <value>The address is missing or isn't valid.</value>
+    <comment>Error of a live source: what was entered as the address of a receiver, server or feed can't be used.</comment>
+  </data>
+  <data name="SND3018" xml:space="preserve">
+    <value>Use https for another computer. http works only with localhost.</value>
+    <comment>Shown when an address starts with http://. "https", "http" and "localhost" are technical names.</comment>
+  </data>
+  <data name="SND3019" xml:space="preserve">
+    <value>{0} has nothing at this address. Check the address.</value>
+    <comment>Error when downloading: the web server answered HTTP 404. {0}: host name, e.g. "charts.example.com".</comment>
+  </data>
   <data name="SND9001" xml:space="preserve">
     <value>Something unexpected went wrong.</value>
     <comment>Error that the app has no better explanation for. A technical reason in English can follow.</comment>

@@ -3,8 +3,10 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.Input;
 using EncDotNet.S100.Addins.Host;
 using EncDotNet.S100.Addins.Position;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Nmea;
 using EncDotNet.S100.Viewer.Resources;
+using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.Addins;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Position;
 using EncDotNet.S100.Viewer.Services.InputSets;
@@ -377,7 +379,7 @@ internal sealed class PositionInputsViewModel : ViewModelBase, IDisposable
                 else
                 {
                     ProbeMessage = null;
-                    EditorError = result.Error ?? Strings.PositionInputs_State_Stopped;
+                    EditorError = ErrorText.WithCode(result.Failure ?? new CodedError(ConnectionErrors.Failed));
                 }
             });
         }
@@ -486,7 +488,7 @@ internal sealed class PositionInputsViewModel : ViewModelBase, IDisposable
                 ? Strings.PositionInput_AddressMissing
                 : AddinChannelFactory.IsAllowedRemoteAddress(uri)
                     ? null
-                    : Strings.AisInput_HttpsNeeded,
+                    : ErrorText.WithCode(new CodedError(ConnectionErrors.HttpsNeeded)),
             _ => null,
         };
     }

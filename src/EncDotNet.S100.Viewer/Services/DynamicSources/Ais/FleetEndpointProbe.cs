@@ -1,9 +1,8 @@
-using System.Globalization;
 using EncDotNet.S100.Addins.Host;
 using EncDotNet.S100.Addins.Protocol;
 using EncDotNet.S100.Addins.Protocol.Fleet.V1;
 using EncDotNet.S100.Addins.Protocol.V1;
-using EncDotNet.S100.Viewer.Resources;
+using EncDotNet.S100.Core;
 using Grpc.Core;
 
 namespace EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
@@ -17,8 +16,8 @@ internal sealed record FleetEndpointProbeResult
     /// <summary>The endpoint's fleet provider capabilities when available.</summary>
     public FleetProviderCapabilities? Capabilities { get; init; }
 
-    /// <summary>Localized failure reason, or <see langword="null"/> on success.</summary>
-    public string? Error { get; init; }
+    /// <summary>Why it failed, or <see langword="null"/> on success.</summary>
+    public CodedError? Error { get; init; }
 }
 
 /// <summary>Connects once to a remote fleet provider endpoint to inspect its manifest and options without sending secrets.</summary>
@@ -49,10 +48,7 @@ internal static class FleetEndpointProbe
             {
                 return new FleetEndpointProbeResult
                 {
-                    Error = string.Format(
-                        CultureInfo.CurrentCulture,
-                        Strings.FleetSources_Error_UnsupportedCapabilityFormat,
-                        AddinCapabilities.FleetProviderV1),
+                    Error = new CodedError(ConnectionErrors.NotOffered, AddinCapabilities.FleetProviderV1),
                 };
             }
 
@@ -65,8 +61,8 @@ internal static class FleetEndpointProbe
         {
             cancellationToken.ThrowIfCancellationRequested();
             var error = deadline.IsCancellationRequested
-                ? Strings.FleetSources_Error_Timeout
-                : ErrorText(ex);
+                ? ConnectionErrors.Of(ConnectionErrors.TimedOut, address.AbsoluteUri)
+                : AddinErrors.FromCall(ex, address.AbsoluteUri, AddinCapabilities.FleetProviderV1);
             return new FleetEndpointProbeResult { Error = error };
         }
     }
@@ -79,14 +75,4 @@ internal static class FleetEndpointProbe
         return manifest.ProtocolVersion == AddinCapabilities.CurrentProtocolVersion
             && manifest.Capabilities.Contains(AddinCapabilities.FleetProviderV1, StringComparer.OrdinalIgnoreCase);
     }
-
-    private static string ErrorText(Exception exception) => exception is RpcException rpc
-        ? rpc.StatusCode == StatusCode.Unimplemented
-            ? string.Format(CultureInfo.CurrentCulture, Strings.FleetSources_Error_UnsupportedCapabilityFormat, AddinCapabilities.FleetProviderV1)
-            : rpc.Status.DebugException is { } inner && rpc.StatusCode == StatusCode.Unavailable
-                ? inner.GetBaseException().Message
-                : rpc.Status.Detail is { Length: > 0 } detail
-                    ? detail
-                    : rpc.Message
-        : exception.Message;
 }

@@ -50,7 +50,7 @@ public sealed class SonarAddinsTests
         host.Click(Row<Button>("SonarInputs.Row.Review"));
         rig.Run(1);
         host.Settle();
-        Assert.Contains("Key", rig.Service.Current.Inputs[1].Error, StringComparison.Ordinal);
+        Assert.Contains("Key", rig.Service.Current.Inputs[1].Error?.ToString(), StringComparison.Ordinal);
         Assert.DoesNotContain(host.FindAll<Button>("SonarInputs.Row.Review"), static b => b.IsEffectivelyVisible);
         Assert.DoesNotContain(host.FindAll<Button>("SonarInputs.Row.Remove"), static b => b.IsEffectivelyVisible);
 

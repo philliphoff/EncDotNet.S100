@@ -170,7 +170,10 @@ internal sealed class LiveFeedLibrary : IDisposable
             || SourceStatus.MissingOption(registration, feed.Options, environment) is not { } missing)
             return null;
         var now = time.GetUtcNow();
-        return new EncDotNet.S100.Collections.Indexing.FeedHealth(now, SourceStatus.NeedsSettings(missing).Text, now, null);
+        return new EncDotNet.S100.Collections.Indexing.FeedHealth(now, null, now, null)
+        {
+            Needs = SourceStatus.NeedsSettings(missing).Text,
+        };
     }
 
     private static bool IsLiveFeedsCollection(LibraryCollection collection) =>

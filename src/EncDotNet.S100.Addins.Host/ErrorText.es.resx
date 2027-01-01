@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <data name="SND3101" xml:space="preserve">
+    <value>Este complemento aún no se ha revisado. Revíselo y permítalo para que SoundCharts pueda iniciarlo.</value>
+    <comment>machine caa273cd</comment>
+  </data>
+  <data name="SND3102" xml:space="preserve">
+    <value>Los archivos de este complemento han cambiado desde que se permitió por última vez. Revíselo de nuevo para que SoundCharts pueda iniciarlo.</value>
+    <comment>machine 87aba891</comment>
+  </data>
+  <data name="SND3103" xml:space="preserve">
+    <value>Ha elegido no ejecutar este complemento. Revíselo si quiere permitirlo.</value>
+    <comment>machine 9202b31f</comment>
+  </data>
+  <data name="SND3104" xml:space="preserve">
+    <value>El complemento no está en la carpeta de complementos.</value>
+    <comment>machine 8f136593</comment>
+  </data>
+</root>

@@ -1,4 +1,5 @@
 using EncDotNet.S100.Addins.Protocol.V1;
+using EncDotNet.S100.Core;
 using Grpc.Net.Client;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -6,13 +7,13 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace EncDotNet.S100.Addins.Host;
 
 /// <summary>Thrown when a caller attempts to start an add-in whose current files are not trusted.</summary>
-public sealed class AddinNotTrustedException : InvalidOperationException
+public sealed class AddinNotTrustedException : InvalidOperationException, ICodedException
 {
     /// <summary>Creates the exception.</summary>
     /// <param name="addinId">The add-in identifier.</param>
     /// <param name="trustState">The evaluated trust state that blocked launch.</param>
     public AddinNotTrustedException(string addinId, AddinTrustState trustState)
-        : base(FormatMessage(addinId, trustState))
+        : base($"{AddinErrors.Of(trustState) ?? AddinErrors.NeedsReview}: {FormatMessage(addinId, trustState)}")
     {
         AddinId = addinId;
         TrustState = trustState;
@@ -23,6 +24,9 @@ public sealed class AddinNotTrustedException : InvalidOperationException
 
     /// <summary>The trust state that prevented the add-in from running.</summary>
     public AddinTrustState TrustState { get; }
+
+    /// <inheritdoc />
+    public ErrorCode ErrorCode => AddinErrors.Of(TrustState) ?? AddinErrors.NeedsReview;
 
     private static string FormatMessage(string addinId, AddinTrustState state) => state switch
     {
@@ -75,7 +79,7 @@ public sealed record DiscoveredAddin
     public int ActiveLeases { get; init; }
 
     /// <summary>Validation error when <see cref="TrustState"/> is <see cref="AddinTrustState.Invalid"/>.</summary>
-    public string? Error { get; init; }
+    public CodedError? Error { get; init; }
 
     /// <summary>Whether the add-in is valid and currently allowed to run.</summary>
     public bool IsAllowed => Manifest is not null && TrustState == AddinTrustState.Allowed;
@@ -434,7 +438,7 @@ public sealed class AddinHostManager : IAsyncDisposable
 
         if (discovered is null || string.IsNullOrWhiteSpace(discovered.Manifest.ManifestPath))
         {
-            throw new FileNotFoundException($"Add-in '{addinId}' was not found on disk.");
+            throw new CodedException(new CodedError(AddinErrors.Missing).WithDetail($"Add-in '{addinId}' was not found on disk."));
         }
 
         await slot.Gate.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -453,7 +457,8 @@ public sealed class AddinHostManager : IAsyncDisposable
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
             {
                 Refresh();
-                throw new InvalidOperationException($"Add-in '{addinId}' could not be loaded before launch: {ex.Message}", ex);
+                throw new CodedException(
+                    new CodedError(AddinErrors.NotStarted).WithDetail($"Add-in '{addinId}' could not be loaded before launch: {ex.Message}"), ex);
             }
 
             var trust = AddinTrustEvaluator.Evaluate(_trustStore, freshManifest, freshHash);
@@ -465,8 +470,8 @@ public sealed class AddinHostManager : IAsyncDisposable
 
             if (!freshManifest.SupportsCapability(capability))
             {
-                throw new InvalidOperationException(
-                    $"Add-in '{freshManifest.Id}' does not declare capability '{capability}' in addin.json.");
+                throw new CodedException(new CodedError(ConnectionErrors.NotOffered, capability).WithDetail(
+                    $"Add-in '{freshManifest.Id}' does not declare capability '{capability}' in addin.json."));
             }
 
             if (slot.Host is { IsRunning: true, Channel: { } existingChannel, RuntimeManifest: { } existingManifest } existingHost
@@ -501,8 +506,8 @@ public sealed class AddinHostManager : IAsyncDisposable
                 runtimeManifest = await host.StartAsync(cancellationToken).ConfigureAwait(false);
                 if (!runtimeManifest.Capabilities.Contains(capability, StringComparer.OrdinalIgnoreCase))
                 {
-                    throw new InvalidOperationException(
-                        $"Add-in '{freshManifest.Id}' declared '{capability}' in addin.json, but did not report it in GetManifest.");
+                    throw new CodedException(new CodedError(AddinErrors.Mismatch).WithDetail(
+                        $"Add-in '{freshManifest.Id}' declared '{capability}' in addin.json, but did not report it in GetManifest."));
                 }
             }
             catch
@@ -678,7 +683,7 @@ public sealed class AddinHostManager : IAsyncDisposable
             DisplayName = fallbackId,
             ManifestPath = manifestPath,
             TrustState = AddinTrustState.Invalid,
-            Error = error,
+            Error = new CodedError(FileErrors.Damaged).WithDetail(error),
         };
     }
 

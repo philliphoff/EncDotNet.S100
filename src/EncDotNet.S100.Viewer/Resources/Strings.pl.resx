@@ -10248,14 +10248,6 @@
     <value>{0} nie odpowiada. Wyświetlane są ostrzeżenia otrzymane wcześniej.</value>
     <comment>machine bd77a8f9</comment>
   </data>
-  <data name="Received_NotARoute" xml:space="preserve">
-    <value>Ten plik nie jest trasą RTZ ani S-421.</value>
-    <comment>machine 80a281fc</comment>
-  </data>
-  <data name="Received_TooFewWaypoints" xml:space="preserve">
-    <value>Trasa ma mniej niż dwa punkty zwrotu.</value>
-    <comment>machine 427865f9</comment>
-  </data>
   <data name="Received_OlderEditionFormat" xml:space="preserve">
     <value>Nie pokazano jako trasy: wydanie {0} tej trasy jest już otwarte.</value>
     <comment>machine d0eae9e5</comment>
@@ -13261,33 +13253,13 @@
     <value>aisstream.io wymaga klucza API. Podaj klucz albo punkt końcowy innej usługi, która obsługuje ten sam protokół.</value>
     <comment>machine a91ed181</comment>
   </data>
-  <data name="AisInput_KeyRefused" xml:space="preserve">
-    <value>Klucz został odrzucony. Podaj inny.</value>
-    <comment>machine 0a365d41</comment>
-  </data>
   <data name="AisInput_EndpointInvalid" xml:space="preserve">
     <value>Podaj adres punktu końcowego ws:// lub wss:// albo pozostaw to pole puste.</value>
     <comment>machine bdd532dc</comment>
   </data>
-  <data name="AisInput_HttpsNeeded" xml:space="preserve">
-    <value>Dla innego komputera użyj https. http działa tylko z localhost.</value>
-    <comment>machine 8550043b</comment>
-  </data>
-  <data name="AisInput_AddinMissing" xml:space="preserve">
-    <value>Dodatku nie ma w folderze dodatków.</value>
-    <comment>machine 8f136593</comment>
-  </data>
-  <data name="AisInput_OptionMissingFormat" xml:space="preserve">
-    <value>Nie ustawiono opcji: {0}.</value>
-    <comment>machine 3c4a5ae5</comment>
-  </data>
   <data name="AisInput_NoSecretStoreFormat" xml:space="preserve">
     <value>Na tym komputerze nie ma miejsca do bezpiecznego przechowywania klucza, więc nie można go zapisać. Zamiast tego ustaw zmienną środowiskową {0}.</value>
     <comment>machine 8ed5d080</comment>
-  </data>
-  <data name="AisInput_NoSecretStore" xml:space="preserve">
-    <value>Na tym komputerze nie ma miejsca do bezpiecznego przechowywania haseł i kluczy, więc nie można ich zapisać.</value>
-    <comment>machine b8a84414</comment>
   </data>
   <data name="AisInputs_Header" xml:space="preserve">
     <value>WEJŚCIA</value>
@@ -13601,41 +13573,17 @@
     <value>{0} s</value>
     <comment>machine dae58fb2</comment>
   </data>
-  <data name="AisInputs_Problem_HostNotFoundFormat" xml:space="preserve">
-    <value>Nie znaleziono komputera o nazwie {0}. Sprawdź adres.</value>
-    <comment>machine 185938c6</comment>
-  </data>
-  <data name="AisInputs_Problem_UnreachableFormat" xml:space="preserve">
-    <value>Brak odpowiedzi pod adresem {0}. Sprawdź, czy źródło danych działa i czy adres jest poprawny.</value>
-    <comment>machine 4e464889</comment>
-  </data>
-  <data name="AisInputs_Problem_TimedOutFormat" xml:space="preserve">
-    <value>Host {0} nie odpowiedział na czas.</value>
-    <comment>machine ca960d9b</comment>
-  </data>
   <data name="AisInputs_Problem_Certificate" xml:space="preserve">
     <value>Ten komputer nie ufa certyfikatowi. Zainstaluj certyfikat wystawcy albo użyj adresu z zaufanym certyfikatem.</value>
     <comment>machine b8b9fb93</comment>
-  </data>
-  <data name="AisInputs_Problem_CertificateFormat" xml:space="preserve">
-    <value>Host {0} jest osiągalny, ale ten komputer nie ufa jego certyfikatowi.</value>
-    <comment>machine fb1909e9</comment>
   </data>
   <data name="AisInputs_Problem_CertificateHint" xml:space="preserve">
     <value>Zainstaluj certyfikat wystawcy w systemowym magazynie zaufanych certyfikatów albo użyj adresu z zaufanym certyfikatem.</value>
     <comment>machine 78ac0622</comment>
   </data>
-  <data name="AisInputs_Problem_SecureFormat" xml:space="preserve">
-    <value>Host {0} odpowiedział, ale nie przez bezpieczne połączenie. Sprawdź port.</value>
-    <comment>machine 5bf8fe70</comment>
-  </data>
   <data name="AisInputs_Problem_NotOfferedFormat" xml:space="preserve">
     <value>Host {0} odpowiedział, ale nie udostępnia danych AIS programowi SoundCharts.</value>
     <comment>machine b2c4fd3f</comment>
-  </data>
-  <data name="AisInputs_Problem_Unknown" xml:space="preserve">
-    <value>Połączenie nie powiodło się. Szczegóły są w dziennikach.</value>
-    <comment>machine a2e63d86</comment>
   </data>
   <data name="AisInputDialog_AddReceiver" xml:space="preserve">
     <value>Dodaj odbiornik</value>
@@ -16320,18 +16268,6 @@
   <data name="AisInputs_State_Blocked" xml:space="preserve">
     <value>Zablokowany · nie jest uruchamiany</value>
     <comment>machine 76e571c1</comment>
-  </data>
-  <data name="AisInputs_Problem_NeedsReview" xml:space="preserve">
-    <value>Ten dodatek nie został jeszcze sprawdzony. SoundCharts może go uruchomić dopiero po sprawdzeniu i zezwoleniu.</value>
-    <comment>machine caa273cd</comment>
-  </data>
-  <data name="AisInputs_Problem_Changed" xml:space="preserve">
-    <value>Pliki tego dodatku zmieniły się od ostatniego zezwolenia. SoundCharts może go uruchomić dopiero po ponownym sprawdzeniu.</value>
-    <comment>machine 87aba891</comment>
-  </data>
-  <data name="AisInputs_Problem_Blocked" xml:space="preserve">
-    <value>Wybrano, aby nie uruchamiać tego dodatku. Aby na niego zezwolić, sprawdź go.</value>
-    <comment>machine 9202b31f</comment>
   </data>
   <data name="AisInputs_Review" xml:space="preserve">
     <value>Sprawdź…</value>
@@ -20155,10 +20091,6 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <value>Wpisz adres, np. https://boat-pi.local:7443, bez nazwy użytkownika, hasła i ścieżki. http działa tylko z localhost.</value>
     <comment>machine ddab01a6</comment>
   </data>
-  <data name="SonarInputs_Error_NoSecretStore" xml:space="preserve">
-    <value>Na tym komputerze nie można zapisywać kluczy, więc ten klucz nie został zachowany.</value>
-    <comment>machine c307232c</comment>
-  </data>
   <data name="SonarInputs_Tested_SimulatedFormat" xml:space="preserve">
     <value>Połączono: {0}. To symulator: jego głębokości są zmyślone, więc jest używany osobno, bez innych sonarów.</value>
     <comment>machine 8c951844</comment>
@@ -21810,18 +21742,6 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   <data name="FleetSources_Error_EndpointPlain" xml:space="preserve">
     <value>Adres URL punktu końcowego nie może zawierać danych logowania, ścieżki ani zapytania.</value>
     <comment>machine 291065fd</comment>
-  </data>
-  <data name="FleetSources_Error_NoSecretStore" xml:space="preserve">
-    <value>Nie udało się zapisać tych poufnych danych, ponieważ żaden magazyn poufnych danych nie jest dostępny.</value>
-    <comment>machine 36098343</comment>
-  </data>
-  <data name="FleetSources_Error_UnsupportedCapabilityFormat" xml:space="preserve">
-    <value>Punkt końcowy nie oferuje funkcji {0}.</value>
-    <comment>machine 2bd606e9</comment>
-  </data>
-  <data name="FleetSources_Error_Timeout" xml:space="preserve">
-    <value>Punkt końcowy nie odpowiedział na czas.</value>
-    <comment>machine 824104c2</comment>
   </data>
   <data name="NotLive_Title" xml:space="preserve">
     <value>To nie jest obecna sytuacja</value>

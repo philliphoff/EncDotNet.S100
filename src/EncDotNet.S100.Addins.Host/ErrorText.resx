@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <data name="SND3101" xml:space="preserve">
+    <value>This add-in has not been reviewed yet. Review and allow it before SoundCharts can start it.</value>
+    <comment>Why an add-in does not run. An add-in is a program that gives SoundCharts data. "Review" and "allow" are buttons.</comment>
+  </data>
+  <data name="SND3102" xml:space="preserve">
+    <value>Files in this add-in changed since it was last allowed. Review it again before SoundCharts can start it.</value>
+    <comment>Why an add-in does not run. An add-in is a program that gives SoundCharts data.</comment>
+  </data>
+  <data name="SND3103" xml:space="preserve">
+    <value>You chose not to run this add-in. Review it if you want to allow it.</value>
+    <comment>Why an add-in does not run. An add-in is a program that gives SoundCharts data.</comment>
+  </data>
+  <data name="SND3104" xml:space="preserve">
+    <value>The add-in isn't in the add-ins folder.</value>
+    <comment>Why an add-in does not run: its files are gone from the folder where add-ins are kept.</comment>
+  </data>
+  <data name="SND3105" xml:space="preserve">
+    <value>The add-in didn't start.</value>
+    <comment>Error of an add-in, a program that gives SoundCharts data. A technical reason in English can follow.</comment>
+  </data>
+  <data name="SND3106" xml:space="preserve">
+    <value>The add-in stopped unexpectedly.</value>
+    <comment>Error of an add-in, a program that gives SoundCharts data. A technical reason in English can follow.</comment>
+  </data>
+  <data name="SND3107" xml:space="preserve">
+    <value>The add-in isn't what its addin.json file says.</value>
+    <comment>Error of an add-in, a program that gives SoundCharts data: once started, it asks for more than, or something else than, its description file lists. addin.json is a file name.</comment>
+  </data>
+</root>

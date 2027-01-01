@@ -48,4 +48,48 @@
     <value>De route heeft minder dan twee waypoints.</value>
     <comment>machine 427865f9</comment>
   </data>
+  <data name="SND3001" xml:space="preserve">
+    <value>Geen computer met de naam {0} gevonden. Controleer het adres.</value>
+    <comment>machine 185938c6</comment>
+  </data>
+  <data name="SND3002" xml:space="preserve">
+    <value>Geen antwoord op {0}. Controleer of het apparaat of programma actief is en of het adres klopt.</value>
+    <comment>machine 4e464889</comment>
+  </data>
+  <data name="SND3003" xml:space="preserve">
+    <value>{0} heeft niet op tijd geantwoord.</value>
+    <comment>machine ca960d9b</comment>
+  </data>
+  <data name="SND3004" xml:space="preserve">
+    <value>{0} is bereikt, maar het certificaat ervan wordt niet vertrouwd door deze computer.</value>
+    <comment>machine fb1909e9</comment>
+  </data>
+  <data name="SND3005" xml:space="preserve">
+    <value>{0} heeft geantwoord, maar niet met een beveiligde verbinding. Controleer de poort.</value>
+    <comment>machine 5bf8fe70</comment>
+  </data>
+  <data name="SND3006" xml:space="preserve">
+    <value>Het eindpunt biedt {0} niet aan.</value>
+    <comment>machine 2bd606e9</comment>
+  </data>
+  <data name="SND3007" xml:space="preserve">
+    <value>De sleutel is geweigerd. Voer een andere in.</value>
+    <comment>machine 0a365d41</comment>
+  </data>
+  <data name="SND3010" xml:space="preserve">
+    <value>De verbinding is mislukt. Zie de logboeken voor details.</value>
+    <comment>machine a2e63d86</comment>
+  </data>
+  <data name="SND3014" xml:space="preserve">
+    <value>Deze computer heeft geen veilige opslagplaats voor wachtwoorden en sleutels, dus die kunnen niet worden opgeslagen.</value>
+    <comment>machine b8a84414</comment>
+  </data>
+  <data name="SND3016" xml:space="preserve">
+    <value>{0} is niet ingesteld.</value>
+    <comment>machine 3c4a5ae5</comment>
+  </data>
+  <data name="SND3018" xml:space="preserve">
+    <value>Gebruik https voor een andere computer. http werkt alleen met localhost.</value>
+    <comment>machine 8550043b</comment>
+  </data>
 </root>

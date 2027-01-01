@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Globalization;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.S421;
 using EncDotNet.S100.Datasets.S421.DataModel;
 using EncDotNet.S100.Pipelines.Vector;
@@ -183,11 +184,11 @@ internal sealed class ReceivedRoutesService
     /// or Library folder is relative to it.
     /// </param>
     /// <returns>The route now in the list for the dataset, or <c>null</c> with why.</returns>
-    public (Route? Route, string? Warning) Open(DatasetEntry entry, string? filePath = null)
+    public (Route? Route, RouteRefusal? Refusal) Open(DatasetEntry entry, string? filePath = null)
     {
         ArgumentNullException.ThrowIfNull(entry);
         if (!string.Equals(entry.ProductSpec, "S-421", StringComparison.OrdinalIgnoreCase))
-            return (null, Strings.Received_NotARoute);
+            return (null, new RouteRefusal(new CodedError(FileErrors.RouteUnrecognized)));
         if (RouteOf(entry) is { } own)
         {
             _routes.Routes.SetActiveRoute(own);
@@ -204,27 +205,27 @@ internal sealed class ReceivedRoutesService
         try
         {
             if (_read(entry) is not { } dataset)
-                return (null, entry.RouteWarning = Strings.Received_NotARoute);
+                return Refuse(entry, FileErrors.RouteUnrecognized);
             s421 = S421RoutePlan.From(dataset, out _).Route;
         }
         catch (Exception ex) when (ex is InvalidOperationException or InvalidDataException or IOException or System.Xml.XmlException or FormatException)
         {
-            return (null, entry.RouteWarning = Strings.Received_NotARoute);
+            return Refuse(entry, FileErrors.RouteUnrecognized);
         }
 
         if (s421.Waypoints.Count < 2)
-            return (null, entry.RouteWarning = Strings.Received_TooFewWaypoints);
+            return Refuse(entry, FileErrors.RouteTooShort);
 
         var received = RouteS421Mapping.ToReceived(s421, filePath);
-        var (route, warning) = Admit(received, entry);
-        entry.RouteWarning = warning;
+        var (route, refusal) = Admit(received, entry);
+        entry.RouteWarning = refusal?.Text;
         if (route is not null && ReferenceEquals(route, received))
         {
             entry.PropertyChanged += OnEntryPropertyChanged;
             // Its eye is the route's display mode, for every pane (split map step 2 Q4).
             entry.HasOneEye = true;
         }
-        return (route, warning);
+        return (route, refusal);
     }
 
     /// <summary>
@@ -234,7 +235,7 @@ internal sealed class ReceivedRoutesService
     /// </summary>
     /// <param name="route">The received route.</param>
     /// <returns>The route now in the list for that file (this one, or the existing one it duplicates), or <c>null</c> with why.</returns>
-    public (Route? Route, string? Warning) Receive(Route route)
+    public (Route? Route, RouteRefusal? Refusal) Receive(Route route)
     {
         ArgumentNullException.ThrowIfNull(route);
         if (!route.IsReadOnly)
@@ -247,10 +248,17 @@ internal sealed class ReceivedRoutesService
         return Admit(route, null);
     }
 
+    private static (Route? Route, RouteRefusal? Refusal) Refuse(DatasetEntry entry, ErrorCode code)
+    {
+        var refusal = new RouteRefusal(new CodedError(code));
+        entry.RouteWarning = refusal.Text;
+        return (null, refusal);
+    }
+
     // The duplicate rules (F4): the same route ID and edition selects the
     // route already open; a newer edition replaces it; an older one is
     // refused. Otherwise the route joins the list with its kept settings.
-    private (Route? Route, string? Warning) Admit(Route route, DatasetEntry? entry)
+    private (Route? Route, RouteRefusal? Refusal) Admit(Route route, DatasetEntry? entry)
     {
         var source = route.Source!;
         if (source.RouteId is { Length: > 0 } routeId
@@ -264,7 +272,7 @@ internal sealed class ReceivedRoutesService
                 return (existing, null);
             }
             if (edition < existingEdition)
-                return (null, string.Format(CultureInfo.CurrentCulture, Strings.Received_OlderEditionFormat, existingEdition));
+                return (null, new RouteRefusal(existingEdition));
 
             // A newer edition replaces the older one's route; the older
             // dataset stays open as a dataset.

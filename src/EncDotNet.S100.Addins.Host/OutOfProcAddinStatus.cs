@@ -1,3 +1,5 @@
+using EncDotNet.S100.Core;
+
 namespace EncDotNet.S100.Addins.Host;
 
 /// <summary>What an <see cref="OutOfProcAddinHost"/>'s child process is doing.</summary>
@@ -36,5 +38,5 @@ public sealed record OutOfProcAddinStatus
     public int MaxRestartAttempts { get; init; }
 
     /// <summary>Why it's restarting or faulted.</summary>
-    public string? Error { get; init; }
+    public CodedError? Error { get; init; }
 }

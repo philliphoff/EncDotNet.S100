@@ -4,10 +4,11 @@ using CommunityToolkit.Mvvm.Input;
 using EncDotNet.S100.Addins.Ais;
 using EncDotNet.S100.Addins.Host;
 using EncDotNet.S100.Addins.Protocol.V1;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
-using EncDotNet.S100.DynamicSources.Ais;
 using EncDotNet.S100.Nmea;
 using EncDotNet.S100.Viewer.Resources;
+using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 using EncDotNet.S100.Viewer.Services.Secrets;
 
@@ -294,7 +295,7 @@ internal sealed class AisInputDialogViewModel : ViewModelBase
     /// <summary>What can be said while the address is typed; the rest waits until it's used.</summary>
     private void CheckAddress()
     {
-        AddressError = IsRemote && IsUnencrypted ? Strings.AisInput_HttpsNeeded : null;
+        AddressError = IsRemote && IsUnencrypted ? ErrorText.WithCode(new CodedError(ConnectionErrors.HttpsNeeded)) : null;
         AddressHint = _kind != AisInputKind.Receiver ? null
             : _service.HasReceiverVariable
                 ? Strings.AisInputDialog_ReceiverHint + " " + Format(Strings.AisInputDialog_ReceiverEnvironmentFormat, AisFeedOptions.NmeaInputEnvironmentVariable)
@@ -314,7 +315,7 @@ internal sealed class AisInputDialogViewModel : ViewModelBase
 
         if (!AddinChannelFactory.IsAllowedRemoteAddress(uri))
         {
-            AddressError = Strings.AisInput_HttpsNeeded;
+            AddressError = ErrorText.WithCode(new CodedError(ConnectionErrors.HttpsNeeded));
             return null;
         }
 
@@ -406,8 +407,9 @@ internal sealed class AisInputDialogViewModel : ViewModelBase
             else
             {
                 TestFailed = true;
-                AddressError = AisInputText.Failure(result.Failure, result.Error, address.GetLeftPart(UriPartial.Authority));
-                AddressHint = result.Failure == AisConnectionFailure.UntrustedCertificate ? Strings.AisInputs_Problem_CertificateHint : null;
+                var failure = result.Failure ?? new CodedError(ConnectionErrors.Failed);
+                AddressError = ErrorText.WithCode(AisInputText.Failure(failure, address.GetLeftPart(UriPartial.Authority)), failure.Code);
+                AddressHint = failure.Code == ConnectionErrors.CertificateUntrusted ? Strings.AisInputs_Problem_CertificateHint : null;
             }
         }
         catch (OperationCanceledException) when (test.IsCancellationRequested)
@@ -443,9 +445,7 @@ internal sealed class AisInputDialogViewModel : ViewModelBase
 
         if (Options.FirstOrDefault(o => !o.IsValid) is { } bad)
         {
-            Error = Format(
-                bad.Field.Required && string.IsNullOrWhiteSpace(bad.Text) ? Strings.AisInput_OptionMissingFormat : Strings.LiveFeed_InvalidFormat,
-                bad.Field.Label);
+            Error = bad.InvalidText;
             return;
         }
 
@@ -491,12 +491,26 @@ internal sealed class AisInputDialogViewModel : ViewModelBase
         }
         catch (SecretStoreException ex)
         {
-            Error = ex.Message;
+            Error = DescribeSecretError(ex.Error);
             return;
         }
 
         Saved?.Invoke(this, settings.Id);
         Close();
+    }
+
+    private string DescribeSecretError(CodedError error)
+    {
+        // These keys can come from an environment variable instead.
+        var variable = _kind switch
+        {
+            AisInputKind.AisStream => AisFeedOptions.KeyEnvironmentVariable,
+            AisInputKind.OpenWaters => OpenWatersFeedOptions.TokenEnvironmentVariable,
+            _ => null,
+        };
+        return error.Code == ConnectionErrors.NoSecretStore && variable is not null
+            ? ErrorText.WithCode(Format(Strings.AisInput_NoSecretStoreFormat, variable), error.Code)
+            : ErrorText.WithCode(error);
     }
 
     private Dictionary<string, string> OptionsToSave()

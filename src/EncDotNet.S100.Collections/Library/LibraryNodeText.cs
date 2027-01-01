@@ -1,8 +1,8 @@
 using System.Globalization;
-using System.Text.RegularExpressions;
 using EncDotNet.S100.Collections.Indexing;
 using EncDotNet.S100.Collections.KnownSources;
 using EncDotNet.S100.Collections.Manifests;
+using EncDotNet.S100.Core;
 
 namespace EncDotNet.S100.Collections.Library;
 
@@ -318,7 +318,7 @@ public static partial class LibraryNodeText
         if (input.Group is not null)
             return (null, LibraryNodeStatusKind.None);
         if (sources.FirstOrDefault(x => x.State == LibrarySourceState.Failed && x.Index is null) is { } failed)
-            return (string.Format(c, LibraryText.Get("Library_StatusLine_FailedFormat"), failed.Error ?? string.Empty), LibraryNodeStatusKind.Error);
+            return (string.Format(c, LibraryText.Get("Library_StatusLine_FailedFormat"), failed.Error is { } error ? LibraryText.Describe(error) : string.Empty), LibraryNodeStatusKind.Error);
 
         // A SECOM service that could not be read for want of an identity, or
         // because of a certificate, says so in the directory's words (#880).
@@ -327,7 +327,7 @@ public static partial class LibraryNodeText
 
         // A live feed that can't start says what it needs (data source design
         // note D8): its host reports it as the feed's health.
-        if (sources is [{ Definition: LiveFeedSource live }] && input.Health?.Invoke(live) is { Failure: { } needs })
+        if (sources is [{ Definition: LiveFeedSource live }] && input.Health?.Invoke(live) is { Needs: { } needs })
             return (needs, LibraryNodeStatusKind.Warning);
 
         // A shared feed says whether its server is reachable (for a source, or a one-source collection).
@@ -413,7 +413,7 @@ public static partial class LibraryNodeText
     {
         if (health.IsReachable)
             return (string.Format(c, LibraryText.Get("Library_StatusLine_ReachableFormat"), feed.FeedUri.Authority), LibraryNodeStatusKind.Ok);
-        if (AccessDenied().IsMatch(health.Failure!))
+        if (health.Failure is { } refusal && (refusal.Code == ConnectionErrors.AccessRefused || refusal.Code == ConnectionErrors.NothingThere))
             return (LibraryText.Get("Library_StatusLine_AccessDenied"), LibraryNodeStatusKind.Error);
         if (health.CopyFetchedAt is { } copied)
         {
@@ -422,11 +422,8 @@ public static partial class LibraryNodeText
                 LibraryNodeStatusKind.Warning);
         }
 
-        return (string.Format(c, LibraryText.Get("Library_StatusLine_UnreachableNoCopyFormat"), health.Failure), LibraryNodeStatusKind.Error);
+        return (string.Format(c, LibraryText.Get("Library_StatusLine_UnreachableNoCopyFormat"), health.Failure is { } failure ? LibraryText.Describe(failure) : string.Empty), LibraryNodeStatusKind.Error);
     }
-
-    [GeneratedRegex(@"\b(401|403|404)\b")]
-    private static partial Regex AccessDenied();
 
     /// <summary>
     /// A remote S-100 catalogue's bookkeeping: "Catalogue 30.09.2026 · 140

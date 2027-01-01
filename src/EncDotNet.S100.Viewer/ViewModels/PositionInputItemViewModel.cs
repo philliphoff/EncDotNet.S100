@@ -2,7 +2,6 @@ using CommunityToolkit.Mvvm.Input;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services.DynamicSources;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Position;
-using EncDotNet.S100.Viewer.Services.DynamicSources.Position.DeviceLocation;
 
 namespace EncDotNet.S100.Viewer.ViewModels;
 
@@ -152,22 +151,14 @@ internal sealed class PositionInputItemViewModel : ViewModelBase
 
     private static string? ResolveErrorText(PositionInput input)
     {
-        if (!string.IsNullOrWhiteSpace(input.Status.ConnectionStatus.Error))
-        {
-            return input.Status.ConnectionStatus.Error;
-        }
+        var connection = input.Status.ConnectionStatus;
+        if (connection.Failure is not { } failure)
+            return connection.Error;
 
-        if (input.Kind != PositionInputKind.DeviceLocation)
-        {
-            return null;
-        }
-
-        return input.State switch
-        {
-            PositionInputState.PermissionDenied => DeviceLocationGuidance.ForCurrentPlatform(PlatformLocationStatus.PermissionDenied),
-            PositionInputState.Unavailable => DeviceLocationGuidance.ForCurrentPlatform(PlatformLocationStatus.Unavailable),
-            _ => null,
-        };
+        // This computer's own location service says where to allow it or switch it on.
+        var advice = input.Advice ?? (input.Kind == PositionInputKind.DeviceLocation
+            && input.State is PositionInputState.PermissionDenied or PositionInputState.Unavailable ? connection.Error : null);
+        return advice is null ? Services.ErrorText.WithCode(failure) : Services.ErrorText.WithCode(advice, failure.Code);
     }
 
     private static string FormatState(PositionInputState state) => state switch

@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Runtime.CompilerServices;
 using System.Text;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Timing;
 
 namespace EncDotNet.S100.Nmea;
@@ -53,7 +54,7 @@ public sealed record NmeaConnectionChange
     public required bool IsOpen { get; init; }
 
     /// <summary>Why it isn't open, when known.</summary>
-    public string? Error { get; init; }
+    public CodedError? Error { get; init; }
 
     /// <summary>How long until it's tried again, when it isn't open.</summary>
     public TimeSpan? RetryAfter { get; init; }
@@ -455,7 +456,7 @@ public sealed class NmeaTcpLineSource : INmeaConnectionSource
         while (!cancellationToken.IsCancellationRequested)
         {
             var client = new TcpClient();
-            string? error = null;
+            CodedError? error = null;
             try
             {
                 Stream? stream = null;
@@ -467,7 +468,7 @@ public sealed class NmeaTcpLineSource : INmeaConnectionSource
                 catch (SocketException ex)
                 {
                     // Refused or unreachable: wait and retry below.
-                    error = ex.Message;
+                    error = ConnectionErrors.From(ex, Description);
                 }
 
                 if (stream is not null)
@@ -485,7 +486,7 @@ public sealed class NmeaTcpLineSource : INmeaConnectionSource
                             }
                             catch (IOException ex)
                             {
-                                error = ex.Message;
+                                error = new CodedError(ConnectionErrors.Failed).WithDetail(ex.Message);
                                 more = false; // The connection dropped.
                             }
                             if (!more)

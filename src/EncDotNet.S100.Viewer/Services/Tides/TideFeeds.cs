@@ -106,7 +106,7 @@ internal sealed class TideFeedHostExtension(
         TideStationListActivity activity,
         EncDotNet.S100.Tides.Stations.Noaa.NoaaDownloadProgress? progress,
         bool hasList,
-        string? lastError,
+        CodedError? lastError,
         bool viewTooWide)
     {
         var culture = System.Globalization.CultureInfo.CurrentCulture;
@@ -124,7 +124,7 @@ internal sealed class TideFeedHostExtension(
                 _ when lastError is not null => new(
                     SourceStatusKind.Failed,
                     Strings.Tides_FeedStatus_DownloadFailed,
-                    string.Format(culture, Strings.Tides_FeedStatus_DownloadFailedDetailFormat, lastError)),
+                    string.Format(culture, Strings.Tides_FeedStatus_DownloadFailedDetailFormat, ErrorText.WithCode(lastError))),
                 _ => new(SourceStatusKind.Starting, Strings.Tides_FeedStatus_WaitingForList),
             };
         }

@@ -1,4 +1,5 @@
 using System.Threading.Channels;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Pipelines;
 using Microsoft.Extensions.Time.Testing;
 
@@ -45,7 +46,7 @@ public class AisStreamIoTimeoutTests
         time.Advance(ConnectTimeout);
 
         var status = await timedOut;
-        Assert.Equal(AisConnectionFailure.TimedOut, status.Failure);
+        Assert.Equal(ConnectionErrors.TimedOut, status.Failure?.Code);
         await hung.WaitForDisposedAsync();
         var next = await factory.NextAsync();
         var frames = await next.WaitForOutboundFramesAsync(1);
@@ -72,7 +73,7 @@ public class AisStreamIoTimeoutTests
         time.Advance(IdleTimeout);
 
         var status = await timedOut;
-        Assert.Equal(AisConnectionFailure.TimedOut, status.Failure);
+        Assert.Equal(ConnectionErrors.TimedOut, status.Failure?.Code);
         Assert.Contains("60 s", status.Error, StringComparison.Ordinal);
         await first.WaitForDisposedAsync();
         var second = await factory.NextAsync();

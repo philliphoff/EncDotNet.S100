@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.Input;
 using EncDotNet.S100.Addins.Host;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services;
@@ -357,12 +358,7 @@ internal sealed class RouteSourcesDialogViewModel : ViewModelBase, IDisposable
 
         if (Options.FirstOrDefault(static o => !o.IsValid) is { } invalidOption)
         {
-            EditorError = string.Format(
-                CultureInfo.CurrentCulture,
-                invalidOption.Field.Required && string.IsNullOrWhiteSpace(invalidOption.Text)
-                    ? Strings.AisInput_OptionMissingFormat
-                    : Strings.LiveFeed_InvalidFormat,
-                invalidOption.Field.Label);
+            EditorError = invalidOption.InvalidText;
             return;
         }
 
@@ -391,14 +387,9 @@ internal sealed class RouteSourcesDialogViewModel : ViewModelBase, IDisposable
             else
                 _sync.UpdateSource(toSave, _fields);
         }
-        catch (SecretStoreException ex)
-        {
-            EditorError = ex.Message;
-            return;
-        }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or KeyNotFoundException)
         {
-            EditorError = ex.Message;
+            EditorError = ErrorText.WithCode(CodedError.From(ex));
             return;
         }
 
@@ -430,7 +421,7 @@ internal sealed class RouteSourcesDialogViewModel : ViewModelBase, IDisposable
             if (result.Manifest is not { } manifest)
             {
                 TestResult = null;
-                EditorError = result.Error ?? Strings.RouteSources_Error_EndpointInvalid;
+                EditorError = ErrorText.WithCode(result.Error ?? new CodedError(ConnectionErrors.Failed));
                 return;
             }
 
@@ -585,7 +576,7 @@ internal sealed class RouteSourcesDialogViewModel : ViewModelBase, IDisposable
         {
             var source = configured[i];
             var status = _sync.GetStatus(source.Id);
-            var problem = _sync.AddinProblem(source);
+            var problem = _sync.AddinProblem(source) is { } error ? ErrorText.WithCode(error) : null;
             var canReview = _review is not null && source.Kind == RouteProviderSourceKind.LocalAddin && problem is not null && _sync.FindAddin(source) is not null;
 
             var row = Sources.FirstOrDefault(r => string.Equals(r.Id, source.Id, StringComparison.Ordinal));

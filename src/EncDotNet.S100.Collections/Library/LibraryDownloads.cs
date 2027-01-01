@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using EncDotNet.S100.Collections.Downloads;
 using EncDotNet.S100.Collections.Secom;
+using EncDotNet.S100.Core;
 using Microsoft.Extensions.Logging;
 
 namespace EncDotNet.S100.Collections.Library;
@@ -30,7 +31,7 @@ public enum LibraryDownloadItemState
 /// <param name="TotalBytes">The download's size, if known.</param>
 /// <param name="Error">Why it failed (failed).</param>
 public sealed record LibraryDownloadItemStatus(
-    LibraryDownloadItemState State, long BytesReceived = 0, long? TotalBytes = null, string? Error = null)
+    LibraryDownloadItemState State, long BytesReceived = 0, long? TotalBytes = null, CodedError? Error = null)
 {
     /// <summary>The fraction received (0–1), when the size is known.</summary>
     public double? Fraction => TotalBytes is > 0 and var total ? Math.Clamp(BytesReceived / (double)total, 0, 1) : null;
@@ -410,7 +411,7 @@ public sealed class LibraryDownloads : ILibraryLocalCopies
             }
             catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidDataException or UnauthorizedAccessException)
             {
-                _status[key] = new LibraryDownloadItemStatus(LibraryDownloadItemState.Failed, 0, null, ex.Message);
+                _status[key] = new LibraryDownloadItemStatus(LibraryDownloadItemState.Failed, 0, null, ConnectionErrors.From(ex, ((RemoteItemLocation)item.Location).Uri.AbsoluteUri));
                 Interlocked.Increment(ref failed);
                 Logger?.LogWarning(ex, "Downloading {Item} failed: {Reason}", DownloadName(item), ex.Message);
             }

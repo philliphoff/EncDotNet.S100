@@ -338,7 +338,7 @@ public static class LibraryItemText
                 Add(source, LibraryText.Get("Library_Field_Download"), LibraryTextFormat.ShortUrl(remote.Uri), mono: true, copy: remote.Uri.AbsoluteUri);
                 Add(source, LibraryText.Get("Library_Field_Size"), remote.SizeBytes is { } size ? LibraryTextFormat.Bytes(size) : null);
                 if (input.Download is { State: LibraryDownloadItemState.Failed, Error: { } error })
-                    Add(source, LibraryText.Get("Library_Field_LastDownload"), string.Format(c, LibraryText.Get("Library_LastDownloadFailedFormat"), error));
+                    Add(source, LibraryText.Get("Library_Field_LastDownload"), string.Format(c, LibraryText.Get("Library_LastDownloadFailedFormat"), LibraryText.Describe(error)));
                 break;
         }
 

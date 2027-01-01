@@ -48,4 +48,48 @@
     <value>ルートのウェイポイントが2つ未満です。</value>
     <comment>machine 427865f9</comment>
   </data>
+  <data name="SND3001" xml:space="preserve">
+    <value>{0}という名前のコンピューターが見つかりませんでした。アドレスを確認してください。</value>
+    <comment>machine 185938c6</comment>
+  </data>
+  <data name="SND3002" xml:space="preserve">
+    <value>{0}から応答がありません。実行中であることと、アドレスが正しいことを確認してください。</value>
+    <comment>machine 4e464889</comment>
+  </data>
+  <data name="SND3003" xml:space="preserve">
+    <value>{0}から時間内に応答がありませんでした。</value>
+    <comment>machine ca960d9b</comment>
+  </data>
+  <data name="SND3004" xml:space="preserve">
+    <value>{0}に到達しましたが、証明書がこのコンピューターで信頼されていません。</value>
+    <comment>machine fb1909e9</comment>
+  </data>
+  <data name="SND3005" xml:space="preserve">
+    <value>{0}は応答しましたが、安全な接続ではありません。ポートを確認してください。</value>
+    <comment>machine 5bf8fe70</comment>
+  </data>
+  <data name="SND3006" xml:space="preserve">
+    <value>エンドポイントは{0}を提供していません。</value>
+    <comment>machine 2bd606e9</comment>
+  </data>
+  <data name="SND3007" xml:space="preserve">
+    <value>キーが拒否されました。別のキーを入力してください。</value>
+    <comment>machine 0a365d41</comment>
+  </data>
+  <data name="SND3010" xml:space="preserve">
+    <value>接続に失敗しました。詳細はログにあります。</value>
+    <comment>machine a2e63d86</comment>
+  </data>
+  <data name="SND3014" xml:space="preserve">
+    <value>このコンピューターにはパスワードやキーを安全に保管する場所がないため、保存できません。</value>
+    <comment>machine b8a84414</comment>
+  </data>
+  <data name="SND3016" xml:space="preserve">
+    <value>{0}が設定されていません。</value>
+    <comment>machine 3c4a5ae5</comment>
+  </data>
+  <data name="SND3018" xml:space="preserve">
+    <value>別のコンピューターにはhttpsを使用してください。httpはlocalhostでのみ使用できます。</value>
+    <comment>machine 8550043b</comment>
+  </data>
 </root>

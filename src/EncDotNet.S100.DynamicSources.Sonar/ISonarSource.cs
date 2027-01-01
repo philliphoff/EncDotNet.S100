@@ -1,3 +1,4 @@
+using EncDotNet.S100.Core;
 using EncDotNet.S100.DynamicSources.Sonar.Transport;
 
 namespace EncDotNet.S100.DynamicSources.Sonar;
@@ -75,6 +76,6 @@ public enum SonarConnectionState
 /// <param name="MessagesRejected">The messages that were corrupt or another protocol's.</param>
 public sealed record SonarSourceStatus(
     SonarConnectionState State,
-    string? Error = null,
+    CodedError? Error = null,
     long MessagesReceived = 0,
     long MessagesRejected = 0);

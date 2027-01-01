@@ -9478,14 +9478,6 @@
     <value>{0}이(가) 응답하지 않습니다. 이전에 수신한 항행경보가 표시되고 있습니다.</value>
     <comment>machine bd77a8f9</comment>
   </data>
-  <data name="Received_NotARoute" xml:space="preserve">
-    <value>이 파일은 RTZ 또는 S-421 항로가 아닙니다.</value>
-    <comment>machine 80a281fc</comment>
-  </data>
-  <data name="Received_TooFewWaypoints" xml:space="preserve">
-    <value>항로의 변침점이 2개 미만입니다.</value>
-    <comment>machine 427865f9</comment>
-  </data>
   <data name="Received_OlderEditionFormat" xml:space="preserve">
     <value>항로로 표시되지 않음: 이 항로의 {0}판이 이미 열려 있습니다.</value>
     <comment>machine d0eae9e5</comment>
@@ -12219,33 +12211,13 @@
     <value>aisstream.io에는 API 키가 필요합니다. 키를 입력하거나, 같은 프로토콜을 사용하는 다른 서비스의 엔드포인트를 입력하세요.</value>
     <comment>machine a91ed181</comment>
   </data>
-  <data name="AisInput_KeyRefused" xml:space="preserve">
-    <value>키가 거부되었습니다. 다른 키를 입력하세요.</value>
-    <comment>machine 0a365d41</comment>
-  </data>
   <data name="AisInput_EndpointInvalid" xml:space="preserve">
     <value>엔드포인트에 ws:// 또는 wss:// 주소를 입력하거나 비워 두세요.</value>
     <comment>machine bdd532dc</comment>
   </data>
-  <data name="AisInput_HttpsNeeded" xml:space="preserve">
-    <value>다른 컴퓨터에는 https를 사용하세요. http는 localhost에서만 작동합니다.</value>
-    <comment>machine 8550043b</comment>
-  </data>
-  <data name="AisInput_AddinMissing" xml:space="preserve">
-    <value>애드인이 애드인 폴더에 없습니다.</value>
-    <comment>machine 8f136593</comment>
-  </data>
-  <data name="AisInput_OptionMissingFormat" xml:space="preserve">
-    <value>{0}이(가) 설정되지 않았습니다.</value>
-    <comment>machine 3c4a5ae5</comment>
-  </data>
   <data name="AisInput_NoSecretStoreFormat" xml:space="preserve">
     <value>이 컴퓨터에는 키를 안전하게 보관할 곳이 없어 저장할 수 없습니다. 대신 {0} 환경 변수를 설정하세요.</value>
     <comment>machine 8ed5d080</comment>
-  </data>
-  <data name="AisInput_NoSecretStore" xml:space="preserve">
-    <value>이 컴퓨터에는 비밀번호와 키를 안전하게 보관할 곳이 없어 저장할 수 없습니다.</value>
-    <comment>machine b8a84414</comment>
   </data>
   <data name="AisInputs_Header" xml:space="preserve">
     <value>입력</value>
@@ -12527,41 +12499,17 @@
     <value>{0} s</value>
     <comment>machine dae58fb2</comment>
   </data>
-  <data name="AisInputs_Problem_HostNotFoundFormat" xml:space="preserve">
-    <value>이름이 {0}인 컴퓨터를 찾을 수 없습니다. 주소를 확인하세요.</value>
-    <comment>machine 185938c6</comment>
-  </data>
-  <data name="AisInputs_Problem_UnreachableFormat" xml:space="preserve">
-    <value>{0}에서 응답이 없습니다. 실행 중인지, 주소가 올바른지 확인하세요.</value>
-    <comment>machine 4e464889</comment>
-  </data>
-  <data name="AisInputs_Problem_TimedOutFormat" xml:space="preserve">
-    <value>{0}이(가) 제시간에 응답하지 않았습니다.</value>
-    <comment>machine ca960d9b</comment>
-  </data>
   <data name="AisInputs_Problem_Certificate" xml:space="preserve">
     <value>이 컴퓨터에서 신뢰하지 않는 인증서입니다. 인증서 발급자를 설치하거나 신뢰할 수 있는 인증서를 사용하는 주소를 이용하세요.</value>
     <comment>machine b8b9fb93</comment>
-  </data>
-  <data name="AisInputs_Problem_CertificateFormat" xml:space="preserve">
-    <value>{0}에 연결했지만 이 컴퓨터에서 신뢰하지 않는 인증서입니다.</value>
-    <comment>machine fb1909e9</comment>
   </data>
   <data name="AisInputs_Problem_CertificateHint" xml:space="preserve">
     <value>인증서 발급자를 시스템의 신뢰 저장소에 설치하거나, 신뢰할 수 있는 인증서를 사용하는 주소를 사용하세요.</value>
     <comment>machine 78ac0622</comment>
   </data>
-  <data name="AisInputs_Problem_SecureFormat" xml:space="preserve">
-    <value>{0}이(가) 응답했지만 보안 연결이 아닙니다. 포트를 확인하세요.</value>
-    <comment>machine 5bf8fe70</comment>
-  </data>
   <data name="AisInputs_Problem_NotOfferedFormat" xml:space="preserve">
     <value>{0}이(가) 응답했지만 SoundCharts에 AIS를 제공하지 않습니다.</value>
     <comment>machine b2c4fd3f</comment>
-  </data>
-  <data name="AisInputs_Problem_Unknown" xml:space="preserve">
-    <value>연결하지 못했습니다. 자세한 내용은 로그에 있습니다.</value>
-    <comment>machine a2e63d86</comment>
   </data>
   <data name="AisInputDialog_AddReceiver" xml:space="preserve">
     <value>수신기 추가</value>
@@ -15030,18 +14978,6 @@
   <data name="AisInputs_State_Blocked" xml:space="preserve">
     <value>차단됨 · 실행 안 함</value>
     <comment>machine 76e571c1</comment>
-  </data>
-  <data name="AisInputs_Problem_NeedsReview" xml:space="preserve">
-    <value>아직 검토하지 않은 애드인입니다. SoundCharts에서 시작하려면 먼저 검토하고 허용하세요.</value>
-    <comment>machine caa273cd</comment>
-  </data>
-  <data name="AisInputs_Problem_Changed" xml:space="preserve">
-    <value>마지막으로 허용한 이후 이 애드인의 파일이 변경되었습니다. SoundCharts에서 시작하려면 먼저 다시 검토하세요.</value>
-    <comment>machine 87aba891</comment>
-  </data>
-  <data name="AisInputs_Problem_Blocked" xml:space="preserve">
-    <value>이 애드인을 실행하지 않도록 선택했습니다. 허용하려면 검토하세요.</value>
-    <comment>machine 9202b31f</comment>
   </data>
   <data name="AisInputs_Review" xml:space="preserve">
     <value>검토…</value>
@@ -18705,10 +18641,6 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <value>https://boat-pi.local:7443과 같은 주소를 사용자 이름, 비밀번호, 경로 없이 입력하세요. http는 localhost에서만 사용할 수 있습니다.</value>
     <comment>machine ddab01a6</comment>
   </data>
-  <data name="SonarInputs_Error_NoSecretStore" xml:space="preserve">
-    <value>이 컴퓨터에는 키를 저장할 수 없어 이 키는 보관되지 않았습니다.</value>
-    <comment>machine c307232c</comment>
-  </data>
   <data name="SonarInputs_Tested_SimulatedFormat" xml:space="preserve">
     <value>연결됨: {0}. 시뮬레이터입니다. 수심이 실제가 아닌 지어낸 값이므로 단독으로 사용됩니다.</value>
     <comment>machine 8c951844</comment>
@@ -20248,18 +20180,6 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   <data name="FleetSources_Error_EndpointPlain" xml:space="preserve">
     <value>엔드포인트 URL에는 자격 증명, 경로 또는 쿼리를 포함할 수 없습니다.</value>
     <comment>machine 291065fd</comment>
-  </data>
-  <data name="FleetSources_Error_NoSecretStore" xml:space="preserve">
-    <value>사용 가능한 비밀 저장소가 없어 이 비밀 정보를 저장할 수 없습니다.</value>
-    <comment>machine 36098343</comment>
-  </data>
-  <data name="FleetSources_Error_UnsupportedCapabilityFormat" xml:space="preserve">
-    <value>엔드포인트가 {0}을(를) 제공하지 않습니다.</value>
-    <comment>machine 2bd606e9</comment>
-  </data>
-  <data name="FleetSources_Error_Timeout" xml:space="preserve">
-    <value>엔드포인트가 제한 시간 내에 응답하지 않았습니다.</value>
-    <comment>machine 824104c2</comment>
   </data>
   <data name="NotLive_Title" xml:space="preserve">
     <value>현재 상황 아님</value>

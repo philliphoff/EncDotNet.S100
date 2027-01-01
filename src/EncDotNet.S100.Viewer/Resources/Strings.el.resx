@@ -9863,14 +9863,6 @@
     <value>Η υπηρεσία {0} δεν απαντά. Βλέπετε τις προειδοποιήσεις που λήφθηκαν νωρίτερα.</value>
     <comment>machine bd77a8f9</comment>
   </data>
-  <data name="Received_NotARoute" xml:space="preserve">
-    <value>Αυτό το αρχείο δεν είναι διαδρομή RTZ ή S-421.</value>
-    <comment>machine 80a281fc</comment>
-  </data>
-  <data name="Received_TooFewWaypoints" xml:space="preserve">
-    <value>Η διαδρομή έχει λιγότερα από δύο σημεία πορείας.</value>
-    <comment>machine 427865f9</comment>
-  </data>
   <data name="Received_OlderEditionFormat" xml:space="preserve">
     <value>Δεν εμφανίζεται ως διαδρομή: η έκδοση {0} αυτής της διαδρομής είναι ήδη ανοιχτή.</value>
     <comment>machine d0eae9e5</comment>
@@ -12740,33 +12732,13 @@
     <value>Το aisstream.io απαιτεί κλειδί API. Εισαγάγετε ένα κλειδί ή το τελικό σημείο άλλης υπηρεσίας που υποστηρίζει το πρωτόκολλό του.</value>
     <comment>machine a91ed181</comment>
   </data>
-  <data name="AisInput_KeyRefused" xml:space="preserve">
-    <value>Το κλειδί απορρίφθηκε. Εισαγάγετε άλλο.</value>
-    <comment>machine 0a365d41</comment>
-  </data>
   <data name="AisInput_EndpointInvalid" xml:space="preserve">
     <value>Εισαγάγετε διεύθυνση ws:// ή wss:// για το τελικό σημείο ή αφήστε το κενό.</value>
     <comment>machine bdd532dc</comment>
   </data>
-  <data name="AisInput_HttpsNeeded" xml:space="preserve">
-    <value>Χρησιμοποιήστε https για άλλον υπολογιστή. Το http λειτουργεί μόνο με localhost.</value>
-    <comment>machine 8550043b</comment>
-  </data>
-  <data name="AisInput_AddinMissing" xml:space="preserve">
-    <value>Το πρόσθετο δεν βρίσκεται στον φάκελο προσθέτων.</value>
-    <comment>machine 8f136593</comment>
-  </data>
-  <data name="AisInput_OptionMissingFormat" xml:space="preserve">
-    <value>Δεν έχει οριστεί: {0}.</value>
-    <comment>machine 3c4a5ae5</comment>
-  </data>
   <data name="AisInput_NoSecretStoreFormat" xml:space="preserve">
     <value>Αυτός ο υπολογιστής δεν διαθέτει ασφαλή χώρο για τη φύλαξη του κλειδιού, επομένως δεν είναι δυνατή η αποθήκευσή του. Ορίστε αντί γι’ αυτό τη μεταβλητή περιβάλλοντος {0}.</value>
     <comment>machine 8ed5d080</comment>
-  </data>
-  <data name="AisInput_NoSecretStore" xml:space="preserve">
-    <value>Αυτός ο υπολογιστής δεν διαθέτει ασφαλή χώρο για τη φύλαξη κωδικών πρόσβασης και κλειδιών, επομένως δεν είναι δυνατή η αποθήκευσή τους.</value>
-    <comment>machine b8a84414</comment>
   </data>
   <data name="AisInputs_Header" xml:space="preserve">
     <value>ΕΙΣΟΔΟΙ ΔΕΔΟΜΕΝΩΝ</value>
@@ -13064,41 +13036,17 @@
     <value>{0} s</value>
     <comment>machine dae58fb2</comment>
   </data>
-  <data name="AisInputs_Problem_HostNotFoundFormat" xml:space="preserve">
-    <value>Δεν βρέθηκε υπολογιστής με όνομα {0}. Ελέγξτε τη διεύθυνση.</value>
-    <comment>machine 185938c6</comment>
-  </data>
-  <data name="AisInputs_Problem_UnreachableFormat" xml:space="preserve">
-    <value>Καμία απάντηση από τη διεύθυνση {0}. Ελέγξτε ότι ο υπολογιστής ή ο δέκτης λειτουργεί και ότι η διεύθυνση είναι σωστή.</value>
-    <comment>machine 4e464889</comment>
-  </data>
-  <data name="AisInputs_Problem_TimedOutFormat" xml:space="preserve">
-    <value>Ο υπολογιστής {0} δεν απάντησε εγκαίρως.</value>
-    <comment>machine ca960d9b</comment>
-  </data>
   <data name="AisInputs_Problem_Certificate" xml:space="preserve">
     <value>Αυτός ο υπολογιστής δεν θεωρεί αξιόπιστο το πιστοποιητικό. Εγκαταστήστε το πιστοποιητικό του εκδότη του ή χρησιμοποιήστε μια διεύθυνση με αξιόπιστο πιστοποιητικό.</value>
     <comment>machine b8b9fb93</comment>
-  </data>
-  <data name="AisInputs_Problem_CertificateFormat" xml:space="preserve">
-    <value>Βρέθηκε ο υπολογιστής {0}, αλλά το πιστοποιητικό του δεν θεωρείται αξιόπιστο από αυτόν τον υπολογιστή.</value>
-    <comment>machine fb1909e9</comment>
   </data>
   <data name="AisInputs_Problem_CertificateHint" xml:space="preserve">
     <value>Εγκαταστήστε τον εκδότη του πιστοποιητικού στον χώρο αξιόπιστων πιστοποιητικών του συστήματος ή χρησιμοποιήστε μια διεύθυνση με αξιόπιστο πιστοποιητικό.</value>
     <comment>machine 78ac0622</comment>
   </data>
-  <data name="AisInputs_Problem_SecureFormat" xml:space="preserve">
-    <value>Ο υπολογιστής {0} απάντησε, αλλά όχι με ασφαλή σύνδεση. Ελέγξτε τη θύρα.</value>
-    <comment>machine 5bf8fe70</comment>
-  </data>
   <data name="AisInputs_Problem_NotOfferedFormat" xml:space="preserve">
     <value>Ο υπολογιστής {0} απάντησε, αλλά δεν παρέχει AIS στο SoundCharts.</value>
     <comment>machine b2c4fd3f</comment>
-  </data>
-  <data name="AisInputs_Problem_Unknown" xml:space="preserve">
-    <value>Η σύνδεση απέτυχε. Λεπτομέρειες υπάρχουν στα αρχεία καταγραφής.</value>
-    <comment>machine a2e63d86</comment>
   </data>
   <data name="AisInputDialog_AddReceiver" xml:space="preserve">
     <value>Προσθήκη δέκτη</value>
@@ -15675,18 +15623,6 @@
   <data name="AisInputs_State_Blocked" xml:space="preserve">
     <value>Αποκλεισμένο · δεν εκτελείται</value>
     <comment>machine 76e571c1</comment>
-  </data>
-  <data name="AisInputs_Problem_NeedsReview" xml:space="preserve">
-    <value>Αυτό το πρόσθετο δεν έχει ελεγχθεί ακόμη. Ελέγξτε το και επιτρέψτε την εκτέλεσή του, για να μπορεί να το εκκινήσει το SoundCharts.</value>
-    <comment>machine caa273cd</comment>
-  </data>
-  <data name="AisInputs_Problem_Changed" xml:space="preserve">
-    <value>Αρχεία αυτού του προσθέτου άλλαξαν από την τελευταία φορά που επιτράπηκε η εκτέλεσή του. Ελέγξτε το ξανά, για να μπορεί να το εκκινήσει το SoundCharts.</value>
-    <comment>machine 87aba891</comment>
-  </data>
-  <data name="AisInputs_Problem_Blocked" xml:space="preserve">
-    <value>Επιλέξατε να μην εκτελείται αυτό το πρόσθετο. Ελέγξτε το, αν θέλετε να το επιτρέψετε.</value>
-    <comment>machine 9202b31f</comment>
   </data>
   <data name="AisInputs_Review" xml:space="preserve">
     <value>Έλεγχος…</value>
@@ -19430,10 +19366,6 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <value>Εισαγάγετε μια διεύθυνση όπως https://boat-pi.local:7443, χωρίς όνομα χρήστη, κωδικό πρόσβασης ή διαδρομή. Το http λειτουργεί μόνο με localhost.</value>
     <comment>machine ddab01a6</comment>
   </data>
-  <data name="SonarInputs_Error_NoSecretStore" xml:space="preserve">
-    <value>Δεν είναι δυνατή η αποθήκευση κλειδιών σε αυτόν τον υπολογιστή, επομένως αυτό το κλειδί δεν διατηρήθηκε.</value>
-    <comment>machine c307232c</comment>
-  </data>
   <data name="SonarInputs_Tested_SimulatedFormat" xml:space="preserve">
     <value>Συνδέθηκε: {0}. Είναι προσομοιωτής: τα βάθη του είναι πλασματικά, γι' αυτό χρησιμοποιείται μόνο του, χωρίς άλλα σόναρ.</value>
     <comment>machine 8c951844</comment>
@@ -21029,18 +20961,6 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   <data name="FleetSources_Error_EndpointPlain" xml:space="preserve">
     <value>Το URL του τελικού σημείου δεν πρέπει να περιλαμβάνει διαπιστευτήρια, διαδρομή ή ερώτημα.</value>
     <comment>machine 291065fd</comment>
-  </data>
-  <data name="FleetSources_Error_NoSecretStore" xml:space="preserve">
-    <value>Δεν ήταν δυνατή η αποθήκευση αυτού του μυστικού, επειδή δεν υπάρχει διαθέσιμος χώρος αποθήκευσης μυστικών.</value>
-    <comment>machine 36098343</comment>
-  </data>
-  <data name="FleetSources_Error_UnsupportedCapabilityFormat" xml:space="preserve">
-    <value>Το τελικό σημείο δεν παρέχει {0}.</value>
-    <comment>machine 2bd606e9</comment>
-  </data>
-  <data name="FleetSources_Error_Timeout" xml:space="preserve">
-    <value>Το τελικό σημείο δεν απάντησε εγκαίρως.</value>
-    <comment>machine 824104c2</comment>
   </data>
   <data name="NotLive_Title" xml:space="preserve">
     <value>Δεν συμβαίνει τώρα</value>

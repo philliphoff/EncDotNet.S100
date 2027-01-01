@@ -48,4 +48,48 @@
     <value>Ruten har færre end to waypoints.</value>
     <comment>machine 427865f9</comment>
   </data>
+  <data name="SND3001" xml:space="preserve">
+    <value>Der blev ikke fundet nogen computer med navnet {0}. Kontrollér adressen.</value>
+    <comment>machine 185938c6</comment>
+  </data>
+  <data name="SND3002" xml:space="preserve">
+    <value>Intet svarer på {0}. Kontrollér, at det kører, og at adressen er rigtig.</value>
+    <comment>machine 4e464889</comment>
+  </data>
+  <data name="SND3003" xml:space="preserve">
+    <value>{0} svarede ikke i tide.</value>
+    <comment>machine ca960d9b</comment>
+  </data>
+  <data name="SND3004" xml:space="preserve">
+    <value>Fik kontakt med {0}, men denne computer har ikke tillid til certifikatet.</value>
+    <comment>machine fb1909e9</comment>
+  </data>
+  <data name="SND3005" xml:space="preserve">
+    <value>{0} svarede, men ikke med en sikker forbindelse. Kontrollér porten.</value>
+    <comment>machine 5bf8fe70</comment>
+  </data>
+  <data name="SND3006" xml:space="preserve">
+    <value>Slutpunktet tilbyder ikke {0}.</value>
+    <comment>machine 2bd606e9</comment>
+  </data>
+  <data name="SND3007" xml:space="preserve">
+    <value>Nøglen blev afvist. Angiv en anden.</value>
+    <comment>machine 0a365d41</comment>
+  </data>
+  <data name="SND3010" xml:space="preserve">
+    <value>Forbindelsen mislykkedes. Se detaljerne i loggene.</value>
+    <comment>machine a2e63d86</comment>
+  </data>
+  <data name="SND3014" xml:space="preserve">
+    <value>Denne computer har ikke et sikkert sted at opbevare adgangskoder og nøgler, så de kan ikke gemmes.</value>
+    <comment>machine b8a84414</comment>
+  </data>
+  <data name="SND3016" xml:space="preserve">
+    <value>{0} er ikke angivet.</value>
+    <comment>machine 3c4a5ae5</comment>
+  </data>
+  <data name="SND3018" xml:space="preserve">
+    <value>Brug https til en anden computer. http virker kun med localhost.</value>
+    <comment>machine 8550043b</comment>
+  </data>
 </root>

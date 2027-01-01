@@ -9863,14 +9863,6 @@
     <value>{0} ei vastaa. Näet aiemmin vastaanotetut varoitukset.</value>
     <comment>machine bd77a8f9</comment>
   </data>
-  <data name="Received_NotARoute" xml:space="preserve">
-    <value>Tämä tiedosto ei ole RTZ- tai S-421-reitti.</value>
-    <comment>machine 80a281fc</comment>
-  </data>
-  <data name="Received_TooFewWaypoints" xml:space="preserve">
-    <value>Reitissä on vähemmän kuin kaksi reittipistettä.</value>
-    <comment>machine 427865f9</comment>
-  </data>
   <data name="Received_OlderEditionFormat" xml:space="preserve">
     <value>Ei näytetä reittinä: tämän reitin painos {0} on jo avoinna.</value>
     <comment>machine d0eae9e5</comment>
@@ -12740,33 +12732,13 @@
     <value>aisstream.io vaatii API-avaimen. Anna avain tai muun samaa protokollaa käyttävän palvelun päätepiste.</value>
     <comment>machine a91ed181</comment>
   </data>
-  <data name="AisInput_KeyRefused" xml:space="preserve">
-    <value>Avain hylättiin. Anna toinen avain.</value>
-    <comment>machine 0a365d41</comment>
-  </data>
   <data name="AisInput_EndpointInvalid" xml:space="preserve">
     <value>Anna päätepisteelle ws://- tai wss://-osoite tai jätä kenttä tyhjäksi.</value>
     <comment>machine bdd532dc</comment>
   </data>
-  <data name="AisInput_HttpsNeeded" xml:space="preserve">
-    <value>Käytä toiseen tietokoneeseen https-yhteyttä. http toimii vain, kun osoite on localhost.</value>
-    <comment>machine 8550043b</comment>
-  </data>
-  <data name="AisInput_AddinMissing" xml:space="preserve">
-    <value>Lisäosa ei ole lisäosakansiossa.</value>
-    <comment>machine 8f136593</comment>
-  </data>
-  <data name="AisInput_OptionMissingFormat" xml:space="preserve">
-    <value>{0} puuttuu.</value>
-    <comment>machine 3c4a5ae5</comment>
-  </data>
   <data name="AisInput_NoSecretStoreFormat" xml:space="preserve">
     <value>Tässä tietokoneessa ei ole turvallista säilytyspaikkaa avaimelle, joten sitä ei voi tallentaa. Aseta sen sijaan ympäristömuuttuja {0}.</value>
     <comment>machine 8ed5d080</comment>
-  </data>
-  <data name="AisInput_NoSecretStore" xml:space="preserve">
-    <value>Tässä tietokoneessa ei ole turvallista säilytyspaikkaa salasanoille ja avaimille, joten niitä ei voi tallentaa.</value>
-    <comment>machine b8a84414</comment>
   </data>
   <data name="AisInputs_Header" xml:space="preserve">
     <value>TULOLIITÄNNÄT</value>
@@ -13064,41 +13036,17 @@
     <value>{0} s</value>
     <comment>machine dae58fb2</comment>
   </data>
-  <data name="AisInputs_Problem_HostNotFoundFormat" xml:space="preserve">
-    <value>Tietokonetta nimeltä {0} ei löytynyt. Tarkista osoite.</value>
-    <comment>machine 185938c6</comment>
-  </data>
-  <data name="AisInputs_Problem_UnreachableFormat" xml:space="preserve">
-    <value>Osoite {0} ei vastaa. Tarkista, että kohde on käynnissä ja osoite on oikein.</value>
-    <comment>machine 4e464889</comment>
-  </data>
-  <data name="AisInputs_Problem_TimedOutFormat" xml:space="preserve">
-    <value>{0} ei vastannut ajoissa.</value>
-    <comment>machine ca960d9b</comment>
-  </data>
   <data name="AisInputs_Problem_Certificate" xml:space="preserve">
     <value>Tämä tietokone ei luota varmenteeseen. Asenna sen myöntäjän varmenne tai käytä osoitetta, jonka varmenteeseen luotetaan.</value>
     <comment>machine b8b9fb93</comment>
-  </data>
-  <data name="AisInputs_Problem_CertificateFormat" xml:space="preserve">
-    <value>{0} vastasi, mutta tämä tietokone ei luota sen varmenteeseen.</value>
-    <comment>machine fb1909e9</comment>
   </data>
   <data name="AisInputs_Problem_CertificateHint" xml:space="preserve">
     <value>Asenna varmenteen myöntäjä järjestelmän luotettujen varmenteiden säilöön tai käytä osoitetta, jonka varmenteeseen luotetaan.</value>
     <comment>machine 78ac0622</comment>
   </data>
-  <data name="AisInputs_Problem_SecureFormat" xml:space="preserve">
-    <value>{0} vastasi, mutta ei suojatulla yhteydellä. Tarkista portti.</value>
-    <comment>machine 5bf8fe70</comment>
-  </data>
   <data name="AisInputs_Problem_NotOfferedFormat" xml:space="preserve">
     <value>{0} vastasi, mutta ei tarjoa AIS-tietoja SoundChartsille.</value>
     <comment>machine b2c4fd3f</comment>
-  </data>
-  <data name="AisInputs_Problem_Unknown" xml:space="preserve">
-    <value>Yhteys epäonnistui. Lisätietoja on lokeissa.</value>
-    <comment>machine a2e63d86</comment>
   </data>
   <data name="AisInputDialog_AddReceiver" xml:space="preserve">
     <value>Lisää vastaanotin</value>
@@ -15675,18 +15623,6 @@
   <data name="AisInputs_State_Blocked" xml:space="preserve">
     <value>Estetty · ei suoriteta</value>
     <comment>machine 76e571c1</comment>
-  </data>
-  <data name="AisInputs_Problem_NeedsReview" xml:space="preserve">
-    <value>Tätä lisäosaa ei ole vielä tarkistettu. Tarkista ja salli se, ennen kuin SoundCharts voi käynnistää sen.</value>
-    <comment>machine caa273cd</comment>
-  </data>
-  <data name="AisInputs_Problem_Changed" xml:space="preserve">
-    <value>Tämän lisäosan tiedostoja on muuttunut sen jälkeen, kun se viimeksi sallittiin. Tarkista se uudelleen, ennen kuin SoundCharts voi käynnistää sen.</value>
-    <comment>machine 87aba891</comment>
-  </data>
-  <data name="AisInputs_Problem_Blocked" xml:space="preserve">
-    <value>Päätit olla suorittamatta tätä lisäosaa. Tarkista se, jos haluat sallia sen.</value>
-    <comment>machine 9202b31f</comment>
   </data>
   <data name="AisInputs_Review" xml:space="preserve">
     <value>Tarkista…</value>
@@ -19430,10 +19366,6 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <value>Anna osoite, kuten https://boat-pi.local:7443, ilman käyttäjänimeä, salasanaa tai polkua. http toimii vain, kun osoite on localhost.</value>
     <comment>machine ddab01a6</comment>
   </data>
-  <data name="SonarInputs_Error_NoSecretStore" xml:space="preserve">
-    <value>Avaimia ei voi tallentaa tähän tietokoneeseen, joten tätä avainta ei säilytetty.</value>
-    <comment>machine c307232c</comment>
-  </data>
   <data name="SonarInputs_Tested_SimulatedFormat" xml:space="preserve">
     <value>Yhdistetty: {0}. Se on simulaattori: sen syvyydet ovat keksittyjä, joten sitä käytetään yksinään.</value>
     <comment>machine 8c951844</comment>
@@ -21029,18 +20961,6 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   <data name="FleetSources_Error_EndpointPlain" xml:space="preserve">
     <value>URL-osoitteessa ei saa olla kirjautumistietoja, polkua eikä kyselyä.</value>
     <comment>machine 291065fd</comment>
-  </data>
-  <data name="FleetSources_Error_NoSecretStore" xml:space="preserve">
-    <value>Tätä salaista tietoa ei voitu tallentaa, koska käytettävissä ei ole suojattua tallennuspaikkaa.</value>
-    <comment>machine 36098343</comment>
-  </data>
-  <data name="FleetSources_Error_UnsupportedCapabilityFormat" xml:space="preserve">
-    <value>Palvelu ei tarjoa ominaisuutta {0}.</value>
-    <comment>machine 2bd606e9</comment>
-  </data>
-  <data name="FleetSources_Error_Timeout" xml:space="preserve">
-    <value>Palvelu ei vastannut ajoissa.</value>
-    <comment>machine 824104c2</comment>
   </data>
   <data name="NotLive_Title" xml:space="preserve">
     <value>Ei tapahdu nyt</value>

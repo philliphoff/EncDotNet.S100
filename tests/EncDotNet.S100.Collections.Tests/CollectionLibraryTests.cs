@@ -117,7 +117,7 @@ public sealed class CollectionLibraryTests : IDisposable
 
         var source = Assert.Single(Assert.Single(library.Collections).Sources);
         Assert.Equal(LibrarySourceState.Failed, source.State);
-        Assert.Equal("Indexing exploded.", source.Error);
+        Assert.Equal("Indexing exploded.", source.Error?.Detail);
     }
 
     [Fact]

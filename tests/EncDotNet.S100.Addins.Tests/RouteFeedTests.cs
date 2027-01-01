@@ -2,6 +2,7 @@ using System.Threading.Channels;
 using EncDotNet.S100.Addins.Host;
 using EncDotNet.S100.Addins.Protocol.Routes.V1;
 using EncDotNet.S100.Addins.Routes;
+using EncDotNet.S100.Core;
 using Google.Protobuf;
 using Grpc.Core;
 using Microsoft.AspNetCore.Builder;
@@ -175,7 +176,8 @@ public sealed class RouteFeedTests : IAsyncLifetime
         });
         await WaitForAsync(feed, () => feed.State == AddinRouteFeedState.Waiting);
 
-        Assert.Equal("Upstream timeout", feed.Error);
+        Assert.Equal(ConnectionErrors.ReportedBySource, feed.Error?.Code);
+        Assert.Equal("Upstream timeout", feed.Error?.Detail);
         // Cached routes remain available while waiting/error.
         Assert.Equal(2, feed.Snapshot.Routes.Count);
     }

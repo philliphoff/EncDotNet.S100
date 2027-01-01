@@ -48,13 +48,13 @@ internal sealed class LibraryRouteOpener
         if (_loader.EntryOf(item) is not { IsLoaded: true } entry)
             return null;
 
-        var (route, warning) = _received.Open(entry, FileOf(item));
+        var (route, refusal) = _received.Open(entry, FileOf(item));
         if (route is null)
         {
             _notifications?.Create(Strings.Library_OpenAsRoute)
                 .WithSeverity(NotificationSeverity.Warning)
-                .WithContent(warning ?? ErrorText.Of(FileErrors.RouteUnrecognized))
-                .WithErrorCode(FileErrors.RouteUnrecognized)
+                .WithContent(refusal?.Text ?? ErrorText.Of(FileErrors.RouteUnrecognized))
+                .WithErrorCode(refusal?.Error?.Code)
                 .Show();
             return null;
         }

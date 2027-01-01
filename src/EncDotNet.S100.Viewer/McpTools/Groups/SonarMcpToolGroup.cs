@@ -75,7 +75,7 @@ internal sealed class ViewerLiveSonar : ILiveSonar
             Inputs =
             [
                 .. now.Inputs.Select(static i => new LiveSonarInput(
-                    i.Input.Id, i.Input.DisplayName, i.Input.SourceKind, State(i.State), i.Error, i.LastPing)),
+                    i.Input.Id, i.Input.DisplayName, i.Input.SourceKind, State(i.State), i.Error?.ToString(), i.LastPing)),
             ],
             RecordingTimeOffset = now.TimeOffset,
             Coverage = now.IsOn ? _sonar.Coverage.Metadata : null,

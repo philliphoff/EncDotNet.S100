@@ -1,7 +1,7 @@
 using EncDotNet.S100.Addins.Host;
 using EncDotNet.S100.Collections;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
-using EncDotNet.S100.DynamicSources.Ais;
 using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 using EncDotNet.S100.Viewer.Services.Secrets;
@@ -418,7 +418,7 @@ public sealed class AisInputServiceTests
         // Nothing listens there.
         service.Save(AisInputsTestContext.Remote("pi", "http://localhost:1"), []);
         var failing = await context.WaitForAsync("pi", i => i.State == AisInputState.Retrying, ct);
-        Assert.Equal(AisConnectionFailure.Unreachable, failing.Status.Connection.Failure);
+        Assert.Equal(ConnectionErrors.Unreachable, failing.Status.Connection.Failure?.Code);
 
         service.Save(AisInputsTestContext.Remote("pi", await context.StartRemoteSampleAsync(ct)), []);
 

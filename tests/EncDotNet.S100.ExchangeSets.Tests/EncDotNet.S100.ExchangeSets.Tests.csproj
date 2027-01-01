@@ -25,4 +25,8 @@
     <ProjectReference Include="..\..\src\EncDotNet.S100.ExchangeSets\EncDotNet.S100.ExchangeSets.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\_shared\HelpPage.cs" Link="HelpPage.cs" />
+  </ItemGroup>
+
 </Project>

@@ -4,6 +4,7 @@ using EncDotNet.S100.Addins.Host;
 using EncDotNet.S100.Addins.Position;
 using EncDotNet.S100.Addins.Protocol;
 using EncDotNet.S100.Addins.Protocol.V1;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Position;
@@ -722,7 +723,7 @@ internal sealed class PositionInputService : IInputSetHost, IAsyncDisposable, ID
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             _logger.LogWarning(ex, "Position input '{Id}' could not be configured.", id);
-            SetProblem(connection, ct, new Problem(PositionInputState.Stopped, ex.Message));
+            SetProblem(connection, ct, new Problem(PositionInputState.Stopped, CodedError.From(ex)));
         }
 
         ApplyOrder();
@@ -740,7 +741,7 @@ internal sealed class PositionInputService : IInputSetHost, IAsyncDisposable, ID
             case PositionInputKind.NmeaReceiver:
                 if (_nmeaHub.GetOrCreate(input.Address) is not { } lineSource)
                 {
-                    SetProblem(connection, ct, new Problem(PositionInputState.NeedsSettings, Strings.PositionInput_AddressMissing));
+                    SetProblem(connection, ct, new Problem(PositionInputState.NeedsSettings, new CodedError(ConnectionErrors.AddressInvalid), Strings.PositionInput_AddressMissing));
                     return;
                 }
 
@@ -751,7 +752,7 @@ internal sealed class PositionInputService : IInputSetHost, IAsyncDisposable, ID
             case PositionInputKind.Gpsd:
                 if (!TryParseGpsdAddress(input.Address, out var host, out var port))
                 {
-                    SetProblem(connection, ct, new Problem(PositionInputState.NeedsSettings, Strings.PositionInput_GpsdAddressInvalid));
+                    SetProblem(connection, ct, new Problem(PositionInputState.NeedsSettings, new CodedError(ConnectionErrors.AddressInvalid), Strings.PositionInput_GpsdAddressInvalid));
                     return;
                 }
 
@@ -762,13 +763,13 @@ internal sealed class PositionInputService : IInputSetHost, IAsyncDisposable, ID
             case PositionInputKind.Remote:
                 if (!Uri.TryCreate(input.Address?.Trim(), UriKind.Absolute, out var address))
                 {
-                    SetProblem(connection, ct, new Problem(PositionInputState.NeedsSettings, Strings.PositionInput_AddressMissing));
+                    SetProblem(connection, ct, new Problem(PositionInputState.NeedsSettings, new CodedError(ConnectionErrors.AddressInvalid), Strings.PositionInput_AddressMissing));
                     return;
                 }
 
                 if (!AddinChannelFactory.IsAllowedRemoteAddress(address))
                 {
-                    SetProblem(connection, ct, new Problem(PositionInputState.NeedsHttps, Strings.AisInput_HttpsNeeded));
+                    SetProblem(connection, ct, new Problem(PositionInputState.NeedsHttps, new CodedError(ConnectionErrors.HttpsNeeded)));
                     return;
                 }
 
@@ -795,7 +796,7 @@ internal sealed class PositionInputService : IInputSetHost, IAsyncDisposable, ID
             case PositionInputKind.DeviceLocation:
                 if (_deviceLocationFactory?.Invoke() is not { } deviceSource)
                 {
-                    SetProblem(connection, ct, new Problem(PositionInputState.Unavailable, Strings.PositionInput_DeviceLocationUnavailable));
+                    SetProblem(connection, ct, new Problem(PositionInputState.Unavailable, new CodedError(ConnectionErrors.Unavailable), Strings.PositionInput_DeviceLocationUnavailable));
                     return;
                 }
 
@@ -828,13 +829,13 @@ internal sealed class PositionInputService : IInputSetHost, IAsyncDisposable, ID
 
         if (discovered is null || discovered.Manifest is null)
         {
-            SetProblem(connection, ct, new Problem(PositionInputState.Stopped, Strings.AisInput_AddinMissing));
+            SetProblem(connection, ct, new Problem(PositionInputState.Stopped, new CodedError(AddinErrors.Missing)));
             return null;
         }
 
         if (!discovered.IsAllowed)
         {
-            SetProblem(connection, ct, new Problem(MapTrustState(discovered.TrustState), ProblemTextForTrustState(discovered.TrustState)));
+            SetProblem(connection, ct, new Problem(MapTrustState(discovered.TrustState), new CodedError(AddinErrors.Of(discovered.TrustState) ?? AddinErrors.NeedsReview)));
             return null;
         }
 
@@ -844,7 +845,7 @@ internal sealed class PositionInputService : IInputSetHost, IAsyncDisposable, ID
         {
             SetProblem(connection, ct, new Problem(
                 missing.Kind == SourceOptionKind.Secret ? PositionInputState.KeyNeeded : PositionInputState.NeedsSettings,
-                string.Format(CultureInfo.CurrentCulture, Strings.AisInput_OptionMissingFormat, missing.Label)));
+                new CodedError(ConnectionErrors.SettingMissing, missing.Label)));
             return null;
         }
 
@@ -919,7 +920,11 @@ internal sealed class PositionInputService : IInputSetHost, IAsyncDisposable, ID
             state = problem.State;
             status = status with
             {
-                ConnectionStatus = status.ConnectionStatus with { Error = problem.Message },
+                ConnectionStatus = status.ConnectionStatus with
+                {
+                    Error = problem.Error.Detail ?? problem.Error.Message,
+                    Failure = problem.Error,
+                },
             };
         }
         else if (!_aggregate.IsStarted)
@@ -955,6 +960,7 @@ internal sealed class PositionInputService : IInputSetHost, IAsyncDisposable, ID
             Name = name,
             State = state,
             Status = status,
+            Advice = input.IsOn && !IsHeld ? connection?.Problem?.Advice : null,
             Manifest = connection?.Manifest,
             Addin = addin,
             Address = input.Address,
@@ -1206,13 +1212,6 @@ internal sealed class PositionInputService : IInputSetHost, IAsyncDisposable, ID
         _ => PositionInputState.NeedsReview,
     };
 
-    private static string ProblemTextForTrustState(AddinTrustState state) => state switch
-    {
-        AddinTrustState.Changed => Strings.AisInputs_Problem_Changed,
-        AddinTrustState.Denied => Strings.AisInputs_Problem_Blocked,
-        _ => Strings.AisInputs_Problem_NeedsReview,
-    };
-
     /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {
@@ -1243,7 +1242,7 @@ internal sealed class PositionInputService : IInputSetHost, IAsyncDisposable, ID
     /// <inheritdoc />
     public void Dispose() => Task.Run(async () => await DisposeAsync().ConfigureAwait(false)).GetAwaiter().GetResult();
 
-    private sealed record Problem(PositionInputState State, string Message);
+    private sealed record Problem(PositionInputState State, CodedError Error, string? Advice = null);
 
     private sealed class Connection
     {

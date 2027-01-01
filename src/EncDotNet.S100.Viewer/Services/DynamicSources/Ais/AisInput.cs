@@ -68,6 +68,9 @@ internal sealed record AisInput
     /// <summary>What it's doing.</summary>
     public required AisInputState State { get; init; }
 
+    /// <summary>What to do about its error, in the UI language, when that's more than the error's own text says.</summary>
+    public string? Advice { get; init; }
+
     /// <summary>Its connection and messages; the name, rank and message count are the input's own.</summary>
     public required AisProviderStatus Status { get; init; }
 

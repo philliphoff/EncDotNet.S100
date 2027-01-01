@@ -11,6 +11,7 @@ using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Ais;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 using EncDotNet.S100.Viewer.Services.Secrets;
+using EncDotNet.S100.Viewer.Tests.Notifications;
 using EncDotNet.S100.Viewer.ViewModels;
 
 namespace EncDotNet.S100.Viewer.Tests.DynamicSources.Ais;
@@ -98,9 +99,12 @@ internal sealed class AisInputsTestContext : IAsyncDisposable, IAisInputsShell
         return layer;
     }
 
+    /// <summary>What the Help links asked the browser to open.</summary>
+    public RecordingUrls Urls { get; } = new();
+
     /// <summary>The list, whose changes are applied at once.</summary>
     public AisInputsViewModel CreateList(Func<Uri, CancellationToken, Task<AisEndpointProbeResult>>? probe = null) =>
-        new(Service, this, action => Avalonia.Threading.Dispatcher.UIThread.Invoke(action), Time, probe: probe);
+        new(Service, this, action => Avalonia.Threading.Dispatcher.UIThread.Invoke(action), Urls, Time, probe: probe);
 
     public static AisInputSettings Receiver(string id, string? name = null, bool on = false, string? address = null) =>
         new() { Id = id, Kind = AisInputKind.Receiver, Name = name ?? id, IsOn = on, Address = address ?? FreeUdpPort() };

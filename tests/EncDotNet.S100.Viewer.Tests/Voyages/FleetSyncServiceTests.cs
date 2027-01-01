@@ -3,6 +3,7 @@ using EncDotNet.S100.Addins.Host;
 using EncDotNet.S100.Addins.Protocol;
 using EncDotNet.S100.Addins.Protocol.Fleet.V1;
 using EncDotNet.S100.Addins.Protocol.V1;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Quantities;
 using EncDotNet.S100.Tracking.Fleet;
@@ -237,7 +238,7 @@ public sealed class FleetSyncServiceTests : IDisposable
         Assert.Equal(1, createdFeed.RefreshCount);
 
         // Disconnect/error marks cached fleets stale without deleting them or the synced voyage.
-        createdFeed.Error = "Upstream timeout";
+        createdFeed.Error = new CodedError(ConnectionErrors.ReportedBySource).WithDetail("Upstream timeout");
         createdFeed.Emit(new AddinFleetSnapshot(
             [managedFleet],
             [managedVoyage],
@@ -389,7 +390,7 @@ public sealed class FleetSyncServiceTests : IDisposable
 
         public AddinFleetFeedState State { get; private set; } = AddinFleetFeedState.Stopped;
 
-        public string? Error { get; set; }
+        public CodedError? Error { get; set; }
 
         public AddinFleetCapabilities? Capabilities { get; set; }
 

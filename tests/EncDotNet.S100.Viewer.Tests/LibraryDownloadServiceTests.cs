@@ -159,7 +159,7 @@ public sealed class LibraryDownloadServiceTests : IDisposable
         Assert.Null(service.Progress);
         var failed = service.StatusOf(items[0])!;
         Assert.Equal(LibraryDownloadItemState.Failed, failed.State);
-        Assert.Contains("US4OH1M0", failed.Error);
+        Assert.Contains("US4OH1M0", failed.Error?.Detail);
     }
 
     [Fact]

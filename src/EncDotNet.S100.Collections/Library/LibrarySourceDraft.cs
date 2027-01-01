@@ -5,6 +5,7 @@ using EncDotNet.S100.Collections.KnownSources;
 using EncDotNet.S100.Collections.Noaa;
 using EncDotNet.S100.Collections.RemoteCatalogues;
 using EncDotNet.S100.Collections.Usace;
+using EncDotNet.S100.Core;
 
 namespace EncDotNet.S100.Collections.Library;
 
@@ -197,8 +198,8 @@ public sealed class LibrarySourceDraft
     /// <summary>Reads the catalogue, for an online source.</summary>
     /// <param name="cancellationToken">Cancels the read.</param>
     /// <returns>Why the catalogue could not be read, or null.</returns>
-    public Task<string?> LoadAsync(CancellationToken cancellationToken = default) =>
-        Scope?.LoadAsync(cancellationToken) ?? Task.FromResult<string?>(null);
+    public Task<CodedError?> LoadAsync(CancellationToken cancellationToken = default) =>
+        Scope?.LoadAsync(cancellationToken) ?? Task.FromResult<CodedError?>(null);
 
     /// <summary>Builds the source the draft describes.</summary>
     /// <param name="newCollectionName">The new collection's name, when one is created: a manifest source takes it.</param>

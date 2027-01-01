@@ -1,3 +1,5 @@
+using EncDotNet.S100.Core;
+
 namespace EncDotNet.S100.Collections.Library;
 
 /// <summary>
@@ -34,7 +36,7 @@ public sealed record LibrarySource(
     CollectionSource Definition,
     SourceIndex? Index,
     LibrarySourceState State,
-    string? Error = null)
+    CodedError? Error = null)
 {
     /// <summary>The source's id.</summary>
     public Guid Id => Definition.Id;

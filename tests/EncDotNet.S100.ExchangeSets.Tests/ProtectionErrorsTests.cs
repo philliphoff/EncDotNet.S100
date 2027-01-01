@@ -1,6 +1,6 @@
 using System.Globalization;
-using System.Text.RegularExpressions;
 using EncDotNet.S100.ExchangeSets.Protection;
+using EncDotNet.S100.Tests.Shared;
 
 namespace EncDotNet.S100.ExchangeSets.Tests;
 
@@ -31,20 +31,7 @@ public class ProtectionErrorsTests
     }
 
     [Fact]
-    public void The_help_page_explains_every_code_with_its_text()
-    {
-        var page = File.ReadAllText(Path.Combine(RepositoryRoot(), "docs", "error-codes.md")).ReplaceLineEndings("\n");
-        var entries = Regex.Matches(page, @"^### (SND2\d{3})\n\n\*\*(.+?)\*\*\n\n(.+?)(?=\n#|\z)", RegexOptions.Multiline | RegexOptions.Singleline)
-            .Select(m => (Code: m.Groups[1].Value, Text: m.Groups[2].Value, Help: m.Groups[3].Value))
-            .ToList();
-
-        Assert.Equal(ProtectionErrors.All.Select(c => (c.Id, c.Message)), entries.Select(e => (e.Code, e.Text)));
-        Assert.All(entries, e =>
-        {
-            Assert.Contains("**Cause:**", e.Help, StringComparison.Ordinal);
-            Assert.Contains("**Fix", e.Help, StringComparison.Ordinal);
-        });
-    }
+    public void The_help_page_explains_every_code_with_its_text() => HelpPage.AssertExplains("SND2", ProtectionErrors.All);
 
     [Fact]
     public void The_text_is_English_unless_a_language_is_asked_for()
@@ -67,13 +54,5 @@ public class ProtectionErrorsTests
         Assert.NotEqual(ProtectionErrors.PermitMissing.Message, ProtectionErrors.PermitMissing.GetMessage(German));
         // A language SoundCharts isn't translated to.
         Assert.Equal(ProtectionErrors.PermitMissing.Message, ProtectionErrors.PermitMissing.GetMessage(CultureInfo.GetCultureInfo("is")));
-    }
-
-    private static string RepositoryRoot()
-    {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "EncDotNet.S100.slnx")))
-            directory = directory.Parent;
-        return directory?.FullName ?? throw new InvalidOperationException("No EncDotNet.S100.slnx above the test output.");
     }
 }

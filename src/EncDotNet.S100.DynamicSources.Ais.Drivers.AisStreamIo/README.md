@@ -78,7 +78,7 @@ Two internal types do the rest:
   applies only to subscriptions without an MMSI filter, because a few pinned
   vessels can rightly be quiet for longer. Set `IdleTimeout` to `null` to turn
   it off. Timeouts are logged at Warning with their cause and reported as
-  `AisConnectionFailure.TimedOut`.
+  `ConnectionErrors.TimedOut`.
 - `ClientWebSocketTextTransport` also fails a connection whose peer stops
   answering keep-alive pings for 30 seconds, which covers pinned-vessel
   subscriptions.

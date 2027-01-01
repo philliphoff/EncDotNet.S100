@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <data name="SND3101" xml:space="preserve">
+    <value>Tätä lisäosaa ei ole vielä tarkistettu. Tarkista ja salli se, ennen kuin SoundCharts voi käynnistää sen.</value>
+    <comment>machine caa273cd</comment>
+  </data>
+  <data name="SND3102" xml:space="preserve">
+    <value>Tämän lisäosan tiedostoja on muuttunut sen jälkeen, kun se viimeksi sallittiin. Tarkista se uudelleen, ennen kuin SoundCharts voi käynnistää sen.</value>
+    <comment>machine 87aba891</comment>
+  </data>
+  <data name="SND3103" xml:space="preserve">
+    <value>Päätit olla suorittamatta tätä lisäosaa. Tarkista se, jos haluat sallia sen.</value>
+    <comment>machine 9202b31f</comment>
+  </data>
+  <data name="SND3104" xml:space="preserve">
+    <value>Lisäosa ei ole lisäosakansiossa.</value>
+    <comment>machine 8f136593</comment>
+  </data>
+</root>

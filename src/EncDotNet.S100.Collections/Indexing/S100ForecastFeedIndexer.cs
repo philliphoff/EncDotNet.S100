@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using EncDotNet.S100.Collections.RemoteCatalogues;
+using EncDotNet.S100.Core;
 
 namespace EncDotNet.S100.Collections.Indexing;
 
@@ -15,7 +16,7 @@ namespace EncDotNet.S100.Collections.Indexing;
 /// <param name="Bounds">The model's domain (the union of its tiles' bounds).</param>
 /// <param name="Error">Why the model could not be read, if it could not.</param>
 public sealed record ForecastModelSummary(
-    ForecastModel Model, DateTimeOffset? Run, int TileCount, long? TileBytes, long? RegionalBytes, GeoBounds? Bounds, string? Error = null)
+    ForecastModel Model, DateTimeOffset? Run, int TileCount, long? TileBytes, long? RegionalBytes, GeoBounds? Bounds, CodedError? Error = null)
 {
     /// <summary>The bounds of each of the run's tiles (its actual footprint).</summary>
     public IReadOnlyList<GeoBounds> TileBounds { get; init; } = [];
@@ -244,7 +245,7 @@ public sealed partial class S100ForecastFeedIndexer : ICollectionSourceIndexer
             }
             catch (Exception ex) when (ex is HttpRequestException or System.Xml.XmlException)
             {
-                return new ForecastModelSummary(model, null, 0, null, null, null, ex.Message);
+                return new ForecastModelSummary(model, null, 0, null, null, null, CodedError.From(ex));
             }
         })).ConfigureAwait(false);
     }

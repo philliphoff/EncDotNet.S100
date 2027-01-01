@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using EncDotNet.S100.Collections.Downloads;
 using EncDotNet.S100.Collections.Secom;
+using EncDotNet.S100.Core;
 
 namespace EncDotNet.S100.Collections.Indexing;
 
@@ -535,7 +536,7 @@ public sealed partial class SecomSourceIndexer : ICollectionSourceIndexer
             {
                 _attempts[key] = attempt;
                 var failingSince = _health.TryGetValue(source.Id, out var previous) ? previous.FailingSince ?? now : now;
-                RecordHealth(source, new FeedHealth(now, ex.Message, failingSince, saved?.ReadAt));
+                RecordHealth(source, new FeedHealth(now, ConnectionErrors.From(ex, source.ServiceUri.AbsoluteUri), failingSince, saved?.ReadAt));
             }
 
             if (saved is null)

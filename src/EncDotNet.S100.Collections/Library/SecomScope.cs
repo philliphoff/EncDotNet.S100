@@ -1,5 +1,6 @@
 using System.Globalization;
 using EncDotNet.S100.Collections.Indexing;
+using EncDotNet.S100.Core;
 
 namespace EncDotNet.S100.Collections.Library;
 
@@ -157,7 +158,7 @@ public sealed class SecomScope : LibraryCatalogueScope
     public override bool IsEverything => base.IsEverything && _area is null;
 
     /// <inheritdoc />
-    public override Task<string?> LoadAsync(CancellationToken cancellationToken = default) => TryLoadAsync(async () =>
+    public override Task<CodedError?> LoadAsync(CancellationToken cancellationToken = default) => TryLoadAsync(async () =>
     {
         var service = await _describe(CatalogUri, _area, _identity, cancellationToken).ConfigureAwait(false);
         _waiting = false;

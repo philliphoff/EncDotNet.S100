@@ -1,3 +1,4 @@
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Timing;
 using Microsoft.Extensions.Logging;
@@ -143,12 +144,15 @@ internal sealed class OpenWatersSubscription : IAisSubscription
             if (_receivedMessage)
                 backoff = _options.InitialReconnectBackoff;
 
+            var isRefused = IsAuthenticationError(_serverError);
             SetStatus(new AisConnectionStatus
             {
                 State = AisConnectionState.WaitingToRetry,
                 Error = _serverError ?? error?.Message,
-                Failure = AisConnectionFailures.Classify(error),
-                IsAuthenticationFailure = IsAuthenticationError(_serverError),
+                Failure = _serverError is { } reported
+                    ? new CodedError(isRefused ? ConnectionErrors.KeyRefused : ConnectionErrors.ReportedBySource).WithDetail(reported)
+                    : error is null ? null : ConnectionErrors.From(error, _options.Endpoint.AbsoluteUri),
+                IsAuthenticationFailure = isRefused,
                 RetryAt = _timeProvider.GetRealTime().GetUtcNow() + backoff,
             });
             try

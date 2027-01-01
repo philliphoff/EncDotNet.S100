@@ -65,9 +65,6 @@ internal static partial class Strings
     public static string RouteSources_Error_AddinRequired => Get(nameof(RouteSources_Error_AddinRequired));
     public static string RouteSources_Error_EndpointInvalid => Get(nameof(RouteSources_Error_EndpointInvalid));
     public static string RouteSources_Error_EndpointPlain => Get(nameof(RouteSources_Error_EndpointPlain));
-    public static string RouteSources_Error_NoSecretStore => Get(nameof(RouteSources_Error_NoSecretStore));
-    public static string RouteSources_Error_Timeout => Get(nameof(RouteSources_Error_Timeout));
-    public static string RouteSources_Error_UnsupportedCapabilityFormat => Get(nameof(RouteSources_Error_UnsupportedCapabilityFormat));
     public static string RouteSources_State_Connecting => Get(nameof(RouteSources_State_Connecting));
     public static string RouteSources_State_Syncing => Get(nameof(RouteSources_State_Syncing));
     public static string RouteSources_State_Synced => Get(nameof(RouteSources_State_Synced));

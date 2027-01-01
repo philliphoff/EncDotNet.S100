@@ -48,4 +48,48 @@
     <value>Reitillä on alle kaksi reittipistettä.</value>
     <comment>machine 427865f9</comment>
   </data>
+  <data name="SND3001" xml:space="preserve">
+    <value>Tietokonetta nimeltä {0} ei löytynyt. Tarkista osoite.</value>
+    <comment>machine 185938c6</comment>
+  </data>
+  <data name="SND3002" xml:space="preserve">
+    <value>Osoite {0} ei vastaa. Tarkista, että kohde on käynnissä ja osoite on oikein.</value>
+    <comment>machine 4e464889</comment>
+  </data>
+  <data name="SND3003" xml:space="preserve">
+    <value>{0} ei vastannut ajoissa.</value>
+    <comment>machine ca960d9b</comment>
+  </data>
+  <data name="SND3004" xml:space="preserve">
+    <value>{0} vastasi, mutta tämä tietokone ei luota sen varmenteeseen.</value>
+    <comment>machine fb1909e9</comment>
+  </data>
+  <data name="SND3005" xml:space="preserve">
+    <value>{0} vastasi, mutta ei suojatulla yhteydellä. Tarkista portti.</value>
+    <comment>machine 5bf8fe70</comment>
+  </data>
+  <data name="SND3006" xml:space="preserve">
+    <value>Palvelu ei tarjoa ominaisuutta {0}.</value>
+    <comment>machine 2bd606e9</comment>
+  </data>
+  <data name="SND3007" xml:space="preserve">
+    <value>Avain hylättiin. Anna toinen avain.</value>
+    <comment>machine 0a365d41</comment>
+  </data>
+  <data name="SND3010" xml:space="preserve">
+    <value>Yhteys epäonnistui. Lisätietoja on lokeissa.</value>
+    <comment>machine a2e63d86</comment>
+  </data>
+  <data name="SND3014" xml:space="preserve">
+    <value>Tässä tietokoneessa ei ole turvallista säilytyspaikkaa salasanoille ja avaimille, joten niitä ei voi tallentaa.</value>
+    <comment>machine b8a84414</comment>
+  </data>
+  <data name="SND3016" xml:space="preserve">
+    <value>{0} puuttuu.</value>
+    <comment>machine 3c4a5ae5</comment>
+  </data>
+  <data name="SND3018" xml:space="preserve">
+    <value>Käytä toiseen tietokoneeseen https-yhteyttä. http toimii vain, kun osoite on localhost.</value>
+    <comment>machine 8550043b</comment>
+  </data>
 </root>

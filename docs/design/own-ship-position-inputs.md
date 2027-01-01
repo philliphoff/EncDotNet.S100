@@ -94,7 +94,7 @@ adapters, and the aggregation layer.
   `PermissionDenied`, `Unavailable`, `WaitingToRetry`, `Restarting`, `Stopped`.
 - **`PositionConnectionStatus`** record: carries the current
   `PositionConnectionState`, an optional human-readable error/reason message,
-  `Failure` (`PositionConnectionFailure`), `IsAuthenticationFailure`,
+  `Failure` (a `CodedError`), `IsAuthenticationFailure`,
   `RetryAt` (`DateTimeOffset?`), and add-in restart attempt counts.
 
 ### Provider Contracts

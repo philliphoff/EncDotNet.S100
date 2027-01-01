@@ -181,7 +181,8 @@ public sealed class LiveFeedLibraryTests : IDisposable
 
         var health = LiveFeedLibrary.HealthOf(waiting, _sources.Find, _ => null, TimeProvider.System);
 
-        Assert.Equal("Needs settings", health?.Failure);
+        Assert.Equal("Needs settings", health?.Needs);
+        Assert.False(health?.IsReachable);
         Assert.Null(LiveFeedLibrary.HealthOf(ready, _sources.Find, _ => null, TimeProvider.System));
         Assert.Null(LiveFeedLibrary.HealthOf(waiting with { RegistrationId = "acme.gone" }, _sources.Find, _ => null, TimeProvider.System));
     }

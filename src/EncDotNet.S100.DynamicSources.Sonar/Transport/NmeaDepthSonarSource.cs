@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Nmea;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -80,7 +81,7 @@ public sealed class NmeaDepthSonarSource : ISonarSource
             }
             else
             {
-                SetState(SonarConnectionState.Waiting, change.Error ?? "The connection was closed.");
+                SetState(SonarConnectionState.Waiting, change.Error ?? new CodedError(ConnectionErrors.Failed).WithDetail("The connection was closed."));
             }
         }
     }

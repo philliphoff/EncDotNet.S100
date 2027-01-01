@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <data name="SND3101" xml:space="preserve">
+    <value>Dieses Add-in wurde noch nicht geprüft. Prüfen und erlauben Sie es, damit SoundCharts es starten kann.</value>
+    <comment>machine caa273cd</comment>
+  </data>
+  <data name="SND3102" xml:space="preserve">
+    <value>Dateien in diesem Add-in wurden geändert, seit es zuletzt erlaubt wurde. Prüfen Sie es erneut, damit SoundCharts es starten kann.</value>
+    <comment>machine 87aba891</comment>
+  </data>
+  <data name="SND3103" xml:space="preserve">
+    <value>Sie haben entschieden, dieses Add-in nicht auszuführen. Prüfen Sie es, wenn Sie es erlauben möchten.</value>
+    <comment>machine 9202b31f</comment>
+  </data>
+  <data name="SND3104" xml:space="preserve">
+    <value>Das Add-in ist nicht im Add-in-Ordner.</value>
+    <comment>machine 8f136593</comment>
+  </data>
+</root>

@@ -1,7 +1,7 @@
 using EncDotNet.S100.Addins.Host;
 using EncDotNet.S100.Addins.Protocol;
 using EncDotNet.S100.Addins.Protocol.V1;
-using EncDotNet.S100.DynamicSources.Position;
+using EncDotNet.S100.Core;
 using Grpc.Core;
 
 namespace EncDotNet.S100.Addins.Position;
@@ -34,15 +34,16 @@ public static class PositionEndpointProbe
                 .ConfigureAwait(false);
             return IsPositionProvider(manifest)
                 ? new PositionEndpointProbeResult { Manifest = manifest }
-                : new PositionEndpointProbeResult { Failure = PositionConnectionFailure.NotOffered };
+                : new PositionEndpointProbeResult { Failure = new CodedError(ConnectionErrors.NotOffered, AddinCapabilities.PositionProviderV1) };
         }
         catch (Exception ex) when (ex is RpcException or OperationCanceledException)
         {
             cancellationToken.ThrowIfCancellationRequested();
             return new PositionEndpointProbeResult
             {
-                Failure = deadline.IsCancellationRequested ? PositionConnectionFailure.TimedOut : Classify(ex),
-                Error = ErrorText(ex),
+                Failure = deadline.IsCancellationRequested
+                    ? ConnectionErrors.Of(ConnectionErrors.TimedOut, address.AbsoluteUri)
+                    : AddinErrors.FromCall(ex, address.AbsoluteUri, AddinCapabilities.PositionProviderV1),
             };
         }
     }
@@ -55,15 +56,6 @@ public static class PositionEndpointProbe
         return manifest.ProtocolVersion == AddinCapabilities.CurrentProtocolVersion
             && manifest.Capabilities.Contains(AddinCapabilities.PositionProviderV1, StringComparer.OrdinalIgnoreCase);
     }
-
-    internal static PositionConnectionFailure Classify(Exception ex) => ex switch
-    {
-        RpcException { StatusCode: StatusCode.Unimplemented } => PositionConnectionFailure.NotOffered,
-        RpcException { StatusCode: StatusCode.DeadlineExceeded } => PositionConnectionFailure.TimedOut,
-        RpcException { StatusCode: StatusCode.PermissionDenied } => PositionConnectionFailure.PermissionDenied,
-        RpcException rpc => PositionConnectionFailures.Classify(rpc.Status.DebugException),
-        _ => PositionConnectionFailures.Classify(ex),
-    };
 
     internal static string ErrorText(Exception ex) =>
         ex is RpcException { Status.Detail: { Length: > 0 } detail } ? detail : ex.Message;

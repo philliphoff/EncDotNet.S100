@@ -181,7 +181,6 @@ internal static partial class Strings
     public static string SonarInputs_NoNewAddinsFormat => Get(nameof(SonarInputs_NoNewAddinsFormat));
     public static string SonarInputs_Hint_Remote => Get(nameof(SonarInputs_Hint_Remote));
     public static string SonarInputs_Error_Remote => Get(nameof(SonarInputs_Error_Remote));
-    public static string SonarInputs_Error_NoSecretStore => Get(nameof(SonarInputs_Error_NoSecretStore));
     public static string SonarInputs_Tested_SimulatedFormat => Get(nameof(SonarInputs_Tested_SimulatedFormat));
     public static string SonarInputs_Simulated => Get(nameof(SonarInputs_Simulated));
     public static string SonarInputs_ReviewName => Get(nameof(SonarInputs_ReviewName));

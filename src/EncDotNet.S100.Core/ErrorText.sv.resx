@@ -48,4 +48,48 @@
     <value>Rutten har färre än två waypoints.</value>
     <comment>machine 427865f9</comment>
   </data>
+  <data name="SND3001" xml:space="preserve">
+    <value>Ingen dator med namnet {0} hittades. Kontrollera adressen.</value>
+    <comment>machine 185938c6</comment>
+  </data>
+  <data name="SND3002" xml:space="preserve">
+    <value>Inget svar från {0}. Kontrollera att den är igång och att adressen stämmer.</value>
+    <comment>machine 4e464889</comment>
+  </data>
+  <data name="SND3003" xml:space="preserve">
+    <value>{0} svarade inte i tid.</value>
+    <comment>machine ca960d9b</comment>
+  </data>
+  <data name="SND3004" xml:space="preserve">
+    <value>Nådde {0}, men den här datorn litar inte på dess certifikat.</value>
+    <comment>machine fb1909e9</comment>
+  </data>
+  <data name="SND3005" xml:space="preserve">
+    <value>{0} svarade, men inte med en säker anslutning. Kontrollera porten.</value>
+    <comment>machine 5bf8fe70</comment>
+  </data>
+  <data name="SND3006" xml:space="preserve">
+    <value>Slutpunkten erbjuder inte {0}.</value>
+    <comment>machine 2bd606e9</comment>
+  </data>
+  <data name="SND3007" xml:space="preserve">
+    <value>Nyckeln avvisades. Ange en annan.</value>
+    <comment>machine 0a365d41</comment>
+  </data>
+  <data name="SND3010" xml:space="preserve">
+    <value>Anslutningen misslyckades. Mer information finns i loggarna.</value>
+    <comment>machine a2e63d86</comment>
+  </data>
+  <data name="SND3014" xml:space="preserve">
+    <value>Den här datorn har ingen säker plats för lösenord och nycklar, så de kan inte sparas.</value>
+    <comment>machine b8a84414</comment>
+  </data>
+  <data name="SND3016" xml:space="preserve">
+    <value>{0} har inte angetts.</value>
+    <comment>machine 3c4a5ae5</comment>
+  </data>
+  <data name="SND3018" xml:space="preserve">
+    <value>Använd https för en annan dator. http fungerar bara med localhost.</value>
+    <comment>machine 8550043b</comment>
+  </data>
 </root>

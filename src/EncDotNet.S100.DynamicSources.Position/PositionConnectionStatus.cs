@@ -1,3 +1,5 @@
+using EncDotNet.S100.Core;
+
 namespace EncDotNet.S100.DynamicSources.Position;
 
 /// <summary>Snapshot of an <see cref="IPositionSubscription"/>'s connection and fix acquisition state.</summary>
@@ -27,8 +29,8 @@ public sealed record PositionConnectionStatus
     /// <summary>Human-readable error or diagnostic message, or <see langword="null"/>.</summary>
     public string? Error { get; init; }
 
-    /// <summary>Categorized failure kind, when applicable.</summary>
-    public PositionConnectionFailure Failure { get; init; }
+    /// <summary>The failure with its error code, for an app to show, or <see langword="null"/>.</summary>
+    public CodedError? Failure { get; init; }
 
     /// <summary>Whether the provider refused credentials so retrying will not succeed until configuration changes.</summary>
     public bool IsAuthenticationFailure { get; init; }

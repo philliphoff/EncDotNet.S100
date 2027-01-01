@@ -9478,14 +9478,6 @@
     <value>{0}没有响应。您看到的是先前收到的警告。</value>
     <comment>machine bd77a8f9</comment>
   </data>
-  <data name="Received_NotARoute" xml:space="preserve">
-    <value>此文件不是RTZ或S-421航线。</value>
-    <comment>machine 80a281fc</comment>
-  </data>
-  <data name="Received_TooFewWaypoints" xml:space="preserve">
-    <value>该航线的航路点少于两个。</value>
-    <comment>machine 427865f9</comment>
-  </data>
   <data name="Received_OlderEditionFormat" xml:space="preserve">
     <value>未显示为航线：此航线的第{0}版已打开。</value>
     <comment>machine d0eae9e5</comment>
@@ -12219,33 +12211,13 @@
     <value>aisstream.io需要API密钥。请输入密钥，或输入使用相同协议的其他服务的端点。</value>
     <comment>machine a91ed181</comment>
   </data>
-  <data name="AisInput_KeyRefused" xml:space="preserve">
-    <value>密钥被拒绝。请输入其他密钥。</value>
-    <comment>machine 0a365d41</comment>
-  </data>
   <data name="AisInput_EndpointInvalid" xml:space="preserve">
     <value>请输入以ws://或wss://开头的端点地址，或将其留空。</value>
     <comment>machine bdd532dc</comment>
   </data>
-  <data name="AisInput_HttpsNeeded" xml:space="preserve">
-    <value>连接其他计算机请使用https。http仅适用于localhost。</value>
-    <comment>machine 8550043b</comment>
-  </data>
-  <data name="AisInput_AddinMissing" xml:space="preserve">
-    <value>加载项文件夹中没有该加载项。</value>
-    <comment>machine 8f136593</comment>
-  </data>
-  <data name="AisInput_OptionMissingFormat" xml:space="preserve">
-    <value>未设置{0}。</value>
-    <comment>machine 3c4a5ae5</comment>
-  </data>
   <data name="AisInput_NoSecretStoreFormat" xml:space="preserve">
     <value>此计算机没有可安全存放密钥的位置，因此无法保存密钥。请改为设置环境变量{0}。</value>
     <comment>machine 8ed5d080</comment>
-  </data>
-  <data name="AisInput_NoSecretStore" xml:space="preserve">
-    <value>此计算机没有可安全存放密码和密钥的位置，因此无法保存。</value>
-    <comment>machine b8a84414</comment>
   </data>
   <data name="AisInputs_Header" xml:space="preserve">
     <value>输入源</value>
@@ -12527,41 +12499,17 @@
     <value>{0} s</value>
     <comment>machine dae58fb2</comment>
   </data>
-  <data name="AisInputs_Problem_HostNotFoundFormat" xml:space="preserve">
-    <value>找不到名为{0}的计算机。请检查地址。</value>
-    <comment>machine 185938c6</comment>
-  </data>
-  <data name="AisInputs_Problem_UnreachableFormat" xml:space="preserve">
-    <value>{0}无响应。请检查其是否正在运行以及地址是否正确。</value>
-    <comment>machine 4e464889</comment>
-  </data>
-  <data name="AisInputs_Problem_TimedOutFormat" xml:space="preserve">
-    <value>{0}未及时响应。</value>
-    <comment>machine ca960d9b</comment>
-  </data>
   <data name="AisInputs_Problem_Certificate" xml:space="preserve">
     <value>此计算机不信任该证书。请安装其颁发者的证书，或使用证书受信任的地址。</value>
     <comment>machine b8b9fb93</comment>
-  </data>
-  <data name="AisInputs_Problem_CertificateFormat" xml:space="preserve">
-    <value>已连通{0}，但此计算机不信任其证书。</value>
-    <comment>machine fb1909e9</comment>
   </data>
   <data name="AisInputs_Problem_CertificateHint" xml:space="preserve">
     <value>请在系统的信任存储区中安装该证书的颁发者证书，或使用证书受信任的地址。</value>
     <comment>machine 78ac0622</comment>
   </data>
-  <data name="AisInputs_Problem_SecureFormat" xml:space="preserve">
-    <value>{0}有应答，但不是安全连接。请检查端口。</value>
-    <comment>machine 5bf8fe70</comment>
-  </data>
   <data name="AisInputs_Problem_NotOfferedFormat" xml:space="preserve">
     <value>{0}有应答，但不向SoundCharts提供AIS数据。</value>
     <comment>machine b2c4fd3f</comment>
-  </data>
-  <data name="AisInputs_Problem_Unknown" xml:space="preserve">
-    <value>连接失败。详情请查看日志。</value>
-    <comment>machine a2e63d86</comment>
   </data>
   <data name="AisInputDialog_AddReceiver" xml:space="preserve">
     <value>添加接收机</value>
@@ -15030,18 +14978,6 @@
   <data name="AisInputs_State_Blocked" xml:space="preserve">
     <value>已阻止 · 不运行</value>
     <comment>machine 76e571c1</comment>
-  </data>
-  <data name="AisInputs_Problem_NeedsReview" xml:space="preserve">
-    <value>此加载项尚未审查。审查并允许后，SoundCharts才能启动它。</value>
-    <comment>machine caa273cd</comment>
-  </data>
-  <data name="AisInputs_Problem_Changed" xml:space="preserve">
-    <value>此加载项中的文件自上次允许后已更改。重新审查后，SoundCharts才能启动它。</value>
-    <comment>machine 87aba891</comment>
-  </data>
-  <data name="AisInputs_Problem_Blocked" xml:space="preserve">
-    <value>您已选择不运行此加载项。如需允许，请进行审查。</value>
-    <comment>machine 9202b31f</comment>
   </data>
   <data name="AisInputs_Review" xml:space="preserve">
     <value>审查…</value>
@@ -18705,10 +18641,6 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <value>请输入类似https://boat-pi.local:7443的地址，不含用户名、密码或路径。http仅可用于localhost。</value>
     <comment>machine ddab01a6</comment>
   </data>
-  <data name="SonarInputs_Error_NoSecretStore" xml:space="preserve">
-    <value>此计算机无法保存密钥，因此未保留此密钥。</value>
-    <comment>machine c307232c</comment>
-  </data>
   <data name="SonarInputs_Tested_SimulatedFormat" xml:space="preserve">
     <value>已连接：{0}。这是模拟器：其水深是虚构的，因此只能单独使用。</value>
     <comment>machine 8c951844</comment>
@@ -20248,18 +20180,6 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   <data name="FleetSources_Error_EndpointPlain" xml:space="preserve">
     <value>端点URL不得包含凭据、路径或查询。</value>
     <comment>machine 291065fd</comment>
-  </data>
-  <data name="FleetSources_Error_NoSecretStore" xml:space="preserve">
-    <value>没有可用的机密存储，无法保存此机密。</value>
-    <comment>machine 36098343</comment>
-  </data>
-  <data name="FleetSources_Error_UnsupportedCapabilityFormat" xml:space="preserve">
-    <value>该端点不提供{0}。</value>
-    <comment>machine 2bd606e9</comment>
-  </data>
-  <data name="FleetSources_Error_Timeout" xml:space="preserve">
-    <value>端点未及时响应。</value>
-    <comment>machine 824104c2</comment>
   </data>
   <data name="NotLive_Title" xml:space="preserve">
     <value>非当前实况</value>

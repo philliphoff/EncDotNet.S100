@@ -1,6 +1,7 @@
 using EncDotNet.S100.Addins.Ais;
 using EncDotNet.S100.Addins.Host;
 using EncDotNet.S100.Addins.Protocol;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Ais;
@@ -58,7 +59,7 @@ public sealed class AddinConnectionTests
 
         Assert.False(string.IsNullOrWhiteSpace(reported.Error));
         Assert.NotNull(reported.RetryAt);
-        Assert.Equal(AisConnectionFailure.Unreachable, reported.Failure);
+        Assert.Equal(ConnectionErrors.Unreachable, reported.Failure?.Code);
     }
 
     [Fact]
@@ -75,7 +76,7 @@ public sealed class AddinConnectionTests
         await Assert.ThrowsAnyAsync<Exception>(() => host.StartAsync(TestContext.Current.CancellationToken));
 
         Assert.Equal(OutOfProcAddinState.Faulted, host.Status.State);
-        Assert.False(string.IsNullOrWhiteSpace(host.Status.Error));
+        Assert.NotNull(host.Status.Error);
     }
 
     [Fact]

@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Threading.Channels;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.S102.Grids;
 using EncDotNet.S100.DynamicSources.Sonar.Transport;
@@ -14,6 +15,8 @@ namespace EncDotNet.S100.DynamicSources.Sonar.Tests;
 /// <summary>The sonar sources, and several of them feeding one swath (#2161).</summary>
 public sealed class SonarSourceTests : IDisposable
 {
+    private static readonly CodedError Refused = new(ConnectionErrors.Unreachable, "keel:10110");
+
     private static readonly DateTimeOffset T0 = new(2026, 6, 15, 12, 0, 0, TimeSpan.Zero);
     private static readonly GeoPosition Origin = new(47.62, -122.36);
 
@@ -158,12 +161,12 @@ public sealed class SonarSourceTests : IDisposable
             changed =>
             {
                 changed(new NmeaConnectionChange { IsOpen = true });
-                changed(new NmeaConnectionChange { IsOpen = false, Error = "refused", RetryAfter = TimeSpan.FromSeconds(5) });
+                changed(new NmeaConnectionChange { IsOpen = false, Error = Refused, RetryAfter = TimeSpan.FromSeconds(5) });
                 changed(new NmeaConnectionChange { IsOpen = true });
                 return [Sentence("SDDPT,4.0,0.0")];
             });
         var subscription = new NmeaDepthSonarSource("keel", "Keel", lines, time).Subscribe();
-        var states = new List<(SonarConnectionState, string?)>();
+        var states = new List<(SonarConnectionState, CodedError?)>();
         subscription.StatusChanged += (_, _) => states.Add((subscription.Status.State, subscription.Status.Error));
 
         var ping = FirstAsync(subscription.ReadPingsAsync(Cancel));
@@ -177,10 +180,10 @@ public sealed class SonarSourceTests : IDisposable
         Assert.Equal(
             [
                 (SonarConnectionState.Connecting, null),
-                (SonarConnectionState.Waiting, "port in use"),
+                (SonarConnectionState.Waiting, new CodedError(ConnectionErrors.Failed).WithDetail("port in use")),
                 (SonarConnectionState.Connecting, null),
                 (SonarConnectionState.Connected, null),
-                (SonarConnectionState.Waiting, "refused"),
+                (SonarConnectionState.Waiting, Refused),
                 (SonarConnectionState.Connected, null),
                 (SonarConnectionState.Stopped, null),
             ],

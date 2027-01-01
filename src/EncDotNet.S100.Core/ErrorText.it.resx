@@ -48,4 +48,48 @@
     <value>La rotta pianificata ha meno di due waypoint.</value>
     <comment>machine 427865f9</comment>
   </data>
+  <data name="SND3001" xml:space="preserve">
+    <value>Nessun computer di nome {0} trovato. Controlla l’indirizzo.</value>
+    <comment>machine 185938c6</comment>
+  </data>
+  <data name="SND3002" xml:space="preserve">
+    <value>Nessuna risposta da {0}. Controlla che sia in funzione e che l’indirizzo sia corretto.</value>
+    <comment>machine 4e464889</comment>
+  </data>
+  <data name="SND3003" xml:space="preserve">
+    <value>{0} non ha risposto in tempo.</value>
+    <comment>machine ca960d9b</comment>
+  </data>
+  <data name="SND3004" xml:space="preserve">
+    <value>{0} raggiunto, ma questo computer non ne considera attendibile il certificato.</value>
+    <comment>machine fb1909e9</comment>
+  </data>
+  <data name="SND3005" xml:space="preserve">
+    <value>{0} ha risposto, ma non con una connessione sicura. Controlla la porta.</value>
+    <comment>machine 5bf8fe70</comment>
+  </data>
+  <data name="SND3006" xml:space="preserve">
+    <value>L’endpoint non offre {0}.</value>
+    <comment>machine 2bd606e9</comment>
+  </data>
+  <data name="SND3007" xml:space="preserve">
+    <value>La chiave è stata rifiutata. Inseriscine un’altra.</value>
+    <comment>machine 0a365d41</comment>
+  </data>
+  <data name="SND3010" xml:space="preserve">
+    <value>Connessione non riuscita. I dettagli sono nei log.</value>
+    <comment>machine a2e63d86</comment>
+  </data>
+  <data name="SND3014" xml:space="preserve">
+    <value>Questo computer non ha un posto sicuro in cui conservare password e chiavi, quindi non è possibile salvarle.</value>
+    <comment>machine b8a84414</comment>
+  </data>
+  <data name="SND3016" xml:space="preserve">
+    <value>Opzione non impostata: {0}.</value>
+    <comment>machine 3c4a5ae5</comment>
+  </data>
+  <data name="SND3018" xml:space="preserve">
+    <value>Usa https per un altro computer. http funziona solo con localhost.</value>
+    <comment>machine 8550043b</comment>
+  </data>
 </root>

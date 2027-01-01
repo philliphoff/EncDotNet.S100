@@ -203,9 +203,6 @@ internal static partial class Strings
     public static string FleetSources_Error_AddinRequired => Get(nameof(FleetSources_Error_AddinRequired));
     public static string FleetSources_Error_EndpointInvalid => Get(nameof(FleetSources_Error_EndpointInvalid));
     public static string FleetSources_Error_EndpointPlain => Get(nameof(FleetSources_Error_EndpointPlain));
-    public static string FleetSources_Error_NoSecretStore => Get(nameof(FleetSources_Error_NoSecretStore));
-    public static string FleetSources_Error_Timeout => Get(nameof(FleetSources_Error_Timeout));
-    public static string FleetSources_Error_UnsupportedCapabilityFormat => Get(nameof(FleetSources_Error_UnsupportedCapabilityFormat));
     public static string FleetSources_FindAddins => Get(nameof(FleetSources_FindAddins));
     public static string FleetSources_Label_Addin => Get(nameof(FleetSources_Label_Addin));
     public static string FleetSources_Label_Enabled => Get(nameof(FleetSources_Label_Enabled));

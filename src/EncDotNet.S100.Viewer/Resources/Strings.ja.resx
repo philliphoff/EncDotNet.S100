@@ -9478,14 +9478,6 @@
     <value>{0}が応答していません。表示中の航行警報は以前に受信したものです。</value>
     <comment>machine bd77a8f9</comment>
   </data>
-  <data name="Received_NotARoute" xml:space="preserve">
-    <value>このファイルはRTZまたはS-421のルートではありません。</value>
-    <comment>machine 80a281fc</comment>
-  </data>
-  <data name="Received_TooFewWaypoints" xml:space="preserve">
-    <value>ルートのウェイポイントが2つ未満です。</value>
-    <comment>machine 427865f9</comment>
-  </data>
   <data name="Received_OlderEditionFormat" xml:space="preserve">
     <value>ルートとして表示していません：このルートの第{0}版をすでに開いています。</value>
     <comment>machine d0eae9e5</comment>
@@ -12219,33 +12211,13 @@
     <value>aisstream.ioにはAPIキーが必要です。キーを入力するか、同じプロトコルに対応する別のサービスのエンドポイントを入力してください。</value>
     <comment>machine a91ed181</comment>
   </data>
-  <data name="AisInput_KeyRefused" xml:space="preserve">
-    <value>キーが拒否されました。別のキーを入力してください。</value>
-    <comment>machine 0a365d41</comment>
-  </data>
   <data name="AisInput_EndpointInvalid" xml:space="preserve">
     <value>エンドポイントにはws://またはwss://で始まるアドレスを入力するか、空欄のままにしてください。</value>
     <comment>machine bdd532dc</comment>
   </data>
-  <data name="AisInput_HttpsNeeded" xml:space="preserve">
-    <value>別のコンピューターにはhttpsを使用してください。httpはlocalhostでのみ使用できます。</value>
-    <comment>machine 8550043b</comment>
-  </data>
-  <data name="AisInput_AddinMissing" xml:space="preserve">
-    <value>アドインがアドインフォルダーにありません。</value>
-    <comment>machine 8f136593</comment>
-  </data>
-  <data name="AisInput_OptionMissingFormat" xml:space="preserve">
-    <value>{0}が設定されていません。</value>
-    <comment>machine 3c4a5ae5</comment>
-  </data>
   <data name="AisInput_NoSecretStoreFormat" xml:space="preserve">
     <value>このコンピューターにはキーを安全に保管する場所がないため、保存できません。代わりに環境変数{0}を設定してください。</value>
     <comment>machine 8ed5d080</comment>
-  </data>
-  <data name="AisInput_NoSecretStore" xml:space="preserve">
-    <value>このコンピューターにはパスワードやキーを安全に保管する場所がないため、保存できません。</value>
-    <comment>machine b8a84414</comment>
   </data>
   <data name="AisInputs_Header" xml:space="preserve">
     <value>入力</value>
@@ -12527,41 +12499,17 @@
     <value>{0} s</value>
     <comment>machine dae58fb2</comment>
   </data>
-  <data name="AisInputs_Problem_HostNotFoundFormat" xml:space="preserve">
-    <value>{0}という名前のコンピューターが見つかりませんでした。アドレスを確認してください。</value>
-    <comment>machine 185938c6</comment>
-  </data>
-  <data name="AisInputs_Problem_UnreachableFormat" xml:space="preserve">
-    <value>{0}から応答がありません。実行中であることと、アドレスが正しいことを確認してください。</value>
-    <comment>machine 4e464889</comment>
-  </data>
-  <data name="AisInputs_Problem_TimedOutFormat" xml:space="preserve">
-    <value>{0}から時間内に応答がありませんでした。</value>
-    <comment>machine ca960d9b</comment>
-  </data>
   <data name="AisInputs_Problem_Certificate" xml:space="preserve">
     <value>証明書がこのコンピューターで信頼されていません。証明書の発行元をインストールするか、信頼された証明書を持つアドレスを使用してください。</value>
     <comment>machine b8b9fb93</comment>
-  </data>
-  <data name="AisInputs_Problem_CertificateFormat" xml:space="preserve">
-    <value>{0}に到達しましたが、証明書がこのコンピューターで信頼されていません。</value>
-    <comment>machine fb1909e9</comment>
   </data>
   <data name="AisInputs_Problem_CertificateHint" xml:space="preserve">
     <value>証明書の発行元をシステムの信頼ストアにインストールするか、信頼された証明書を使うアドレスを指定してください。</value>
     <comment>machine 78ac0622</comment>
   </data>
-  <data name="AisInputs_Problem_SecureFormat" xml:space="preserve">
-    <value>{0}は応答しましたが、安全な接続ではありません。ポートを確認してください。</value>
-    <comment>machine 5bf8fe70</comment>
-  </data>
   <data name="AisInputs_Problem_NotOfferedFormat" xml:space="preserve">
     <value>{0}は応答しましたが、SoundChartsにAISを提供していません。</value>
     <comment>machine b2c4fd3f</comment>
-  </data>
-  <data name="AisInputs_Problem_Unknown" xml:space="preserve">
-    <value>接続に失敗しました。詳細はログにあります。</value>
-    <comment>machine a2e63d86</comment>
   </data>
   <data name="AisInputDialog_AddReceiver" xml:space="preserve">
     <value>受信機を追加</value>
@@ -15030,18 +14978,6 @@
   <data name="AisInputs_State_Blocked" xml:space="preserve">
     <value>ブロック済み · 実行されません</value>
     <comment>machine 76e571c1</comment>
-  </data>
-  <data name="AisInputs_Problem_NeedsReview" xml:space="preserve">
-    <value>このアドインはまだ確認されていません。SoundChartsで起動するには、確認して許可してください。</value>
-    <comment>machine caa273cd</comment>
-  </data>
-  <data name="AisInputs_Problem_Changed" xml:space="preserve">
-    <value>前回許可した後に、このアドインのファイルが変更されました。SoundChartsで起動するには、もう一度確認してください。</value>
-    <comment>machine 87aba891</comment>
-  </data>
-  <data name="AisInputs_Problem_Blocked" xml:space="preserve">
-    <value>このアドインは実行しない設定になっています。許可する場合は、確認してください。</value>
-    <comment>machine 9202b31f</comment>
   </data>
   <data name="AisInputs_Review" xml:space="preserve">
     <value>確認…</value>
@@ -18705,10 +18641,6 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <value>https://boat-pi.local:7443のようなアドレスを、ユーザー名、パスワード、パスを含めずに入力してください。httpはlocalhostでのみ使用できます。</value>
     <comment>machine ddab01a6</comment>
   </data>
-  <data name="SonarInputs_Error_NoSecretStore" xml:space="preserve">
-    <value>このコンピューターにはキーを保存できないため、このキーは保存されませんでした。</value>
-    <comment>machine c307232c</comment>
-  </data>
   <data name="SonarInputs_Tested_SimulatedFormat" xml:space="preserve">
     <value>接続しました：{0}。これはシミュレーターです。水深は架空の値のため、単独で使用されます。</value>
     <comment>machine 8c951844</comment>
@@ -20248,18 +20180,6 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   <data name="FleetSources_Error_EndpointPlain" xml:space="preserve">
     <value>エンドポイントURLには、認証情報、パス、クエリを含めないでください。</value>
     <comment>machine 291065fd</comment>
-  </data>
-  <data name="FleetSources_Error_NoSecretStore" xml:space="preserve">
-    <value>シークレットストアを利用できないため、このシークレットを保存できませんでした。</value>
-    <comment>machine 36098343</comment>
-  </data>
-  <data name="FleetSources_Error_UnsupportedCapabilityFormat" xml:space="preserve">
-    <value>エンドポイントは{0}を提供していません。</value>
-    <comment>machine 2bd606e9</comment>
-  </data>
-  <data name="FleetSources_Error_Timeout" xml:space="preserve">
-    <value>エンドポイントから時間内に応答がありませんでした。</value>
-    <comment>machine 824104c2</comment>
   </data>
   <data name="NotLive_Title" xml:space="preserve">
     <value>現在の状況ではありません</value>

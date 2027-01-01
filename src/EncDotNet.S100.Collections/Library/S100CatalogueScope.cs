@@ -1,5 +1,6 @@
 using System.Globalization;
 using EncDotNet.S100.Collections.RemoteCatalogues;
+using EncDotNet.S100.Core;
 
 namespace EncDotNet.S100.Collections.Library;
 
@@ -104,7 +105,7 @@ public sealed class S100CatalogueScope : LibraryCatalogueScope
         : base.ScopeSummary;
 
     /// <inheritdoc />
-    public override Task<string?> LoadAsync(CancellationToken cancellationToken = default) => TryLoadAsync(async () =>
+    public override Task<CodedError?> LoadAsync(CancellationToken cancellationToken = default) => TryLoadAsync(async () =>
     {
         var catalogue = await _load(CatalogUri, cancellationToken).ConfigureAwait(false);
         _sizes.Clear();

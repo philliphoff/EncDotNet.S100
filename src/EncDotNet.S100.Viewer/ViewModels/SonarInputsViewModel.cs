@@ -4,8 +4,10 @@ using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
 using EncDotNet.S100.Addins.Host;
 using EncDotNet.S100.Addins.Sonar;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Viewer.Resources;
+using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.Addins;
 using EncDotNet.S100.Viewer.Services.InputSets;
 using EncDotNet.S100.Viewer.Services.Secrets;
@@ -379,7 +381,7 @@ internal sealed class SonarInputsViewModel : ViewModelBase, IDisposable
             if (answer is not { Manifest: { } manifest, Capabilities: { } sonar })
             {
                 TestResult = null;
-                Error = answer.Error;
+                Error = ErrorText.WithCode(answer.Error ?? new CodedError(ConnectionErrors.Failed));
                 return;
             }
 
@@ -432,10 +434,7 @@ internal sealed class SonarInputsViewModel : ViewModelBase, IDisposable
 
         if (Options.FirstOrDefault(static o => !o.IsValid) is { } wrong)
         {
-            Error = string.Format(
-                CultureInfo.CurrentCulture,
-                wrong.Field.Required && string.IsNullOrWhiteSpace(wrong.Text) ? Strings.AisInput_OptionMissingFormat : Strings.LiveFeed_InvalidFormat,
-                wrong.Field.Label);
+            Error = wrong.InvalidText;
             return;
         }
 
@@ -460,7 +459,7 @@ internal sealed class SonarInputsViewModel : ViewModelBase, IDisposable
             }
             catch (SecretStoreException ex)
             {
-                Error = ex.Message;
+                Error = ErrorText.WithCode(ex.Error);
                 return;
             }
 
@@ -615,7 +614,7 @@ internal sealed class SonarInputRow : ViewModelBase
     public bool IsSimulated => _input.IsSimulated;
 
     /// <summary>Why it failed, or can't be used.</summary>
-    public string? ErrorText => _status.Error;
+    public string? ErrorText => _status.Error is { } error ? Services.ErrorText.WithCode(error) : null;
 
     /// <summary>Whether it failed.</summary>
     public bool HasError => _status.Error is not null;
@@ -651,7 +650,7 @@ internal sealed class SonarInputRow : ViewModelBase
     /// <param name="canRemove">Whether it can be removed.</param>
     public void Show(SonarInput input, SonarInputStatus status, bool canReview, bool canRemove)
     {
-        if (input == _input && canReview == _canReview && canRemove == _canRemove && status.State == _status.State && status.Error == _status.Error)
+        if (input == _input && canReview == _canReview && canRemove == _canRemove && status.State == _status.State && Equals(status.Error, _status.Error))
             return;
         _input = input;
         _status = status;

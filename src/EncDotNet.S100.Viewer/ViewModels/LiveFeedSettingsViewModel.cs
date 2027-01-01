@@ -3,8 +3,10 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.Input;
 using EncDotNet.S100.Collections;
 using EncDotNet.S100.Collections.Library;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Viewer.Resources;
+using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.Secrets;
 
 namespace EncDotNet.S100.Viewer.ViewModels;
@@ -60,6 +62,11 @@ internal sealed class LiveFeedOptionViewModel : ViewModelBase
 
     /// <summary>For a secret, whether its environment variable supplies it.</summary>
     public bool EnvironmentSet { get; }
+
+    /// <summary>What to say when it isn't <see cref="IsValid"/>.</summary>
+    public string InvalidText => Field.Required && string.IsNullOrWhiteSpace(Text)
+        ? ErrorText.Of(new CodedError(ConnectionErrors.SettingMissing, Field.Label))
+        : string.Format(CultureInfo.CurrentCulture, Strings.LiveFeed_InvalidFormat, Field.Label);
 
     /// <summary>The text being edited.</summary>
     public string Text

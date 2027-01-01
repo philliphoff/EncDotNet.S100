@@ -48,4 +48,48 @@
     <value>A rota tem menos de dois waypoints.</value>
     <comment>machine 427865f9</comment>
   </data>
+  <data name="SND3001" xml:space="preserve">
+    <value>Nenhum computador com o nome {0} foi encontrado. Verifique o endereço.</value>
+    <comment>machine 185938c6</comment>
+  </data>
+  <data name="SND3002" xml:space="preserve">
+    <value>Nada responde em {0}. Verifique se está em execução e se o endereço está correto.</value>
+    <comment>machine 4e464889</comment>
+  </data>
+  <data name="SND3003" xml:space="preserve">
+    <value>{0} não respondeu a tempo.</value>
+    <comment>machine ca960d9b</comment>
+  </data>
+  <data name="SND3004" xml:space="preserve">
+    <value>{0} foi alcançado, mas este computador não confia no certificado dele.</value>
+    <comment>machine fb1909e9</comment>
+  </data>
+  <data name="SND3005" xml:space="preserve">
+    <value>{0} respondeu, mas não com uma conexão segura. Verifique a porta.</value>
+    <comment>machine 5bf8fe70</comment>
+  </data>
+  <data name="SND3006" xml:space="preserve">
+    <value>O endpoint não oferece {0}.</value>
+    <comment>machine 2bd606e9</comment>
+  </data>
+  <data name="SND3007" xml:space="preserve">
+    <value>A chave foi recusada. Insira outra.</value>
+    <comment>machine 0a365d41</comment>
+  </data>
+  <data name="SND3010" xml:space="preserve">
+    <value>A conexão falhou. Os detalhes estão nos logs.</value>
+    <comment>machine a2e63d86</comment>
+  </data>
+  <data name="SND3014" xml:space="preserve">
+    <value>Este computador não tem um local seguro para guardar senhas e chaves, por isso elas não podem ser salvas.</value>
+    <comment>machine b8a84414</comment>
+  </data>
+  <data name="SND3016" xml:space="preserve">
+    <value>{0}: não definido.</value>
+    <comment>machine 3c4a5ae5</comment>
+  </data>
+  <data name="SND3018" xml:space="preserve">
+    <value>Use https para outro computador. http só funciona com localhost.</value>
+    <comment>machine 8550043b</comment>
+  </data>
 </root>

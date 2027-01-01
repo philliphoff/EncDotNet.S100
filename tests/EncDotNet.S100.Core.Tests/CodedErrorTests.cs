@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Reflection;
-using System.Text.RegularExpressions;
 using EncDotNet.S100.Hdf5;
+using EncDotNet.S100.Tests.Shared;
 
 namespace EncDotNet.S100.Core.Tests;
 
@@ -29,19 +29,8 @@ public class CodedErrorTests
     [Fact]
     public void The_help_page_explains_every_code_with_its_text()
     {
-        var page = File.ReadAllText(Path.Combine(RepositoryRoot(), "docs", "error-codes.md")).ReplaceLineEndings("\n");
-        var entries = Regex.Matches(page, @"^### (SND[19]\d{3})\n\n\*\*(.+?)\*\*\n\n(.+?)(?=\n#|\z)", RegexOptions.Multiline | RegexOptions.Singleline)
-            .Select(m => (Code: m.Groups[1].Value, Text: m.Groups[2].Value, Help: m.Groups[3].Value))
-            .ToList();
-
-        Assert.Equal(FileErrors.All.Select(c => c.Id), entries.Select(e => e.Code));
-        foreach (var (code, entry) in FileErrors.All.Zip(entries))
-        {
-            // The page has an example in place of each {0}.
-            Assert.Matches("^" + Regex.Replace(Regex.Escape(code.Message), @"\\\{\d}", ".+") + "$", entry.Text);
-            Assert.Contains("**Cause:**", entry.Help, StringComparison.Ordinal);
-            Assert.Contains("**Fix", entry.Help, StringComparison.Ordinal);
-        }
+        HelpPage.AssertExplains("SND1", FileErrors.All.Where(c => c != FileErrors.Unexpected));
+        HelpPage.AssertExplains("SND9", [FileErrors.Unexpected]);
     }
 
     [Theory]
@@ -111,13 +100,5 @@ public class CodedErrorTests
         var german = error.GetMessage(CultureInfo.GetCultureInfo("de"));
         Assert.NotEqual(error.Message, german);
         Assert.Contains("data coding format 8", german, StringComparison.Ordinal);
-    }
-
-    private static string RepositoryRoot()
-    {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "EncDotNet.S100.slnx")))
-            directory = directory.Parent;
-        return directory?.FullName ?? throw new InvalidOperationException("No EncDotNet.S100.slnx above the test output.");
     }
 }

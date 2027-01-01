@@ -12,10 +12,10 @@ public static class FileErrors
     private static readonly ResourceManager Text = new("EncDotNet.S100.Core.ErrorText", typeof(FileErrors).Assembly);
 
     /// <summary><c>SND1001</c>: a file or folder isn't there.</summary>
-    public static ErrorCode NotFound { get; } = new(1001, Text);
+    public static ErrorCode NotFound { get; } = new(1001, Text, saysEnough: true);
 
     /// <summary><c>SND1002</c>: the operating system doesn't allow reading or writing a file.</summary>
-    public static ErrorCode AccessDenied { get; } = new(1002, Text);
+    public static ErrorCode AccessDenied { get; } = new(1002, Text, saysEnough: true);
 
     /// <summary><c>SND1003</c>: reading or writing a file failed.</summary>
     public static ErrorCode ReadWriteFailed { get; } = new(1003, Text);

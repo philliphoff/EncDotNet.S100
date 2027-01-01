@@ -1061,7 +1061,7 @@ public sealed class WeatherSourceTests : IDisposable
         })!;
 
         // The default hours reach f024, which the fake doesn't publish: no run is found.
-        Assert.Contains("No GFS-Wave run", await draft.LoadAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
+        Assert.Contains("No GFS-Wave run", (await draft.LoadAsync(TestContext.Current.CancellationToken))?.ToString(), StringComparison.Ordinal);
         Assert.Null(Assert.IsType<WeatherScope>(draft.Scope).Area);
     }
 

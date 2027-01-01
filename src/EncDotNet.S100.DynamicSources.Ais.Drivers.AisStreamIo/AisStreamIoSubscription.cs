@@ -1,3 +1,4 @@
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Timing;
 using Microsoft.Extensions.Logging;
@@ -158,12 +159,15 @@ internal sealed class AisStreamIoSubscription : IAisSubscription
             if (_receivedMessage)
                 backoff = _options.InitialReconnectBackoff;
 
+            var isRefused = _serverError?.Contains("key", StringComparison.OrdinalIgnoreCase) == true;
             SetStatus(new AisConnectionStatus
             {
                 State = AisConnectionState.WaitingToRetry,
                 Error = _serverError ?? error?.Message,
-                Failure = AisConnectionFailures.Classify(error),
-                IsAuthenticationFailure = _serverError?.Contains("key", StringComparison.OrdinalIgnoreCase) == true,
+                Failure = _serverError is { } reported
+                    ? new CodedError(isRefused ? ConnectionErrors.KeyRefused : ConnectionErrors.ReportedBySource).WithDetail(reported)
+                    : error is null ? null : ConnectionErrors.From(error, _options.Endpoint.AbsoluteUri),
+                IsAuthenticationFailure = isRefused,
                 RetryAt = _timeProvider.GetRealTime().GetUtcNow() + backoff,
             });
             try

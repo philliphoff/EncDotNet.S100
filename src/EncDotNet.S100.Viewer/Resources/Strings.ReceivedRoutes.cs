@@ -6,8 +6,6 @@ namespace EncDotNet.S100.Viewer.Resources;
 // part so concurrent Routes work doesn't collide.
 internal static partial class Strings
 {
-    public static string Received_NotARoute => Get(nameof(Received_NotARoute));
-    public static string Received_TooFewWaypoints => Get(nameof(Received_TooFewWaypoints));
     public static string Received_OlderEditionFormat => Get(nameof(Received_OlderEditionFormat));
     public static string Toast_CheckRouteEndedFormat => Get(nameof(Toast_CheckRouteEndedFormat));
     public static string Library_OpenAsRoute => Get(nameof(Library_OpenAsRoute));

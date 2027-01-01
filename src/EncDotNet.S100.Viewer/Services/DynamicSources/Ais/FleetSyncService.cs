@@ -2,6 +2,7 @@ using System.Globalization;
 using EncDotNet.S100.Addins.Fleet;
 using EncDotNet.S100.Addins.Host;
 using EncDotNet.S100.Addins.Protocol;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services.Secrets;
@@ -61,7 +62,7 @@ internal interface IFleetFeed : IAsyncDisposable
     AddinFleetFeedState State { get; }
 
     /// <summary>Current error message, if any.</summary>
-    string? Error { get; }
+    CodedError? Error { get; }
 
     /// <summary>Capabilities reported by the provider, if connected.</summary>
     AddinFleetCapabilities? Capabilities { get; }
@@ -212,19 +213,14 @@ internal sealed class FleetSyncService : IDisposable
 
     /// <summary>Returns why a local add-in source cannot currently run, or <see langword="null"/> when allowed and available.</summary>
     /// <param name="source">The fleet source.</param>
-    public string? AddinProblem(SavedFleetSource source)
+    public CodedError? AddinProblem(SavedFleetSource source)
     {
         ArgumentNullException.ThrowIfNull(source);
         if (source.Kind != FleetSourceKind.LocalAddin)
             return null;
-        return FindAddin(source) switch
-        {
-            null => Strings.AisInput_AddinMissing,
-            { IsAllowed: true } => null,
-            { TrustState: AddinTrustState.Changed } => Strings.AisInputs_Problem_Changed,
-            { TrustState: AddinTrustState.Denied } => Strings.AisInputs_Problem_Blocked,
-            _ => Strings.AisInputs_Problem_NeedsReview,
-        };
+        return FindAddin(source) is { } addin
+            ? AddinErrors.Of(addin.TrustState) is { } code ? new CodedError(code) : null
+            : new CodedError(AddinErrors.Missing);
     }
 
     /// <summary>Returns the manifest option schema and defaults for a discovered local fleet add-in.</summary>
@@ -477,7 +473,7 @@ internal sealed class FleetSyncService : IDisposable
             if (AddinProblem(source) is { } problem)
             {
                 StopFeed(source.Id, markStale: true);
-                _statuses[source.Id] = BuildOfflineStatus(source, FleetSourceState.Error, problem);
+                _statuses[source.Id] = BuildOfflineStatus(source, FleetSourceState.Error, ErrorText.WithCode(problem));
                 return;
             }
         }
@@ -493,7 +489,7 @@ internal sealed class FleetSyncService : IDisposable
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
         {
             _fleets.MarkProviderStale(source.Id);
-            _statuses[source.Id] = BuildOfflineStatus(source, FleetSourceState.Error, ex.Message);
+            _statuses[source.Id] = BuildOfflineStatus(source, FleetSourceState.Error, ErrorText.WithCode(CodedError.From(ex)));
             return;
         }
 
@@ -513,22 +509,21 @@ internal sealed class FleetSyncService : IDisposable
         var logger = _loggerFactory?.CreateLogger<AddinFleetFeed>();
         if (source.Kind == FleetSourceKind.RemoteEndpoint)
         {
-            if (!TryValidateEndpointUrl(source.EndpointUrl, out var uri, out var error) || uri is null)
-                throw new InvalidOperationException(error ?? Strings.FleetSources_Error_EndpointInvalid);
+            if (!TryValidateEndpointUrl(source.EndpointUrl, out var uri, out _) || uri is null)
+                throw new CodedException(new CodedError(ConnectionErrors.AddressInvalid));
             var config = ResolveRemoteConfig(source);
             return new AddinFleetFeedAdapter(AddinFleetFeed.ForEndpoint(uri, config, _time, logger: logger));
         }
 
         if (AddinProblem(source) is { } problem || FindAddin(source)?.Manifest is not { } manifest)
-            throw new InvalidOperationException(AddinProblem(source) ?? Strings.AisInput_AddinMissing);
+            throw new CodedException(AddinProblem(source) ?? new CodedError(AddinErrors.Missing));
 
         var resolved = ResolveLocalConfig(manifest, source);
         var missing = AddinOptionSchemaMapper.ToSourceOptionFields(manifest)
             .FirstOrDefault(f => f.Required && string.IsNullOrWhiteSpace(resolved.GetValueOrDefault(f.Name)));
         if (missing is not null)
         {
-            throw new InvalidOperationException(
-                string.Format(CultureInfo.CurrentCulture, Strings.AisInput_OptionMissingFormat, missing.Label));
+            throw new CodedException(new CodedError(ConnectionErrors.SettingMissing, missing.Label));
         }
 
         return new AddinFleetFeedAdapter(AddinFleetFeed.ForAddin(
@@ -587,7 +582,7 @@ internal sealed class FleetSyncService : IDisposable
                     _statuses[source.Id] = BuildOfflineStatus(
                         source,
                         FleetSourceState.Error,
-                        feed.Error ?? snap.StatusMessage,
+                        feed.Error is { } error ? ErrorText.WithCode(error) : snap.StatusMessage,
                         caps?.IsSimulated ?? false);
                     break;
                 }
@@ -717,7 +712,7 @@ internal sealed class FleetSyncService : IDisposable
                 continue;
 
             if (_secrets is null)
-                throw new SecretStoreException(Strings.FleetSources_Error_NoSecretStore);
+                throw new SecretStoreException();
 
             var secretName = source.Kind == FleetSourceKind.LocalAddin && !string.IsNullOrWhiteSpace(source.AddinId)
                 ? AddinSecretScope.SecretName(source.AddinId, key)
@@ -853,7 +848,7 @@ internal sealed class FleetSyncService : IDisposable
 
         public AddinFleetFeedState State => inner.State;
 
-        public string? Error => inner.Error;
+        public CodedError? Error => inner.Error;
 
         public AddinFleetCapabilities? Capabilities => inner.Capabilities;
 

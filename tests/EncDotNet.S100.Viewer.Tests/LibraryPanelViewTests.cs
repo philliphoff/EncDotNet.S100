@@ -3,6 +3,7 @@ using Avalonia.Input;
 using Avalonia.Input.Platform;
 using EncDotNet.S100.Collections;
 using EncDotNet.S100.Collections.Library;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Tests.Headless;
@@ -154,7 +155,7 @@ public sealed class LibraryPanelViewTests : IDisposable
     public async Task A_failed_download_tag_retries_by_click_and_by_automation()
     {
         await AddS57CollectionAsync();
-        _downloader.Status = new LibraryDownloadItemStatus(LibraryDownloadItemState.Failed, 0, null, "404");
+        _downloader.Status = new LibraryDownloadItemStatus(LibraryDownloadItemState.Failed, 0, null, new CodedError(ConnectionErrors.NothingThere, "charts.example.com"));
         using var panel = TestLibrary.Panel(_library, _importer, _loader, _downloader, action => action(), coalesce: action => action(), time: TimeProvider.System, feedHealth: null, notifications: null, viewTime: null, timeFormat: null, sync: null);
         using var host = Show(panel);
         var row = Row(host, panel.List.Items[0]);

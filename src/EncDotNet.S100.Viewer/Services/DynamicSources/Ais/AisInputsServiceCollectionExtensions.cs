@@ -35,6 +35,7 @@ internal static class AisInputsServiceCollectionExtensions
             sp.GetRequiredService<AisInputService>(),
             sp.GetRequiredService<IAisInputsShell>(),
             UiThread.RunOrPost,
+            sp.GetRequiredService<IUrlOpener>(),
             sp.GetOperationalTime(),
             sp.GetRequiredService<ITimeFormatProvider>()));
         return services;

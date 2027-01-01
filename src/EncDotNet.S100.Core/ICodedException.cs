@@ -12,4 +12,10 @@ public interface ICodedException
 
     /// <summary>The values in the code's text, in order; none by default.</summary>
     IReadOnlyList<object> ErrorValues => [];
+
+    /// <summary>
+    /// The technical reason in English, when an app should show it after the
+    /// code's text; <see langword="null"/> by default.
+    /// </summary>
+    string? ErrorDetail => null;
 }

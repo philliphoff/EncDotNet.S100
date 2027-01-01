@@ -9863,14 +9863,6 @@
     <value>{0} yanıt vermiyor. Daha önce alınan duyuruları görüyorsunuz.</value>
     <comment>machine bd77a8f9</comment>
   </data>
-  <data name="Received_NotARoute" xml:space="preserve">
-    <value>Bu dosya bir RTZ veya S-421 rotası değil.</value>
-    <comment>machine 80a281fc</comment>
-  </data>
-  <data name="Received_TooFewWaypoints" xml:space="preserve">
-    <value>Rotada ikiden az rota noktası var.</value>
-    <comment>machine 427865f9</comment>
-  </data>
   <data name="Received_OlderEditionFormat" xml:space="preserve">
     <value>Rota olarak gösterilmedi: bu rotanın {0} numaralı baskısı zaten açık.</value>
     <comment>machine d0eae9e5</comment>
@@ -12740,33 +12732,13 @@
     <value>aisstream.io için API anahtarı gerekiyor. Bir anahtar veya aynı protokolü kullanan başka bir hizmetin uç noktasını girin.</value>
     <comment>machine a91ed181</comment>
   </data>
-  <data name="AisInput_KeyRefused" xml:space="preserve">
-    <value>Anahtar reddedildi. Başka bir anahtar girin.</value>
-    <comment>machine 0a365d41</comment>
-  </data>
   <data name="AisInput_EndpointInvalid" xml:space="preserve">
     <value>Uç nokta için bir ws:// veya wss:// adresi girin ya da boş bırakın.</value>
     <comment>machine bdd532dc</comment>
   </data>
-  <data name="AisInput_HttpsNeeded" xml:space="preserve">
-    <value>Başka bir bilgisayar için https kullanın. http yalnızca localhost ile çalışır.</value>
-    <comment>machine 8550043b</comment>
-  </data>
-  <data name="AisInput_AddinMissing" xml:space="preserve">
-    <value>Eklenti, eklentiler klasöründe yok.</value>
-    <comment>machine 8f136593</comment>
-  </data>
-  <data name="AisInput_OptionMissingFormat" xml:space="preserve">
-    <value>{0} ayarlanmamış.</value>
-    <comment>machine 3c4a5ae5</comment>
-  </data>
   <data name="AisInput_NoSecretStoreFormat" xml:space="preserve">
     <value>Bu bilgisayarda anahtarı güvenle saklayacak bir yer olmadığından anahtar kaydedilemiyor. Bunun yerine {0} ortam değişkenini ayarlayın.</value>
     <comment>machine 8ed5d080</comment>
-  </data>
-  <data name="AisInput_NoSecretStore" xml:space="preserve">
-    <value>Bu bilgisayarda parolaları ve anahtarları güvenle saklayacak bir yer olmadığından bunlar kaydedilemiyor.</value>
-    <comment>machine b8a84414</comment>
   </data>
   <data name="AisInputs_Header" xml:space="preserve">
     <value>GİRDİLER</value>
@@ -13064,41 +13036,17 @@
     <value>{0} s</value>
     <comment>machine dae58fb2</comment>
   </data>
-  <data name="AisInputs_Problem_HostNotFoundFormat" xml:space="preserve">
-    <value>{0} adlı bir bilgisayar bulunamadı. Adresi kontrol edin.</value>
-    <comment>machine 185938c6</comment>
-  </data>
-  <data name="AisInputs_Problem_UnreachableFormat" xml:space="preserve">
-    <value>{0} adresinden yanıt yok. Çalıştığını ve adresin doğru olduğunu kontrol edin.</value>
-    <comment>machine 4e464889</comment>
-  </data>
-  <data name="AisInputs_Problem_TimedOutFormat" xml:space="preserve">
-    <value>{0} zamanında yanıt vermedi.</value>
-    <comment>machine ca960d9b</comment>
-  </data>
   <data name="AisInputs_Problem_Certificate" xml:space="preserve">
     <value>Bu bilgisayar sertifikaya güvenmiyor. Sertifikayı verenin sertifikasını yükleyin veya sertifikasına güvenilen bir adres kullanın.</value>
     <comment>machine b8b9fb93</comment>
-  </data>
-  <data name="AisInputs_Problem_CertificateFormat" xml:space="preserve">
-    <value>{0} sunucusuna ulaşıldı ancak bu bilgisayar sunucunun sertifikasına güvenmiyor.</value>
-    <comment>machine fb1909e9</comment>
   </data>
   <data name="AisInputs_Problem_CertificateHint" xml:space="preserve">
     <value>Sertifikayı verenin sertifikasını sistemin güven deposuna yükleyin veya sertifikasına güvenilen bir adres kullanın.</value>
     <comment>machine 78ac0622</comment>
   </data>
-  <data name="AisInputs_Problem_SecureFormat" xml:space="preserve">
-    <value>{0} yanıt verdi ancak güvenli bağlantı kurmadı. Portu kontrol edin.</value>
-    <comment>machine 5bf8fe70</comment>
-  </data>
   <data name="AisInputs_Problem_NotOfferedFormat" xml:space="preserve">
     <value>{0} yanıt verdi ancak SoundCharts için AIS verisi sunmuyor.</value>
     <comment>machine b2c4fd3f</comment>
-  </data>
-  <data name="AisInputs_Problem_Unknown" xml:space="preserve">
-    <value>Bağlantı kurulamadı. Ayrıntılar günlüklerde.</value>
-    <comment>machine a2e63d86</comment>
   </data>
   <data name="AisInputDialog_AddReceiver" xml:space="preserve">
     <value>Alıcı ekle</value>
@@ -15675,18 +15623,6 @@
   <data name="AisInputs_State_Blocked" xml:space="preserve">
     <value>Engellendi · çalıştırılmaz</value>
     <comment>machine 76e571c1</comment>
-  </data>
-  <data name="AisInputs_Problem_NeedsReview" xml:space="preserve">
-    <value>Bu eklenti henüz incelenmedi. SoundCharts’ın başlatabilmesi için eklentiyi inceleyip izin verin.</value>
-    <comment>machine caa273cd</comment>
-  </data>
-  <data name="AisInputs_Problem_Changed" xml:space="preserve">
-    <value>Bu eklentideki dosyalar, son izin verildiğinden beri değişti. SoundCharts’ın başlatabilmesi için eklentiyi yeniden inceleyin.</value>
-    <comment>machine 87aba891</comment>
-  </data>
-  <data name="AisInputs_Problem_Blocked" xml:space="preserve">
-    <value>Bu eklentiyi çalıştırmamayı seçtiniz. İzin vermek isterseniz eklentiyi inceleyin.</value>
-    <comment>machine 9202b31f</comment>
   </data>
   <data name="AisInputs_Review" xml:space="preserve">
     <value>İncele…</value>
@@ -19430,10 +19366,6 @@ COG {2:000}° · SOG {3:0.0} kn</value>
     <value>https://boat-pi.local:7443 gibi bir adres girin; kullanıcı adı, parola veya yol eklemeyin. http yalnızca localhost ile çalışır.</value>
     <comment>machine ddab01a6</comment>
   </data>
-  <data name="SonarInputs_Error_NoSecretStore" xml:space="preserve">
-    <value>Bu bilgisayarda anahtar kaydedilemiyor, bu nedenle bu anahtar saklanmadı.</value>
-    <comment>machine c307232c</comment>
-  </data>
   <data name="SonarInputs_Tested_SimulatedFormat" xml:space="preserve">
     <value>Bağlandı: {0}. Bu bir simülatör: derinlikleri uydurmadır, bu nedenle tek başına kullanılır.</value>
     <comment>machine 8c951844</comment>
@@ -21029,18 +20961,6 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   <data name="FleetSources_Error_EndpointPlain" xml:space="preserve">
     <value>Uç nokta URL adresi kimlik bilgisi, yol veya sorgu içermemelidir.</value>
     <comment>machine 291065fd</comment>
-  </data>
-  <data name="FleetSources_Error_NoSecretStore" xml:space="preserve">
-    <value>Kullanılabilir bir gizli bilgi deposu olmadığından bu gizli bilgi kaydedilemedi.</value>
-    <comment>machine 36098343</comment>
-  </data>
-  <data name="FleetSources_Error_UnsupportedCapabilityFormat" xml:space="preserve">
-    <value>Uç nokta şunu sunmuyor: {0}.</value>
-    <comment>machine 2bd606e9</comment>
-  </data>
-  <data name="FleetSources_Error_Timeout" xml:space="preserve">
-    <value>Uç nokta zamanında yanıt vermedi.</value>
-    <comment>machine 824104c2</comment>
   </data>
   <data name="NotLive_Title" xml:space="preserve">
     <value>Şu anda gerçekleşmiyor</value>

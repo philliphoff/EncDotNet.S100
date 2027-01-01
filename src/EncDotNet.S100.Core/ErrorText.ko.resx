@@ -48,4 +48,48 @@
     <value>항로의 변침점이 2개 미만입니다.</value>
     <comment>machine 427865f9</comment>
   </data>
+  <data name="SND3001" xml:space="preserve">
+    <value>이름이 {0}인 컴퓨터를 찾을 수 없습니다. 주소를 확인하세요.</value>
+    <comment>machine 185938c6</comment>
+  </data>
+  <data name="SND3002" xml:space="preserve">
+    <value>{0}에서 응답이 없습니다. 실행 중인지, 주소가 올바른지 확인하세요.</value>
+    <comment>machine 4e464889</comment>
+  </data>
+  <data name="SND3003" xml:space="preserve">
+    <value>{0}이(가) 제시간에 응답하지 않았습니다.</value>
+    <comment>machine ca960d9b</comment>
+  </data>
+  <data name="SND3004" xml:space="preserve">
+    <value>{0}에 연결했지만 이 컴퓨터에서 신뢰하지 않는 인증서입니다.</value>
+    <comment>machine fb1909e9</comment>
+  </data>
+  <data name="SND3005" xml:space="preserve">
+    <value>{0}이(가) 응답했지만 보안 연결이 아닙니다. 포트를 확인하세요.</value>
+    <comment>machine 5bf8fe70</comment>
+  </data>
+  <data name="SND3006" xml:space="preserve">
+    <value>엔드포인트가 {0}을(를) 제공하지 않습니다.</value>
+    <comment>machine 2bd606e9</comment>
+  </data>
+  <data name="SND3007" xml:space="preserve">
+    <value>키가 거부되었습니다. 다른 키를 입력하세요.</value>
+    <comment>machine 0a365d41</comment>
+  </data>
+  <data name="SND3010" xml:space="preserve">
+    <value>연결하지 못했습니다. 자세한 내용은 로그에 있습니다.</value>
+    <comment>machine a2e63d86</comment>
+  </data>
+  <data name="SND3014" xml:space="preserve">
+    <value>이 컴퓨터에는 비밀번호와 키를 안전하게 보관할 곳이 없어 저장할 수 없습니다.</value>
+    <comment>machine b8a84414</comment>
+  </data>
+  <data name="SND3016" xml:space="preserve">
+    <value>{0}이(가) 설정되지 않았습니다.</value>
+    <comment>machine 3c4a5ae5</comment>
+  </data>
+  <data name="SND3018" xml:space="preserve">
+    <value>다른 컴퓨터에는 https를 사용하세요. http는 localhost에서만 작동합니다.</value>
+    <comment>machine 8550043b</comment>
+  </data>
 </root>

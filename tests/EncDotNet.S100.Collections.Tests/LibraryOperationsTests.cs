@@ -120,7 +120,7 @@ public sealed class LibraryOperationsTests : IDisposable
 
         Assert.Equal(0, result.Opened);
         Assert.Equal(2, result.Skipped);
-        Assert.Equal(["The catalogue is unreadable."], result.Problems);
+        Assert.Equal(["SND1004: The file is damaged or isn't in the format its name suggests. (The catalogue is unreadable.)"], result.Problems);
         Assert.Equal(0, operations.Activity.Active);
     }
 

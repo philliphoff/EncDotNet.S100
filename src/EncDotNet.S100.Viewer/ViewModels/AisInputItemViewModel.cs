@@ -1,5 +1,6 @@
 using System.Globalization;
 using EncDotNet.S100.Viewer.Resources;
+using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.DynamicSources;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 using EncDotNet.S100.Viewer.Services.Sources;
@@ -10,6 +11,7 @@ namespace EncDotNet.S100.Viewer.ViewModels;
 internal sealed class AisInputItemViewModel : ViewModelBase
 {
     private readonly Action<string, bool> _setOn;
+    private readonly IUrlOpener _urls;
     private readonly Action<AisInput>? _review;
     private AisInput _input;
     private string _stateText;
@@ -23,6 +25,7 @@ internal sealed class AisInputItemViewModel : ViewModelBase
     /// <param name="realNow">The real time, which reconnecting follows.</param>
     /// <param name="timeFormat">How times are shown.</param>
     /// <param name="setOn">Switches an input on or off by id.</param>
+    /// <param name="urls">Opens the help page for a problem's code.</param>
     /// <param name="review">Opens the add-in review dialog when toggling an unapproved add-in on.</param>
     public AisInputItemViewModel(
         AisInput input,
@@ -30,12 +33,15 @@ internal sealed class AisInputItemViewModel : ViewModelBase
         DateTimeOffset realNow,
         TimeFormat timeFormat,
         Action<string, bool> setOn,
+        IUrlOpener urls,
         Action<AisInput>? review = null)
     {
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(setOn);
+        ArgumentNullException.ThrowIfNull(urls);
         _input = input;
         _setOn = setOn;
+        _urls = urls;
         _review = review;
         _stateText = AisInputText.State(input, now, realNow);
         _lastMessage = LastMessageText(input, now, timeFormat);
@@ -145,6 +151,12 @@ internal sealed class AisInputItemViewModel : ViewModelBase
 
     /// <summary>Whether there's a <see cref="Problem"/>.</summary>
     public bool HasProblem => Problem is not null;
+
+    /// <summary>The <see cref="Problem"/>'s code and Help link, or <see langword="null"/>.</summary>
+    public ErrorHelp? ErrorHelp => AisInputText.Error(_input) is { } error ? new ErrorHelp(error.Code, _urls) : null;
+
+    /// <summary>Whether there's an <see cref="ErrorHelp"/>.</summary>
+    public bool HasErrorHelp => AisInputText.Error(_input) is not null;
 
     /// <summary>When the last message arrived.</summary>
     public string LastMessage
