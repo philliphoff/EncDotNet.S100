@@ -406,6 +406,11 @@ foreach (var finding in report.Findings)
     Console.WriteLine($"[{finding.Severity}] {finding.RuleId}: {finding.Message}");
 ```
 
+- Every bundled rule's `Description` is a title in English, and
+  `ValidationReport.Rules` has it for the rules with findings. To show it in
+  another language, call `RuleTitles.Of(rule).GetText(culture)`
+  (`EncDotNet.S100.Datasets.Pipelines.Validation`). Your own rules' descriptions
+  come back unchanged. Show the rule ID too: it's the same in every language.
 - Start from `ValidationRuleSet<TModel>.Empty` instead of `Default` when you
   want to run only your own rules.
 - Call `.Remove("RULE-ID")` to drop a bundled rule from your custom set.

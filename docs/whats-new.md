@@ -15,6 +15,15 @@ month. For package versions and release assets, see
   link short enough for GitHub to accept, and the dialog says that the issue
   will be public. Without a GitHub account, use **Copy report** or **Save
   report…**. The ZIP file and its `diagnostics.json` are gone.
+- **A title for every validation rule, in your language.** All 550 S-57 rules now
+  have a short title that says what should be true of the data, such as
+  "Depth contours don't cross each other". Before, 530 of them showed only an
+  example message in the **Validation** tab. SoundCharts can now translate the
+  titles of the rules of every product. The rule's code, such as **S58-77**,
+  stays as it is and is shown with the title, and the details also give the title
+  in English. Search finds the code and both titles. The messages of the single
+  findings, `s100` and MCP are in English. In the libraries, `RuleTitles.Of`
+  gives the title of a `ValidationRuleInfo` in a language.
 - **Route restrictions and rule conditions in your language.** In a route
   check's findings, SoundCharts can now translate what an area forbids or limits,
   such as "entry prohibited", what kind of area it is, and the kind of buoy,

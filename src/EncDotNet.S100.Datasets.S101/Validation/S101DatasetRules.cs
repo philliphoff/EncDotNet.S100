@@ -78,7 +78,7 @@ public static partial class S101DatasetRules
     /// </remarks>
     public static IValidationRule<S101DatasetView> ParserDiagnosticPlaceholder { get; } =
         ValidationRuleBuilder.RuleFor<S101DatasetView>("S101-PROJ-PARSE")
-            .WithDescription("S-101 parser warnings (placeholder for future reader diagnostics surface).")
+            .WithDescription("The dataset is read without warnings.")
             .WithSeverity(ValidationSeverity.Warning)
             .Yield((view, _) =>
             {

@@ -636,6 +636,25 @@ var name = SourceText.Of(S100Sources.NdbcObservations.DisplayName)
     .GetText(CultureInfo.GetCultureInfo("de"));
 ```
 
+## Validation rule titles
+
+A rule's `Description` is its title, in English. `RuleTitles.Of` gives it as a
+text to show in another language, from `Validation/RuleTitles.resx`:
+
+```csharp
+foreach (var rule in report.Rules)
+    Console.WriteLine($"{rule.RuleId}: {RuleTitles.Of(rule).GetText(CultureInfo.GetCultureInfo("de"))}");
+```
+
+After adding a rule or changing its description, update the file:
+
+```bash
+S100_UPDATE_RULE_TITLES=1 dotnet test tests/EncDotNet.S100.Pipelines.Tests
+```
+
+`RuleTitlesTests` fails when a rule in any of the libraries has no description,
+or when the file doesn't match.
+
 ## Processor lifetime
 
 `DatasetProcessorOwner` owns the processors loaded into a map, independent of

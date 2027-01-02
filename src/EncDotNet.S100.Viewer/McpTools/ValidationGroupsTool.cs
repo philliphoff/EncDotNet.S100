@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using EncDotNet.S100.Datasets.Pipelines.Catalog;
 using EncDotNet.S100.Datasets.Pipelines.Query;
+using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.ViewModels.Validation;
 
@@ -96,7 +97,7 @@ internal sealed class GetValidationGroupsTool(IViewerDatasetStateController data
                 ? ToolResult<ValidationGroupsDto>.Err(new InvalidArgument("datasetId", "no dataset is selected; pass a datasetId from list_datasets"))
                 : ToolResult<ValidationGroupsDto>.Err(new DatasetNotFound(new DatasetId(id)));
         }
-        return ToolResult<ValidationGroupsDto>.Ok(Build(snapshot, ValidationSearchQuery.Parse(request.Search), kinds, request.IncludeFindings, max));
+        return ToolResult<ValidationGroupsDto>.Ok(Strings.InEnglish(() => Build(snapshot, ValidationSearchQuery.Parse(request.Search), kinds, request.IncludeFindings, max)));
     }
 
     /// <summary>Groups and filters <paramref name="snapshot"/>'s findings as the tab does.</summary>
@@ -114,9 +115,7 @@ internal sealed class GetValidationGroupsTool(IViewerDatasetStateController data
         {
             if (kinds is not null && !kinds.Contains(group.Kind))
                 continue;
-            var visible = query.IsEmpty
-                ? group.Findings
-                : group.Findings.Where(f => query.Matches(f.Finding, group.Title)).ToArray();
+            var visible = group.Matching(query);
             if (visible.Count == 0)
                 continue;
             shownFindings += visible.Count;

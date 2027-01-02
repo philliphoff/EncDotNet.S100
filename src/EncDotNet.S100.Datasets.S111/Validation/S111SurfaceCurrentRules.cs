@@ -243,7 +243,7 @@ public static class S111SurfaceCurrentRules
     /// </remarks>
     public static IValidationRule<S111Dataset> TypeOfCurrentDataInEnumeratedSet { get; } =
         ValidationRuleBuilder.RuleFor<S111Dataset>("S111-R-3.2")
-            .WithDescription("TypeOfCurrentData, when present, must be a member of the S-111 enumerated set {1..6}.")
+            .WithDescription("TypeOfCurrentData, when present, must be one of the S-111 values 1 to 6.")
             .WithSeverity(ValidationSeverity.Warning)
             .Yield((dataset, _) =>
             {

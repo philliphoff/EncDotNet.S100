@@ -1,8 +1,10 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.Input;
 using EncDotNet.S100.Collections.Library;
+using EncDotNet.S100.Datasets.Pipelines.Validation;
 using EncDotNet.S100.Validation;
 using EncDotNet.S100.Viewer.Resources;
+using EncDotNet.S100.Viewer.Services;
 
 namespace EncDotNet.S100.Viewer.ViewModels.Validation;
 
@@ -213,12 +215,20 @@ internal sealed class ValidationGroup
         Findings = findings;
         Rule = rule;
         Kind = ValidationSeverityKinds.Of(findings[0].Finding);
-        Description = string.IsNullOrWhiteSpace(rule?.Description) ? null : rule.Description;
+        EnglishDescription = string.IsNullOrWhiteSpace(rule?.Description) ? null : rule.Description;
+        Description = rule is null || EnglishDescription is null ? null : LocalizedText.Of(RuleTitles.Of(rule));
         Title = Description ?? string.Format(CultureInfo.CurrentCulture, Strings.Validation_ExampleFormat, findings[0].Message);
         ClassText = string.Join(" · ", new[] { key.FeatureType, key.Attribute }.Where(s => !string.IsNullOrEmpty(s)));
     }
 
     public ValidationGroupKey Key { get; }
+
+    /// <summary>The findings that <paramref name="query"/> leaves, in report order.</summary>
+    public IReadOnlyList<ValidationFindingViewModel> Matching(ValidationSearchQuery query)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        return query.IsEmpty ? Findings : [.. Findings.Where(f => query.Matches(f.Finding, Title, EnglishDescription))];
+    }
 
     /// <summary>The group's findings, in report order.</summary>
     public IReadOnlyList<ValidationFindingViewModel> Findings { get; }
@@ -228,8 +238,11 @@ internal sealed class ValidationGroup
 
     public ValidationSeverityKind Kind { get; }
 
-    /// <summary>The rule's own description, or null when it has none.</summary>
+    /// <summary>The rule's own description, in the UI's language; null when it has none.</summary>
     public string? Description { get; }
+
+    /// <summary>The description in English, to search for and to look up; null when the rule has none.</summary>
+    public string? EnglishDescription { get; }
 
     /// <summary>The description, or "For example: {first message}" (D5).</summary>
     public string Title { get; }
@@ -505,6 +518,8 @@ internal sealed class ValidationDetailsViewModel
                 : check.ToString());
         }
         Add(fields, Strings.Validation_Field_ExpectedBy, group.Key.ExpectedBy);
+        if (group.EnglishDescription != group.Description)
+            Add(fields, Strings.Validation_Field_EnglishTitle, group.EnglishDescription);
         Fields = fields;
         ZoomText = IsFinding ? Strings.Validation_ZoomTo : Strings.Validation_ZoomToAll;
         ZoomTooltip = IsFinding ? Strings.Tooltip_ValidationZoomTo : Strings.Tooltip_ValidationZoomToAll;

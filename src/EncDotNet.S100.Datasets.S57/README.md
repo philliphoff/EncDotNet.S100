@@ -463,9 +463,8 @@ findings. Findings about a feature or spatial record carry its location (a
 point, or the envelope of its geometry), so the viewer's validation overlay can
 mark them. Findings about one attribute also carry the object class and
 attribute acronyms (`FeatureType`, `Attribute`); a 507 finding that any of
-several attributes would fix has only the class. `S58RuleDescriptions` describes
-the most common checks in our own words; other rules have an empty
-`Description`.
+several attributes would fix has only the class. `S58RuleDescriptions` has
+every rule's `Description`: what should be true of the data, in our own words.
 
 ### S-58 checks
 
