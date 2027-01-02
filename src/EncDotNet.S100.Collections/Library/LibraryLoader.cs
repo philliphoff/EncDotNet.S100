@@ -78,6 +78,20 @@ public interface ILibraryDatasetOpener
     Task<LibraryOpenOutcome> OpenAsync(LibraryOpenGroup group, bool defer, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Registers every group's items to load as they come into view. A source
+    /// such as a set of downloaded cells has a group for each of hundreds of
+    /// folders, so a host that shows what is open overrides this to list them
+    /// all in one update; by default the groups are opened one after another.
+    /// A group that cannot be read is reported in the outcome's problems and
+    /// doesn't stop the others.
+    /// </summary>
+    /// <param name="groups">The groups, in request order.</param>
+    /// <param name="cancellationToken">Cancels the open.</param>
+    /// <returns>The outcome of all groups together.</returns>
+    Task<LibraryOpenOutcome> OpenDeferredAsync(IReadOnlyList<LibraryOpenGroup> groups, CancellationToken cancellationToken) =>
+        LibraryLoader.OpenEachAsync(this, groups, defer: true, cancellationToken);
+
+    /// <summary>
     /// Closes the datasets opened (or registered to load as you pan) for
     /// <paramref name="locations"/>, releasing their files; locations that
     /// aren't open are ignored. The Library closes a downloaded copy this way
@@ -208,33 +222,42 @@ public sealed class LibraryLoader : IDisposable
         ArgumentNullException.ThrowIfNull(items);
 
         var (groups, skipped) = Plan(items, sourceOf);
-        var opened = 0;
         var problems = items
             .Where(i => i.Location is LocalItemLocation local && IsCatalogueOnly(local))
             .Select(i => $"{i.Name} holds no current datasets: every dataset in it is cancelled.")
             .ToList();
+        // Resume on the caller's context: the viewer's opener touches its view models.
+        var outcome = defer
+            ? await _opener.OpenDeferredAsync(groups, cancellationToken).ConfigureAwait(true)
+            : await OpenEachAsync(_opener, groups, defer: false, cancellationToken).ConfigureAwait(true);
+        skipped += Math.Max(0, groups.Sum(g => g.Items.Count) - outcome.Opened);
+        problems.AddRange(outcome.Problems);
+
+        Changed?.Invoke(this, EventArgs.Empty);
+        return new LibraryLoadResult(outcome.Opened, skipped, problems.Count > 0 ? problems : null);
+    }
+
+    /// <summary>Opens the groups one after another, reporting those that cannot be read as problems.</summary>
+    internal static async Task<LibraryOpenOutcome> OpenEachAsync(
+        ILibraryDatasetOpener opener, IReadOnlyList<LibraryOpenGroup> groups, bool defer, CancellationToken cancellationToken)
+    {
+        var opened = 0;
+        var problems = new List<string>();
         foreach (var group in groups)
         {
-            LibraryOpenOutcome outcome;
             try
             {
-                // Resume on the caller's context: the viewer's opener touches its view models.
-                outcome = await _opener.OpenAsync(group, defer, cancellationToken).ConfigureAwait(true);
+                var outcome = await opener.OpenAsync(group, defer, cancellationToken).ConfigureAwait(true);
+                opened += outcome.Opened;
+                problems.AddRange(outcome.Problems);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
             {
-                skipped += group.Items.Count;
                 problems.Add(CodedError.From(ex).ToString());
-                continue;
             }
-
-            opened += outcome.Opened;
-            skipped += Math.Max(0, group.Items.Count - outcome.Opened);
-            problems.AddRange(outcome.Problems);
         }
 
-        Changed?.Invoke(this, EventArgs.Empty);
-        return new LibraryLoadResult(opened, skipped, problems.Count > 0 ? problems : null);
+        return new LibraryOpenOutcome(opened, problems);
     }
 
     /// <summary>

@@ -516,6 +516,10 @@ SoundCharts Library panel is built on it, and a headless host such as the
     opener registers the group with its exchange-set service.
     `CatalogLibraryOpener` in `EncDotNet.S100.Mcp.Tools` loads it into any
     `IMutableDatasetCatalog`.
+  - Groups that load as they come into view open together, through
+    `ILibraryDatasetOpener.OpenDeferredAsync`. By default it opens one group
+    after another. SoundCharts lists them all in one update, because a source
+    of downloaded cells has one group per cell.
 - `LibraryOperations` runs the actions a headless host needs: load, and
   download (then re-index the downloaded items' sources, waiting for packages,
   or open the downloads).

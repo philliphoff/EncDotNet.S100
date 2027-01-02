@@ -1901,7 +1901,9 @@ antimeridian and a large item count.
     download folder layout.
   - `LibraryLoader` groups items by exchange set and opens each group through
     an `ILibraryDatasetOpener` host seam:
-    - The viewer's opener wraps `IExchangeSetService.OpenSubsetAsync`.
+    - The viewer's opener wraps `IExchangeSetService.OpenSubsetAsync`, and
+      `OpenSubsetsDeferredAsync` for groups that load as you pan, which lists
+      a whole source in one update.
     - `CatalogLibraryOpener` (in `Mcp.Tools`) loads each item into any
       `IMutableDatasetCatalog`, such as `HeadlessMutableCatalog`.
   - `LibraryOperations` composes these for a headless host and tracks each

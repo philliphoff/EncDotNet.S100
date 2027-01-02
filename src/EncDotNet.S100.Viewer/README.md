@@ -3586,6 +3586,15 @@ backed by `BulkObservableCollection`, so thousands of cells raise one
 collection notification instead of one each. `DatasetsViewModel.RemoveEntries` removes
 cells that haven't been read in one batch too.
 
+A Library source of downloaded cells is one exchange set per cell.
+`IExchangeSetService.OpenSubsetsDeferredAsync` opens all of its sets and then
+registers their cells in one batch, so the source also raises one notification.
+
+The **By source** tree in the Datasets panel is a `VirtualizingTreeView`. It
+builds only the rows on screen under each source. Use it, not `TreeView` with a
+virtualizing panel, for a tree with hundreds of rows under a node: Avalonia's
+`TreeView` can lose or change the selection when rows are reused.
+
 A coarse cell whose part of the view is covered by finer cells loads after
 them, not alongside them (`LoadTier.Covered`, #1265). The finer cells count
 only when the catalogue gives their coverage polygons

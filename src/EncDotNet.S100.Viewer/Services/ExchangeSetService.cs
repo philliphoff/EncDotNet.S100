@@ -440,11 +440,13 @@ internal sealed partial class ExchangeSetService : IExchangeSetService, IDisposa
                 skipMessages.AddRange(protectedSource.Problems.DistinctBy(p => p.Value).Select(p => ProtectedFailedMessage(
                     folderOrZipPath, protectedSource.Keys.Describe(p.Value, protectedSource.CataloguePathOf(p.Key) ?? p.Key))
                     + $" ({ProtectedDataProblems.CodeOf(p.Value)})"));
-                if (failed.Length == tracked.Entries.Count)
-                    tracked.IsRegistering = true; // the code below releases the set
+                var allFailed = failed.Length == tracked.Entries.Count;
+                if (allFailed)
+                    tracked.Registrations++; // the code below releases the set
                 CloseEntries(failed);
                 tracked.Entries.RemoveAll(failed.Contains);
-                tracked.IsRegistering = false;
+                if (allFailed)
+                    tracked.Registrations--;
             }
 
             ExchangeSetTerminalInfo? pendingTerminal = null;
@@ -688,7 +690,7 @@ internal sealed partial class ExchangeSetService : IExchangeSetService, IDisposa
 
                 // The batch insert raises a collection Reset; keep the
                 // still-empty tracked set from being released by it.
-                tracked.IsRegistering = true;
+                tracked.Registrations++;
                 IReadOnlyList<DatasetEntry> entries;
                 try
                 {
@@ -697,7 +699,7 @@ internal sealed partial class ExchangeSetService : IExchangeSetService, IDisposa
                 }
                 finally
                 {
-                    tracked.IsRegistering = false;
+                    tracked.Registrations--;
                 }
                 dispatched = entries.Count;
 
@@ -1145,84 +1147,171 @@ internal sealed partial class ExchangeSetService : IExchangeSetService, IDisposa
 
         var tracked = FindTracked(request.RootPath)
             ?? await OpenTrackedForSubsetAsync(request, cancellationToken).ConfigureAwait(true);
-        var isZip = ExchangeSetDetection.IsZipPath(request.RootPath);
+        var entries = RegisterSubsets([(request, tracked)])[0];
+        await SettleProtectionAsync(tracked).ConfigureAwait(true);
+        await DeferOrLoadAsync(entries, defer).ConfigureAwait(true);
+        // Reading a dataset can show what its permit doesn't, such as a wrong system ID.
+        if ((!defer || _lazyCoordinator is null) && tracked.Header is { } loadedHeader)
+            UpdateProtection(loadedHeader);
+        return entries;
+    }
 
-        // Reuse entries already registered for the same relative path; register
-        // the rest in one batch.
-        var result = new DatasetEntry?[request.Items.Count];
-        var registrations = new List<(int Index, ExchangeSetCellRegistration Registration)>();
-        for (var i = 0; i < request.Items.Count; i++)
+    /// <inheritdoc/>
+    public async Task<IReadOnlyList<ExchangeSetSubsetResult>> OpenSubsetsDeferredAsync(
+        IReadOnlyList<ExchangeSetSubsetRequest> requests,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(requests);
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        EnsureCollectionSubscription();
+
+        var results = new ExchangeSetSubsetResult[requests.Count];
+        var opened = new List<(int Index, TrackedExchangeSet Tracked)>(requests.Count);
+        try
         {
-            var item = request.Items[i];
-            var relative = ToSourcePath(item.RelativePath, isZip);
-            var existing = tracked.Entries.FirstOrDefault(e =>
-                string.Equals(e.RelativePath, relative, StringComparison.OrdinalIgnoreCase));
-            if (existing is not null)
+            for (var i = 0; i < requests.Count; i++)
             {
-                result[i] = existing;
-                continue;
+                cancellationToken.ThrowIfCancellationRequested();
+                try
+                {
+                    var tracked = FindTracked(requests[i].RootPath)
+                        ?? await OpenTrackedForSubsetAsync(requests[i], cancellationToken).ConfigureAwait(true);
+                    // It has no datasets until all sets are open; a change to the
+                    // panel meanwhile must not release it.
+                    tracked.Registrations++;
+                    opened.Add((i, tracked));
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+                {
+                    results[i] = new ExchangeSetSubsetResult([], ex);
+                }
             }
 
-            registrations.Add((i, new ExchangeSetCellRegistration(
-                tracked.Source,
-                relative,
-                item.ProductSpec,
-                item.DisplayName,
-                item.UpdateRelativePaths.Select(u => ToSourcePath(u, isZip)).ToArray(),
-                item.MinimumDisplayScale,
-                item.MaximumDisplayScale,
-                item.GeographicBounds,
-                item.NotForNavigation,
-                item.CompilationScale,
-                LazyLoading.CoveredCellGate.FromCatalogueCoverage(item.Coverage))));
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            var entries = RegisterSubsets([.. opened.Select(o => (requests[o.Index], o.Tracked))]);
+            for (var i = 0; i < opened.Count; i++)
+                results[opened[i].Index] = new ExchangeSetSubsetResult(entries[i]);
+        }
+        finally
+        {
+            foreach (var (_, tracked) in opened)
+                tracked.Registrations--;
+            foreach (var (_, tracked) in opened)
+            {
+                if (tracked is { IsRegistering: false, Entries.Count: 0 } && _tracked.Remove(tracked))
+                    Release(tracked);
+            }
+        }
+
+        foreach (var tracked in opened.Select(o => o.Tracked).Distinct())
+            await SettleProtectionAsync(tracked).ConfigureAwait(true);
+        await DeferOrLoadAsync([.. results.SelectMany(r => r.Entries)], defer: true).ConfigureAwait(true);
+        return results;
+    }
+
+    /// <summary>
+    /// Lists each request's items under its tracked set with one update of the
+    /// Datasets panel, reusing entries already listed for the same path.
+    /// Returns the entries of each request, in its item order.
+    /// </summary>
+    private IReadOnlyList<DatasetEntry[]> RegisterSubsets(
+        IReadOnlyList<(ExchangeSetSubsetRequest Request, TrackedExchangeSet Tracked)> subsets)
+    {
+        var results = subsets.Select(s => new DatasetEntry?[s.Request.Items.Count]).ToArray();
+        var registrations = new List<(int Subset, int Index, ExchangeSetCellRegistration Registration)>();
+        var isNew = new HashSet<(TrackedExchangeSet, string)>(subsets.Count);
+        // The last set first: new datasets go on top, so the sets end up in the
+        // order they would if they were opened one after another.
+        for (var s = subsets.Count - 1; s >= 0; s--)
+        {
+            var (request, tracked) = subsets[s];
+            var isZip = ExchangeSetDetection.IsZipPath(request.RootPath);
+            for (var i = 0; i < request.Items.Count; i++)
+            {
+                var item = request.Items[i];
+                var relative = ToSourcePath(item.RelativePath, isZip);
+                if (EntryAt(tracked, relative) is { } existing)
+                {
+                    results[s][i] = existing;
+                    continue;
+                }
+
+                if (!isNew.Add((tracked, relative.ToUpperInvariant())))
+                    continue; // listed twice in this call; found below
+
+                registrations.Add((s, i, new ExchangeSetCellRegistration(
+                    tracked.Source,
+                    relative,
+                    item.ProductSpec,
+                    item.DisplayName,
+                    item.UpdateRelativePaths.Select(u => ToSourcePath(u, isZip)).ToArray(),
+                    item.MinimumDisplayScale,
+                    item.MaximumDisplayScale,
+                    item.GeographicBounds,
+                    item.NotForNavigation,
+                    item.CompilationScale,
+                    LazyLoading.CoveredCellGate.FromCatalogueCoverage(item.Coverage))));
+            }
         }
 
         if (registrations.Count > 0)
         {
-            // The batch insert raises a collection Reset; keep the tracked set
+            // The batch insert raises a collection Reset; keep the tracked sets
             // (possibly still empty) from being released by it.
-            tracked.IsRegistering = true;
+            foreach (var (_, tracked) in subsets)
+                tracked.Registrations++;
             try
             {
                 var added = _datasets.AddRangeFromExchangeSet(registrations.Select(r => r.Registration).ToList());
                 for (var i = 0; i < added.Count; i++)
-                    result[registrations[i].Index] = added[i];
-                tracked.Entries.AddRange(added);
+                {
+                    var (subset, index, _) = registrations[i];
+                    results[subset][index] = added[i];
+                    subsets[subset].Tracked.Entries.Add(added[i]);
+                }
             }
             finally
             {
-                tracked.IsRegistering = false;
+                foreach (var (_, tracked) in subsets)
+                    tracked.Registrations--;
             }
         }
 
-        var entries = result.OfType<DatasetEntry>().ToArray();
-        if (tracked.Header is { } header)
-            header.LoadedCount = LoadedCountOf(header);
-        await SettleProtectionAsync(tracked).ConfigureAwait(true);
+        for (var s = 0; s < subsets.Count; s++)
+        {
+            var (request, tracked) = subsets[s];
+            for (var i = 0; i < request.Items.Count; i++)
+                results[s][i] ??= EntryAt(tracked, ToSourcePath(request.Items[i].RelativePath, ExchangeSetDetection.IsZipPath(request.RootPath)));
+        }
 
+        foreach (var header in subsets.Select(s => s.Tracked.Header).OfType<ExchangeSetHeader>().Distinct())
+            header.LoadedCount = LoadedCountOf(header);
+        return [.. results.Select(r => r.OfType<DatasetEntry>().ToArray())];
+
+        static DatasetEntry? EntryAt(TrackedExchangeSet tracked, string relative) =>
+            tracked.Entries.FirstOrDefault(e => string.Equals(e.RelativePath, relative, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>Hands registered entries to the lazy loader, or (also when there is none) loads them now.</summary>
+    private async Task DeferOrLoadAsync(IReadOnlyList<DatasetEntry> entries, bool defer)
+    {
         if (defer && _lazyCoordinator is not null)
         {
             _lazyCoordinator.Register(entries.Where(e => !e.IsLoaded));
-        }
-        else
-        {
-            // Batch registration marks entries deferred; an explicit load takes
-            // them out of the lazy loader's hands, including ones it already
-            // loaded as you panned, so they aren't unloaded when you pan away.
-            var toLoad = entries.Where(e => !e.IsLoaded).ToArray();
-            _lazyCoordinator?.Unregister(entries.Where(e => e.IsLoaded));
-            _lazyCoordinator?.Unregister(toLoad);
-            foreach (var entry in toLoad)
-                entry.IsDeferred = false;
-
-            using var gate = new SemaphoreSlim(_maxConcurrentLoads);
-            await Task.WhenAll(toLoad.Select(e => LoadEntryAsync(e, gate))).ConfigureAwait(true);
-            // Reading a dataset can show what its permit doesn't, such as a wrong system ID.
-            if (tracked.Header is { } loadedHeader)
-                UpdateProtection(loadedHeader);
+            return;
         }
 
-        return entries;
+        // Batch registration marks entries deferred; an explicit load takes
+        // them out of the lazy loader's hands, including ones it already
+        // loaded as you panned, so they aren't unloaded when you pan away.
+        var toLoad = entries.Where(e => !e.IsLoaded).ToArray();
+        _lazyCoordinator?.Unregister(entries.Where(e => e.IsLoaded));
+        _lazyCoordinator?.Unregister(toLoad);
+        foreach (var entry in toLoad)
+            entry.IsDeferred = false;
+
+        using var gate = new SemaphoreSlim(_maxConcurrentLoads);
+        await Task.WhenAll(toLoad.Select(e => LoadEntryAsync(e, gate))).ConfigureAwait(true);
     }
 
     /// <inheritdoc/>
@@ -1492,22 +1581,28 @@ internal sealed partial class ExchangeSetService : IExchangeSetService, IDisposa
             else
             {
                 _tracked.RemoveAt(i);
-                tracked.Protected?.Withdraw();
-                if (tracked.Header is { } header)
-                {
-                    // A Library source's header outlives its other sets (#809).
-                    _datasets.ReleaseExchangeSetHeader(header, tracked.Source);
-                    tracked.Header = null;
-                    if (_datasets.ExchangeSetHeaders.Contains(header))
-                    {
-                        header.LoadedCount = LoadedCountOf(header);
-                        UpdateHeaderSignature(header);
-                        UpdateProtection(header);
-                    }
-                }
-                tracked.Owner.Dispose();
+                Release(tracked);
             }
         }
+    }
+
+    /// <summary>Releases a set that holds no datasets and is no longer in <see cref="_tracked"/>: its header, permits and files.</summary>
+    private void Release(TrackedExchangeSet tracked)
+    {
+        tracked.Protected?.Withdraw();
+        if (tracked.Header is { } header)
+        {
+            // A Library source's header outlives its other sets (#809).
+            _datasets.ReleaseExchangeSetHeader(header, tracked.Source);
+            tracked.Header = null;
+            if (_datasets.ExchangeSetHeaders.Contains(header))
+            {
+                header.LoadedCount = LoadedCountOf(header);
+                UpdateHeaderSignature(header);
+                UpdateProtection(header);
+            }
+        }
+        tracked.Owner.Dispose();
     }
 
     /// <summary>
@@ -1746,11 +1841,14 @@ internal sealed partial class ExchangeSetService : IExchangeSetService, IDisposa
         public (SignatureStatus Status, string Tooltip)? Signature { get; set; }
 
         /// <summary>
-        /// True while entries are being batch-registered: the batch insert
+        /// How many operations are batch-registering entries: the batch insert
         /// raises a collection Reset before <see cref="Entries"/> is filled, and
         /// the set must not be mistaken for an emptied one and released.
         /// </summary>
-        public bool IsRegistering { get; set; }
+        public int Registrations { get; set; }
+
+        /// <summary>True while any entries are being batch-registered.</summary>
+        public bool IsRegistering => Registrations > 0;
 
         public TrackedExchangeSet(
             string sourcePath,
