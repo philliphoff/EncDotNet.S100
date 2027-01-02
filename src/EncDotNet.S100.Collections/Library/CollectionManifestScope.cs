@@ -124,8 +124,8 @@ public sealed class CollectionManifestScope : LibraryCatalogueScope
         }
 
         static string Describe(CollectionManifestProblem problem) => problem.Line is { } line
-            ? string.Format(CultureInfo.CurrentCulture, LibraryText.Get("Manifest_ErrorLineFormat"), line, problem)
-            : problem.ToString();
+            ? string.Format(CultureInfo.CurrentCulture, LibraryText.Get("Manifest_ErrorLineFormat"), line, LibraryText.Get(problem.ToText()))
+            : LibraryText.Get(problem.ToText());
     }
 
     /// <inheritdoc />

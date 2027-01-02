@@ -22,6 +22,18 @@ month. For package versions and release assets, see
   link short enough for GitHub to accept, and the dialog says that the issue
   will be public. Without a GitHub account, use **Copy report** or **Save
   report…**. The ZIP file and its `diagnostics.json` are gone.
+- **Vessel alerts and more in your language.** SoundCharts can now translate
+  the sentence that says why a vessel alert fired, such as "Land ahead at 420 m",
+  and why a chart's updates weren't all applied, why an HDF5 file can't be
+  opened, what's wrong with a collection manifest, and the field names and
+  signature results in the Library's details. When an alert fires, repeats or
+  clears hasn't changed, and nor has the English wording. `s100`, MCP, add-ins
+  and the traffic log stay in English. In the libraries,
+  `LiveUkcFinding.LocalizableSummary` and `ComplianceViolation.LocalizableSummary`
+  give an alert's sentence as a `LocalizableText`. `S57UpdateMessage.Text`,
+  `S101UpdateMessage.Text`, `CollectionManifestProblem.Message` and the result of
+  `DatasetPipelineFactory.DescribeUnrecognizedDataset` are now `LocalizableText`s:
+  call `ToString()` for the English.
 - **Every product's validation messages in your language.** SoundCharts can now
   translate what a finding says is wrong for every product, for an exchange set
   and for datasets that are checked together, and the warning about swapped

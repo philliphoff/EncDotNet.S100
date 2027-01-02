@@ -397,6 +397,103 @@ public sealed class FleetAlertServiceTests : IAsyncDisposable
         Assert.False(_viewerSettings.FleetAlerts!.Enabled);
     }
 
+    /// <summary>
+    /// Fleet alerts compare their text to tell a new danger from one the user
+    /// dismissed, so that text stays English and the language changes nothing (#2253).
+    /// </summary>
+    [Fact]
+    public async Task Alerts_fire_repeat_and_clear_the_same_in_every_language()
+    {
+        var (english, shownInEnglish) = await RunAlertsAsync("en", "en-US");
+        var (pseudo, shownInPseudo) = await RunAlertsAsync("qps-ploc", "de-DE");
+
+        Assert.Equal(english, pseudo);
+        Assert.Contains(english, line => line.Contains("Land ahead at", StringComparison.Ordinal));
+        Assert.Contains(english, line => line.StartsWith("dismissed:", StringComparison.Ordinal) && !line.Contains("GroundingAhead", StringComparison.Ordinal));
+        Assert.Contains(english, line => line.StartsWith("new danger:", StringComparison.Ordinal) && line.Contains("GroundingAhead", StringComparison.Ordinal));
+        Assert.NotEmpty(shownInEnglish);
+        Assert.Equal(shownInEnglish.Count, shownInPseudo.Count);
+        Assert.All(shownInEnglish, text => Assert.False(text.StartsWith('[')));
+        Assert.All(shownInPseudo, text => Assert.StartsWith("[", text, StringComparison.Ordinal));
+    }
+
+    private static async Task<(List<string> Log, List<string> Shown)> RunAlertsAsync(string language, string region)
+    {
+        var (culture, strings, uiCulture) = (CultureInfo.CurrentCulture, Resources.Strings.Culture, CultureInfo.CurrentUICulture);
+        await using var rig = new VoyageRiskRig();
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(region);
+            Resources.Strings.Culture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(language);
+
+            const uint mmsi = 366888999;
+            rig.Voyage.Fleets.AddOrUpdateVessel(rig.Voyage.Fleet.Id, new VesselProfile
+            {
+                Key = VesselKey.ForMmsi(mmsi),
+                BoundMmsi = mmsi,
+                Name = "FREE ROVER",
+                Draft = Depth.FromMetres(10),
+                RequiredUkc = Depth.FromMetres(1),
+            });
+            GeoPosition[] Box(double south) =>
+            [
+                new(south, -122.425), new(south + 0.004, -122.425), new(south + 0.004, -122.415), new(south, -122.415), new(south, -122.425),
+            ];
+            var sources = new RouteCheckSources { Depth = new ConstantDepthSource(10.4), Charts = new LandAheadChartSource(Box(47.622)) };
+            using var compliance = new WatchComplianceService(
+                rig.Voyage.Traffic.Session,
+                new WatchAreaState(new ViewerSettings { IsReadOnly = true }),
+                () => ChartComplianceZoneSource.FromDatasets([]),
+                rig.Voyage.Traffic.Clock,
+                static a => a(),
+                static a => a(),
+                rig.Voyage.Fleets,
+                log: null,
+                settings: null,
+                options: new ComplianceOptions { DwellToRaise = TimeSpan.Zero, DwellToClear = TimeSpan.Zero },
+                ukcSources: () => sources);
+            using var service = new FleetAlertService(
+                rig.Voyage.Fleets,
+                rig.Voyage.Service,
+                rig.Risks,
+                new ViewerSettingsService(new ViewerSettings { IsReadOnly = true }),
+                () => rig.Voyage.Traffic.Layer.Tracker,
+                rig.Voyage.Traffic.Clock,
+                static a => a(),
+                start: false,
+                compliance: compliance);
+
+            var log = new List<string>();
+            var shown = new List<string>();
+            void Step(string name)
+            {
+                rig.Voyage.Traffic.Report(mmsi, new GeoPosition(47.62, -122.42), 0, 10, "FREE ROVER");
+                compliance.EvaluateNow();
+                service.EvaluateNow();
+                log.AddRange(compliance.Current.Select(v => $"{name}: {v.ViolationKey} {v.Severity} {v.Summary}"));
+                log.Add($"{name}: " + string.Join(" | ", service.Current.Alerts.Select(a => $"{a.Kind} {a.State} {a.Severity} {a.Summary}")));
+                shown.AddRange(compliance.Current.Select(v => WatchComplianceText.Summary(v)!));
+            }
+
+            Step("raised");
+            Step("repeated");
+            foreach (var alert in service.Current.Alerts.ToArray())
+                Assert.True(service.Dismiss(alert.AlertId));
+            Step("dismissed");
+            sources = new RouteCheckSources { Depth = new ConstantDepthSource(10.4), Charts = new LandAheadChartSource(Box(47.6215)) };
+            rig.Voyage.Traffic.Clock.Advance(TimeSpan.FromSeconds(30));
+            Step("new danger");
+            sources = new RouteCheckSources { Depth = new ConstantDepthSource(30) };
+            rig.Voyage.Traffic.Clock.Advance(TimeSpan.FromSeconds(30));
+            Step("cleared");
+            return (log, shown);
+        }
+        finally
+        {
+            (CultureInfo.CurrentCulture, Resources.Strings.Culture, CultureInfo.CurrentUICulture) = (culture, strings, uiCulture);
+        }
+    }
+
     [Fact]
     public void Live_ukc_and_grounding_ahead_raise_fleet_alerts_for_no_voyage_vessels_and_respect_settings()
     {

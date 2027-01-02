@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- What the Tracking library words itself. English; translations are in TrackingText.<language>.resx. -->
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+
+  <!-- Watch compliance alerts -->
+  <data name="Compliance_TssWrongWay" xml:space="preserve">
+    <value>Proceeding against traffic in {0} ({1:0}° vs lane {2:0}°, deviation {3:0}°)</value>
+    <comment>Safety: What a vessel being watched did wrong. Shown in an alert and its details in the Watch panel, so keep it short. The vessel goes the wrong way in a lane of a traffic separation scheme. {0} is the traffic lane's name or identifier, {1} the vessel's heading, {2} the direction of the lane and {3} the difference between them, in degrees.</comment>
+  </data>
+  <data name="Compliance_TssObliqueCrossing" xml:space="preserve">
+    <value>Oblique crossing in {0} ({1:0}° vs lane {2:0}°, deviation {3:0}°)</value>
+    <comment>Safety: What a vessel being watched did wrong. Shown in an alert and its details in the Watch panel, so keep it short. The vessel crosses a lane of a traffic separation scheme at a slant instead of at right angles. {0} is the traffic lane's name or identifier, {1} the vessel's heading, {2} the direction of the lane and {3} the difference between them, in degrees.</comment>
+  </data>
+  <data name="Compliance_SeparationZone" xml:space="preserve">
+    <value>Entered traffic separation zone {0}</value>
+    <comment>Safety: What a vessel being watched did wrong. Shown in an alert and its details in the Watch panel, so keep it short. The zone between the lanes of a traffic separation scheme, where vessels shouldn't go. {0} is the area's name on the chart, or its identifier.</comment>
+  </data>
+  <data name="Compliance_SpeedLimit" xml:space="preserve">
+    <value>Speed {0:0.0} kn exceeds {1:0.0} kn limit in {2}</value>
+    <comment>Safety: What a vessel being watched did wrong. Shown in an alert and its details in the Watch panel, so keep it short. {0} is the vessel's speed and {1} the limit, in knots. {2} is the area's name on the chart, or its identifier.</comment>
+  </data>
+  <data name="Compliance_DraughtAndLength" xml:space="preserve">
+    <value>Draught {0:0.0} m (limit {1:0.0} m) and length {2:0.0} m (limit {3:0.0} m) exceeded in {4}</value>
+    <comment>Safety: What a vessel being watched did wrong. Shown in an alert and its details in the Watch panel, so keep it short. The vessel is too deep and too long for the area. {0} is its draught and {1} the limit, {2} its length and {3} the limit. {4} is the area's name on the chart, or its identifier.</comment>
+  </data>
+  <data name="Compliance_Draught" xml:space="preserve">
+    <value>Draught {0:0.0} m exceeds {1:0.0} m limit in {2}</value>
+    <comment>Safety: What a vessel being watched did wrong. Shown in an alert and its details in the Watch panel, so keep it short. {0} is the vessel's draught and {1} the limit. {2} is the area's name on the chart, or its identifier.</comment>
+  </data>
+  <data name="Compliance_Length" xml:space="preserve">
+    <value>Length {0:0.0} m exceeds {1:0.0} m limit in {2}</value>
+    <comment>Safety: What a vessel being watched did wrong. Shown in an alert and its details in the Watch panel, so keep it short. {0} is the vessel's length and {1} the limit. {2} is the area's name on the chart, or its identifier.</comment>
+  </data>
+  <data name="Compliance_Dimensions" xml:space="preserve">
+    <value>Vessel dimensions exceed limit in {0}</value>
+    <comment>Safety: What a vessel being watched did wrong. Shown in an alert and its details in the Watch panel, so keep it short. The vessel is too large for the area. {0} is the area's name on the chart, or its identifier.</comment>
+  </data>
+  <data name="Compliance_EntryProhibited" xml:space="preserve">
+    <value>Entered entry-prohibited area {0}</value>
+    <comment>Safety: What a vessel being watched did wrong. Shown in an alert and its details in the Watch panel, so keep it short. An area vessels may not enter. {0} is the area's name on the chart, or its identifier.</comment>
+  </data>
+  <data name="Compliance_AreaToBeAvoided" xml:space="preserve">
+    <value>Entered area to be avoided {0}</value>
+    <comment>Safety: What a vessel being watched did wrong. Shown in an alert and its details in the Watch panel, so keep it short. "Area to be avoided" is the IMO term for a ships' routeing measure. {0} is the area's name on the chart, or its identifier.</comment>
+  </data>
+  <data name="Compliance_AnchoringProhibited" xml:space="preserve">
+    <value>Anchored where prohibited in {0}</value>
+    <comment>Safety: What a vessel being watched did wrong. Shown in an alert and its details in the Watch panel, so keep it short. The vessel is at anchor in an area where anchoring or stopping isn't allowed. {0} is the area's name on the chart, or its identifier.</comment>
+  </data>
+  <data name="Compliance_StoppingProhibited" xml:space="preserve">
+    <value>Stopped or moored where prohibited in {0}</value>
+    <comment>Safety: What a vessel being watched did wrong. Shown in an alert and its details in the Watch panel, so keep it short. The vessel lies still in an area where stopping or anchoring isn't allowed. {0} is the area's name on the chart, or its identifier.</comment>
+  </data>
+  <data name="Compliance_FishingProhibited" xml:space="preserve">
+    <value>Fishing where prohibited in {0}</value>
+    <comment>Safety: What a vessel being watched did wrong. Shown in an alert and its details in the Watch panel, so keep it short. The vessel is fishing in an area where that isn't allowed. {0} is the area's name on the chart, or its identifier.</comment>
+  </data>
+  <data name="Compliance_EntryRestricted" xml:space="preserve">
+    <value>Entered restricted area {0}</value>
+    <comment>Safety: What a vessel being watched did wrong. Shown in an alert and its details in the Watch panel, so keep it short. An area vessels may enter only under certain conditions. {0} is the area's name on the chart, or its identifier.</comment>
+  </data>
+  <data name="Compliance_InsideArea" xml:space="preserve">
+    <value>Operating inside {0}</value>
+    <comment>Safety: What a vessel being watched did wrong. Shown in an alert and its details in the Watch panel, so keep it short. The vessel is in an area that needs attention, such as a marine protected area. {0} is the area's name on the chart, or its identifier.</comment>
+  </data>
+  <data name="Compliance_ClosureWarning" xml:space="preserve">
+    <value>Entered closure navigational warning {0}</value>
+    <comment>Safety: What a vessel being watched did wrong. Shown in an alert and its details in the Watch panel, so keep it short. The vessel is in an area that a navigational warning closes. {0} is the warning's number, such as "NAVAREA I 12/26".</comment>
+  </data>
+  <data name="Compliance_NavigationalWarning" xml:space="preserve">
+    <value>Entered navigational warning {0}</value>
+    <comment>Safety: What a vessel being watched did wrong. Shown in an alert and its details in the Watch panel, so keep it short. The vessel is in the area of a navigational warning. {0} is the warning's number, such as "NAVAREA I 12/26".</comment>
+  </data>
+</root>

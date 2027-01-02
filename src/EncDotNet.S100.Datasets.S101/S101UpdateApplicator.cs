@@ -1,3 +1,4 @@
+using EncDotNet.S100.Core;
 namespace EncDotNet.S100.Datasets.S101;
 
 /// <summary>Severity of a message produced while applying S-101 sequential updates.</summary>
@@ -15,12 +16,24 @@ public enum S101UpdateSeverity
 
 /// <summary>A single diagnostic emitted during update application.</summary>
 /// <param name="Severity">Message severity.</param>
-/// <param name="Text">Human-readable description.</param>
+/// <param name="Text">Human-readable description. Only a warning or an error is translated.</param>
 /// <param name="UpdateNumber">Update number the message relates to, when known.</param>
 public readonly record struct S101UpdateMessage(
     S101UpdateSeverity Severity,
-    string Text,
-    int? UpdateNumber = null);
+    LocalizableText Text,
+    int? UpdateNumber = null)
+{
+    /// <summary>The message for an update file that couldn't be read.</summary>
+    /// <param name="fileName">The file's name.</param>
+    /// <param name="problem">What went wrong.</param>
+    /// <param name="updateNumber">The update's number, when known.</param>
+    public static S101UpdateMessage Unreadable(string fileName, string problem, int? updateNumber = null)
+    {
+        ArgumentNullException.ThrowIfNull(fileName);
+        ArgumentNullException.ThrowIfNull(problem);
+        return new S101UpdateMessage(S101UpdateSeverity.Error, S101Text.Of("Update_Unreadable", fileName, problem), updateNumber);
+    }
+}
 
 /// <summary>
 /// What happened to one S-101 update dataset when the updates were applied
@@ -180,7 +193,10 @@ public static class S101UpdateApplicator
             if (!update.Identification.IsUpdate)
             {
                 Record(S101UpdateOutcome.NotAnUpdate, S101UpdateSeverity.Warning,
-                    $"Skipped '{update.Identification.DatasetName}': not an update dataset (application profile is '{update.Identification.ApplicationProfile}').");
+                    S101Text.Of(
+                        "Update_NotAnUpdate",
+                        update.Identification.DatasetName ?? string.Empty,
+                        update.Identification.ApplicationProfile ?? string.Empty));
                 continue;
             }
 
@@ -191,9 +207,8 @@ public static class S101UpdateApplicator
                 forEdition != cellEdition)
             {
                 Stop(S101UpdateOutcome.OtherEdition, S101UpdateSeverity.Error,
-                    forEdition < cellEdition
-                        ? $"Rejected update {updateNumber}: it's for edition {forEdition}, but the cell is edition {cellEdition}. Updates for an older edition don't apply."
-                        : $"Rejected update {updateNumber}: it's for edition {forEdition}, but the cell is edition {cellEdition}. Load edition {forEdition} of the cell first.");
+                    S101Text.Of(
+                        forEdition < cellEdition ? "Update_OlderEdition" : "Update_NewerEdition", updateNumber, forEdition, cellEdition));
                 continue;
             }
 
@@ -201,7 +216,7 @@ public static class S101UpdateApplicator
             {
                 // Gap or out-of-order break the chain; stop best-effort here.
                 Stop(S101UpdateOutcome.Gap, S101UpdateSeverity.Warning,
-                    $"Stopped at update {updateNumber}: expected update {expectedNext} (non-contiguous sequence). Earlier updates were applied.");
+                    S101Text.Of("Update_Gap", updateNumber, expectedNext));
                 continue;
             }
 
@@ -210,21 +225,21 @@ public static class S101UpdateApplicator
                 current = ApplySingle(current, update, messages, counts);
                 appliedThrough = updateNumber;
                 expectedNext = updateNumber + 1;
-                Record(S101UpdateOutcome.Applied, S101UpdateSeverity.Info, $"Applied update {updateNumber}.");
+                Record(S101UpdateOutcome.Applied, S101UpdateSeverity.Info, LocalizableText.Literal($"Applied update {updateNumber}."));
             }
             catch (Exception ex)
             {
                 Stop(S101UpdateOutcome.Failed, S101UpdateSeverity.Error,
-                    $"Failed to apply update {updateNumber}: {ex.Message}. Earlier updates were applied.");
+                    S101Text.Of("Update_Failed", updateNumber, ex.Message));
             }
 
-            void Record(S101UpdateOutcome outcome, S101UpdateSeverity severity, string text)
+            void Record(S101UpdateOutcome outcome, S101UpdateSeverity severity, LocalizableText text)
             {
                 messages.Add(new S101UpdateMessage(severity, text, updateNumber));
-                results.Add(new S101UpdateResult(updateNumber, updateEdition, outcome, text));
+                results.Add(new S101UpdateResult(updateNumber, updateEdition, outcome, text.ToString()));
             }
 
-            void Stop(S101UpdateOutcome outcome, S101UpdateSeverity severity, string text)
+            void Stop(S101UpdateOutcome outcome, S101UpdateSeverity severity, LocalizableText text)
             {
                 Record(outcome, severity, text);
                 stoppedBy = updateNumber;

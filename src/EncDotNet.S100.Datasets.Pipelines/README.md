@@ -183,7 +183,8 @@ one sentence a host can show, or returns `null` when there's nothing more to
 say. It tells apart an HDF5 file with no `productSpecification`, one naming a
 product the registry doesn't have, and a `.h5` file that can't be read as HDF5
 (possibly encrypted under S-100 Part 15, or damaged). `CreateProcessor`,
-`S100Dataset.Open`, the CLI, MCP's `open_dataset` and the viewer all use it.
+`S100Dataset.Open`, the CLI, MCP's `open_dataset` and the viewer all use it. The
+sentence is a `LocalizableText`: `ToString()` gives the English.
 S-100 Part 10c makes the attribute mandatory, and every real S-102 file
 checked for #1092 carries it, so there's no S-102 shape probe (see
 [Wind and wave data](../../docs/design/weather-sources.md), §3.2.1).

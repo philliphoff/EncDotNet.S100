@@ -126,7 +126,8 @@ level (S-100 Part 10a). You apply them in order to get the up-to-date cell.
   `S101Dataset.UpdateReport`. Its `Updates` list has one `S101UpdateResult`
   per path, in the order given: the `Path`, `UpdateNumber`, `Edition`,
   `S101UpdateOutcome` (such as `Applied`, `Unreadable`, `OtherEdition`, `Gap`
-  or `NotReached`) and `Reason`.
+  or `NotReached`) and `Reason`, in English. A message's `Text` is a
+  `LocalizableText`, which a host can show in another language.
 - **`S101UpdateApplicator.Apply(baseDocument, orderedUpdates, out report)`**
   applies an ordered list of update documents to a base document and returns
   an `S101UpdateReport`, with one result per update in `Updates`.

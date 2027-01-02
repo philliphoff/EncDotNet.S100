@@ -277,6 +277,6 @@ internal sealed class ViewerMutableDatasetCatalog : IMutableDatasetCatalog
     /// and the CLI show), or a generic one.
     /// </summary>
     private static IReadOnlyList<string> UnrecognizedFileProblems(string path) =>
-        [EncDotNet.S100.Datasets.Pipelines.DatasetPipelineFactory.DescribeUnrecognizedDataset(path)
+        [EncDotNet.S100.Datasets.Pipelines.DatasetPipelineFactory.DescribeUnrecognizedDataset(path)?.ToString()
             ?? $"no supported product recognises {Path.GetFileName(path)}"];
 }

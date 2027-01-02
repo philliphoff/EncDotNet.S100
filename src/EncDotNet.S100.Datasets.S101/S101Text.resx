@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- What the S-101 library words itself. English; translations are in S101Text.<language>.resx. -->
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+
+  <data name="Update_NotAnUpdate" xml:space="preserve">
+    <value>Skipped '{0}': not an update dataset (application profile is '{1}').</value>
+    <comment>Safety: Why a chart's updates weren't all applied, shown in a warning after the chart's name. {0} is the update file's name and {1} a code in it that should say it's an update.</comment>
+  </data>
+  <data name="Update_OlderEdition" xml:space="preserve">
+    <value>Rejected update {0}: it's for edition {1}, but the cell is edition {2}. Updates for an older edition don't apply.</value>
+    <comment>Safety: Why a chart's updates weren't all applied, shown in a warning after the chart's name. {0} is the update's number. {1} is the edition the update is for and {2} the cell's. A "cell" is one chart.</comment>
+  </data>
+  <data name="Update_NewerEdition" xml:space="preserve">
+    <value>Rejected update {0}: it's for edition {1}, but the cell is edition {2}. Load edition {1} of the cell first.</value>
+    <comment>Safety: Why a chart's updates weren't all applied, shown in a warning after the chart's name. {0} is the update's number. {1} is the edition the update is for and {2} the cell's. A "cell" is one chart.</comment>
+  </data>
+  <data name="Update_Gap" xml:space="preserve">
+    <value>Stopped at update {0}: expected update {1} (non-contiguous sequence). Earlier updates were applied.</value>
+    <comment>Safety: Why a chart's updates weren't all applied, shown in a warning after the chart's name. {0} is the update's number and {1} the one that should come next. "Non-contiguous sequence": a number is missing or repeated.</comment>
+  </data>
+  <data name="Update_Failed" xml:space="preserve">
+    <value>Failed to apply update {0}: {1}. Earlier updates were applied.</value>
+    <comment>Safety: Why a chart's updates weren't all applied, shown in a warning after the chart's name. {0} is the update's number. {1} is what the program reported, in English.</comment>
+  </data>
+  <data name="Update_Unreadable" xml:space="preserve">
+    <value>Failed to read update '{0}': {1}.</value>
+    <comment>Safety: Why a chart's updates weren't all applied, shown in a warning after the chart's name. {0} is the update file's name and {1} what the program reported, in English.</comment>
+  </data>
+</root>

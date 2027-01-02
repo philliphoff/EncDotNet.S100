@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 using EncDotNet.S100.Navigation;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Viewer.Resources;
@@ -73,18 +72,11 @@ internal static class CrossSectionText
     }
 
     /// <summary>A danger's charted class in words: <c>UnderwaterAwashRock</c> is "Underwater awash rock".</summary>
-    public static string DangerName(string featureType)
+    public static string DangerName(string featureType) => featureType switch
     {
-        var words = new StringBuilder(featureType.Length + 4);
-        for (var i = 0; i < featureType.Length; i++)
-        {
-            var c = featureType[i];
-            if (i > 0 && char.IsUpper(c) && !char.IsUpper(featureType[i - 1]))
-                words.Append(' ').Append(char.ToLowerInvariant(c));
-            else
-                words.Append(c);
-        }
-
-        return words.ToString();
-    }
+        "Wreck" => Strings.CrossSection_Danger_Wreck,
+        "Obstruction" => Strings.CrossSection_Danger_Obstruction,
+        "UnderwaterAwashRock" => Strings.CrossSection_Danger_UnderwaterAwashRock,
+        _ => featureType,
+    };
 }

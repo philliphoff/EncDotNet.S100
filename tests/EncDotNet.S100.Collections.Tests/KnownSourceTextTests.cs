@@ -33,7 +33,7 @@ public sealed class KnownSourceTextTests : IDisposable
         var texts = KnownCatalogueSources.All.SelectMany(s => new[] { s.Name, s.Note }
             .Concat(s.Region)
             .Concat(s.Models.Select(m => m.Name))
-            .Concat(s.Weather is { } w ? w.Parameters.Select(p => p.Name).Concat(w.Datasets.Select(d => d.Name)).Append(w.ModelName) : []))
+            .Concat(s.Weather is { } w ? w.Parameters.SelectMany(p => new[] { p.Name, p.Level }).Concat(w.Datasets.Select(d => d.Name)).Append(w.ModelName) : []))
             .OfType<string>()
             .Append(KnownCatalogueSources.SecomRegistryRegion)
             .Except(NamesOnly)

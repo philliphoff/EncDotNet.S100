@@ -350,7 +350,7 @@ public static class LibraryItemText
             if (key is not ("notForNavigation" or LocalManifestIndexer.GroupProperty or LocalManifestIndexer.GroupNameProperty
                 or Weather.WeatherRuns.StaleAfterProperty or Weather.WeatherRuns.ServiceProperty
                 or Weather.WeatherRuns.DownloadFolderProperty or Weather.WeatherRuns.PinnedProperty))
-                Add(source, LibraryTextFormat.PropertyLabel(key), value);
+                Add(source, LibraryTextFormat.PropertyLabel(key), LibraryTextFormat.PropertyValue(key, value));
         }
 
         return AmlDetails(item).Concat(new[]

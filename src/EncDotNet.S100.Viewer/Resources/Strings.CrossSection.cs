@@ -64,6 +64,9 @@ internal static partial class Strings
     public static string CrossSection_NeededLineFormat => Get(nameof(CrossSection_NeededLineFormat));
     public static string CrossSection_PlotNoDepth => Get(nameof(CrossSection_PlotNoDepth));
     public static string CrossSection_PlotLand => Get(nameof(CrossSection_PlotLand));
+    public static string CrossSection_Danger_Wreck => Get(nameof(CrossSection_Danger_Wreck));
+    public static string CrossSection_Danger_Obstruction => Get(nameof(CrossSection_Danger_Obstruction));
+    public static string CrossSection_Danger_UnderwaterAwashRock => Get(nameof(CrossSection_Danger_UnderwaterAwashRock));
     public static string CrossSection_DangerDepthFormat => Get(nameof(CrossSection_DangerDepthFormat));
     public static string CrossSection_DangerUnknownFormat => Get(nameof(CrossSection_DangerUnknownFormat));
     public static string CrossSection_ReadoutAtFormat => Get(nameof(CrossSection_ReadoutAtFormat));

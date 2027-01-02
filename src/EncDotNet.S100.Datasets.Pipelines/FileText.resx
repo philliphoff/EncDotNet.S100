@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- What the library says about a file it can't open. English; translations are in FileText.<language>.resx. -->
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+
+  <data name="Hdf5_NoProduct" xml:space="preserve">
+    <value>This HDF5 file doesn't say which S-100 product it is (no productSpecification attribute).</value>
+    <comment>Why a file the user opened can't be shown, after the file's name. HDF5 is a file format. Keep "productSpecification" as it is.</comment>
+  </data>
+  <data name="Hdf5_UnsupportedProduct" xml:space="preserve">
+    <value>This HDF5 file declares productSpecification '{0}', which isn't a supported product.</value>
+    <comment>Why a file the user opened can't be shown, after the file's name. HDF5 is a file format. Keep "productSpecification" as it is. {0} is the product as the file names it, such as "INT.IHO.S-412.1.0".</comment>
+  </data>
+  <data name="Hdf5_Damaged" xml:space="preserve">
+    <value>This HDF5 file can't be read; it may be damaged or truncated.</value>
+    <comment>Why a file the user opened can't be shown, after the file's name. HDF5 is a file format. "Truncated": the end is missing.</comment>
+  </data>
+  <data name="Hdf5_NotHdf5" xml:space="preserve">
+    <value>This file is named {0} but isn't readable as HDF5. It may be encrypted (S-100 Part 15), which opens only from its exchange set with a permit, or it isn't HDF5.</value>
+    <comment>Why a file the user opened can't be shown, after the file's name. HDF5 is a file format. {0} is the end of the file's name, such as ".h5". An "exchange set" is a folder of chart data as it's delivered, and a "permit" is what unlocks it.</comment>
+  </data>
+</root>

@@ -491,4 +491,54 @@
     <value>Wind turbine</value>
     <comment>Safety: Charted object near a planned route, put first in a title such as "… on the track".</comment>
   </data>
+
+  <!-- Live under-keel clearance and look-ahead alerts -->
+  <data name="UnderHull_UkcBreach" xml:space="preserve">
+    <value>Under-hull UKC breach: {0:0.0} m (req {1:0.0} m)</value>
+    <comment>Safety: UKC is under-keel clearance, the water left under the keel; "req" is short for "required". The clearance right under the vessel now is less than required. {0} is the clearance and {1} the required one. Shown in an alert's details in the Watch panel and as a tooltip in the vessel list, so keep it short.</comment>
+  </data>
+  <data name="UnderHull_UkcTight" xml:space="preserve">
+    <value>Under-hull UKC tight: {0:0.0} m (req {1:0.0} m)</value>
+    <comment>Safety: UKC is under-keel clearance, the water left under the keel; "req" is short for "required". The clearance right under the vessel now is only just enough. {0} is the clearance and {1} the required one. Shown in an alert's details in the Watch panel and as a tooltip in the vessel list, so keep it short.</comment>
+  </data>
+  <data name="LookAhead_UkcBreach" xml:space="preserve">
+    <value>Look-ahead UKC {0:0.0} m (req {1:0.0} m) at {2:0} m ({3})</value>
+    <comment>Safety: UKC is under-keel clearance, the water left under the keel; "req" is short for "required". "Look-ahead" is the water on the vessel's course. The clearance there will be less than required. {0} is the clearance, {1} the required one, {2} the distance ahead, {3} minutes and seconds until the vessel gets there, such as "3:05". Shown in an alert's details in the Watch panel and as a tooltip in the vessel list, so keep it short.</comment>
+  </data>
+  <data name="LookAhead_UkcTight" xml:space="preserve">
+    <value>Tight look-ahead UKC {0:0.0} m (req {1:0.0} m) at {2:0} m ({3})</value>
+    <comment>Safety: UKC is under-keel clearance, the water left under the keel; "req" is short for "required". "Look-ahead" is the water on the vessel's course. The clearance there will be only just enough. {0} is the clearance, {1} the required one, {2} the distance ahead, {3} minutes and seconds until the vessel gets there, such as "3:05". Shown in an alert's details in the Watch panel and as a tooltip in the vessel list, so keep it short.</comment>
+  </data>
+  <data name="LookAhead_UkcBreachOver" xml:space="preserve">
+    <value>Look-ahead UKC {0:0.0} m (req {1:0.0} m) over {2} at {3:0} m ({4})</value>
+    <comment>Safety: UKC is under-keel clearance, the water left under the keel; "req" is short for "required". "Look-ahead" is the water on the vessel's course. The clearance there will be less than required. {0} is the clearance, {1} the required one, {2} the chart's code for the area, such as "DepthArea", {3} the distance ahead, {4} minutes and seconds until the vessel gets there, such as "3:05". Shown in an alert's details in the Watch panel and as a tooltip in the vessel list, so keep it short.</comment>
+  </data>
+  <data name="LookAhead_Land" xml:space="preserve">
+    <value>Land ahead at {0:0} m ({1})</value>
+    <comment>Safety: The vessel is heading for land. {0} is the distance, {1} minutes and seconds until the vessel gets there, such as "3:05". Shown in an alert's details in the Watch panel and as a tooltip in the vessel list, so keep it short.</comment>
+  </data>
+  <data name="LookAhead_Coastline" xml:space="preserve">
+    <value>Coastline ahead at {0:0} m ({1})</value>
+    <comment>Safety: The vessel is heading for the coastline. {0} is the distance, {1} minutes and seconds until the vessel gets there, such as "3:05". Shown in an alert's details in the Watch panel and as a tooltip in the vessel list, so keep it short.</comment>
+  </data>
+  <data name="LookAhead_DryingGround" xml:space="preserve">
+    <value>Drying ground ahead at {0:0} m ({1})</value>
+    <comment>Safety: The vessel is heading for ground that is dry at low water. {0} is the distance, {1} minutes and seconds until the vessel gets there, such as "3:05". Shown in an alert's details in the Watch panel and as a tooltip in the vessel list, so keep it short.</comment>
+  </data>
+  <data name="LookAhead_SafetyContour" xml:space="preserve">
+    <value>Safety contour ({0:0.0} m) ahead: {1:0.0} m at {2:0} m ({3})</value>
+    <comment>Safety: The vessel is heading into water shallower than its safety contour. {0} is the safety contour's depth, {1} the charted depth ahead, {2} the distance, {3} minutes and seconds until the vessel gets there, such as "3:05". Shown in an alert's details in the Watch panel and as a tooltip in the vessel list, so keep it short.</comment>
+  </data>
+  <data name="LookAhead_Hazard" xml:space="preserve">
+    <value>{0} ({1:0.0} m) ahead at {2:0} m ({3})</value>
+    <comment>Safety: The vessel is heading for a danger such as a wreck. {0} is the chart's code for it, such as "Wreck", {1} its depth, {2} the distance, {3} minutes and seconds until the vessel gets there, such as "3:05". Shown in an alert's details in the Watch panel and as a tooltip in the vessel list, so keep it short.</comment>
+  </data>
+  <data name="LookAhead_HazardAwash" xml:space="preserve">
+    <value>{0} (drying/awash) ahead at {1:0} m ({2})</value>
+    <comment>Safety: The vessel is heading for a danger that dries or is level with the water. {0} is the chart's code for it, such as "Obstruction", {1} the distance, {2} minutes and seconds until the vessel gets there, such as "3:05". Shown in an alert's details in the Watch panel and as a tooltip in the vessel list, so keep it short.</comment>
+  </data>
+  <data name="LookAhead_HazardUnknownDepth" xml:space="preserve">
+    <value>{0} (unknown depth) ahead at {1:0} m ({2})</value>
+    <comment>Safety: The vessel is heading for a danger whose depth the chart doesn't give. {0} is the chart's code for it, such as "Obstruction", {1} the distance, {2} minutes and seconds until the vessel gets there, such as "3:05". Shown in an alert's details in the Watch panel and as a tooltip in the vessel list, so keep it short.</comment>
+  </data>
 </root>

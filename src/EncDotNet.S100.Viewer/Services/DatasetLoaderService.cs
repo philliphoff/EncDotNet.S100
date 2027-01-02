@@ -259,7 +259,7 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapDepthAdj
         if (problem.Severity >= S101UpdateSeverity.Warning)
         {
             var appliedCount = report.AppliedThroughUpdateNumber - report.BaseUpdateNumber;
-            var msg = Strings.Status_ExchangeSetUpdatesPartial.Format(appliedCount, entry.DisplayName, problem.Text);
+            var msg = Strings.Status_ExchangeSetUpdatesPartial.Format(appliedCount, entry.DisplayName, LocalizedText.Of(problem.Text));
             _notifications.Create(Strings.Toast_Warning)
                 .WithSeverity(NotificationSeverity.Warning)
                 .WithContent(msg)
@@ -283,7 +283,7 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapDepthAdj
         else if (report.Messages.FirstOrDefault(m => m.Severity >= S57UpdateSeverity.Warning) is { Text: { } text })
         {
             var appliedCount = report.AppliedThroughUpdateNumber - report.BaseUpdateNumber;
-            msg = Strings.Status_ExchangeSetUpdatesPartial.Format(appliedCount, entry.DisplayName, text);
+            msg = Strings.Status_ExchangeSetUpdatesPartial.Format(appliedCount, entry.DisplayName, LocalizedText.Of(text));
         }
         else
         {

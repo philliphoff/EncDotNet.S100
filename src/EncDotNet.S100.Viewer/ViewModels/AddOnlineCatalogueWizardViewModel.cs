@@ -535,7 +535,7 @@ internal sealed class AddOnlineCatalogueWizardViewModel : ViewModelBase
     /// <summary>The choice made in a completed step of <paramref name="kind"/>.</summary>
     private string DoneValueOf(WizardStepKind kind) => kind switch
     {
-        WizardStepKind.Source => _chosen?.Name ?? _scope?.CatalogueName ?? string.Empty,
+        WizardStepKind.Source => (_chosen is { } chosen ? KnownSourceText.Name(chosen) : null) ?? _scope?.CatalogueName ?? string.Empty,
         WizardStepKind.Connection => _connection?.Picker.Name ?? string.Empty,
         WizardStepKind.Include => _scope?.ScopeDescription ?? string.Empty,
         _ => _scope?.TargetDescription ?? string.Empty,

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Features;
 using EncDotNet.S100.Pipelines;
@@ -852,5 +853,88 @@ public sealed class ComplianceMonitorTests
         sw.Stop();
         var msPerTick = sw.Elapsed.TotalMilliseconds / ticks;
         Assert.True(msPerTick < 50.0, $"Expected < 50 ms per tick for 1,000 vessels × 200 polygons, got {msPerTick:0.00} ms.");
+    }
+
+    // ── Wording (#2253) ──────────────────────────────────────────────
+
+    /// <summary>A zone, a vessel in it, and the sentence the alert has always had.</summary>
+    public static TheoryData<string, string> Sentences() => new()
+    {
+        { "wrong way", "Proceeding against traffic in Lane (225° vs lane 45°, deviation 180°)" },
+        { "oblique", "Oblique crossing in Lane (95° vs lane 45°, deviation 50°)" },
+        { "separation", "Entered traffic separation zone Zone" },
+        { "speed", "Speed 15.5 kn exceeds 10.0 kn limit in Zone" },
+        { "draught and length", "Draught 11.2 m (limit 10.0 m) and length 225.0 m (limit 200.0 m) exceeded in Zone" },
+        { "draught", "Draught 11.2 m exceeds 10.0 m limit in Zone" },
+        { "length", "Length 225.0 m exceeds 200.0 m limit in Zone" },
+        { "prohibited", "Entered entry-prohibited area Zone" },
+        { "avoid", "Entered area to be avoided Zone" },
+        { "anchoring", "Anchored where prohibited in Zone" },
+        { "stopping", "Stopped or moored where prohibited in Zone" },
+        { "fishing", "Fishing where prohibited in Zone" },
+        { "restricted", "Entered restricted area Zone" },
+        { "restricted with summary", "Zone: Ask the harbour master" },
+        { "inside", "Operating inside Zone" },
+        { "closure", "Entered closure navigational warning NAVAREA I 101/26" },
+        { "warning", "Entered navigational warning NAVAREA I 102/26" },
+        { "warning with summary", "NAVAREA I 103/26: Live firing exercise" },
+    };
+
+    [Theory]
+    [MemberData(nameof(Sentences))]
+    public void An_alert_s_summary_is_the_same_English_in_every_language(string name, string expected)
+    {
+        var square = Square(50.0, 0.0, 50.1, 0.1);
+        ComplianceZone Zone(ComplianceZoneKind kind) => new("z", kind, [square]) { Name = "Zone" };
+        ComplianceZone Warning(string label, bool closure, string? summary = null) =>
+            new("z", ComplianceZoneKind.NavigationalWarning, [square]) { WarningLabel = label, IsClosureWarning = closure, Summary = summary };
+        var lane = new ComplianceZone("z", ComplianceZoneKind.TssLane, [square]) { Name = "Lane", Orientation = Angle.FromDegrees(45) };
+        ComplianceZone Limits(double? draught, double? length) => new("z", ComplianceZoneKind.RestrictedArea, [square])
+        {
+            Name = "Zone",
+            MaximumPermittedDraught = draught is { } d ? Depth.FromMetres(d) : null,
+            MaximumPermittedLength = length is { } l ? Length.FromMetres(l) : null,
+        };
+        ComplianceZone Restricted(int restriction, string? summary = null) =>
+            new("z", ComplianceZoneKind.RestrictedArea, [square]) { Name = "Zone", Restrictions = [restriction], Summary = summary };
+        var big = Vessel(draughtMetres: 11.2, lengthMetres: 225);
+        var (zone, vessel) = name switch
+        {
+            "wrong way" => (lane, Vessel(headingDegrees: 225)),
+            "oblique" => (lane, Vessel(headingDegrees: 95)),
+            "separation" => (Zone(ComplianceZoneKind.SeparationZone), Vessel()),
+            "speed" => (new ComplianceZone("z", ComplianceZoneKind.SpeedZone, [square]) { Name = "Zone", SpeedLimits = [new ComplianceSpeedLimit(Speed.FromKnots(10), "All vessels")] }, Vessel(sogKnots: 15.5)),
+            "draught and length" => (Limits(10, 200), big),
+            "draught" => (Limits(10, null), big),
+            "length" => (Limits(null, 200), big),
+            "prohibited" => (Restricted(7), Vessel()),
+            "avoid" => (Restricted(14), Vessel()),
+            "anchoring" => (Restricted(1), Vessel(isAnchored: true)),
+            "stopping" => (Restricted(25), Vessel(isStopped: true)),
+            "fishing" => (Restricted(3), Vessel(shipType: 30)),
+            "restricted" => (Restricted(8), Vessel()),
+            "restricted with summary" => (Restricted(8, "Ask the harbour master"), Vessel()),
+            "inside" => (Zone(ComplianceZoneKind.RestrictedArea), Vessel()),
+            "closure" => (Warning("NAVAREA I 101/26", true), Vessel()),
+            "warning" => (Warning("NAVAREA I 102/26", false), Vessel()),
+            _ => (Warning("NAVAREA I 103/26", false, "Live firing exercise"), Vessel()),
+        };
+        var options = InstantOptions with
+        {
+            EnabledRules = ComplianceOptions.DefaultEnabledRules | ComplianceRuleKind.EntryRestricted | ComplianceRuleKind.RestrictedArea,
+        };
+        var (culture, language) = (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture);
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("de-DE");
+            var violations = new ComplianceMonitor(new ComplianceZoneSet([zone]), options: options).Update(T0, [vessel]);
+
+            Assert.Contains(violations, v => v.Summary == expected);
+            Assert.All(violations, v => Assert.Equal(v.Summary, v.LocalizableSummary?.ToString()));
+        }
+        finally
+        {
+            (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture) = (culture, language);
+        }
     }
 }

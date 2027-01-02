@@ -487,8 +487,7 @@ public sealed class DatasetPipelineFactory : IDatasetProcessorFactory
     /// attribute (S-100 Part 10c Table 10c-6, mandatory). Such a file is unknown:
     /// it isn't assumed to be S-102 (#1092).
     /// </summary>
-    internal const string Hdf5NoProductSpecificationMessage =
-        "This HDF5 file doesn't say which S-100 product it is (no productSpecification attribute).";
+    internal static LocalizableText Hdf5NoProductSpecificationMessage { get; } = FileText.Of("Hdf5_NoProduct");
 
     /// <summary>
     /// Explains why <see cref="DetectProductSpec(string)"/> found no product for
@@ -513,7 +512,7 @@ public sealed class DatasetPipelineFactory : IDatasetProcessorFactory
     /// </list>
     /// </remarks>
     /// <param name="path">The dataset file.</param>
-    public static string? DescribeUnrecognizedDataset(string path) =>
+    public static LocalizableText? DescribeUnrecognizedDataset(string path) =>
         DescribeUnrecognizedDataset(path, ProductRegistry.Default);
 
     /// <summary>
@@ -523,7 +522,7 @@ public sealed class DatasetPipelineFactory : IDatasetProcessorFactory
     /// </summary>
     /// <param name="path">The dataset file.</param>
     /// <param name="registry">The products that can be detected.</param>
-    public static string? DescribeUnrecognizedDataset(string path, ProductRegistry registry)
+    public static LocalizableText? DescribeUnrecognizedDataset(string path, ProductRegistry registry)
     {
         ArgumentNullException.ThrowIfNull(path);
         ArgumentNullException.ThrowIfNull(registry);
@@ -540,7 +539,7 @@ public sealed class DatasetPipelineFactory : IDatasetProcessorFactory
     /// <param name="source">The asset source (folder or ZIP) hosting the dataset.</param>
     /// <param name="relativePath">Path to the dataset, relative to <paramref name="source"/>.</param>
     /// <returns>Why it isn't recognised, or <see langword="null"/> when there's nothing to add.</returns>
-    public static string? DescribeUnrecognizedDataset(IAssetSource source, string relativePath)
+    public static LocalizableText? DescribeUnrecognizedDataset(IAssetSource source, string relativePath)
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentException.ThrowIfNullOrEmpty(relativePath);
@@ -559,7 +558,7 @@ public sealed class DatasetPipelineFactory : IDatasetProcessorFactory
         return DescribeUnrecognized(header, () => AssetSourceHelpers.OpenSeekable(source, relativePath), ProductRegistry.Default);
     }
 
-    private static string? DescribeUnrecognized(DatasetHeader header, Func<Stream> open, ProductRegistry registry)
+    private static LocalizableText? DescribeUnrecognized(DatasetHeader header, Func<Stream> open, ProductRegistry registry)
     {
         if (EncodingOf(header, acceptXmlExtension: false) != DatasetEncoding.Hdf5)
             return null;
@@ -585,19 +584,15 @@ public sealed class DatasetPipelineFactory : IDatasetProcessorFactory
 
             return string.IsNullOrWhiteSpace(productSpecification)
                 ? Hdf5NoProductSpecificationMessage
-                : string.Create(
-                    CultureInfo.InvariantCulture,
-                    $"This HDF5 file declares productSpecification '{productSpecification.Trim()}', which isn't a supported product.");
+                : FileText.Of("Hdf5_UnsupportedProduct", productSpecification.Trim());
         }
         catch
         {
             // Not readable as HDF5. An S-100 Part 15 encrypted dataset is
             // ciphertext from its first byte, so it has no HDF5 signature.
             return header.IsHdf5
-                ? "This HDF5 file can't be read; it may be damaged or truncated."
-                : string.Create(
-                    CultureInfo.InvariantCulture,
-                    $"This file is named {header.Extension} but isn't readable as HDF5. It may be encrypted (S-100 Part 15), which opens only from its exchange set with a permit, or it isn't HDF5.");
+                ? FileText.Of("Hdf5_Damaged")
+                : FileText.Of("Hdf5_NotHdf5", header.Extension ?? string.Empty);
         }
     }
 

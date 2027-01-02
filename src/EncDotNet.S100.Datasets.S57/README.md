@@ -129,6 +129,8 @@ S-57 cells come as a base cell (`.000`) and update files (`.001`, `.002`, …).
   a re-issue already holds, and reports an edition 0 update as cancelling the
   cell. `S57Dataset.UpdateReport` says what was applied, and its `Updates`
   list gives each update's `S57UpdateOutcome` and reason, in the order passed.
+  The reason is in English. A message's `Text` is a `LocalizableText`, which a
+  host can show in another language.
 - In an exchange set, `S57DatasetProcessor` applies each base cell's updates
   from the same set the same way before translation, and exposes the report
   as `UpdateReport`.

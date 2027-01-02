@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using EncDotNet.S100.Collections.Library;
+using EncDotNet.S100.Core;
 
 namespace EncDotNet.S100.Collections.Manifests;
 
@@ -110,22 +112,22 @@ public static partial class CollectionManifest
         {
             var path = string.IsNullOrEmpty(ex.Path) || ex.Path == "$" ? null : ex.Path.TrimStart('$', '.');
             throw new CollectionManifestException(
-                [new CollectionManifestProblem(ex.LineNumber + 1, path, SyntaxMessage(ex))], ex);
+                [new CollectionManifestProblem(ex.LineNumber + 1, path, LocalizableText.Literal(SyntaxMessage(ex)))], ex);
         }
 
         var lines = LineMap.Build(bytes);
-        CollectionManifestProblem Problem(string path, string message) => new(lines.Find(path), path, message);
+        CollectionManifestProblem Problem(string path, LocalizableText message) => new(lines.Find(path), path, message);
 
         if (raw is null)
-            throw new CollectionManifestException([new CollectionManifestProblem(null, null, "The manifest is empty.")]);
+            throw new CollectionManifestException([new CollectionManifestProblem(null, null, LibraryText.Of("Manifest_ProblemEmpty"))]);
         if (raw.Format != FormatName)
-            throw new CollectionManifestException([Problem("format", $"expected '{FormatName}', found '{raw.Format}'.")]);
+            throw new CollectionManifestException([Problem("format", LibraryText.Of("Manifest_ProblemFormat", FormatName, raw.Format ?? string.Empty))]);
         if (raw.Version is not { } version)
-            throw new CollectionManifestException([Problem("version", "required.")]);
+            throw new CollectionManifestException([Problem("version", LibraryText.Of("Manifest_ProblemRequired"))]);
         if (version > CurrentVersion)
             throw new NotSupportedException($"Manifest version {version} is newer than supported version {CurrentVersion}.");
         if (raw.Groups is not { Count: > 0 })
-            throw new CollectionManifestException([Problem("groups", "at least one group is required.")]);
+            throw new CollectionManifestException([Problem("groups", LibraryText.Of("Manifest_ProblemNoGroups"))]);
 
         var problems = new List<CollectionManifestProblem>();
         var groups = new List<CollectionManifestGroup>(raw.Groups.Count);
@@ -135,31 +137,31 @@ public static partial class CollectionManifest
             var at = string.Create(CultureInfo.InvariantCulture, $"groups[{i}]");
             if (raw.Groups[i] is not { } g)
             {
-                problems.Add(Problem(at, "a group object is required."));
+                problems.Add(Problem(at, LibraryText.Of("Manifest_ProblemNoGroup")));
                 continue;
             }
 
             var valid = true;
             if (string.IsNullOrWhiteSpace(g.Id))
             {
-                problems.Add(Problem(at, "'id' is required."));
+                problems.Add(Problem(at, LibraryText.Of("Manifest_ProblemNoId")));
                 valid = false;
             }
             else if (!IdPattern().IsMatch(g.Id))
             {
-                problems.Add(Problem(at + ".id", $"'{g.Id}' may only contain letters, digits, '.', '_' and '-'."));
+                problems.Add(Problem(at + ".id", LibraryText.Of("Manifest_ProblemId", g.Id)));
                 valid = false;
             }
             else if (!seen.TryAdd(g.Id, i))
             {
-                problems.Add(Problem(at + ".id", $"duplicate '{g.Id}' (also groups[{seen[g.Id]}])."));
+                problems.Add(Problem(at + ".id", LibraryText.Of("Manifest_ProblemDuplicateId", g.Id, seen[g.Id])));
                 valid = false;
             }
 
             var paths = (g.Paths ?? []).OfType<string>().Where(p => !string.IsNullOrWhiteSpace(p)).ToArray();
             if (paths.Length == 0)
             {
-                problems.Add(Problem(g.Paths is null ? at : at + ".paths", "'paths' is required and must list at least one path."));
+                problems.Add(Problem(g.Paths is null ? at : at + ".paths", LibraryText.Of("Manifest_ProblemNoPaths")));
                 valid = false;
             }
 
@@ -314,10 +316,13 @@ public static partial class CollectionManifest
 /// <param name="Line">The 1-based line it is on, when known.</param>
 /// <param name="Path">Where in the document it is (e.g. <c>groups[5].id</c>), when known.</param>
 /// <param name="Message">What is wrong.</param>
-public sealed record CollectionManifestProblem(long? Line, string? Path, string Message)
+public sealed record CollectionManifestProblem(long? Line, string? Path, LocalizableText Message)
 {
     /// <inheritdoc/>
-    public override string ToString() => Path is null ? Message : $"{Path}: {Message}";
+    public override string ToString() => ToText().ToString();
+
+    /// <summary>The place and what is wrong, as one text.</summary>
+    internal LocalizableText ToText() => Path is null ? Message : LocalizableText.Join(": ", [Path, Message]);
 }
 
 /// <summary>A manifest could not be read; <see cref="Problems"/> lists every problem found.</summary>

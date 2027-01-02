@@ -50,7 +50,7 @@ public sealed class S57UpdateApplicatorTests
         Assert.Equal(0, report.AppliedThroughUpdateNumber);
         var refusal = Assert.Single(report.Messages);
         Assert.Equal(S57UpdateSeverity.Error, refusal.Severity);
-        Assert.Contains(reason, refusal.Text, StringComparison.Ordinal);
+        Assert.Contains(reason, refusal.Text.ToString(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -91,7 +91,7 @@ public sealed class S57UpdateApplicatorTests
         Assert.Same(cell, result);
         var refusal = Assert.Single(report.Messages);
         Assert.Equal((S57UpdateSeverity.Error, 1), (refusal.Severity, refusal.UpdateNumber));
-        Assert.Contains("doesn't follow on", refusal.Text, StringComparison.Ordinal);
+        Assert.Contains("doesn't follow on", refusal.Text.ToString(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -101,7 +101,7 @@ public sealed class S57UpdateApplicatorTests
 
         S57UpdateApplicator.Apply(cell, [Cell(1, 1, Feature(9, 2, S57UpdateInstruction.Delete))], out var report);
 
-        Assert.Contains("isn't there", Assert.Single(report.Messages).Text, StringComparison.Ordinal);
+        Assert.Contains("isn't there", Assert.Single(report.Messages).Text.ToString(), StringComparison.Ordinal);
     }
 
     [Fact]

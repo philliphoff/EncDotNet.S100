@@ -1,5 +1,6 @@
 using System.Globalization;
 using EncDotNet.S100.Collections;
+using EncDotNet.S100.Collections.Library;
 using EncDotNet.S100.Collections.Weather;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.TropicalCyclones;
@@ -93,7 +94,7 @@ internal static class StormItemText
         if (validTo is { } end)
             parts.Add(string.Format(c, Strings.Library_StormForecastToFormat, format(end)));
         else if (item.Properties.GetValueOrDefault(WeatherFeedIndexer.BasinProperty) is { Length: > 0 } basin)
-            parts.Add(basin);
+            parts.Add(LibraryTextFormat.PropertyValue(WeatherFeedIndexer.BasinProperty, basin));
         if (IntensityOf(item) is { } wind)
             parts.Add(string.Format(c, Strings.Library_StormIntensityFormat, wind));
         return string.Join(" · ", parts);

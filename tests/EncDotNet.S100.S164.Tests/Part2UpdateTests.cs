@@ -78,7 +78,7 @@ public sealed class Part2UpdateTests
 
         Assert.Same(cell, result);
         Assert.Equal(0, report.AppliedThroughUpdateNumber);
-        Assert.Contains(report.Messages, m => m.Severity == S101UpdateSeverity.Error && m.Text.Contains("Load edition 4"));
+        Assert.Contains(report.Messages, m => m.Severity == S101UpdateSeverity.Error && m.Text.ToString().Contains("Load edition 4"));
     }
 
     [Fact]
@@ -93,7 +93,7 @@ public sealed class Part2UpdateTests
 
         Assert.Same(cell, result);
         Assert.Equal(0, report.AppliedThroughUpdateNumber);
-        Assert.Contains(report.Messages, m => m.Severity == S101UpdateSeverity.Error && m.Text.Contains("older edition"));
+        Assert.Contains(report.Messages, m => m.Severity == S101UpdateSeverity.Error && m.Text.ToString().Contains("older edition"));
     }
 
     [Fact]

@@ -1,4 +1,4 @@
-using System.Globalization;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Quantities;
 
 namespace EncDotNet.S100.Tracking.Watch;
@@ -745,13 +745,8 @@ public sealed class ComplianceMonitor
                     ObservedCourse = actual,
                     ExpectedOrientation = expected,
                     CourseDeviation = Angle.FromDegrees(deviationDeg),
-                    Summary = string.Format(
-                        CultureInfo.InvariantCulture,
-                        "Proceeding against traffic in {0} ({1:0}° vs lane {2:0}°, deviation {3:0}°)",
-                        zoneLabel,
-                        actual.TotalDegrees,
-                        expected.TotalDegrees,
-                        deviationDeg),
+                    Summary = TrackingText.Of(
+                        "Compliance_TssWrongWay", zoneLabel, actual.TotalDegrees, expected.TotalDegrees, deviationDeg),
                 };
             }
 
@@ -769,13 +764,8 @@ public sealed class ComplianceMonitor
                 ObservedCourse = actual,
                 ExpectedOrientation = expected,
                 CourseDeviation = Angle.FromDegrees(deviationDeg),
-                Summary = string.Format(
-                    CultureInfo.InvariantCulture,
-                    "Oblique crossing in {0} ({1:0}° vs lane {2:0}°, deviation {3:0}°)",
-                    zoneLabel,
-                    actual.TotalDegrees,
-                    expected.TotalDegrees,
-                    deviationDeg),
+                Summary = TrackingText.Of(
+                    "Compliance_TssObliqueCrossing", zoneLabel, actual.TotalDegrees, expected.TotalDegrees, deviationDeg),
             };
         }
     }
@@ -807,7 +797,7 @@ public sealed class ComplianceMonitor
             Zone = zone,
             Rule = ComplianceRuleKind.SeparationZoneIncursion,
             Severity = ComplianceSeverity.Warning,
-            Summary = $"Entered traffic separation zone {ZoneLabel(zone)}",
+            Summary = TrackingText.Of("Compliance_SeparationZone", ZoneLabel(zone)),
         };
     }
 
@@ -842,12 +832,7 @@ public sealed class ComplianceMonitor
             Severity = ComplianceSeverity.Warning,
             ObservedSpeed = sog,
             SpeedLimit = maxSpeed,
-            Summary = string.Format(
-                CultureInfo.InvariantCulture,
-                "Speed {0:0.0} kn exceeds {1:0.0} kn limit in {2}",
-                sog.TotalKnots,
-                maxSpeed.TotalKnots,
-                ZoneLabel(zone)),
+            Summary = TrackingText.Of("Compliance_SpeedLimit", sog.TotalKnots, maxSpeed.TotalKnots, ZoneLabel(zone)),
         };
     }
 
@@ -958,14 +943,13 @@ public sealed class ComplianceMonitor
         }
 
         var zoneLabel = ZoneLabel(zone);
-        string summary;
+        LocalizableText summary;
         if (draughtExceeded && lengthExceeded
             && vessel.Draught is { } dObs && zone.MaximumPermittedDraught is { } dMax
             && vessel.Length is { } lObs && zone.MaximumPermittedLength is { } lMax)
         {
-            summary = string.Format(
-                CultureInfo.InvariantCulture,
-                "Draught {0:0.0} m (limit {1:0.0} m) and length {2:0.0} m (limit {3:0.0} m) exceeded in {4}",
+            summary = TrackingText.Of(
+                "Compliance_DraughtAndLength",
                 dObs.TotalMetres,
                 dMax.TotalMetres,
                 lObs.TotalMetres,
@@ -975,25 +959,15 @@ public sealed class ComplianceMonitor
         else if (draughtExceeded
             && vessel.Draught is { } dOnly && zone.MaximumPermittedDraught is { } dOnlyMax)
         {
-            summary = string.Format(
-                CultureInfo.InvariantCulture,
-                "Draught {0:0.0} m exceeds {1:0.0} m limit in {2}",
-                dOnly.TotalMetres,
-                dOnlyMax.TotalMetres,
-                zoneLabel);
+            summary = TrackingText.Of("Compliance_Draught", dOnly.TotalMetres, dOnlyMax.TotalMetres, zoneLabel);
         }
         else if (vessel.Length is { } lOnly && zone.MaximumPermittedLength is { } lOnlyMax)
         {
-            summary = string.Format(
-                CultureInfo.InvariantCulture,
-                "Length {0:0.0} m exceeds {1:0.0} m limit in {2}",
-                lOnly.TotalMetres,
-                lOnlyMax.TotalMetres,
-                zoneLabel);
+            summary = TrackingText.Of("Compliance_Length", lOnly.TotalMetres, lOnlyMax.TotalMetres, zoneLabel);
         }
         else
         {
-            summary = $"Vessel dimensions exceed limit in {zoneLabel}";
+            summary = TrackingText.Of("Compliance_Dimensions", zoneLabel);
         }
 
         var key = new ComplianceViolationKey(vessel.Id, zone.Id, ComplianceRuleKind.DimensionLimit);
@@ -1063,8 +1037,8 @@ public sealed class ComplianceMonitor
                 Rule = ComplianceRuleKind.EntryProhibited,
                 Severity = ComplianceSeverity.Warning,
                 Summary = hasEntryProhibited
-                    ? $"Entered entry-prohibited area {zoneLabel}"
-                    : $"Entered area to be avoided {zoneLabel}",
+                    ? TrackingText.Of("Compliance_EntryProhibited", zoneLabel)
+                    : TrackingText.Of("Compliance_AreaToBeAvoided", zoneLabel),
             };
         }
 
@@ -1085,8 +1059,8 @@ public sealed class ComplianceMonitor
                     Rule = ComplianceRuleKind.AnchoringOrStoppingProhibited,
                     Severity = ComplianceSeverity.Warning,
                     Summary = anchored
-                        ? $"Anchored where prohibited in {zoneLabel}"
-                        : $"Stopped or moored where prohibited in {zoneLabel}",
+                        ? TrackingText.Of("Compliance_AnchoringProhibited", zoneLabel)
+                        : TrackingText.Of("Compliance_StoppingProhibited", zoneLabel),
                 };
             }
         }
@@ -1101,7 +1075,7 @@ public sealed class ComplianceMonitor
                 Zone = zone,
                 Rule = ComplianceRuleKind.FishingProhibited,
                 Severity = ComplianceSeverity.Warning,
-                Summary = $"Fishing where prohibited in {zoneLabel}",
+                Summary = TrackingText.Of("Compliance_FishingProhibited", zoneLabel),
             };
         }
 
@@ -1114,8 +1088,8 @@ public sealed class ComplianceMonitor
                 Rule = ComplianceRuleKind.EntryRestricted,
                 Severity = ComplianceSeverity.Caution,
                 Summary = string.IsNullOrWhiteSpace(zone.Summary)
-                    ? $"Entered restricted area {zoneLabel}"
-                    : $"{zoneLabel}: {zone.Summary}",
+                    ? TrackingText.Of("Compliance_EntryRestricted", zoneLabel)
+                    : LocalizableText.Join(": ", [zoneLabel, zone.Summary]),
             };
         }
 
@@ -1134,8 +1108,8 @@ public sealed class ComplianceMonitor
                 Rule = ComplianceRuleKind.RestrictedArea,
                 Severity = ComplianceSeverity.Caution,
                 Summary = string.IsNullOrWhiteSpace(zone.Summary)
-                    ? $"Operating inside {zoneLabel}"
-                    : $"{zoneLabel}: {zone.Summary}",
+                    ? TrackingText.Of("Compliance_InsideArea", zoneLabel)
+                    : LocalizableText.Join(": ", [zoneLabel, zone.Summary]),
             };
         }
     }
@@ -1163,10 +1137,10 @@ public sealed class ComplianceMonitor
         var label = zone.WarningLabel ?? ZoneLabel(zone);
         var severity = isClosure ? ComplianceSeverity.Warning : ComplianceSeverity.Caution;
         var summary = !string.IsNullOrWhiteSpace(zone.Summary)
-            ? $"{label}: {zone.Summary}"
+            ? LocalizableText.Join(": ", [label, zone.Summary])
             : isClosure
-                ? $"Entered closure navigational warning {label}"
-                : $"Entered navigational warning {label}";
+                ? TrackingText.Of("Compliance_ClosureWarning", label)
+                : TrackingText.Of("Compliance_NavigationalWarning", label);
 
         var key = new ComplianceViolationKey(vessel.Id, zone.Id, ComplianceRuleKind.NavigationalWarning);
         candidates[key] = new CandidateViolation
@@ -1355,7 +1329,7 @@ public sealed class ComplianceMonitor
 
         public Length? MaximumPermittedLength { get; init; }
 
-        public string? Summary { get; init; }
+        public LocalizableText? Summary { get; init; }
     }
 
     private sealed class ViolationEntry(
@@ -1431,7 +1405,8 @@ public sealed class ComplianceMonitor
                 MaximumPermittedDraught = _candidate.MaximumPermittedDraught,
                 ObservedLength = _candidate.ObservedLength,
                 MaximumPermittedLength = _candidate.MaximumPermittedLength,
-                Summary = _candidate.Summary,
+                Summary = _candidate.Summary?.ToString(),
+                LocalizableSummary = _candidate.Summary,
                 Location = _location,
                 FleetIds = _vessel.FleetIds,
             };

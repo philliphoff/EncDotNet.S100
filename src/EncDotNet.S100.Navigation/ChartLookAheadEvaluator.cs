@@ -1,4 +1,5 @@
 using System.Globalization;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Geodesy;
 using EncDotNet.S100.Pipelines;
@@ -392,6 +393,8 @@ public sealed class ChartLookAheadEvaluator
             var severity = timeToReach <= CriticalLookAheadThreshold
                 ? LiveUkcSeverity.Critical
                 : LiveUkcSeverity.Warning;
+            var summary = NavigationText.Of(
+                "LookAhead_UkcBreach", clearance.TotalMetres, requiredUkc.TotalMetres, along, FormatTime(timeToReach));
             candidates.Add(new LiveUkcFinding
             {
                 Kind = LiveUkcFindingKind.LookAheadUkcBreach,
@@ -409,17 +412,14 @@ public sealed class ChartLookAheadEvaluator
                 FeatureId = sample.ChartedDepth?.Reference,
                 FeatureType = sample.ChartedDepth?.Kind.ToString(),
                 DatasetId = sample.ChartedDepth?.DatasetId,
-                Summary = string.Format(
-                    CultureInfo.InvariantCulture,
-                    "Look-ahead UKC {0:0.0} m (req {1:0.0} m) at {2:0} m ({3})",
-                    clearance.TotalMetres,
-                    requiredUkc.TotalMetres,
-                    along,
-                    FormatTime(timeToReach)),
+                Summary = summary.ToString(),
+                LocalizableSummary = summary,
             });
         }
         else
         {
+            var summary = NavigationText.Of(
+                "LookAhead_UkcTight", clearance.TotalMetres, requiredUkc.TotalMetres, along, FormatTime(timeToReach));
             candidates.Add(new LiveUkcFinding
             {
                 Kind = LiveUkcFindingKind.LookAheadUkcTight,
@@ -437,13 +437,8 @@ public sealed class ChartLookAheadEvaluator
                 FeatureId = sample.ChartedDepth?.Reference,
                 FeatureType = sample.ChartedDepth?.Kind.ToString(),
                 DatasetId = sample.ChartedDepth?.DatasetId,
-                Summary = string.Format(
-                    CultureInfo.InvariantCulture,
-                    "Tight look-ahead UKC {0:0.0} m (req {1:0.0} m) at {2:0} m ({3})",
-                    clearance.TotalMetres,
-                    requiredUkc.TotalMetres,
-                    along,
-                    FormatTime(timeToReach)),
+                Summary = summary.ToString(),
+                LocalizableSummary = summary,
             });
         }
     }
@@ -487,12 +482,7 @@ public sealed class ChartLookAheadEvaluator
                     if (TryFindCorridorHit(feature, corridor, bounds, centerline, cells, out var landPos, out var landAlong))
                     {
                         var ttr = TimeSpan.FromSeconds(landAlong / speedMps);
-                        var label = feature.Kind switch
-                        {
-                            RouteChartFeatureKind.Coastline => "Coastline",
-                            RouteChartFeatureKind.DryingArea => "Drying ground",
-                            _ => "Land",
-                        };
+                        var timeText = FormatTime(ttr);
                         candidates.Add(BuildFeatureFinding(
                             LiveUkcFindingKind.LookAheadLand,
                             LiveUkcSeverity.Critical,
@@ -506,12 +496,12 @@ public sealed class ChartLookAheadEvaluator
                             requiredUkc: null,
                             LiveUkcBasis.ChartedOnly,
                             feature,
-                            string.Format(
-                                CultureInfo.InvariantCulture,
-                                "{0} ahead at {1:0} m ({2})",
-                                label,
-                                landAlong,
-                                FormatTime(ttr))));
+                            feature.Kind switch
+                            {
+                                RouteChartFeatureKind.Coastline => NavigationText.Of("LookAhead_Coastline", landAlong, timeText),
+                                RouteChartFeatureKind.DryingArea => NavigationText.Of("LookAhead_DryingGround", landAlong, timeText),
+                                _ => NavigationText.Of("LookAhead_Land", landAlong, timeText),
+                            }));
                     }
 
                     break;
@@ -609,13 +599,7 @@ public sealed class ChartLookAheadEvaluator
                 requiredUkc: null,
                 LiveUkcBasis.ChartedOnly,
                 feature,
-                string.Format(
-                    CultureInfo.InvariantCulture,
-                    "Safety contour ({0:0.0} m) ahead: {1:0.0} m at {2:0} m ({3})",
-                    sc.TotalMetres,
-                    areaDepth,
-                    hitAlong,
-                    FormatTime(ttr))));
+                NavigationText.Of("LookAhead_SafetyContour", sc.TotalMetres, areaDepth, hitAlong, FormatTime(ttr))));
         }
 
         // Check whether this S-101 area causes a UKC breach unless S-102 bathymetry supersedes it.
@@ -646,9 +630,8 @@ public sealed class ChartLookAheadEvaluator
                 requiredUkc: requiredUkc,
                 resolved.Basis,
                 feature,
-                string.Format(
-                    CultureInfo.InvariantCulture,
-                    "Look-ahead UKC {0:0.0} m (req {1:0.0} m) over {2} at {3:0} m ({4})",
+                NavigationText.Of(
+                    "LookAhead_UkcBreachOver",
                     clearanceMeters,
                     requiredUkc.TotalMetres,
                     feature.FeatureType,
@@ -717,9 +700,7 @@ public sealed class ChartLookAheadEvaluator
         }
 
         var ttr = TimeSpan.FromSeconds(hitAlong / speedMps);
-        var depthText = waterDepth is { } wd
-            ? string.Format(CultureInfo.InvariantCulture, " ({0:0.0} m)", wd.TotalMetres)
-            : isDryingOrAwash ? " (drying/awash)" : " (unknown depth)";
+        var timeText = FormatTime(ttr);
         candidates.Add(BuildFeatureFinding(
             LiveUkcFindingKind.LookAheadHazard,
             severity,
@@ -733,13 +714,11 @@ public sealed class ChartLookAheadEvaluator
             requiredUkc,
             LiveUkcBasis.ChartedOnly,
             feature,
-            string.Format(
-                CultureInfo.InvariantCulture,
-                "{0}{1} ahead at {2:0} m ({3})",
-                feature.FeatureType,
-                depthText,
-                hitAlong,
-                FormatTime(ttr))));
+            waterDepth is { } wd
+                ? NavigationText.Of("LookAhead_Hazard", feature.FeatureType, wd.TotalMetres, hitAlong, timeText)
+                : isDryingOrAwash
+                    ? NavigationText.Of("LookAhead_HazardAwash", feature.FeatureType, hitAlong, timeText)
+                    : NavigationText.Of("LookAhead_HazardUnknownDepth", feature.FeatureType, hitAlong, timeText)));
     }
 
     private static LiveUkcFinding BuildUnderHullFinding(
@@ -748,7 +727,13 @@ public sealed class ChartLookAheadEvaluator
         GeoPosition position,
         LiveUkcSample sample,
         Length clearance,
-        Depth requiredUkc) => new()
+        Depth requiredUkc)
+    {
+        var summary = NavigationText.Of(
+            kind == LiveUkcFindingKind.UnderHullUkcBreach ? "UnderHull_UkcBreach" : "UnderHull_UkcTight",
+            clearance.TotalMetres,
+            requiredUkc.TotalMetres);
+        return new()
         {
             Kind = kind,
             Severity = severity,
@@ -765,18 +750,10 @@ public sealed class ChartLookAheadEvaluator
             FeatureId = sample.ChartedDepth?.Reference,
             FeatureType = sample.ChartedDepth?.Kind.ToString(),
             DatasetId = sample.ChartedDepth?.DatasetId,
-            Summary = kind == LiveUkcFindingKind.UnderHullUkcBreach
-                ? string.Format(
-                    CultureInfo.InvariantCulture,
-                    "Under-hull UKC breach: {0:0.0} m (req {1:0.0} m)",
-                    clearance.TotalMetres,
-                    requiredUkc.TotalMetres)
-                : string.Format(
-                    CultureInfo.InvariantCulture,
-                    "Under-hull UKC tight: {0:0.0} m (req {1:0.0} m)",
-                    clearance.TotalMetres,
-                    requiredUkc.TotalMetres),
+            Summary = summary.ToString(),
+            LocalizableSummary = summary,
         };
+    }
 
     private static LiveUkcFinding BuildFeatureFinding(
         LiveUkcFindingKind kind,
@@ -791,7 +768,7 @@ public sealed class ChartLookAheadEvaluator
         Depth? requiredUkc,
         LiveUkcBasis basis,
         RouteChartFeature feature,
-        string summary) => new()
+        LocalizableText summary) => new()
         {
             Kind = kind,
             Severity = severity,
@@ -808,7 +785,8 @@ public sealed class ChartLookAheadEvaluator
             FeatureId = feature.FeatureId,
             FeatureType = feature.FeatureType,
             DatasetId = feature.Cell.DatasetId,
-            Summary = summary,
+            Summary = summary.ToString(),
+            LocalizableSummary = summary,
         };
 
     private static bool TryFindCorridorHit(

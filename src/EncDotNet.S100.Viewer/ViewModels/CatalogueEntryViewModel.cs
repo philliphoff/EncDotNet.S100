@@ -154,7 +154,7 @@ internal sealed class CatalogueEntryViewModel : ViewModelBase
                     _ => Strings.Library_Reachability_UntrustedServerExplanation,
                 },
                 SecomReachability.Unreachable => _reachability.Detail is { Length: > 0 } detail
-                    ? string.Format(CultureInfo.CurrentCulture, Strings.Library_Reachability_UnreachableExplanationFormat, detail)
+                    ? string.Format(CultureInfo.CurrentCulture, Strings.Library_Reachability_UnreachableExplanationFormat, LibraryText.FromEnglish("SecomProblem_", detail))
                     : null,
                 _ => null,
             };

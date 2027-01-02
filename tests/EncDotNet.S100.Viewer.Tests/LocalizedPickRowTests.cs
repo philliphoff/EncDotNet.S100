@@ -10,6 +10,7 @@ using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.TestSupport;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services;
+using EncDotNet.S100.Viewer.Services.CrossSections;
 using EncDotNet.S100.Viewer.Services.Depth;
 using EncDotNet.S100.Viewer.Tests.Headless;
 using EncDotNet.S100.Viewer.ViewModels;
@@ -104,6 +105,24 @@ public sealed partial class LocalizedPickRowTests : IDisposable
     }
 
     [Fact]
+    public void A_danger_in_a_cross_section_and_an_unopened_file_s_reason_are_in_the_app_s_language()
+    {
+        var path = Path.Combine(_dir, "encrypted.h5");
+        File.WriteAllBytes(path, [.. Enumerable.Range(0, 4096).Select(i => (byte)(i * 37 + 11))]);
+        var reason = DatasetPipelineFactory.DescribeUnrecognizedDataset(path)!;
+        string[] dangers = ["Wreck", "Obstruction", "UnderwaterAwashRock"];
+
+        Strings.Culture = CultureInfo.GetCultureInfo("en");
+        Assert.Equal(["Wreck", "Obstruction", "Underwater awash rock"], dangers.Select(CrossSectionText.DangerName));
+        Assert.Contains(reason.ToString(), UnrecognizedFileMessage.For(path), StringComparison.Ordinal);
+
+        Strings.Culture = CultureInfo.GetCultureInfo("qps-ploc");
+        Assert.All(dangers, d => Assert.StartsWith("[", CrossSectionText.DangerName(d), StringComparison.Ordinal));
+        Assert.Contains(LocalizedText.Of(reason), UnrecognizedFileMessage.For(path), StringComparison.Ordinal);
+        Assert.DoesNotContain(reason.ToString(), UnrecognizedFileMessage.For(path), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_clearance_reason_keeps_its_translation()
     {
         Strings.Culture = CultureInfo.GetCultureInfo("de");
@@ -118,6 +137,10 @@ public sealed partial class LocalizedPickRowTests : IDisposable
     [InlineData("EncDotNet.S100.DynamicSources.Ndbc", "PickText")]
     [InlineData("EncDotNet.S100.DynamicSources.Nmea", "PickText")]
     [InlineData("EncDotNet.S100.Navigation", "NavigationText")]
+    [InlineData("EncDotNet.S100.Tracking", "TrackingText")]
+    [InlineData("EncDotNet.S100.Datasets.S57", "S57Text")]
+    [InlineData("EncDotNet.S100.Datasets.S101", "S101Text")]
+    [InlineData("EncDotNet.S100.Datasets.Pipelines", "FileText")]
     [InlineData("EncDotNet.S100.Datasets.Pipelines", "LegendText")]
     [InlineData("EncDotNet.S100.Datasets.Pipelines", "ConditionText")]
     [InlineData("EncDotNet.S100.Datasets.S102", "S102Text")]
@@ -142,7 +165,7 @@ public sealed partial class LocalizedPickRowTests : IDisposable
         Assert.DoesNotContain(UsedKey().Matches(code).Where(m => m.Groups[1].Value == file).Select(m => m.Groups[2].Value), k => !keys.Contains(k));
     }
 
-    [GeneratedRegex("""(CoreText|PickText|LegendText|NavigationText|S102Text|S104Text|S111Text|WeatherText)\.Of\(\s*"(\w+)"(?! \+)""")]
+    [GeneratedRegex("""(CoreText|PickText|LegendText|NavigationText|TrackingText|S57Text|S101Text|FileText|S102Text|S104Text|S111Text|WeatherText)\.Of\(\s*"(\w+)"(?! \+)""")]
     private static partial Regex UsedKey();
 
     // Checked against the catalogues by RouteFindingTextTests.

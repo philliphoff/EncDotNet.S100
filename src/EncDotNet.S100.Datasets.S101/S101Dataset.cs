@@ -91,10 +91,10 @@ public sealed class S101Dataset
             }
             catch (Exception ex)
             {
-                var text = $"Failed to read update '{System.IO.Path.GetFileName(path)}': {ex.Message}.";
                 var number = UpdateNumberFromExtension(path);
-                readMessages.Add(new S101UpdateMessage(S101UpdateSeverity.Error, text, number));
-                results[i] = new S101UpdateResult(number, null, S101UpdateOutcome.Unreadable, text, path);
+                var message = S101UpdateMessage.Unreadable(System.IO.Path.GetFileName(path), ex.Message, number);
+                readMessages.Add(message);
+                results[i] = new S101UpdateResult(number, null, S101UpdateOutcome.Unreadable, message.Text.ToString(), path);
             }
         }
 

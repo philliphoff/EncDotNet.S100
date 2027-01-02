@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using EncDotNet.S100.Collections.Library;
 using EncDotNet.S100.Collections.Manifests;
 
 namespace EncDotNet.S100.Collections.Tests;
@@ -103,10 +104,13 @@ public class CollectionManifestTests
 
         Assert.Equal(
             [
-                new CollectionManifestProblem(7, "groups[1].paths", "'paths' is required and must list at least one path."),
-                new CollectionManifestProblem(9, "groups[2].id", "duplicate 'au' (also groups[0])."),
+                new CollectionManifestProblem(7, "groups[1].paths", LibraryText.Of("Manifest_ProblemNoPaths")),
+                new CollectionManifestProblem(9, "groups[2].id", LibraryText.Of("Manifest_ProblemDuplicateId", "au", 0)),
             ],
             ex.Problems);
+        Assert.Equal(
+            ["groups[1].paths: 'paths' is required and must list at least one path.", "groups[2].id: duplicate 'au' (also groups[0])."],
+            ex.Problems.Select(x => x.ToString()));
     }
 
     [Fact]

@@ -110,7 +110,7 @@ public sealed class WeatherScope : LibraryCatalogueScope
         if (_service.IsGrib)
         {
             groups.Add(new LibraryChoiceGroup(LibraryText.Get("Weather_ParametersTitle"),
-                [.. _service.Parameters.Select(p => new LibraryChoice(p.IndexMatch, KnownSourceText.Of(p.Name), $"{p.Id} · {p.Level}") { IsSelected = p.Default })])
+                [.. _service.Parameters.Select(p => new LibraryChoice(p.IndexMatch, KnownSourceText.Of(p.Name), $"{p.Id} · {KnownSourceText.Of(p.Level)}") { IsSelected = p.Default })])
             {
                 Key = ParametersKey,
             });
