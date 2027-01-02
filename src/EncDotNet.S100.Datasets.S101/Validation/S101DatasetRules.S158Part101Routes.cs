@@ -1,4 +1,3 @@
-using System.Globalization;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Geodesy;
 using EncDotNet.S100.Validation;
@@ -43,7 +42,7 @@ public static partial class S101DatasetRules
                     if (Orientation(track) is not { } trackOrientation || !Coincident(index, line, lineGeometry, track, trackGeometry)) continue;
                     if (Math.Min(AngleBetween(lineOrientation, trackOrientation), AngleBetween(lineOrientation + 180, trackOrientation)) <= OrientationSlack) continue;
                     findings.Add(rule.Finding(view, line,
-                        $"{Describe(line)} has orientation {Degrees(lineOrientation)}, neither the {Degrees(trackOrientation)} of {Describe(track)} it shares geometry with nor its reciprocal."));
+                        $"{Describe(line)} has orientation {lineOrientation:0.#}°, neither the {trackOrientation:0.#}° of {Describe(track)} it shares geometry with nor its reciprocal."));
                     break;
                 }
             }
@@ -61,7 +60,7 @@ public static partial class S101DatasetRules
         (view, rule) => WithoutCoincident(view, rule,
             "NavigationLine", f => Values(f, "categoryOfNavigationLine").Contains(LeadingLine),
             "RecommendedTrack", BasedOnFixedMarks,
-            "is a leading line bearing a recommended track (categoryOfNavigationLine 3) but shares no geometry with a RecommendedTrack based on fixed marks"));
+            f => $"{Describe(f)} is a leading line bearing a recommended track (categoryOfNavigationLine 3) but shares no geometry with a RecommendedTrack based on fixed marks."));
 
     /// <summary>
     /// <c>S158-101-101_1282</c> (Error; S-101 DCEG §15.4.1, §15.5.1): a
@@ -78,7 +77,7 @@ public static partial class S101DatasetRules
         (view, rule) => WithoutCoincident(view, rule,
             "RecommendedTrack", BasedOnFixedMarks,
             "NavigationLine", f => Values(f, "categoryOfNavigationLine").Contains(LeadingLine),
-            "is based on fixed marks but shares no geometry with a NavigationLine with categoryOfNavigationLine 3"));
+            f => $"{Describe(f)} is based on fixed marks but shares no geometry with a NavigationLine with categoryOfNavigationLine 3."));
 
     /// <summary>
     /// <c>S158-101-101_1285</c> (Error; S-101 DCEG §15.4, §15.5): a
@@ -118,7 +117,7 @@ public static partial class S101DatasetRules
                 var geodesic = OffLine(positions, rhumb: false);
                 if (geodesic <= slack) continue;
                 findings.Add(rule.Finding(view, f,
-                    $"{Describe(f)} isn't straight: a vertex is {Math.Min(rhumb, geodesic).ToString("0.##", CultureInfo.InvariantCulture)} m off the {length.ToString("0", CultureInfo.InvariantCulture)} m line between its ends."));
+                    $"{Describe(f)} isn't straight: a vertex is {Math.Min(rhumb, geodesic):0.##} m off the {length:0} m line between its ends."));
             }
             return findings;
         });
@@ -223,7 +222,9 @@ public static partial class S101DatasetRules
             return systems
                 .Select(s => (System: s, Count: fairways.GetValueOrDefault(s.Raw.RecordId)))
                 .Where(s => s.Count < 2)
-                .Select(s => rule.Finding(view, s.System, $"{Describe(s.System)} aggregates {s.Count} Fairway feature{(s.Count == 1 ? string.Empty : "s")}; a FairwaySystem has at least two."));
+                .Select(s => rule.Finding(view, s.System, s.Count == 0
+                    ? (ValidationMessage)$"{Describe(s.System)} aggregates no Fairway feature; a FairwaySystem has at least two."
+                    : $"{Describe(s.System)} aggregates one Fairway feature; a FairwaySystem has at least two."));
         });
 
     /// <summary>
@@ -265,10 +266,10 @@ public static partial class S101DatasetRules
                     || (lanes >= 1 && inshore >= 1)
                     || (roundabouts >= 1 && (deepWater >= 1 || inshore >= 1));
                 if (separates) continue;
-                var found = touching.Count == 0
-                    ? "shares no edge with a routeing measure"
-                    : $"shares edges only with {string.Join(", ", touching.GroupBy(t => t).OrderBy(t => t.Key, StringComparer.Ordinal).Select(t => $"{t.Count()} {t.Key}"))}";
-                findings.Add(rule.Finding(view, separation, $"{Describe(separation)} {found}, so it separates no traffic."));
+                var found = touching.GroupBy(t => t).OrderBy(t => t.Key, StringComparer.Ordinal).Select(t => $"{t.Count()} {t.Key}");
+                findings.Add(rule.Finding(view, separation, touching.Count == 0
+                    ? (ValidationMessage)$"{Describe(separation)} shares no edge with a routeing measure, so it separates no traffic."
+                    : $"{Describe(separation)} shares edges only with {string.Join(", ", found)}, so it separates no traffic."));
             }
             return findings;
         });
@@ -341,7 +342,7 @@ public static partial class S101DatasetRules
             {
                 var count = lanes.Count(l => Coincident(index, crossing, g, l.Feature, l.Geometry));
                 if (count < 4)
-                    findings.Add(rule.Finding(view, crossing, $"{Describe(crossing)} meets {count} lane part{(count == 1 ? string.Empty : "s")}; a crossing meets four or more."));
+                    findings.Add(rule.Finding(view, crossing, $"{Describe(crossing)} meets fewer than four lane parts: {count}. A crossing meets four or more."));
             }
             return findings;
         });
@@ -396,8 +397,6 @@ public static partial class S101DatasetRules
     private const double OrientationSlack = 0.05;
 
     private static bool BasedOnFixedMarks(S101FeatureView f) => IsTrue(S101ValidationIndex.Attribute(f, "basedOnFixedMarks").Value);
-
-    private static string Degrees(double value) => $"{value.ToString("0.#", CultureInfo.InvariantCulture)}°";
 
     /// <summary>The features of <paramref name="features"/> that have a geometry, with it.</summary>
     private static IEnumerable<(S101FeatureView Feature, Geometry Geometry)> Located(S101ValidationIndex index, IEnumerable<S101FeatureView> features)
@@ -463,7 +462,7 @@ public static partial class S101DatasetRules
         S101DatasetView view, S158CheckRule rule,
         string type, Func<S101FeatureView, bool> select,
         string otherType, Func<S101FeatureView, bool> otherSelect,
-        string problem)
+        Func<S101FeatureView, ValidationMessage> message)
     {
         var index = S101ValidationIndex.For(view);
         var candidates = Curves(index, view.OfType(type).Where(select)).ToList();
@@ -471,7 +470,7 @@ public static partial class S101DatasetRules
         var others = Curves(index, view.OfType(otherType).Where(otherSelect)).ToList();
         return candidates
             .Where(c => !others.Any(o => Coincident(index, c.Feature, c.Geometry, o.Feature, o.Geometry)))
-            .Select(c => rule.Finding(view, c.Feature, $"{Describe(c.Feature)} {problem}."));
+            .Select(c => rule.Finding(view, c.Feature, message(c.Feature)));
     }
 
     /// <summary>

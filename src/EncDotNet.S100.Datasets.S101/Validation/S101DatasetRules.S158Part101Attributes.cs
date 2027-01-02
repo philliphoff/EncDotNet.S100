@@ -1,4 +1,3 @@
-using System.Globalization;
 using EncDotNet.S100.Validation;
 using NetTopologySuite.Geometries;
 
@@ -40,7 +39,8 @@ public static partial class S101DatasetRules
     /// </summary>
     public static IValidationRule<S101DatasetView> FixedDateRangeEndsAfterStart { get; } = Check(
         "101_1383", "A fixed date range ends after it starts",
-        (view, rule) => DateRanges(view, rule, "fixedDateRange", order => order <= 0, "on or before"));
+        (view, rule) => DateRanges(view, rule, "fixedDateRange", order => order <= 0,
+            (f, start, end) => $"{Describe(f)} has a fixedDateRange whose dateEnd {end} is on or before its dateStart {start}."));
 
     /// <summary>
     /// <c>S158-101-101_1384</c> (Error; S-101 DCEG §27.81, §27.83): the
@@ -49,7 +49,8 @@ public static partial class S101DatasetRules
     /// </summary>
     public static IValidationRule<S101DatasetView> SurveyDateRangeEndsAfterStart { get; } = Check(
         "101_1384", "A survey date range doesn't end before it starts",
-        (view, rule) => DateRanges(view, rule, "surveyDateRange", order => order < 0, "before"));
+        (view, rule) => DateRanges(view, rule, "surveyDateRange", order => order < 0,
+            (f, start, end) => $"{Describe(f)} has a surveyDateRange whose dateEnd {end} is before its dateStart {start}."));
 
     /// <summary>
     /// <c>S158-101-101_1386</c> (Error; S-101 DCEG §27.81, §27.83): a
@@ -80,7 +81,7 @@ public static partial class S101DatasetRules
             .Where(f => S101ValidationIndex.Number(f, "depthRangeMinimumValue") is { } minimum
                 && S101ValidationIndex.Number(f, "depthRangeMaximumValue") is { } maximum && maximum < minimum)
             .Select(f => rule.Finding(view, f,
-                $"{Describe(f)} has depthRangeMaximumValue {Metres(S101ValidationIndex.Number(f, "depthRangeMaximumValue") ?? 0)}, less than its depthRangeMinimumValue {Metres(S101ValidationIndex.Number(f, "depthRangeMinimumValue") ?? 0)}.")));
+                $"{Describe(f)} has depthRangeMaximumValue {(S101ValidationIndex.Number(f, "depthRangeMaximumValue") ?? 0):0.###} m, less than its depthRangeMinimumValue {(S101ValidationIndex.Number(f, "depthRangeMinimumValue") ?? 0):0.###} m.")));
 
     /// <summary>
     /// <c>S158-101-101_1390</c> (Error; S-101 DCEG §27.107, §28.5): a
@@ -329,7 +330,7 @@ public static partial class S101DatasetRules
     /// The attribute rows of a feature or information record, how to name it
     /// in a message and how to write a finding about it.
     /// </summary>
-    private sealed record AttributeOwner(string Name, string? Type, IReadOnlyList<S101AttributeView> Rows, Func<string, ValidationFinding> Finding);
+    private sealed record AttributeOwner(string Name, string? Type, IReadOnlyList<S101AttributeView> Rows, Func<ValidationMessage, ValidationFinding> Finding);
 
     /// <summary>Every feature, then every information record, as an <see cref="AttributeOwner"/>.</summary>
     private static IEnumerable<AttributeOwner> AttributeOwners(S101DatasetView view, S158CheckRule rule)
@@ -343,7 +344,7 @@ public static partial class S101DatasetRules
             var type = known ? acronym : "Information";
             var rows = InformationRows(doc, info);
             var related = $"info:{info.RecordId}";
-            yield return new AttributeOwner($"{type} record {info.RecordId}", known ? acronym : null, rows, message => rule.RecordFinding(view, related, message));
+            yield return new AttributeOwner($"{type} {info.RecordId}", known ? acronym : null, rows, message => rule.RecordFinding(view, related, message));
         }
     }
 
@@ -378,7 +379,8 @@ public static partial class S101DatasetRules
     /// compare in a way <paramref name="fault"/> rejects.
     /// </summary>
     private static IEnumerable<ValidationFinding> DateRanges(
-        S101DatasetView view, S158CheckRule rule, string range, Func<int, bool> fault, string relation)
+        S101DatasetView view, S158CheckRule rule, string range, Func<int, bool> fault,
+        Func<S101FeatureView, string?, string?, ValidationMessage> message)
     {
         var findings = new List<ValidationFinding>();
         foreach (var f in view.Features)
@@ -388,7 +390,7 @@ public static partial class S101DatasetRules
                 var start = ValuesUnder(f, r, "dateStart").FirstOrDefault();
                 var end = ValuesUnder(f, r, "dateEnd").FirstOrDefault();
                 if (CompareDates(end, start) is not { } order || !fault(order)) continue;
-                findings.Add(rule.Finding(view, f, $"{Describe(f)} has a {range} whose dateEnd {end} is {relation} its dateStart {start}."));
+                findings.Add(rule.Finding(view, f, message(f, start, end)));
                 break;
             }
         }
@@ -434,8 +436,8 @@ public static partial class S101DatasetRules
                 var otherBearing = Bearing(f, i + 1, other);
                 if (otherBearing is { } b && Math.Abs(b - bearing) > 0.0001) continue;
                 findings.Add(rule.Finding(view, f, otherBearing is null
-                    ? $"{Describe(f)} has a sectorLimit whose {known} bearing is {Number(bearing)}° but whose {other} has no known bearing."
-                    : $"{Describe(f)} has a sectorLimit whose {known} and {other} bearings are both {Number(bearing)}°."));
+                    ? (ValidationMessage)$"{Describe(f)} has a sectorLimit whose {known} bearing is {bearing:0.###}° but whose {other} has no known bearing."
+                    : $"{Describe(f)} has a sectorLimit whose {known} and {other} bearings are both {bearing:0.###}°."));
                 break;
             }
         }
@@ -489,11 +491,10 @@ public static partial class S101DatasetRules
         var findings = new List<ValidationFinding>();
         foreach (var (f, g) in features)
         {
-            var where = Inside(g, land, landInterior) ? "a LandArea"
-                : Inside(g, intertidal, intertidalInterior) ? "an intertidal DepthArea (depthRangeMaximumValue 0 m or less)"
-                : null;
-            if (where is not null)
-                findings.Add(rule.Finding(view, f, $"{Describe(f)} is always under water (waterLevelEffect 3) but lies in {where}."));
+            if (Inside(g, land, landInterior))
+                findings.Add(rule.Finding(view, f, $"{Describe(f)} is always under water (waterLevelEffect 3) but lies in a LandArea."));
+            else if (Inside(g, intertidal, intertidalInterior))
+                findings.Add(rule.Finding(view, f, $"{Describe(f)} is always under water (waterLevelEffect 3) but lies in an intertidal DepthArea (depthRangeMaximumValue 0 m or less)."));
         }
         return findings;
     }
@@ -512,7 +513,7 @@ public static partial class S101DatasetRules
         return features
             .Where(p => Inside(p.Geometry, land, interior))
             .Select(p => rule.Finding(view, p.Feature,
-                $"{Describe(p.Feature)} covers and uncovers or is awash (waterLevelEffect {S101ValidationIndex.Number(p.Feature, "waterLevelEffect")?.ToString(CultureInfo.InvariantCulture)}) but lies in a LandArea."));
+                $"{Describe(p.Feature)} covers and uncovers or is awash (waterLevelEffect {S101ValidationIndex.Number(p.Feature, "waterLevelEffect")}) but lies in a LandArea."));
     }
 
     /// <summary>The interior of an area (<see cref="S101ValidationIndex.Interior"/>), prepared on first use.</summary>

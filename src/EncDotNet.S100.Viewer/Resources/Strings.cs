@@ -2508,6 +2508,7 @@ internal static partial class Strings
     public static string Validation_Field_Position => Get(nameof(Validation_Field_Position));
     public static string Validation_Field_Check => Get(nameof(Validation_Field_Check));
     public static string Validation_Field_ExpectedBy => Get(nameof(Validation_Field_ExpectedBy));
+    public static string Validation_Field_EnglishMessage => Get(nameof(Validation_Field_EnglishMessage));
     public static string Validation_Field_EnglishTitle => Get(nameof(Validation_Field_EnglishTitle));
     public static string Validation_CheckWithClauseFormat => Get(nameof(Validation_CheckWithClauseFormat));
     public static string Validation_DetailsHeaderFormat => Get(nameof(Validation_DetailsHeaderFormat));

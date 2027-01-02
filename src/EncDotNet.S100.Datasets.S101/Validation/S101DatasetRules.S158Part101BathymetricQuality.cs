@@ -198,9 +198,10 @@ public static partial class S101DatasetRules
             foreach (var (quality, g) in Located(index, view.OfType("QualityOfBathymetricData")))
             {
                 if (!areas.Any(a => S101ValidationIndex.OverlapBeyondTolerance(a.Geometry, g))) continue;
-                var wrong = FirstMismatch(QualityRows(view, quality), SurveyedNothing);
-                if (wrong is null) continue;
-                findings.Add(rule.Finding(view, quality, $"{Describe(quality)} lies over an UnsurveyedArea with bathymetric features but {wrong}."));
+                if (FirstMismatch(QualityRows(view, quality), SurveyedNothing) is not { } wrong) continue;
+                findings.Add(rule.Finding(view, quality, wrong.Required is null
+                    ? (ValidationMessage)$"{Describe(quality)} lies over an UnsurveyedArea with bathymetric features but {wrong.Attribute} has a known value."
+                    : $"{Describe(quality)} lies over an UnsurveyedArea with bathymetric features but {wrong.Attribute} isn't {wrong.Required}."));
             }
             return findings;
         });
@@ -231,8 +232,10 @@ public static partial class S101DatasetRules
             {
                 var rows = QualityRows(view, quality);
                 if (!rows.Any(r => Nested(r, null, "dataAssessment").Contains("3"))) continue;
-                var wrong = FirstMismatch(rows, Unassessed);
-                if (wrong is not null) findings.Add(rule.Finding(view, quality, $"{Describe(quality)} has dataAssessment 3 (unassessed) but {wrong}."));
+                if (FirstMismatch(rows, Unassessed) is not { } wrong) continue;
+                findings.Add(rule.Finding(view, quality, wrong.Required is null
+                    ? (ValidationMessage)$"{Describe(quality)} has dataAssessment 3 (unassessed) but {wrong.Attribute} has a known value."
+                    : $"{Describe(quality)} has dataAssessment 3 (unassessed) but {wrong.Attribute} isn't {wrong.Required}."));
             }
             return findings;
         });
@@ -295,7 +298,7 @@ public static partial class S101DatasetRules
                 var quality = qualities.FirstOrDefault(q => q.Vertical is { } v && own > v && S101ValidationIndex.OverlapBeyondTolerance(q.Geometry, g));
                 if (quality.Feature is not null)
                     findings.Add(rule.Finding(view, area,
-                        $"{Describe(area)} has verticalUncertainty {Metres(own)}, more than the {Metres(quality.Vertical ?? 0)} of {Describe(quality.Feature)}."));
+                        $"{Describe(area)} has verticalUncertainty {own:0.###} m, more than the {(quality.Vertical ?? 0):0.###} m of {Describe(quality.Feature)}."));
             }
             return findings;
         });
@@ -336,7 +339,7 @@ public static partial class S101DatasetRules
             .Select(q => (q.Feature, Missing: new[] { "horizontalPositionUncertainty", "verticalUncertainty" }
                 .Where(a => !q.Rows.Any(r => r.Any(x => string.Equals(x.Acronym, a, StringComparison.OrdinalIgnoreCase)))).ToList()))
             .Where(q => q.Missing.Count > 0)
-            .Select(q => rule.Finding(view, q.Feature, $"{Describe(q.Feature)} has no {string.Join(" or ", q.Missing)}, nor does a SpatialQuality associated with it.")));
+            .Select(q => rule.Finding(view, q.Feature, $"{Describe(q.Feature)} has no {string.Join(", ", q.Missing)}, nor does a SpatialQuality associated with it.")));
 
     /// <summary>
     /// <c>S158-101-101_1087A</c> (Error; S-101 DCEG §3.8, §3.8.1, §24.5): a
@@ -377,8 +380,8 @@ public static partial class S101DatasetRules
                 .Select(r => DateRanges(r, "spatialAccuracy"))
                 .Where(accuracy => accuracy.Count > 1 && !SameRanges(accuracy, zones))
                 .Select(accuracy => rule.Finding(view, f, accuracy.Count == zones.Count
-                    ? $"{Describe(f)} has an associated SpatialQuality whose spatialAccuracy date ranges ({Ranges(accuracy)}) aren't those of its zones of confidence ({Ranges(zones)})."
-                    : $"{Describe(f)} has {zones.Count} zoneOfConfidence instance(s) but an associated SpatialQuality has {accuracy.Count} spatialAccuracy instances."));
+                    ? (ValidationMessage)$"{Describe(f)} has an associated SpatialQuality whose spatialAccuracy date ranges ({Ranges(accuracy)}) aren't those of its zones of confidence ({Ranges(zones)})."
+                    : $"{Describe(f)} has an associated SpatialQuality whose number of spatialAccuracy instances ({accuracy.Count}) isn't that of its zones of confidence ({zones.Count})."));
         }));
 
     /// <summary>
@@ -508,11 +511,11 @@ public static partial class S101DatasetRules
     }
 
     /// <summary>
-    /// The first of <paramref name="required"/> the rows don't meet, as text,
+    /// The first of <paramref name="required"/> the rows don't meet,
     /// or <see langword="null"/>. A required value is met by an equal known
     /// value (booleans as true or false); a null requirement by no known value.
     /// </summary>
-    private static string? FirstMismatch(List<IReadOnlyList<S101AttributeView>> rows, (string? Parent, string Attribute, string? Value)[] required)
+    private static (string Attribute, string? Required)? FirstMismatch(List<IReadOnlyList<S101AttributeView>> rows, (string? Parent, string Attribute, string? Value)[] required)
     {
         foreach (var (parent, attribute, value) in required)
         {
@@ -520,13 +523,13 @@ public static partial class S101DatasetRules
             var name = parent is null ? attribute : $"{parent}.{attribute}";
             if (value is null)
             {
-                if (values.Count > 0) return $"{name} has a known value";
+                if (values.Count > 0) return (name, null);
                 continue;
             }
             var met = value is "false" or "true"
                 ? values.Any(v => IsTrue(v) == (value == "true"))
                 : values.Contains(value);
-            if (!met) return $"{name} isn't {value}";
+            if (!met) return (name, value);
         }
         return null;
     }
@@ -573,7 +576,7 @@ public static partial class S101DatasetRules
             var quality = qualities.FirstOrDefault(q => own >= q.Vertical && (within ? q.Area.Covers(g) : q.Interior.Intersects(g) || q.Area.Covers(g)));
             if (quality.Feature is not null)
                 findings.Add(rule.Finding(view, f,
-                    $"{Describe(f)} has verticalUncertainty {Metres(own)}, no better than the {Metres(quality.Vertical ?? 0)} of {Describe(quality.Feature)}."));
+                    $"{Describe(f)} has verticalUncertainty {own:0.###} m, no better than the {(quality.Vertical ?? 0):0.###} m of {Describe(quality.Feature)}."));
         }
         return findings;
     }
@@ -600,8 +603,9 @@ public static partial class S101DatasetRules
             if (dates.Count == 0) continue;
             var expected = dates.Aggregate((a, b) => CompareDates(a, b) is { } c && (latest ? c >= 0 : c <= 0) ? a : b);
             if (CompareDates(own, expected) is 0 or null) continue;
-            findings.Add(rule.Finding(view, quality,
-                $"{Describe(quality)} has surveyDateRange.{field} {own}, not the {(latest ? "latest" : "oldest")} {expected} of the QualityOfSurvey features it covers."));
+            findings.Add(rule.Finding(view, quality, latest
+                ? (ValidationMessage)$"{Describe(quality)} has surveyDateRange.{field} {own}, not the latest {expected} of the QualityOfSurvey features it covers."
+                : $"{Describe(quality)} has surveyDateRange.{field} {own}, not the oldest {expected} of the QualityOfSurvey features it covers."));
         }
         return findings;
     }

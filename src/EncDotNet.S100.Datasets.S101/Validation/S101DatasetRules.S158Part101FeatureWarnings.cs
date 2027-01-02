@@ -35,7 +35,7 @@ public static partial class S101DatasetRules
         "101_1111", "A coastline doesn't run along a shoreline construction curve",
         (view, rule) => CoastlinesAlong(view, rule, _ => true,
             view.OfType("ShorelineConstruction").Where(f => S101ValidationIndex.PrimitiveOf(f) == S101Primitive.Curve),
-            "runs along"));
+            (coast, other) => $"{Describe(coast)} runs along {Describe(other)}."));
 
     /// <summary>
     /// <c>S158-101-101_1112</c> (Warning; S-101 DCEG §5.3.2): a Coastline
@@ -56,7 +56,8 @@ public static partial class S101DatasetRules
                         && S101ValidationIndex.Attribute(f, "waterLevelEffect").Value is null or "" or "1" or "2"))
                 .Where(c => land.Any(l => l.Geometry.EnvelopeInternal.Covers(c.Geometry.EnvelopeInternal) && l.Area.Covers(c.Geometry)))
                 .Select(c => c.Feature);
-            return CoastlinesAlong(view, rule, _ => true, constructions, "runs along the edge of");
+            return CoastlinesAlong(view, rule, _ => true, constructions,
+                (coast, other) => $"{Describe(coast)} runs along the edge of {Describe(other)}.");
         });
 
     /// <summary>
@@ -74,7 +75,7 @@ public static partial class S101DatasetRules
                 c => !Values(c, "categoryOfCoastline").Contains("8")
                     || !SpatialQualityRows(doc, c).Any(r => Nested(r, null, "qualityOfHorizontalMeasurement").Contains("4")),
                 view.OfType("LandRegion").Where(f => Values(f, "categoryOfLandRegion").Contains("2")),
-                "runs along the marsh", "but isn't a marshy shore (8) with an approximate (4) qualityOfHorizontalMeasurement");
+                (coast, other) => $"{Describe(coast)} runs along the marsh {Describe(other)} but isn't a marshy shore (8) with an approximate (4) qualityOfHorizontalMeasurement.");
         });
 
     /// <summary>
@@ -103,7 +104,7 @@ public static partial class S101DatasetRules
         "101_1115", "A coastline along a glacier is a glacier's seaward end",
         (view, rule) => CoastlinesAlong(view, rule, c => !Values(c, "categoryOfCoastline").Contains("6"),
             view.OfType("IceArea").Where(f => Values(f, "categoryOfIce").Contains("5")),
-            "runs along the glacier", "but its categoryOfCoastline isn't 6 (glacier, seaward end)"));
+            (coast, other) => $"{Describe(coast)} runs along the glacier {Describe(other)} but its categoryOfCoastline isn't 6 (glacier, seaward end)."));
 
     /// <summary>
     /// <c>S158-101-101_1123</c> (Warning; S-101 DCEG §5.8.1, §5.9.1): a
@@ -164,7 +165,7 @@ public static partial class S101DatasetRules
         "101_1128", "A coastline along a salt pan is a flat coast",
         (view, rule) => CoastlinesAlong(view, rule, c => !Values(c, "categoryOfCoastline").Contains("2"),
             view.OfType("LandRegion").Where(f => Values(f, "categoryOfLandRegion").Contains("15")),
-            "runs along the salt pan", "but its categoryOfCoastline isn't 2 (flat coast)"));
+            (coast, other) => $"{Describe(coast)} runs along the salt pan {Describe(other)} but its categoryOfCoastline isn't 2 (flat coast)."));
 
     /// <summary>
     /// <c>S158-101-101_1130</c> (Warning; S-101 DCEG §5.11.1): a LandRegion
@@ -505,7 +506,7 @@ public static partial class S101DatasetRules
     /// </summary>
     private static List<ValidationFinding> CoastlinesAlong(
         S101DatasetView view, S158CheckRule rule, Func<S101FeatureView, bool> select, IEnumerable<S101FeatureView> others,
-        string relation, string? problem = null)
+        Func<S101FeatureView, S101FeatureView, ValidationMessage> message)
     {
         var index = S101ValidationIndex.For(view);
         var targets = Located(index, others).ToList();
@@ -515,7 +516,7 @@ public static partial class S101DatasetRules
         {
             var target = targets.FirstOrDefault(t => Coincident(index, coast, g, t.Feature, t.Geometry));
             if (target.Feature is not null)
-                findings.Add(rule.Finding(view, coast, $"{Describe(coast)} {relation} {Describe(target.Feature)}{(problem is null ? "." : $" {problem}.")}"));
+                findings.Add(rule.Finding(view, coast, message(coast, target.Feature)));
         }
         return findings;
     }

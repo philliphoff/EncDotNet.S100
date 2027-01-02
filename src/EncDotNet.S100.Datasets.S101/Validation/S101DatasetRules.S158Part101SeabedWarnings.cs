@@ -191,7 +191,7 @@ public static partial class S101DatasetRules
                     var maxima = areas.Select(a => S101ValidationIndex.Number(a, "depthRangeMaximumValue")).ToList();
                     if (maxima.Any(m => m is null) || Math.Min(maxima[0] ?? 0, maxima[1] ?? 0) == value) continue;
                     findings.Add(rule.Finding(view, contour,
-                        $"{Describe(contour)} has valueOfDepthContour {Metres(value)} between depth areas with depthRangeMaximumValue {Metres(maxima[0] ?? 0)} and {Metres(maxima[1] ?? 0)}."));
+                        $"{Describe(contour)} has valueOfDepthContour {value:0.###} m between depth areas with depthRangeMaximumValue {(maxima[0] ?? 0):0.###} m and {(maxima[1] ?? 0):0.###} m."));
                     break;
                 }
             }
@@ -467,7 +467,7 @@ public static partial class S101DatasetRules
                     .ToList();
                 if (depths.Count > 0 && Math.Abs((minimum ? depths.Min() : depths.Max()) - value) < 0.001) continue;
             }
-            findings.Add(rule.Finding(view, area, $"{Describe(area)} has {attribute} {Metres(value)}, which isn't the value of a DepthContour in the cell."));
+            findings.Add(rule.Finding(view, area, $"{Describe(area)} has {attribute} {value:0.###} m, which isn't the value of a DepthContour in the cell."));
         }
         return findings;
     }

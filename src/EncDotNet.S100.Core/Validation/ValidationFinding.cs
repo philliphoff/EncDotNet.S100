@@ -40,6 +40,13 @@ public sealed record ValidationFinding
     public required string Message { get; init; }
 
     /// <summary>
+    /// <see cref="Message"/> as a sentence with its values apart, so a host can
+    /// show it in its user's language, or <see langword="null"/> when the rule
+    /// doesn't give it. <see cref="Message"/> is always in English.
+    /// </summary>
+    public ValidationMessage? LocalizableMessage { get; init; }
+
+    /// <summary>
     /// Optional point location associated with the finding (e.g. the
     /// position of a waypoint outside the legal lat/lon range).
     /// </summary>

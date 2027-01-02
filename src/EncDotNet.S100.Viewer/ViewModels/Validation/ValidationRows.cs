@@ -227,7 +227,7 @@ internal sealed class ValidationGroup
     public IReadOnlyList<ValidationFindingViewModel> Matching(ValidationSearchQuery query)
     {
         ArgumentNullException.ThrowIfNull(query);
-        return query.IsEmpty ? Findings : [.. Findings.Where(f => query.Matches(f.Finding, Title, EnglishDescription))];
+        return query.IsEmpty ? Findings : [.. Findings.Where(f => query.Matches(f.Finding, f.Message, Title, EnglishDescription))];
     }
 
     /// <summary>The group's findings, in report order.</summary>
@@ -489,7 +489,7 @@ internal sealed class ValidationDetailsViewModel
         if (finding is not null)
         {
             var f = finding.Finding;
-            Message = f.Message;
+            Message = finding.Message;
             Add(fields, Strings.Validation_Field_Feature, f.RelatedFeatureId);
             Add(fields, Strings.Validation_Field_Class, f.FeatureType);
             Add(fields, Strings.Validation_Field_Attribute, f.Attribute);
@@ -520,6 +520,7 @@ internal sealed class ValidationDetailsViewModel
         Add(fields, Strings.Validation_Field_ExpectedBy, group.Key.ExpectedBy);
         if (group.EnglishDescription != group.Description)
             Add(fields, Strings.Validation_Field_EnglishTitle, group.EnglishDescription);
+        Add(fields, Strings.Validation_Field_EnglishMessage, finding?.EnglishMessage);
         Fields = fields;
         ZoomText = IsFinding ? Strings.Validation_ZoomTo : Strings.Validation_ZoomToAll;
         ZoomTooltip = IsFinding ? Strings.Tooltip_ValidationZoomTo : Strings.Tooltip_ValidationZoomToAll;
@@ -596,7 +597,7 @@ internal static class ValidationCopyText
                 .Append(Clean(f.RelatedFeatureId)).Append('\t')
                 .Append(position is { } p ? p.Latitude.ToString("0.######", CultureInfo.InvariantCulture) : string.Empty).Append('\t')
                 .Append(position is { } q ? q.Longitude.ToString("0.######", CultureInfo.InvariantCulture) : string.Empty).Append('\t')
-                .Append(Clean(f.Message)).Append('\n');
+                .Append(Clean(finding.Message)).Append('\n');
         }
         return builder.ToString();
     }

@@ -37,7 +37,7 @@ public static partial class S101DatasetRules
             var isolated = IsolatedShallowAreas(view);
             return SoundingsAgainst(view, rule, ["DepthArea"],
                 (depth, area, minimum) => depth == minimum && !isolated.Contains(area.Raw.RecordId),
-                "equal to the depthRangeMinimumValue");
+                (sounding, count, e) => $"{Describe(sounding)} has soundings equal to the depthRangeMinimumValue of the area they lie in, such as {e.Depth:0.###} m in {Describe(e.Area)} (minimum {e.Minimum:0.###} m). Number of soundings: {count}.");
         });
 
     /// <summary>
@@ -49,7 +49,7 @@ public static partial class S101DatasetRules
         "101_1198", "A sounding isn't shallower than the minimum depth of the area it lies in",
         (view, rule) => SoundingsAgainst(view, rule, ["DepthArea", "DredgedArea"],
             (depth, _, minimum) => depth < minimum,
-            "shallower than the depthRangeMinimumValue"));
+            (sounding, count, e) => $"{Describe(sounding)} has soundings shallower than the depthRangeMinimumValue of the area they lie in, such as {e.Depth:0.###} m in {Describe(e.Area)} (minimum {e.Minimum:0.###} m). Number of soundings: {count}."));
 
     /// <summary>
     /// <c>S158-101-101_1199</c> (Error; S-101 DCEG §11.3.1): a Sounding
@@ -115,7 +115,7 @@ public static partial class S101DatasetRules
                 if (other is not null)
                 {
                     findings.Add(rule.Finding(view, f, ReferenceEquals(other, f)
-                        ? $"{Describe(f)} has {repeated} spot soundings at a position it already has a sounding at."
+                        ? (ValidationMessage)$"{Describe(f)} has {repeated} spot soundings at a position it already has a sounding at."
                         : $"{Describe(f)} has {repeated} spot soundings at the position of a sounding of {Describe(other)}."));
                 }
             }
@@ -147,7 +147,7 @@ public static partial class S101DatasetRules
                 {
                     if (minimum == maximum || !g.EnvelopeInternal.Intersects(area.EnvelopeInternal) || S101ValidationIndex.DifferBeyondTolerance(g, area)) continue;
                     findings.Add(rule.Finding(view, swept,
-                        $"{Describe(swept)} has depthRangeMinimumValue {Metres(minimum)}, not the depthRangeMaximumValue {Metres(maximum)} of {Describe(quality)} with the same extent."));
+                        $"{Describe(swept)} has depthRangeMinimumValue {minimum:0.###} m, not the depthRangeMaximumValue {maximum:0.###} m of {Describe(quality)} with the same extent."));
                     break;
                 }
             }
@@ -187,7 +187,8 @@ public static partial class S101DatasetRules
     /// </summary>
     public static IValidationRule<S101DatasetView> CoversAndUncoversOnDryingArea { get; } = Check(
         "101_1220", "A surface that covers and uncovers lies in a drying depth area",
-        (view, rule) => WaterLevelOverDepthAreas(view, rule, 4, minimum => minimum >= 0, "covers and uncovers", "0 m or deeper"));
+        (view, rule) => WaterLevelOverDepthAreas(view, rule, 4, minimum => minimum >= 0,
+            (f, area, minimum) => $"{Describe(f)} covers and uncovers (waterLevelEffect 4) but lies in {Describe(area)}, whose depthRangeMinimumValue {minimum:0.###} m is 0 m or deeper."));
 
     /// <summary>
     /// <c>S158-101-101_1221</c> (Error; S-101 DCEG §11.7, §27.202): an awash
@@ -196,7 +197,8 @@ public static partial class S101DatasetRules
     /// </summary>
     public static IValidationRule<S101DatasetView> AwashOnShallowArea { get; } = Check(
         "101_1221", "An awash surface doesn't lie in a depth area deeper than 0 m",
-        (view, rule) => WaterLevelOverDepthAreas(view, rule, 5, minimum => minimum > 0, "is awash", "deeper than 0 m"));
+        (view, rule) => WaterLevelOverDepthAreas(view, rule, 5, minimum => minimum > 0,
+            (f, area, minimum) => $"{Describe(f)} is awash (waterLevelEffect 5) but lies in {Describe(area)}, whose depthRangeMinimumValue {minimum:0.###} m is deeper than 0 m."));
 
     // ── S-101 DCEG §13: obstructions and hazards ────────────────────────
 
@@ -252,7 +254,7 @@ public static partial class S101DatasetRules
     /// </summary>
     public static IValidationRule<S101DatasetView> RockWithinDepthAreaRange { get; } = Check(
         "101_1231", "A rock's sounding is within the range of its depth area",
-        (view, rule) => HazardDepths(view, rule, "UnderwaterAwashRock", ["DepthArea"], OutsideRange, WithinMessage));
+        (view, rule) => HazardDepths(view, rule, "UnderwaterAwashRock", ["DepthArea"], OutsideRange));
 
     /// <summary>
     /// <c>S158-101-101_1232</c> (Error; S-101 DCEG §13.4.1): as
@@ -261,7 +263,7 @@ public static partial class S101DatasetRules
     /// </summary>
     public static IValidationRule<S101DatasetView> RockWithinDredgedAreaRange { get; } = Check(
         "101_1232", "A rock's sounding is within the range of its dredged area",
-        (view, rule) => HazardDepths(view, rule, "UnderwaterAwashRock", ["DredgedArea"], DredgedOutsideRange, WithinMessage));
+        (view, rule) => HazardDepths(view, rule, "UnderwaterAwashRock", ["DredgedArea"], DredgedOutsideRange));
 
     /// <summary>
     /// <c>S158-101-101_1233</c> (Error; S-101 DCEG §13.4.1): an
@@ -271,7 +273,7 @@ public static partial class S101DatasetRules
     /// </summary>
     public static IValidationRule<S101DatasetView> RockDeeperThanDepthArea { get; } = Check(
         "101_1233", "A rock deeper than its depth area's range is deeper than its maximum",
-        (view, rule) => HazardDepths(view, rule, "UnderwaterAwashRock", ["DepthArea"], NotDeeperThanMaximum, DeeperMessage));
+        (view, rule) => HazardDepths(view, rule, "UnderwaterAwashRock", ["DepthArea"], NotDeeperThanMaximum));
 
     /// <summary>
     /// <c>S158-101-101_1234</c> (Error; S-101 DCEG §13.4.1): as
@@ -280,7 +282,7 @@ public static partial class S101DatasetRules
     /// </summary>
     public static IValidationRule<S101DatasetView> RockDeeperThanDredgedRange { get; } = Check(
         "101_1234", "A rock deeper than its dredged area's range is deeper than its maximum",
-        (view, rule) => HazardDepths(view, rule, "UnderwaterAwashRock", ["DredgedArea"], NotDeeperThanDredgedMaximum, DeeperMessage));
+        (view, rule) => HazardDepths(view, rule, "UnderwaterAwashRock", ["DredgedArea"], NotDeeperThanDredgedMaximum));
 
     /// <summary>
     /// <c>S158-101-101_1235</c> (Error; S-101 DCEG §13.4.1): an
@@ -290,17 +292,17 @@ public static partial class S101DatasetRules
     /// </summary>
     public static IValidationRule<S101DatasetView> RockDeeperThanDredgedDepth { get; } = Check(
         "101_1235", "A rock deeper than its dredged area is deeper than the dredged depth",
-        (view, rule) => HazardDepths(view, rule, "UnderwaterAwashRock", ["DredgedArea"], NotDeeperThanDredgedDepth, DeeperMessage));
+        (view, rule) => HazardDepths(view, rule, "UnderwaterAwashRock", ["DredgedArea"], NotDeeperThanDredgedDepth));
 
     /// <summary><c>S158-101-101_1241</c> (Error; S-101 DCEG §13.5.1): as <c>101_1231</c>, for a Wreck that overlaps or lies in the DepthArea.</summary>
     public static IValidationRule<S101DatasetView> WreckWithinDepthAreaRange { get; } = Check(
         "101_1241", "A wreck's sounding is within the range of its depth area",
-        (view, rule) => HazardDepths(view, rule, "Wreck", ["DepthArea"], OutsideRange, WithinMessage));
+        (view, rule) => HazardDepths(view, rule, "Wreck", ["DepthArea"], OutsideRange));
 
     /// <summary><c>S158-101-101_1242</c> (Error; S-101 DCEG §13.5.1): as <c>101_1232</c>, for a Wreck.</summary>
     public static IValidationRule<S101DatasetView> WreckWithinDredgedAreaRange { get; } = Check(
         "101_1242", "A wreck's sounding is within the range of its dredged area",
-        (view, rule) => HazardDepths(view, rule, "Wreck", ["DredgedArea"], DredgedOutsideRange, WithinMessage));
+        (view, rule) => HazardDepths(view, rule, "Wreck", ["DredgedArea"], DredgedOutsideRange));
 
     /// <summary>
     /// <c>S158-101-101_1243</c> (Error; S-101 DCEG §13.5.1): a Wreck shoaler
@@ -310,52 +312,52 @@ public static partial class S101DatasetRules
     /// </summary>
     public static IValidationRule<S101DatasetView> WreckShoalerThanArea { get; } = Check(
         "101_1243", "A wreck shoaler than its area's range is shoaler than its minimum",
-        (view, rule) => HazardDepths(view, rule, "Wreck", ["DepthArea", "DredgedArea"], NotShoalerThanMinimum, ShoalerMessage));
+        (view, rule) => HazardDepths(view, rule, "Wreck", ["DepthArea", "DredgedArea"], NotShoalerThanMinimum));
 
     /// <summary><c>S158-101-101_1244</c> (Error; S-101 DCEG §13.5.1): as <c>101_1233</c>, for a Wreck.</summary>
     public static IValidationRule<S101DatasetView> WreckDeeperThanDepthArea { get; } = Check(
         "101_1244", "A wreck deeper than its depth area's range is deeper than its maximum",
-        (view, rule) => HazardDepths(view, rule, "Wreck", ["DepthArea"], NotDeeperThanMaximum, DeeperMessage));
+        (view, rule) => HazardDepths(view, rule, "Wreck", ["DepthArea"], NotDeeperThanMaximum));
 
     /// <summary><c>S158-101-101_1245</c> (Error; S-101 DCEG §13.5.1): as <c>101_1234</c>, for a Wreck.</summary>
     public static IValidationRule<S101DatasetView> WreckDeeperThanDredgedRange { get; } = Check(
         "101_1245", "A wreck deeper than its dredged area's range is deeper than its maximum",
-        (view, rule) => HazardDepths(view, rule, "Wreck", ["DredgedArea"], NotDeeperThanDredgedMaximum, DeeperMessage));
+        (view, rule) => HazardDepths(view, rule, "Wreck", ["DredgedArea"], NotDeeperThanDredgedMaximum));
 
     /// <summary><c>S158-101-101_1246</c> (Error; S-101 DCEG §13.5.1): as <c>101_1235</c>, for a Wreck.</summary>
     public static IValidationRule<S101DatasetView> WreckDeeperThanDredgedDepth { get; } = Check(
         "101_1246", "A wreck deeper than its dredged area is deeper than the dredged depth",
-        (view, rule) => HazardDepths(view, rule, "Wreck", ["DredgedArea"], NotDeeperThanDredgedDepth, DeeperMessage));
+        (view, rule) => HazardDepths(view, rule, "Wreck", ["DredgedArea"], NotDeeperThanDredgedDepth));
 
     /// <summary><c>S158-101-101_1255</c> (Error; S-101 DCEG §13.6.1): as <c>101_1231</c>, for an Obstruction that overlaps, crosses or lies in the DepthArea.</summary>
     public static IValidationRule<S101DatasetView> ObstructionWithinDepthAreaRange { get; } = Check(
         "101_1255", "An obstruction's sounding is within the range of its depth area",
-        (view, rule) => HazardDepths(view, rule, "Obstruction", ["DepthArea"], OutsideRange, WithinMessage));
+        (view, rule) => HazardDepths(view, rule, "Obstruction", ["DepthArea"], OutsideRange));
 
     /// <summary><c>S158-101-101_1256</c> (Error; S-101 DCEG §13.6.1): as <c>101_1232</c>, for an Obstruction.</summary>
     public static IValidationRule<S101DatasetView> ObstructionWithinDredgedAreaRange { get; } = Check(
         "101_1256", "An obstruction's sounding is within the range of its dredged area",
-        (view, rule) => HazardDepths(view, rule, "Obstruction", ["DredgedArea"], DredgedOutsideRange, WithinMessage));
+        (view, rule) => HazardDepths(view, rule, "Obstruction", ["DredgedArea"], DredgedOutsideRange));
 
     /// <summary><c>S158-101-101_1257</c> (Error; S-101 DCEG §13.6.1): as <c>101_1243</c>, for an Obstruction.</summary>
     public static IValidationRule<S101DatasetView> ObstructionShoalerThanArea { get; } = Check(
         "101_1257", "An obstruction shoaler than its area's range is shoaler than its minimum",
-        (view, rule) => HazardDepths(view, rule, "Obstruction", ["DepthArea", "DredgedArea"], NotShoalerThanMinimum, ShoalerMessage));
+        (view, rule) => HazardDepths(view, rule, "Obstruction", ["DepthArea", "DredgedArea"], NotShoalerThanMinimum));
 
     /// <summary><c>S158-101-101_1258</c> (Error; S-101 DCEG §13.6.1): as <c>101_1233</c>, for an Obstruction.</summary>
     public static IValidationRule<S101DatasetView> ObstructionDeeperThanDepthArea { get; } = Check(
         "101_1258", "An obstruction deeper than its depth area's range is deeper than its maximum",
-        (view, rule) => HazardDepths(view, rule, "Obstruction", ["DepthArea"], NotDeeperThanMaximum, DeeperMessage));
+        (view, rule) => HazardDepths(view, rule, "Obstruction", ["DepthArea"], NotDeeperThanMaximum));
 
     /// <summary><c>S158-101-101_1259</c> (Error; S-101 DCEG §13.6.1): as <c>101_1234</c>, for an Obstruction.</summary>
     public static IValidationRule<S101DatasetView> ObstructionDeeperThanDredgedRange { get; } = Check(
         "101_1259", "An obstruction deeper than its dredged area's range is deeper than its maximum",
-        (view, rule) => HazardDepths(view, rule, "Obstruction", ["DredgedArea"], NotDeeperThanDredgedMaximum, DeeperMessage));
+        (view, rule) => HazardDepths(view, rule, "Obstruction", ["DredgedArea"], NotDeeperThanDredgedMaximum));
 
     /// <summary><c>S158-101-101_1260</c> (Error; S-101 DCEG §13.6.1): as <c>101_1235</c>, for an Obstruction.</summary>
     public static IValidationRule<S101DatasetView> ObstructionDeeperThanDredgedDepth { get; } = Check(
         "101_1260", "An obstruction deeper than its dredged area is deeper than the dredged depth",
-        (view, rule) => HazardDepths(view, rule, "Obstruction", ["DredgedArea"], NotDeeperThanDredgedDepth, DeeperMessage));
+        (view, rule) => HazardDepths(view, rule, "Obstruction", ["DredgedArea"], NotDeeperThanDredgedDepth));
 
     /// <summary>
     /// <c>S158-101-101_1270</c> (Error; S-101 DCEG §13.7.1): a FoulGround is
@@ -446,10 +448,6 @@ public static partial class S101DatasetRules
     private static bool NotShoalerThanMinimum(HazardDepth d)
         => d.Exposition == ShoalerThanRange && d.Sounding is { } v && d.Minimum is { } min && v > min;
 
-    private const string WithinMessage = "within the range of depth of the surrounding area";
-    private const string DeeperMessage = "deeper than the range of depth of the surrounding area";
-    private const string ShoalerMessage = "shoaler than the range of depth of the surrounding area";
-
     /// <summary>
     /// One finding for each <paramref name="hazardType"/> whose sounding
     /// <paramref name="fault"/> rejects against an area of
@@ -457,7 +455,7 @@ public static partial class S101DatasetRules
     /// or obstruction).
     /// </summary>
     private static IEnumerable<ValidationFinding> HazardDepths(
-        S101DatasetView view, S158CheckRule rule, string hazardType, string[] areaTypes, Func<HazardDepth, bool> fault, string exposition)
+        S101DatasetView view, S158CheckRule rule, string hazardType, string[] areaTypes, Func<HazardDepth, bool> fault)
     {
         var index = S101ValidationIndex.For(view);
         var areas = DepthRangeAreas(view, areaTypes);
@@ -476,9 +474,14 @@ public static partial class S101DatasetRules
                 if (!fault(depth)) continue;
                 var related = coveredOnly && g.Dimension != Dimension.Point ? area.Tolerant.Covers(g) : area.Interior.Intersects(g);
                 if (!related) continue;
-                findings.Add(rule.Finding(view, hazard,
-                    $"{Describe(hazard)} has valueOfSounding {Metres(sounding.Value)} given as {exposition}{(exposure is null ? " (expositionOfSounding not given)" : string.Empty)}, " +
-                    $"which doesn't fit the depth range {Range(area.Minimum, area.Maximum)} of {Describe(area.Feature)}."));
+                var range = Range(area.Minimum, area.Maximum);
+                findings.Add(rule.Finding(view, hazard, exposure switch
+                {
+                    DeeperThanRange => $"{Describe(hazard)} has valueOfSounding {sounding:0.###} m given as deeper than the range of depth of the surrounding area, which doesn't fit the depth range {range} of {Describe(area.Feature)}.",
+                    ShoalerThanRange => $"{Describe(hazard)} has valueOfSounding {sounding:0.###} m given as shoaler than the range of depth of the surrounding area, which doesn't fit the depth range {range} of {Describe(area.Feature)}.",
+                    null => $"{Describe(hazard)} has valueOfSounding {sounding:0.###} m and no expositionOfSounding, which means within the range of depth of the surrounding area, but that doesn't fit the depth range {range} of {Describe(area.Feature)}.",
+                    _ => (ValidationMessage)$"{Describe(hazard)} has valueOfSounding {sounding:0.###} m given as within the range of depth of the surrounding area, which doesn't fit the depth range {range} of {Describe(area.Feature)}.",
+                }));
                 break;
             }
         }
@@ -515,7 +518,8 @@ public static partial class S101DatasetRules
     /// rejects against the area's <c>depthRangeMinimumValue</c>.
     /// </summary>
     private static IEnumerable<ValidationFinding> SoundingsAgainst(
-        S101DatasetView view, S158CheckRule rule, string[] areaTypes, Func<double, S101FeatureView, double, bool> fault, string what)
+        S101DatasetView view, S158CheckRule rule, string[] areaTypes, Func<double, S101FeatureView, double, bool> fault,
+        Func<S101FeatureView, int, (double Depth, double Minimum, S101FeatureView Area), ValidationMessage> message)
     {
         var areas = DepthRangeAreas(view, areaTypes);
         var findings = new List<ValidationFinding>();
@@ -536,10 +540,7 @@ public static partial class S101DatasetRules
                 }
             }
             if (example is { } e)
-            {
-                findings.Add(rule.Finding(view, f,
-                    $"{Describe(f)} has {count} sounding{(count == 1 ? string.Empty : "s")} {what} of the area it lies in, such as {Metres(e.Depth)} in {Describe(e.Area)} (minimum {Metres(e.Minimum)})."));
-            }
+                findings.Add(rule.Finding(view, f, message(f, count, e)));
         }
         return findings;
     }
@@ -596,7 +597,8 @@ public static partial class S101DatasetRules
     /// minimum <paramref name="minimumFault"/> rejects.
     /// </summary>
     private static IEnumerable<ValidationFinding> WaterLevelOverDepthAreas(
-        S101DatasetView view, S158CheckRule rule, int waterLevelEffect, Func<double, bool> minimumFault, string effect, string depth)
+        S101DatasetView view, S158CheckRule rule, int waterLevelEffect, Func<double, bool> minimumFault,
+        Func<S101FeatureView, S101FeatureView, double, ValidationMessage> message)
     {
         var index = S101ValidationIndex.For(view);
         var areas = new List<(S101FeatureView Area, double Minimum, Geometry Geometry)>();
@@ -617,8 +619,7 @@ public static partial class S101DatasetRules
             foreach (var (area, minimum, geometry) in areas)
             {
                 if (!S101ValidationIndex.OverlapBeyondTolerance(g, geometry)) continue;
-                findings.Add(rule.Finding(view, f,
-                    $"{Describe(f)} {effect} (waterLevelEffect {waterLevelEffect}) but lies in {Describe(area)}, whose depthRangeMinimumValue {Metres(minimum)} is {depth}."));
+                findings.Add(rule.Finding(view, f, message(f, area, minimum)));
                 break;
             }
         }
@@ -647,6 +648,7 @@ public static partial class S101DatasetRules
 
     private static string Metres(double value) => $"{value.ToString("0.###", CultureInfo.InvariantCulture)} m";
 
+    // An open end is "…", which needs no translation.
     private static string Range(double? minimum, double? maximum)
-        => $"{(minimum is { } min ? Metres(min) : "(no minimum)")}–{(maximum is { } max ? Metres(max) : "(no maximum)")}";
+        => $"{(minimum is { } min ? Metres(min) : "…")}–{(maximum is { } max ? Metres(max) : "…")}";
 }

@@ -80,7 +80,13 @@ public static partial class S101DatasetRules
                     ? row.Attributes.Any(a => HasValue(owner.Rows, 0, [a]))
                     : row.Attributes.Any(a => Rows(owner.Rows, 0, a).Any());
                 if (!met)
-                    findings.Add(owner.Finding($"{owner.Name} has {NoneOf(row.Attributes)}{(row.Known ? " with a value" : "")}.") with
+                    findings.Add(owner.Finding((row.Attributes, row.Known) switch
+                    {
+                        ([var one], true) => $"{owner.Name} has no {one} with a value.",
+                        ([var one], false) => $"{owner.Name} has no {one}.",
+                        (_, true) => $"{owner.Name} has none of these with a value: {string.Join(", ", row.Attributes)}.",
+                        _ => (ValidationMessage)$"{owner.Name} has none of these: {string.Join(", ", row.Attributes)}.",
+                    }) with
                     {
                         FeatureType = type,
                         Attribute = row.Attributes is [var only] ? only : null,
@@ -98,7 +104,9 @@ public static partial class S101DatasetRules
                     if (index.Geometry(f) is not { IsEmpty: false } g) continue;
                     water ??= WaterInterior(index);
                     if (!water.Intersects(g)) continue;
-                    findings.Add(rule.Finding(view, f, $"{Describe(f)} is over navigable water but has {NoneOf(attributes)}.") with
+                    findings.Add(rule.Finding(view, f, attributes is [var one]
+                        ? (ValidationMessage)$"{Describe(f)} is over navigable water but has no {one}."
+                        : $"{Describe(f)} is over navigable water but has none of these: {string.Join(", ", attributes)}.") with
                     {
                         FeatureType = type,
                         Attribute = attributes is [var only] ? only : null,
@@ -136,7 +144,7 @@ public static partial class S101DatasetRules
                 if (bare > 0)
                 {
                     findings.Add(rule.Finding(view, f,
-                        $"{Describe(f)} has {Count(bare, "surfaceCharacteristics instance")} with neither natureOfSurface nor natureOfSurfaceQualifyingTerms."));
+                        $"{Describe(f)} has surfaceCharacteristics with neither natureOfSurface nor natureOfSurfaceQualifyingTerms (instances: {bare})."));
                 }
             }
 
@@ -150,7 +158,4 @@ public static partial class S101DatasetRules
     /// </summary>
     private static IPreparedGeometry WaterInterior(S101ValidationIndex index)
         => index.Memo("interior:water", () => S101ValidationIndex.Interior(index.SurfaceUnion(WaterAreas)));
-
-    private static string NoneOf(string[] attributes)
-        => attributes.Length == 1 ? $"no {attributes[0]}" : "none of " + string.Join(", ", attributes[..^1]) + " or " + attributes[^1];
 }

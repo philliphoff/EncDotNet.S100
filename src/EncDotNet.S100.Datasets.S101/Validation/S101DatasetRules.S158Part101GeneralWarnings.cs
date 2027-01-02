@@ -135,7 +135,7 @@ public static partial class S101DatasetRules
                 var closest = ClosestSpacing(line.Coordinates, cmfX, cmfY);
                 if (closest < limit)
                     findings.Add(rule.SpatialFinding(view, 120, id,
-                        $"Curve {id} has control points {Metres(closest)} apart, closer than 0.3 mm ({Metres(limit)}) at 1:{denominator:0}."));
+                        $"Curve {id} has control points {closest:0.###} m apart, closer than 0.3 mm ({limit:0.###} m) at 1:{denominator:0}."));
             }
             return findings;
         });
@@ -176,8 +176,9 @@ public static partial class S101DatasetRules
                             && subBindings.TryGetValue(parent, out var subs) && subs.TryGetValue(acronym, out var l) ? l : null;
                     if (lower is not 0 || Populated(rows, i + 1)) continue;
                     if (row.ParentIndex == 0 && UnknownAllowed.Contains((type, acronym))) continue;
-                    var what = catalogue.SubAttributes.ContainsKey(acronym) ? "optional complex attribute" : "optional attribute";
-                    findings.Add(rule.Finding(view, f, $"{Describe(f)} has the {what} {acronym} with no known value."));
+                    findings.Add(rule.Finding(view, f, catalogue.SubAttributes.ContainsKey(acronym)
+                        ? (ValidationMessage)$"{Describe(f)} has the optional complex attribute {acronym} with no known value."
+                        : $"{Describe(f)} has the optional attribute {acronym} with no known value."));
                     break;
                 }
             }
@@ -250,8 +251,12 @@ public static partial class S101DatasetRules
         "101_1032", "Equipment has the scale minimum of its structure",
         (view, rule) => S101ValidationIndex.For(view).Associated("StructureEquipment", "theStructure")
             .Where(p => S101ValidationIndex.Number(p.First, "scaleMinimum") != S101ValidationIndex.Number(p.Second, "scaleMinimum"))
-            .Select(p => rule.Finding(view, p.Second,
-                $"{Describe(p.Second)} has scaleMinimum {ScaleText(p.Second)}, but its structure {Describe(p.First)} has {ScaleText(p.First)}.")));
+            .Select(p => rule.Finding(view, p.Second, (ScaleText(p.Second), ScaleText(p.First)) switch
+            {
+                (null, var structure) => $"{Describe(p.Second)} has no scaleMinimum, but its structure {Describe(p.First)} has {structure}.",
+                (var own, null) => $"{Describe(p.Second)} has scaleMinimum {own}, but its structure {Describe(p.First)} has none.",
+                var (own, structure) => (ValidationMessage)$"{Describe(p.Second)} has scaleMinimum {own}, but its structure {Describe(p.First)} has {structure}.",
+            })));
 
     /// <summary>
     /// <c>S158-101-101_1034</c> (Warning; S-101 DCEG §2.5.9, §15.26.1): the
@@ -331,7 +336,7 @@ public static partial class S101DatasetRules
                 var meta = metas.FirstOrDefault(m => m.Geometry.EnvelopeInternal.Covers(g.EnvelopeInternal) && m.Area.Covers(g) && own.Any(m.Values.Contains));
                 if (meta.Feature is not null)
                     findings.Add(rule.Finding(view, f,
-                        $"{Describe(f)} has a SpatialQuality with the horizontal uncertainty {Metres(own.First(meta.Values.Contains))} of {Describe(meta.Feature)} that covers it."));
+                        $"{Describe(f)} has a SpatialQuality with the horizontal uncertainty {own.First(meta.Values.Contains):0.###} m of {Describe(meta.Feature)} that covers it."));
             }
             return findings;
         });
@@ -492,7 +497,7 @@ public static partial class S101DatasetRules
             .Select(f => (Feature: f, Values: Nested(f.Attributes, "valueOfLocalMagneticAnomaly", "magneticAnomalyValue").Select(ParseNumber).OfType<double>().ToList()))
             .Where(a => a.Values.Any(v => Math.Abs(v) < 3))
             .Select(a => rule.Finding(view, a.Feature,
-                $"{Describe(a.Feature)} has magneticAnomalyValue {Degrees(a.Values.First(v => Math.Abs(v) < 3))}, less than 3°.")));
+                $"{Describe(a.Feature)} has magneticAnomalyValue {a.Values.First(v => Math.Abs(v) < 3):0.#}°, less than 3°.")));
 
     /// <summary>
     /// The Warning checks on the general encoding rules, of S-101 PS §4.8 and
@@ -553,7 +558,7 @@ public static partial class S101DatasetRules
                         && Coincident(index, f, g, list[j].Feature, list[j].Geometry), -1);
                 if (match >= 0)
                     findings.Add(rule.Finding(view, f, sameAttributes
-                        ? $"{Describe(f)} shares line work with {Describe(list[match].Feature)}, which has the same attribute values."
+                        ? (ValidationMessage)$"{Describe(f)} shares line work with {Describe(list[match].Feature)}, which has the same attribute values."
                         : $"{Describe(f)} shares line work with {Describe(list[match].Feature)}."));
             }
         }
@@ -605,6 +610,6 @@ public static partial class S101DatasetRules
     }
 
     /// <summary>A feature's <c>scaleMinimum</c> for a message: <c>1:n</c>, or "none".</summary>
-    private static string ScaleText(S101FeatureView f)
-        => S101ValidationIndex.Number(f, "scaleMinimum") is { } scale ? $"1:{Number(scale)}" : "none";
+    private static string? ScaleText(S101FeatureView f)
+        => S101ValidationIndex.Number(f, "scaleMinimum") is { } scale ? $"1:{scale.ToString("0.###", CultureInfo.InvariantCulture)}" : null;
 }

@@ -397,7 +397,7 @@ public static partial class S101DatasetRules
                 var bounds = Zones(quality).Select(z => ZoneAccuracy(z.Category, depth)).ToList();
                 if (bounds.Count == 0 || bounds.Any(b => b is null) || own < bounds.Max()) continue;
                 findings.Add(rule.Finding(view, f,
-                    $"{Describe(f)} has verticalUncertainty {Metres(own)}, no better than the zone of confidence of {Describe(quality)} ({Metres(bounds.Max() ?? 0)} at {Metres(depth)})."));
+                    $"{Describe(f)} has verticalUncertainty {own:0.###} m, no better than the zone of confidence of {Describe(quality)} ({(bounds.Max() ?? 0):0.###} m at {depth:0.###} m)."));
                 break;
             }
         }
@@ -430,7 +430,7 @@ public static partial class S101DatasetRules
                 .FirstOrDefault(m => m.Same && m.Bound is { } b && m.Vertical >= b);
             if (match.Quality is null) continue;
             findings.Add(rule.Finding(view, f,
-                $"{Describe(f)} has a SpatialQuality with verticalUncertainty {Metres(match.Vertical ?? 0)}, no better than the zone of confidence of {Describe(match.Quality)} for the same dates ({Metres(match.Bound ?? 0)})."));
+                $"{Describe(f)} has a SpatialQuality with verticalUncertainty {(match.Vertical ?? 0):0.###} m, no better than the zone of confidence of {Describe(match.Quality)} for the same dates ({(match.Bound ?? 0):0.###} m)."));
         }
         return findings;
     }

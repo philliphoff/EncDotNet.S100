@@ -82,7 +82,7 @@ public sealed class S158Part101DepthErrorsTests
         f.Add("DredgedArea", Surf(f.Square(0.2, 0.2, 0.4, 0.4)), ("depthRangeMinimumValue", "8"));
         f.Add("Sounding", Multi(f.MultiPoint((0.3, 0.3, 7), (0.6, 0.6, 7))));
         var finding = Assert.Single(f.Run(S101DatasetRules.SoundingNotShallowerThanArea));
-        Assert.Contains("1 sounding ", finding.Message);
+        Assert.Contains("Number of soundings: 1.", finding.Message);
         Assert.Contains("DredgedArea", finding.Message);
     }
 

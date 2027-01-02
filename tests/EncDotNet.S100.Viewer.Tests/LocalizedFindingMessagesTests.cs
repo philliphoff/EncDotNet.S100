@@ -1,0 +1,110 @@
+using System.Globalization;
+using EncDotNet.S100.Validation;
+using EncDotNet.S100.Viewer.McpTools;
+using EncDotNet.S100.Viewer.Resources;
+using EncDotNet.S100.Viewer.Services;
+using EncDotNet.S100.Viewer.ViewModels;
+using EncDotNet.S100.Viewer.ViewModels.Validation;
+
+namespace EncDotNet.S100.Viewer.Tests;
+
+/// <summary>What a validation finding says, in the app's language (#2253): its values and the English text stay.</summary>
+public sealed class LocalizedFindingMessagesTests : IDisposable
+{
+    private const string English = "Curve 7 intersects itself.";
+
+    private readonly CultureInfo _before = Strings.Culture;
+    private readonly CultureInfo _threadBefore = CultureInfo.CurrentUICulture;
+
+    public LocalizedFindingMessagesTests() => Use("qps-ploc");
+
+    public void Dispose()
+    {
+        Strings.Culture = _before;
+        CultureInfo.CurrentUICulture = _threadBefore;
+    }
+
+    private static void Use(string language)
+    {
+        Strings.Culture = CultureInfo.GetCultureInfo(language);
+        CultureInfo.CurrentUICulture = Strings.Culture;
+    }
+
+    private static ValidationFinding Finding(string rule, ValidationMessage message) =>
+        new() { RuleId = rule, Severity = ValidationSeverity.Critical, Message = message.ToString(), LocalizableMessage = message };
+
+    private static (DatasetsViewModel Datasets, ValidationViewModel Tab) Setup()
+    {
+        var datasets = new DatasetsViewModel(new FakeDatasetLoaderService());
+        var entry = datasets.Add("/data/101AA00DS0003.000", "S-101");
+        entry.IsLoaded = true;
+        entry.SetValidationReport(new ValidationReport(
+            [Finding("S158-100_0013", $"Curve {7} intersects itself."), Finding("MY-1", $"Name {7} is too short for us.")],
+            RulesEvaluated: 2, RulesWithFindings: 2));
+        var tab = new ValidationViewModel(datasets);
+        datasets.SelectDataset(entry);
+        return (datasets, tab);
+    }
+
+    private static ValidationGroupRowViewModel Row(ValidationViewModel tab, string rule) =>
+        tab.Rows.OfType<ValidationGroupRowViewModel>().Single(g => g.RuleId == rule);
+
+    [Fact]
+    public void A_message_is_translated_and_its_values_and_English_text_stay()
+    {
+        var (_, tab) = Setup();
+
+        var ours = Row(tab, "S158-100_0013");
+        Assert.StartsWith("[", ours.Title, StringComparison.Ordinal);
+        Assert.Contains("7", ours.Title, StringComparison.Ordinal);
+        var details = ValidationDetailsViewModel.For(ours)!;
+        Assert.Equal(ours.Title, details.Message);
+        Assert.Equal(English, details.Fields.Single(f => f.Label == Strings.Validation_Field_EnglishMessage).Value);
+        Assert.Contains(ours.Title, ValidationCopyText.Of([ours.Single!]), StringComparison.Ordinal);
+
+        var another = Row(tab, "MY-1");
+        Assert.Equal("Name 7 is too short for us.", another.Title);
+        Assert.DoesNotContain(ValidationDetailsViewModel.For(another)!.Fields, f => f.Label == Strings.Validation_Field_EnglishMessage);
+    }
+
+    [Fact]
+    public void In_English_the_message_is_shown_once()
+    {
+        Use("en");
+        var (_, tab) = Setup();
+
+        var details = ValidationDetailsViewModel.For(Row(tab, "S158-100_0013"))!;
+
+        Assert.Equal(English, details.Message);
+        Assert.DoesNotContain(details.Fields, f => f.Label == Strings.Validation_Field_EnglishMessage);
+    }
+
+    [Fact]
+    public void Search_finds_the_English_message_and_the_one_shown()
+    {
+        var (_, tab) = Setup();
+        var shown = Row(tab, "S158-100_0013").Title;
+
+        foreach (var search in new[] { "intersects itself", shown })
+        {
+            tab.SearchText = search;
+            Assert.Equal("S158-100_0013", Assert.Single(tab.Rows.OfType<ValidationGroupRowViewModel>()).RuleId);
+        }
+    }
+
+    [Fact]
+    public async Task Mcp_gives_the_messages_in_English()
+    {
+        var (datasets, _) = Setup();
+        var tool = new GetValidationGroupsTool(new ViewerDatasetStateController(datasets, new MapSplitControllerAccessor(), action =>
+        {
+            action();
+            return Task.CompletedTask;
+        }));
+
+        var result = await tool.InvokeAsync(new GetValidationGroupsRequest(null, null, null, true, null), TestContext.Current.CancellationToken);
+
+        Assert.True(result.TryGetValue(out var groups));
+        Assert.Contains(English, groups!.Groups.SelectMany(g => g.Findings!).Select(f => f.Message));
+    }
+}

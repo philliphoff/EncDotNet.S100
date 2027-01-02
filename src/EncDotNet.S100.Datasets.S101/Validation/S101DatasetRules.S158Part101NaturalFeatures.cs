@@ -160,7 +160,7 @@ public static partial class S101DatasetRules
                 }
                 if (open <= CoincidentLength) continue;
                 findings.Add(rule.Finding(view, land,
-                    $"{Describe(land)} has more than {Number(CoincidentLength)} units of boundary on no coastline, shoreline construction or other feature that may bound land."));
+                    $"{Describe(land)} has more than {CoincidentLength:0.###} units of boundary on no coastline, shoreline construction or other feature that may bound land."));
             }
             return findings;
         });

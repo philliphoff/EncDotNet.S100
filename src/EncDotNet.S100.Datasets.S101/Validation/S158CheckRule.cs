@@ -10,7 +10,7 @@ namespace EncDotNet.S100.Datasets.S101.Validation;
 internal sealed record S158CheckRule(string RuleId, ValidationSeverity Severity)
 {
     /// <summary>A finding about a feature, located at its geometry.</summary>
-    public ValidationFinding Finding(S101DatasetView view, S101FeatureView feature, string message)
+    public ValidationFinding Finding(S101DatasetView view, S101FeatureView feature, ValidationMessage message)
         => Create(view, message, feature.FoidKey).At(view.Locate(feature));
 
     /// <summary>
@@ -18,20 +18,20 @@ internal sealed record S158CheckRule(string RuleId, ValidationSeverity Severity)
     /// carries the feature type and the attribute, so findings that need the
     /// same fix can be grouped.
     /// </summary>
-    public ValidationFinding AttributeFinding(S101DatasetView view, S101FeatureView feature, string attribute, string message)
+    public ValidationFinding AttributeFinding(S101DatasetView view, S101FeatureView feature, string attribute, ValidationMessage message)
         => Finding(view, feature, message) with { FeatureType = feature.FeatureTypeAcronym, Attribute = attribute };
 
     /// <summary>A finding about a spatial record, located at its geometry.</summary>
-    public ValidationFinding SpatialFinding(S101DatasetView view, byte recordName, uint recordId, string message)
+    public ValidationFinding SpatialFinding(S101DatasetView view, byte recordName, uint recordId, ValidationMessage message)
         => Create(view, message, S101DatasetView.SpatialRelatedId(new S101SpatialAssociation(recordName, recordId, 1)))
             .At(view.LocateSpatial(recordName, recordId));
 
     /// <summary>A finding about a record that has no location, such as an information record.</summary>
-    public ValidationFinding RecordFinding(S101DatasetView view, string relatedId, string message)
+    public ValidationFinding RecordFinding(S101DatasetView view, string relatedId, ValidationMessage message)
         => Create(view, message, relatedId);
 
     /// <summary>A finding about the dataset as a whole.</summary>
-    public ValidationFinding DatasetFinding(S101DatasetView view, string message, S101FindingLocation location = default)
+    public ValidationFinding DatasetFinding(S101DatasetView view, ValidationMessage message, S101FindingLocation location = default)
         => Create(view, message, null).At(location);
 
     /// <summary>
@@ -50,11 +50,12 @@ internal sealed record S158CheckRule(string RuleId, ValidationSeverity Severity)
             .Yield((view, _) => evaluate(view, rule))
             .Build();
 
-    private ValidationFinding Create(S101DatasetView view, string message, string? relatedId) => new()
+    private ValidationFinding Create(S101DatasetView view, ValidationMessage message, string? relatedId) => new()
     {
         RuleId = RuleId,
         Severity = Severity,
-        Message = message,
+        Message = message.ToString(),
+        LocalizableMessage = message,
         DatasetId = view.Raw.Identification.DatasetName,
         RelatedFeatureId = relatedId,
     };
