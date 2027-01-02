@@ -25,13 +25,13 @@ public static partial class S158Part100ExchangeSetRules
                 .Select(FileNameOf)
                 .Where(f => f.Length > 0 && !present.Contains(f) && !listed.Contains(f))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
-                .Select(f => rule.On(d.Record, $"{d.Record} refers to {f}, which isn't in the exchange set.")));
+                .Select(f => rule.On(d.Record, $"{d.Record.Label} refers to {f}, which isn't in the exchange set.")));
         }),
 
         CompareCheck("100_0314", "Bounding boxes match the dataset", (record, facts) =>
             facts.BoundingBox is { } box && ExchangeCatalogueReader.ReadBoundingBox(ExchangeSetRecord.Child(record.Element, "boundingBox")) is { } catalogued
                 && !SameBox(box, catalogued)
-                    ? $"the catalogue gives the bounding box {Text(catalogued)}, but the dataset's is {Text(box)}"
+                    ? (ValidationMessage)$"the catalogue gives the bounding box {Text(catalogued)}, but the dataset's is {Text(box)}"
                     : null),
 
         CompareCheck("100_0315", "Temporal extents match the dataset", (record, facts) =>
@@ -40,7 +40,7 @@ public static partial class S158Part100ExchangeSetRules
             var begin = ExchangeSetText.Instant(ExchangeSetRecord.Child(extent, "timeInstantBegin")?.Value.Trim());
             var end = ExchangeSetText.Instant(ExchangeSetRecord.Child(extent, "timeInstantEnd")?.Value.Trim());
             return Differs(begin, facts.TemporalBegin) || Differs(end, facts.TemporalEnd)
-                ? $"the catalogue gives the temporal extent {Iso(begin)} to {Iso(end)}, but the dataset's is {Iso(facts.TemporalBegin)} to {Iso(facts.TemporalEnd)}"
+                ? (ValidationMessage)$"the catalogue gives the temporal extent {Iso(begin)} to {Iso(end)}, but the dataset's is {Iso(facts.TemporalBegin)} to {Iso(facts.TemporalEnd)}"
                 : null;
 
             static bool Differs(DateTimeOffset? a, DateTimeOffset? b) => a is { } x && b is { } y && (x - y).Duration() >= TimeSpan.FromSeconds(1);
@@ -52,7 +52,7 @@ public static partial class S158Part100ExchangeSetRules
                 return $"the catalogue gives the issue date {Iso(date)}, but the dataset's is {Iso(issued)}";
             return ExchangeSetText.Time(record.Text("issueTime")) is { } time && facts.IssueTime is { } issuedTime
                 && (time.ToTimeSpan() - issuedTime.ToTimeSpan()).Duration() >= TimeSpan.FromSeconds(1)
-                    ? string.Create(CultureInfo.InvariantCulture, $"the catalogue gives the issue time {time:HH:mm:ss}, but the dataset's is {issuedTime:HH:mm:ss} (UTC)")
+                    ? (ValidationMessage)$"the catalogue gives the issue time {time.ToString("HH:mm:ss", CultureInfo.InvariantCulture)}, but the dataset's is {issuedTime.ToString("HH:mm:ss", CultureInfo.InvariantCulture)} (UTC)"
                     : null;
         }),
 
@@ -64,23 +64,27 @@ public static partial class S158Part100ExchangeSetRules
                 .Select(e => double.TryParse(e.Value.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ? value : (double?)null)
                 .FirstOrDefault(v => v < minimum * (1 - GridResolutionTolerance) || v > maximum * (1 + GridResolutionTolerance));
             return wrong is { } resolution
-                ? string.Create(CultureInfo.InvariantCulture, $"the catalogue gives the approximate grid resolution {resolution:0.##} m, but the dataset's grid spacing is {minimum:0.##} to {maximum:0.##} m")
+                ? (ValidationMessage)$"the catalogue gives the approximate grid resolution {resolution:0.##} m, but the dataset's grid spacing is {minimum:0.##} to {maximum:0.##} m"
                 : null;
         }),
 
         CompareCheck("100_0324", "The catalogue agrees with the dataset", (record, facts) =>
         {
             var version = ExchangeSetRecord.Child(ExchangeSetRecord.Child(record.Element, "productSpecification"), "version")?.Value.Trim();
-            string?[] differences =
+            ValidationMessage?[] differences =
             [
-                Difference("product", record.ProductIdentifier, facts.ProductIdentifier),
-                SameEdition(version, facts.ProductEdition) ? null : Difference("product edition", version, facts.ProductEdition),
-                Difference("edition number", record.EditionNumber?.ToString(CultureInfo.InvariantCulture), facts.EditionNumber?.ToString(CultureInfo.InvariantCulture)),
-                Difference("update number", record.UpdateNumber?.ToString(CultureInfo.InvariantCulture), facts.UpdateNumber?.ToString(CultureInfo.InvariantCulture)),
+                Difference(record.ProductIdentifier, facts.ProductIdentifier,
+                    (catalogue, dataset) => $"the catalogue gives the product {catalogue}, but the dataset's is {dataset}"),
+                SameEdition(version, facts.ProductEdition) ? null : Difference(version, facts.ProductEdition,
+                    (catalogue, dataset) => $"the catalogue gives the product edition {catalogue}, but the dataset's is {dataset}"),
+                Difference(record.EditionNumber?.ToString(CultureInfo.InvariantCulture), facts.EditionNumber?.ToString(CultureInfo.InvariantCulture),
+                    (catalogue, dataset) => $"the catalogue gives the edition number {catalogue}, but the dataset's is {dataset}"),
+                Difference(record.UpdateNumber?.ToString(CultureInfo.InvariantCulture), facts.UpdateNumber?.ToString(CultureInfo.InvariantCulture),
+                    (catalogue, dataset) => $"the catalogue gives the update number {catalogue}, but the dataset's is {dataset}"),
                 FileNameDifference(record.FileName, facts.FileName),
             ];
-            var found = differences.OfType<string>().ToList();
-            return found.Count == 0 ? null : string.Join("; ", found);
+            var found = differences.OfType<ValidationMessage>().ToList();
+            return found.Count == 0 ? null : ValidationMessage.Join("; ", found);
         }),
     ];
 
@@ -93,24 +97,22 @@ public static partial class S158Part100ExchangeSetRules
     }
 
     private static IValidationRule<ExchangeSetValidationView> CompareCheck(
-        string checkId, string description, Func<ExchangeSetRecord, ExchangeSetDatasetFacts, string?> problem)
+        string checkId, string description, Func<ExchangeSetRecord, ExchangeSetDatasetFacts, ValidationMessage?> problem)
         => Check(checkId, description, (view, rule) => Compared(view)
-            .Select(d => (d.Record, Problem: problem(d.Record, d.Facts)))
-            .Where(d => d.Problem is not null)
-            .Select(d => rule.On(d.Record, $"{d.Record}: {d.Problem}.")));
+            .SelectMany(d => problem(d.Record, d.Facts) is { } found ? [rule.On(d.Record, $"{d.Record.Label}: {found}.")] : Array.Empty<ValidationFinding>()));
 
     // A value only one of them has isn't an inconsistency.
-    private static string? Difference(string what, string? catalogue, string? dataset)
+    private static ValidationMessage? Difference(string? catalogue, string? dataset, Func<string, string, ValidationMessage> difference)
         => string.IsNullOrEmpty(catalogue) || string.IsNullOrEmpty(dataset) || string.Equals(catalogue, dataset, StringComparison.OrdinalIgnoreCase)
             ? null
-            : $"the catalogue gives the {what} {catalogue}, but the dataset's is {dataset}";
+            : difference(catalogue, dataset);
 
     // A dataset may name itself without its extension, or by an MRN.
-    private static string? FileNameDifference(string catalogue, string? dataset)
+    private static ValidationMessage? FileNameDifference(string catalogue, string? dataset)
         => dataset is null || dataset.StartsWith("urn:", StringComparison.OrdinalIgnoreCase)
             || string.Equals(Path.GetFileNameWithoutExtension(catalogue), dataset, StringComparison.OrdinalIgnoreCase)
                 ? null
-                : Difference("file name", catalogue, FileNameOf(dataset));
+                : Difference(catalogue, FileNameOf(dataset), (ours, theirs) => $"the catalogue gives the file name {ours}, but the dataset's is {theirs}");
 
     // Editions are written with and without a trailing zero (2.0 and 2.0.0).
     private static bool SameEdition(string? a, string? b)

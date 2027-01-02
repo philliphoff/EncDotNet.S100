@@ -173,7 +173,7 @@ internal sealed class InfoCommand : Command<DatasetCommandSettings>
             // Likewise for swapped or inconsistent axis order (issue #650).
             if (axisOrder?.IsWarning == true)
             {
-                CliLog.Warn(LogCategories.Datasets, axisOrder.BuildMessage());
+                CliLog.Warn(LogCategories.Datasets, axisOrder.BuildMessage().ToString());
             }
 
             if (processor is ITimeAwareDatasetProcessor ta && ta.AvailableTimes.Count > 0)

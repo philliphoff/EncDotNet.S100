@@ -1,4 +1,5 @@
 using System.Globalization;
+using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Validation;
 using EncDotNet.S100.Viewer.McpTools;
 using EncDotNet.S100.Viewer.Resources;
@@ -120,5 +121,44 @@ public sealed class LocalizedFindingMessagesTests : IDisposable
 
         Assert.True(result.TryGetValue(out var groups));
         Assert.Contains(English, groups!.Groups.SelectMany(g => g.Findings!).Select(f => f.Message));
+    }
+
+    [Fact]
+    public void Every_part_of_a_message_made_of_others_is_translated()
+    {
+        ValidationMessage ring = $"interior ring [{2}]";
+        var finding = Finding("S131-R-5.1", $"Feature '{"F1"}' ({"Berth"}) {ring} has only {3} vertex/vertices; a closed ring requires at least 4.");
+
+        var shown = new ValidationFindingViewModel(finding).Message;
+
+        Assert.Equal("Feature 'F1' (Berth) interior ring [2] has only 3 vertex/vertices; a closed ring requires at least 4.", finding.Message);
+        Assert.DoesNotContain("interior", shown, StringComparison.Ordinal);
+        Assert.Contains("F1", shown, StringComparison.Ordinal);
+        Assert.Contains("Berth", shown, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_warning_about_swapped_positions_is_translated()
+    {
+        var entry = new DatasetsViewModel(new FakeDatasetLoaderService()).Add("/data/warnings.gml", "S-124");
+        entry.SetAxisOrder(new AxisOrderAssessment
+        {
+            Outcome = AxisOrderOutcome.Swapped,
+            Evidence = AxisOrderEvidence.PhysicalBounds,
+            PositionCount = 12,
+            OutOfPhysicalBounds = 9,
+            Normalized = true,
+        });
+
+        var shown = entry.DatasetWarningTooltip;
+
+        Assert.NotNull(shown);
+        Assert.StartsWith("[", shown, StringComparison.Ordinal);
+        Assert.Contains("12", shown, StringComparison.Ordinal);
+        Assert.DoesNotContain("Positions", shown, StringComparison.Ordinal);
+        Use("en");
+        Assert.Equal(
+            "Positions are encoded longitude first: 9 of 12 have a latitude beyond ±90°. Latitude and longitude were swapped for the whole dataset.",
+            entry.DatasetWarningTooltip);
     }
 }

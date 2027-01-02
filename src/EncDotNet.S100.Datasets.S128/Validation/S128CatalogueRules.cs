@@ -51,13 +51,12 @@ public static class S128CatalogueRules
                     if (entry.EditionNumber is not { } edition || edition >= 1)
                         continue;
 
-                    findings.Add(new ValidationFinding
+                    findings.Add(ValidationFinding.Create(
+                        "S128-R-12.1",
+                        ValidationSeverity.Error,
+                        $"Product '{entry.Id}' ({entry.FeatureType}) has editionNumber " +
+                            $"{edition}; must be ≥ 1.") with
                     {
-                        RuleId = "S128-R-12.1",
-                        Severity = ValidationSeverity.Error,
-                        Message =
-                            $"Product '{entry.Id}' ({entry.FeatureType}) has editionNumber " +
-                            $"{edition}; must be ≥ 1.",
                         DatasetId = catalogue.DatasetIdentifier,
                         RelatedFeatureId = entry.Id,
                     });
@@ -91,13 +90,12 @@ public static class S128CatalogueRules
                     if (issued <= updated)
                         continue;
 
-                    findings.Add(new ValidationFinding
+                    findings.Add(ValidationFinding.Create(
+                        "S128-R-12.2",
+                        ValidationSeverity.Error,
+                        $"Product '{entry.Id}' issueDate ({issued:O}) is later than " +
+                            $"updateDate ({updated:O}).") with
                     {
-                        RuleId = "S128-R-12.2",
-                        Severity = ValidationSeverity.Error,
-                        Message =
-                            $"Product '{entry.Id}' issueDate ({issued:O}) is later than " +
-                            $"updateDate ({updated:O}).",
                         DatasetId = catalogue.DatasetIdentifier,
                         RelatedFeatureId = entry.Id,
                     });
@@ -136,13 +134,12 @@ public static class S128CatalogueRules
                     var ring = entry.Coordinates;
                     if (ring.Count == 0 || ring.Count < 4)
                     {
-                        findings.Add(new ValidationFinding
+                        findings.Add(ValidationFinding.Create(
+                            "S128-R-12.4",
+                            ValidationSeverity.Error,
+                            $"Product '{entry.Id}' surface ring has " +
+                                $"{(ring.Count == 0 ? 0 : ring.Count)} vertices; ≥4 required.") with
                         {
-                            RuleId = "S128-R-12.4",
-                            Severity = ValidationSeverity.Error,
-                            Message =
-                                $"Product '{entry.Id}' surface ring has " +
-                                $"{(ring.Count == 0 ? 0 : ring.Count)} vertices; ≥4 required.",
                             DatasetId = catalogue.DatasetIdentifier,
                             RelatedFeatureId = entry.Id,
                         });
@@ -154,14 +151,13 @@ public static class S128CatalogueRules
                     if (Math.Abs(first.Latitude - last.Latitude) > tolerance
                         || Math.Abs(first.Longitude - last.Longitude) > tolerance)
                     {
-                        findings.Add(new ValidationFinding
-                        {
-                            RuleId = "S128-R-12.4",
-                            Severity = ValidationSeverity.Error,
-                            Message =
-                                $"Product '{entry.Id}' surface ring is not closed: first " +
+                        findings.Add(ValidationFinding.Create(
+                            "S128-R-12.4",
+                            ValidationSeverity.Error,
+                            $"Product '{entry.Id}' surface ring is not closed: first " +
                                 $"({first.Latitude}, {first.Longitude}) != last " +
-                                $"({last.Latitude}, {last.Longitude}).",
+                                $"({last.Latitude}, {last.Longitude}).") with
+                        {
                             Point = first,
                             DatasetId = catalogue.DatasetIdentifier,
                             RelatedFeatureId = entry.Id,
@@ -195,13 +191,12 @@ public static class S128CatalogueRules
                 {
                     if (!seen.Add(entry.Id))
                     {
-                        findings.Add(new ValidationFinding
+                        findings.Add(ValidationFinding.Create(
+                            "S128-R-12.5",
+                            ValidationSeverity.Error,
+                            $"Duplicate product gml:id '{entry.Id}' " +
+                                $"({entry.FeatureType}).") with
                         {
-                            RuleId = "S128-R-12.5",
-                            Severity = ValidationSeverity.Error,
-                            Message =
-                                $"Duplicate product gml:id '{entry.Id}' " +
-                                $"({entry.FeatureType}).",
                             DatasetId = catalogue.DatasetIdentifier,
                             RelatedFeatureId = entry.Id,
                         });
@@ -241,13 +236,12 @@ public static class S128CatalogueRules
 
                         if (!Uri.TryCreate(linkage, UriKind.Absolute, out Uri? _))
                         {
-                            findings.Add(new ValidationFinding
+                            findings.Add(ValidationFinding.Create(
+                                "S128-R-12.6",
+                                ValidationSeverity.Warning,
+                                $"Product '{entry.Id}' onlineResource[{i}].linkage " +
+                                    $"'{linkage}' is not an absolute URI.") with
                             {
-                                RuleId = "S128-R-12.6",
-                                Severity = ValidationSeverity.Warning,
-                                Message =
-                                    $"Product '{entry.Id}' onlineResource[{i}].linkage " +
-                                    $"'{linkage}' is not an absolute URI.",
                                 DatasetId = catalogue.DatasetIdentifier,
                                 RelatedFeatureId = entry.Id,
                             });
@@ -286,11 +280,11 @@ public static class S128CatalogueRules
 
                 return new[]
                 {
-                    new ValidationFinding
+                    ValidationFinding.Create(
+                        "S128-R-12.7",
+                        ValidationSeverity.Warning,
+                        $"Catalogue carries no ProducerInformation or DistributorInformation record.") with
                     {
-                        RuleId = "S128-R-12.7",
-                        Severity = ValidationSeverity.Warning,
-                        Message = "Catalogue carries no ProducerInformation or DistributorInformation record.",
                         DatasetId = catalogue.DatasetIdentifier,
                     },
                 };

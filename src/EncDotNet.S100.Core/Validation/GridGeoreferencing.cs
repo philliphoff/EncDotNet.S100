@@ -126,42 +126,38 @@ public sealed class GridGeoreferencing
     /// <param name="y">Latitude (geographic) or northing (projected).</param>
     /// <param name="xLabel">How messages name <paramref name="x"/> (e.g. <c>OriginLongitude</c>).</param>
     /// <param name="yLabel">How messages name <paramref name="y"/> (e.g. <c>OriginLatitude</c>).</param>
-    /// <param name="longitudeNote">
-    /// Optional text appended to a geographic longitude problem (e.g. that
-    /// antimeridian-spanning tiles are out of scope).
-    /// </param>
-    /// <returns>The problems, one sentence fragment each.</returns>
-    public IReadOnlyList<string> CheckPosition(double x, double y, string xLabel, string yLabel, string? longitudeNote = null)
+    /// <returns>The problems, each a clause that a message can end with.</returns>
+    public IReadOnlyList<ValidationMessage> CheckPosition(double x, double y, ValidationMessage xLabel, ValidationMessage yLabel)
     {
-        var problems = new List<string>();
+        var problems = new List<ValidationMessage>();
         switch (Kind)
         {
             case HorizontalCrsKind.Geographic:
                 if (!(y >= -90 && y <= 90))
-                    problems.Add($"{yLabel} {Fmt(y)} outside [-90, 90]");
+                    problems.Add($"{yLabel} {y:0.######} outside [-90, 90]");
                 if (!(x >= -180 && x <= 180))
-                    problems.Add($"{xLabel} {Fmt(x)} outside [-180, 180]" + (longitudeNote is null ? "" : $" {longitudeNote}"));
+                    problems.Add($"{xLabel} {x:0.######} outside [-180, 180]");
                 break;
 
             case HorizontalCrsKind.Projected:
                 if (Epsg is int code && IsUtm(code))
                 {
                     if (!(x >= 0 && x <= UtmMaxEasting))
-                        problems.Add($"{xLabel} (easting) {Fmt(x)} m outside the UTM range [0, 1000000] m for EPSG:{code}");
+                        problems.Add($"{xLabel} (easting) {x:0.######} m outside the UTM range [0, 1000000] m for EPSG:{code}");
                     if (!(y >= 0 && y <= UtmMaxNorthing))
-                        problems.Add($"{yLabel} (northing) {Fmt(y)} m outside the UTM range [0, 10000000] m for EPSG:{code}");
+                        problems.Add($"{yLabel} (northing) {y:0.######} m outside the UTM range [0, 10000000] m for EPSG:{code}");
                 }
                 else if (!double.IsFinite(x) || !double.IsFinite(y))
                 {
-                    problems.Add($"{xLabel}/{yLabel} ({Fmt(x)}, {Fmt(y)}) is not a finite projected position");
+                    problems.Add($"{xLabel}/{yLabel} ({x:0.######}, {y:0.######}) is not a finite projected position");
                 }
 
                 if (problems.Count == 0 && TryToWgs84(x, y, out var lon, out var lat)
                     && !(lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180))
                 {
                     problems.Add(
-                        $"{xLabel}/{yLabel} ({Fmt(x)}, {Fmt(y)}) in EPSG:{Epsg} does not reproject to a valid WGS 84 position " +
-                        $"(got latitude {Fmt(lat)}, longitude {Fmt(lon)})");
+                        $"{xLabel}/{yLabel} ({x:0.######}, {y:0.######}) in EPSG:{Epsg} does not reproject to a valid WGS 84 position " +
+                        $"(got latitude {lat:0.######}, longitude {lon:0.######})");
                 }
                 break;
         }
@@ -232,7 +228,4 @@ public sealed class GridGeoreferencing
             or >= 32701 and <= 32760
             or >= 26901 and <= 26923
             or >= 25828 and <= 25838;
-
-    private static string Fmt(double value)
-        => value.ToString("0.######", CultureInfo.InvariantCulture);
 }

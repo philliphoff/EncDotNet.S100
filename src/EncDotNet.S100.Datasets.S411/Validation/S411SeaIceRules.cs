@@ -64,13 +64,12 @@ public static class S411SeaIceRules
                     var coords = f.Coordinates;
                     if (coords.Count < 4)
                     {
-                        findings.Add(new ValidationFinding
+                        findings.Add(ValidationFinding.Create(
+                            "S411-R-3.2",
+                            ValidationSeverity.Error,
+                            $"Surface feature '{f.Id}' ({f.NormalizedFeatureType}) has " +
+                                $"{coords.Count} coordinate(s); a closed ring requires ≥ 4.") with
                         {
-                            RuleId = "S411-R-3.2",
-                            Severity = ValidationSeverity.Error,
-                            Message =
-                                $"Surface feature '{f.Id}' ({f.NormalizedFeatureType}) has " +
-                                $"{coords.Count} coordinate(s); a closed ring requires ≥ 4.",
                             RelatedFeatureId = f.Id,
                         });
                         continue;
@@ -81,14 +80,13 @@ public static class S411SeaIceRules
                     if (Math.Abs(first.Latitude - last.Latitude) > tolerance
                         || Math.Abs(first.Longitude - last.Longitude) > tolerance)
                     {
-                        findings.Add(new ValidationFinding
-                        {
-                            RuleId = "S411-R-3.2",
-                            Severity = ValidationSeverity.Error,
-                            Message =
-                                $"Surface feature '{f.Id}' ({f.NormalizedFeatureType}) is not closed: " +
+                        findings.Add(ValidationFinding.Create(
+                            "S411-R-3.2",
+                            ValidationSeverity.Error,
+                            $"Surface feature '{f.Id}' ({f.NormalizedFeatureType}) is not closed: " +
                                 $"first ({first.Latitude}, {first.Longitude}) ≠ last " +
-                                $"({last.Latitude}, {last.Longitude}).",
+                                $"({last.Latitude}, {last.Longitude}).") with
+                        {
                             Point = first,
                             RelatedFeatureId = f.Id,
                         });
@@ -154,13 +152,12 @@ public static class S411SeaIceRules
                     if (egg?.TotalConcentration is not { } code) continue;
                     if (ValidTotalConcentrationCodes.Contains(code)) continue;
 
-                    findings.Add(new ValidationFinding
+                    findings.Add(ValidationFinding.Create(
+                        "S411-R-4.1",
+                        ValidationSeverity.Warning,
+                        $"Feature '{f.Id}' ({f.NormalizedFeatureType}) carries " +
+                            $"totalConcentration={code}, which is not in the S-411 enumerated WMO code set.") with
                     {
-                        RuleId = "S411-R-4.1",
-                        Severity = ValidationSeverity.Warning,
-                        Message =
-                            $"Feature '{f.Id}' ({f.NormalizedFeatureType}) carries " +
-                            $"totalConcentration={code}, which is not in the S-411 enumerated WMO code set.",
                         RelatedFeatureId = f.Id,
                     });
                 }
@@ -191,13 +188,12 @@ public static class S411SeaIceRules
                 {
                     if (f.IceAverageThickness is not { } thickness || thickness >= 0) continue;
 
-                    findings.Add(new ValidationFinding
+                    findings.Add(ValidationFinding.Create(
+                        "S411-R-4.2",
+                        ValidationSeverity.Error,
+                        $"IceThickness feature '{f.Id}' has negative iceAverageThickness " +
+                            $"({thickness}).") with
                     {
-                        RuleId = "S411-R-4.2",
-                        Severity = ValidationSeverity.Error,
-                        Message =
-                            $"IceThickness feature '{f.Id}' has negative iceAverageThickness " +
-                            $"({thickness}).",
                         RelatedFeatureId = f.Id,
                     });
                 }
@@ -233,13 +229,12 @@ public static class S411SeaIceRules
                     };
                     if (egg?.SnowDepth is not { } depth || depth >= 0) continue;
 
-                    findings.Add(new ValidationFinding
+                    findings.Add(ValidationFinding.Create(
+                        "S411-R-4.3",
+                        ValidationSeverity.Error,
+                        $"Feature '{f.Id}' ({f.NormalizedFeatureType}) has negative snowDepth " +
+                            $"({depth}).") with
                     {
-                        RuleId = "S411-R-4.3",
-                        Severity = ValidationSeverity.Error,
-                        Message =
-                            $"Feature '{f.Id}' ({f.NormalizedFeatureType}) has negative snowDepth " +
-                            $"({depth}).",
                         RelatedFeatureId = f.Id,
                     });
                 }
@@ -279,13 +274,12 @@ public static class S411SeaIceRules
                     if (f.IcebergSizeCode is not { } code) continue;
                     if (ValidIcebergSizeCodes.Contains(code)) continue;
 
-                    findings.Add(new ValidationFinding
+                    findings.Add(ValidationFinding.Create(
+                        "S411-R-4.4",
+                        ValidationSeverity.Warning,
+                        $"Iceberg feature '{f.Id}' has icebergSize={code}, which is not in " +
+                            $"the S-411 enumeration (1–9, 99).") with
                     {
-                        RuleId = "S411-R-4.4",
-                        Severity = ValidationSeverity.Warning,
-                        Message =
-                            $"Iceberg feature '{f.Id}' has icebergSize={code}, which is not in " +
-                            $"the S-411 enumeration (1–9, 99).",
                         RelatedFeatureId = f.Id,
                     });
                 }
@@ -325,11 +319,11 @@ public static class S411SeaIceRules
 
                     if (!reported.Add(f.Id)) continue;
 
-                    findings.Add(new ValidationFinding
+                    findings.Add(ValidationFinding.Create(
+                        "S411-R-5.1",
+                        ValidationSeverity.Error,
+                        $"Duplicate feature identifier '{f.Id}'.") with
                     {
-                        RuleId = "S411-R-5.1",
-                        Severity = ValidationSeverity.Error,
-                        Message = $"Duplicate feature identifier '{f.Id}'.",
                         RelatedFeatureId = f.Id,
                     });
                 }

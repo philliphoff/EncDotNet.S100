@@ -1,4 +1,5 @@
 using System.Globalization;
+using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Validation;
 
 namespace EncDotNet.S100.Core.Tests.Validation;
@@ -82,5 +83,68 @@ public class ValidationMessageTests
         _ = message.Sentence;
 
         Assert.Throws<InvalidOperationException>(() => message.AppendLiteral("x"));
+    }
+
+    [Fact]
+    public void A_list_keeps_its_parts()
+    {
+        ValidationMessage first = $"has {2} positions";
+        ValidationMessage second = $"isn't closed";
+        var list = ValidationMessage.Join("; ", [first, second]);
+        ValidationMessage message = $"The ring {list}.";
+
+        Assert.Equal("; ", list.Separator);
+        Assert.Equal([first, second], list.Values);
+        Assert.Equal("The ring has 2 positions; isn't closed.", message.ToString());
+        Assert.Null(message.Separator);
+        Assert.Equal(string.Empty, ValidationMessage.Join("; ", []).ToString());
+    }
+
+    [Fact]
+    public void Choices_are_joined_with_or()
+    {
+        static string Any(params int[] choices) => ValidationMessage.AnyOf(choices).ToString();
+
+        Assert.Equal(string.Empty, Any());
+        Assert.Equal("1", Any(1));
+        Assert.Equal("1 or 2", Any(1, 2));
+        Assert.Equal("1, 2 or 3", Any(1, 2, 3));
+        ValidationMessage point = $"point";
+        Assert.Equal("point or curve", ValidationMessage.AnyOf<ValidationMessage>([point, $"curve"]).ToString());
+        Assert.Same(point, Assert.Single(ValidationMessage.AnyOf<ValidationMessage>([point]).Values));
+    }
+
+    [Fact]
+    public void Text_that_is_the_same_in_every_language_is_kept_as_it_is()
+    {
+        var literal = ValidationMessage.Literal("{0} 2 × 3");
+
+        Assert.Equal("{0} 2 × 3", literal.ToString());
+        Assert.Equal(["{0} 2 × 3"], literal.Values);
+    }
+
+    [Fact]
+    public void A_text_that_can_be_translated_is_kept_as_one()
+    {
+        var datum = VerticalDatums.GetText(3);
+        Assert.NotNull(datum);
+
+        ValidationMessage message = $"The datum is {datum}.";
+
+        Assert.Same(datum, Assert.Single(message.Values));
+        Assert.Equal($"The datum is {datum}.", message.ToString());
+    }
+
+    [Fact]
+    public void A_finding_is_created_with_its_message_in_English_and_apart()
+    {
+        ValidationMessage message = $"Curve {1} intersects itself.";
+
+        var finding = ValidationFinding.Create("MY-1", ValidationSeverity.Warning, message) with { RelatedFeatureId = "7" };
+
+        Assert.Equal(("MY-1", ValidationSeverity.Warning, "7"), (finding.RuleId, finding.Severity, finding.RelatedFeatureId));
+        Assert.Equal("Curve 1 intersects itself.", finding.Message);
+        Assert.Same(message, finding.LocalizableMessage);
+        Assert.Throws<ArgumentNullException>(() => ValidationFinding.Create("MY-1", ValidationSeverity.Warning, null!));
     }
 }

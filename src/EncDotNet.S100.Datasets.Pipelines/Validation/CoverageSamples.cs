@@ -36,9 +36,6 @@ internal abstract class CoverageSamples
 
     public GeoExtent Extent { get; }
 
-    /// <summary>What one sample is called in a message: <c>cell</c> or <c>station</c>.</summary>
-    public abstract string Noun { get; }
-
     public abstract int Count { get; }
 
     /// <summary>A sample's value, or NaN when it has none.</summary>
@@ -139,8 +136,6 @@ internal sealed class GridSamples : CoverageSamples
 
     /// <summary>The area of a cell in the middle of the grid, in square metres.</summary>
     public double CellArea { get; }
-
-    public override string Noun => "cell";
 
     public override int Count => Grid.Rows * Grid.Columns;
 
@@ -515,8 +510,6 @@ internal sealed class StationSamples : CoverageSamples
     private StationSamples(IndexedDataset owner, int? verticalDatum, GeoPosition[] positions, Func<float[]> values)
         : base(owner, path: null, verticalDatum, Around(positions, owner), values) =>
         _positions = positions;
-
-    public override string Noun => "station";
 
     public override int Count => _positions.Length;
 

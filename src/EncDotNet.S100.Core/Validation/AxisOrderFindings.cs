@@ -43,11 +43,11 @@ public static class AxisOrderFindings
         if (assessment is null || !assessment.IsWarning)
             return null;
 
-        return new ValidationFinding
+        return ValidationFinding.Create(
+            RuleIdFor(productName),
+            ValidationSeverity.Warning,
+            assessment.BuildMessage()) with
         {
-            RuleId = RuleIdFor(productName),
-            Severity = ValidationSeverity.Warning,
-            Message = assessment.BuildMessage(),
             BoundingBox = assessment.DeclaredExtent,
         };
     }

@@ -71,11 +71,11 @@ public static class S124NavigationalWarningRules
 
                 return new[]
                 {
-                    new ValidationFinding
+                    ValidationFinding.Create(
+                        "S124-R-1.1",
+                        ValidationSeverity.Error,
+                        $"Navigational warning contains no NavwarnPart features.") with
                     {
-                        RuleId = "S124-R-1.1",
-                        Severity = ValidationSeverity.Error,
-                        Message = "Navigational warning contains no NavwarnPart features.",
                         DatasetId = warning.DatasetIdentifier,
                     },
                 };
@@ -103,11 +103,11 @@ public static class S124NavigationalWarningRules
 
                 return new[]
                 {
-                    new ValidationFinding
+                    ValidationFinding.Create(
+                        "S124-R-2.1",
+                        ValidationSeverity.Error,
+                        $"Navigational warning has no NavwarnPreamble information type.") with
                     {
-                        RuleId = "S124-R-2.1",
-                        Severity = ValidationSeverity.Error,
-                        Message = "Navigational warning has no NavwarnPreamble information type.",
                         DatasetId = warning.DatasetIdentifier,
                     },
                 };
@@ -142,11 +142,11 @@ public static class S124NavigationalWarningRules
                 var findings = new List<ValidationFinding>();
                 if (msi.WarningNumber is { } wn && wn < 1)
                 {
-                    findings.Add(new ValidationFinding
+                    findings.Add(ValidationFinding.Create(
+                        "S124-R-2.2",
+                        ValidationSeverity.Error,
+                        $"messageSeriesIdentifier.warningNumber must be ≥ 1, found {wn}.") with
                     {
-                        RuleId = "S124-R-2.2",
-                        Severity = ValidationSeverity.Error,
-                        Message = $"messageSeriesIdentifier.warningNumber must be ≥ 1, found {wn}.",
                         DatasetId = warning.DatasetIdentifier,
                         RelatedFeatureId = warning.Preamble!.Id,
                     });
@@ -154,11 +154,11 @@ public static class S124NavigationalWarningRules
 
                 if (msi.Year is { } y && y is not (>= 0 and <= 99) && (y < 1900 || y > 2100))
                 {
-                    findings.Add(new ValidationFinding
+                    findings.Add(ValidationFinding.Create(
+                        "S124-R-2.2",
+                        ValidationSeverity.Error,
+                        $"messageSeriesIdentifier.year {y} is neither a two-digit year nor in the plausible range [1900, 2100].") with
                     {
-                        RuleId = "S124-R-2.2",
-                        Severity = ValidationSeverity.Error,
-                        Message = $"messageSeriesIdentifier.year {y} is neither a two-digit year nor in the plausible range [1900, 2100].",
                         DatasetId = warning.DatasetIdentifier,
                         RelatedFeatureId = warning.Preamble!.Id,
                     });
@@ -193,11 +193,11 @@ public static class S124NavigationalWarningRules
 
                 return new[]
                 {
-                    new ValidationFinding
+                    ValidationFinding.Create(
+                        "S124-R-3.1",
+                        ValidationSeverity.Error,
+                        $"NAVAREA code '{code}' is not one of the recognised IMO NAVAREAs (I…XXI).") with
                     {
-                        RuleId = "S124-R-3.1",
-                        Severity = ValidationSeverity.Error,
-                        Message = $"NAVAREA code '{code}' is not one of the recognised IMO NAVAREAs (I…XXI).",
                         DatasetId = warning.DatasetIdentifier,
                         RelatedFeatureId = warning.Preamble!.Id,
                     },
@@ -248,13 +248,12 @@ public static class S124NavigationalWarningRules
                 {
                     if (coords.Count == 0 || coords.Count < 4)
                     {
-                        sink.Add(new ValidationFinding
+                        sink.Add(ValidationFinding.Create(
+                            "S124-R-4.2",
+                            ValidationSeverity.Error,
+                            $"{featureType} '{featureId}' surface ring has " +
+                                $"{(coords.Count == 0 ? 0 : coords.Count)} position(s); a closed ring requires at least four.") with
                         {
-                            RuleId = "S124-R-4.2",
-                            Severity = ValidationSeverity.Error,
-                            Message =
-                                $"{featureType} '{featureId}' surface ring has " +
-                                $"{(coords.Count == 0 ? 0 : coords.Count)} position(s); a closed ring requires at least four.",
                             DatasetId = datasetId,
                             RelatedFeatureId = featureId,
                         });
@@ -266,13 +265,12 @@ public static class S124NavigationalWarningRules
                     if (Math.Abs(first.Latitude - last.Latitude) > tolerance
                         || Math.Abs(first.Longitude - last.Longitude) > tolerance)
                     {
-                        sink.Add(new ValidationFinding
+                        sink.Add(ValidationFinding.Create(
+                            "S124-R-4.2",
+                            ValidationSeverity.Error,
+                            $"{featureType} '{featureId}' surface ring is not closed: " +
+                                $"first ({first.Latitude}, {first.Longitude}) ≠ last ({last.Latitude}, {last.Longitude}).") with
                         {
-                            RuleId = "S124-R-4.2",
-                            Severity = ValidationSeverity.Error,
-                            Message =
-                                $"{featureType} '{featureId}' surface ring is not closed: " +
-                                $"first ({first.Latitude}, {first.Longitude}) ≠ last ({last.Latitude}, {last.Longitude}).",
                             Point = first,
                             DatasetId = datasetId,
                             RelatedFeatureId = featureId,
@@ -308,13 +306,12 @@ public static class S124NavigationalWarningRules
                     if (part.TextPlacements.Any(tp => !string.IsNullOrWhiteSpace(tp.Text)))
                         continue;
 
-                    findings.Add(new ValidationFinding
+                    findings.Add(ValidationFinding.Create(
+                        "S124-R-5.1",
+                        ValidationSeverity.Warning,
+                        $"NavwarnPart '{part.Id}' has neither warningInformation text nor a non-empty " +
+                            $"associated TextPlacement.") with
                     {
-                        RuleId = "S124-R-5.1",
-                        Severity = ValidationSeverity.Warning,
-                        Message =
-                            $"NavwarnPart '{part.Id}' has neither warningInformation text nor a non-empty " +
-                            "associated TextPlacement.",
                         DatasetId = warning.DatasetIdentifier,
                         RelatedFeatureId = part.Id,
                     });
@@ -354,13 +351,12 @@ public static class S124NavigationalWarningRules
                     if (r.NoMessageOnHand == true)
                         continue;
 
-                    findings.Add(new ValidationFinding
+                    findings.Add(ValidationFinding.Create(
+                        "S124-R-6.1",
+                        ValidationSeverity.Error,
+                        $"References '{r.Id}' sets referenceCategory={r.ReferenceCategory} but has no " +
+                            $"messageReference or messageSeriesIdentifier identifying the target warning.") with
                     {
-                        RuleId = "S124-R-6.1",
-                        Severity = ValidationSeverity.Error,
-                        Message =
-                            $"References '{r.Id}' sets referenceCategory={r.ReferenceCategory} but has no " +
-                            "messageReference or messageSeriesIdentifier identifying the target warning.",
                         DatasetId = warning.DatasetIdentifier,
                         RelatedFeatureId = r.Id,
                     });

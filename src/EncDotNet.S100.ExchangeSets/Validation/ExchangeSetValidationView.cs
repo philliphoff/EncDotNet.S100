@@ -2,6 +2,7 @@ using System.Xml;
 using System.Xml.Linq;
 using EncDotNet.S100.Core;
 using EncDotNet.S100.ExchangeSets.Protection;
+using EncDotNet.S100.Validation;
 
 namespace EncDotNet.S100.ExchangeSets.Validation;
 
@@ -50,7 +51,7 @@ public sealed class ExchangeSetValidationView
     internal bool HasCatalogueSignature { get; private init; }
 
     /// <summary>What is wrong with the signature of the <c>PERMIT.XML</c> beside the catalogue, or <see langword="null"/>.</summary>
-    internal string? PermitSignatureProblem { get; private init; }
+    internal ValidationMessage? PermitSignatureProblem { get; private init; }
 
     /// <summary>The file name findings on the catalogue itself carry.</summary>
     internal string CatalogueFileName => CataloguePath[(CataloguePath.Replace('\\', '/').LastIndexOf('/') + 1)..];
@@ -157,7 +158,7 @@ public sealed class ExchangeSetValidationView
         }
     }
 
-    private static async Task<string?> FindPermitSignatureProblemAsync(IAssetSource source, CancellationToken cancellationToken)
+    private static async Task<ValidationMessage?> FindPermitSignatureProblemAsync(IAssetSource source, CancellationToken cancellationToken)
     {
         if (!await ExistsAsync(source, PermitFileName, cancellationToken).ConfigureAwait(false)) return null;
         try

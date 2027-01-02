@@ -107,8 +107,9 @@ public static partial class S158Part98ExchangeSetRules
         var box = shared.EnvelopeInternal;
         run.Report(
             subject.Record.FileName,
-            string.Create(CultureInfo.InvariantCulture,
-                $"The catalogue's data coverages of {subject.Record.FileName} and {other.Record.FileName} overlap by up to {box.Height:0.###}° of latitude and {box.Width:0.###}° of longitude{(isForecast ? " for the same period" : string.Empty)}. {product} datasets for the same scales mustn't overlap."),
+            isForecast
+                ? (ValidationMessage)$"The catalogue's data coverages of {subject.Record.FileName} and {other.Record.FileName} overlap by up to {box.Height:0.###}° of latitude and {box.Width:0.###}° of longitude for the same period. {product} datasets for the same scales mustn't overlap."
+                : $"The catalogue's data coverages of {subject.Record.FileName} and {other.Record.FileName} overlap by up to {box.Height:0.###}° of latitude and {box.Width:0.###}° of longitude. {product} datasets for the same scales mustn't overlap.",
             new BoundingBox { SouthBoundLatitude = box.MinY, WestBoundLongitude = box.MinX, NorthBoundLatitude = box.MaxY, EastBoundLongitude = box.MaxX },
             other.Record);
     }

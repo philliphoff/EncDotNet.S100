@@ -92,11 +92,11 @@ public static class S201AtonRules
 
                 foreach (var dup in dupes)
                 {
-                    findings.Add(new ValidationFinding
+                    findings.Add(ValidationFinding.Create(
+                        "S201-R-1.2",
+                        ValidationSeverity.Error,
+                        $"Duplicate gml:id '{dup}'.") with
                     {
-                        RuleId = "S201-R-1.2",
-                        Severity = ValidationSeverity.Error,
-                        Message = $"Duplicate gml:id '{dup}'.",
                         RelatedFeatureId = dup,
                         DatasetId = inventory.DatasetIdentifier,
                     });
@@ -142,11 +142,11 @@ public static class S201AtonRules
                     if (!RequiresGeometry(aton)) continue;
                     if (aton.Coordinates.Count > 0) continue;
 
-                    findings.Add(new ValidationFinding
+                    findings.Add(ValidationFinding.Create(
+                        "S201-R-1.3",
+                        ValidationSeverity.Warning,
+                        $"{aton.FeatureClass} '{aton.Id}' has no geometry.") with
                     {
-                        RuleId = "S201-R-1.3",
-                        Severity = ValidationSeverity.Warning,
-                        Message = $"{aton.FeatureClass} '{aton.Id}' has no geometry.",
                         RelatedFeatureId = aton.Id,
                         DatasetId = inventory.DatasetIdentifier,
                     });
@@ -242,11 +242,11 @@ public static class S201AtonRules
         if (string.IsNullOrEmpty(mmsi))
         {
             if (!requirePresent) return;
-            findings.Add(new ValidationFinding
+            findings.Add(ValidationFinding.Create(
+                ruleId,
+                severity,
+                $"AIS AtoN '{ais.Id}' ({ais.FeatureClass}) is missing the required mMSICode attribute.") with
             {
-                RuleId = ruleId,
-                Severity = severity,
-                Message = $"AIS AtoN '{ais.Id}' ({ais.FeatureClass}) is missing the required mMSICode attribute.",
                 Point = position,
                 RelatedFeatureId = ais.Id,
                 DatasetId = inventory.DatasetIdentifier,
@@ -256,13 +256,12 @@ public static class S201AtonRules
 
         if (mmsi.Length != 9 || !mmsi.All(char.IsAsciiDigit))
         {
-            findings.Add(new ValidationFinding
+            findings.Add(ValidationFinding.Create(
+                ruleId,
+                severity,
+                $"AIS AtoN '{ais.Id}' ({ais.FeatureClass}) has malformed mMSICode '{mmsi}'; " +
+                    $"must be exactly 9 decimal digits.") with
             {
-                RuleId = ruleId,
-                Severity = severity,
-                Message =
-                    $"AIS AtoN '{ais.Id}' ({ais.FeatureClass}) has malformed mMSICode '{mmsi}'; " +
-                    "must be exactly 9 decimal digits.",
                 Point = position,
                 RelatedFeatureId = ais.Id,
                 DatasetId = inventory.DatasetIdentifier,
@@ -296,13 +295,12 @@ public static class S201AtonRules
                     if (info.ChangeTypes is not { } code) continue;
                     if (ValidChangeTypes.Contains(code)) continue;
 
-                    findings.Add(new ValidationFinding
+                    findings.Add(ValidationFinding.Create(
+                        "S201-R-3.1",
+                        ValidationSeverity.Error,
+                        $"AtonStatusInformation '{info.Id}' has ChangeTypes code {code}; " +
+                            $"expected one of 1 (Advance Notice), 2 (Discrepancy), 3 (Proposed), 4 (Permanent).") with
                     {
-                        RuleId = "S201-R-3.1",
-                        Severity = ValidationSeverity.Error,
-                        Message =
-                            $"AtonStatusInformation '{info.Id}' has ChangeTypes code {code}; " +
-                            "expected one of 1 (Advance Notice), 2 (Discrepancy), 3 (Proposed), 4 (Permanent).",
                         RelatedFeatureId = info.Id,
                         DatasetId = inventory.DatasetIdentifier,
                     });
@@ -338,12 +336,11 @@ public static class S201AtonRules
                     if (range is null) return;
                     if (range.Start is not { } s || range.End is not { } e) return;
                     if (s <= e) return;
-                    findings.Add(new ValidationFinding
+                    findings.Add(ValidationFinding.Create(
+                        "S201-R-4.1",
+                        ValidationSeverity.Warning,
+                        $"{ownerClass} '{ownerId}' {label} has Start ({s:O}) after End ({e:O}).") with
                     {
-                        RuleId = "S201-R-4.1",
-                        Severity = ValidationSeverity.Warning,
-                        Message =
-                            $"{ownerClass} '{ownerId}' {label} has Start ({s:O}) after End ({e:O}).",
                         RelatedFeatureId = ownerId,
                         DatasetId = inventory.DatasetIdentifier,
                     });
@@ -394,13 +391,12 @@ public static class S201AtonRules
                 {
                     if (eq.HostStructure is not null) continue;
                     var position = eq.Coordinates.Count == 0 ? (GeoPosition?)null : eq.Coordinates[0];
-                    findings.Add(new ValidationFinding
+                    findings.Add(ValidationFinding.Create(
+                        "S201-R-5.1",
+                        ValidationSeverity.Warning,
+                        $"{eq.FeatureClass} '{eq.Id}' has no resolved host structure " +
+                            $"(missing or unresolved StructureEquipment xlink).") with
                     {
-                        RuleId = "S201-R-5.1",
-                        Severity = ValidationSeverity.Warning,
-                        Message =
-                            $"{eq.FeatureClass} '{eq.Id}' has no resolved host structure " +
-                            "(missing or unresolved StructureEquipment xlink).",
                         Point = position,
                         RelatedFeatureId = eq.Id,
                         DatasetId = inventory.DatasetIdentifier,
@@ -447,11 +443,11 @@ public static class S201AtonRules
     {
         var count = peers.Count == 0 ? 0 : peers.Count;
         if (count >= 2) return;
-        findings.Add(new ValidationFinding
+        findings.Add(ValidationFinding.Create(
+            "S201-R-6.1",
+            ValidationSeverity.Warning,
+            $"{kind} '{id}' has {count} resolved peer(s); expected at least 2.") with
         {
-            RuleId = "S201-R-6.1",
-            Severity = ValidationSeverity.Warning,
-            Message = $"{kind} '{id}' has {count} resolved peer(s); expected at least 2.",
             RelatedFeatureId = id,
             DatasetId = inventory.DatasetIdentifier,
         });

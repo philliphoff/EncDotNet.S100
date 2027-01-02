@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using EncDotNet.S100.DataModel;
+using EncDotNet.S100.Validation;
 
 namespace EncDotNet.S100.Features;
 
@@ -85,6 +86,7 @@ internal sealed partial class GmlEncodingInspector
     {
         public string Type => Element.Name.LocalName;
 
+        /// <summary>The object, by type and identifier: words of no language.</summary>
         public string Name => Id is null ? Type : $"{Type} '{Id}'";
     }
 
@@ -104,7 +106,7 @@ internal sealed partial class GmlEncodingInspector
         if (_geometriesWithoutSrs > 0)
         {
             Report("100_0180", _firstWithoutSrs, null, _geometriesWithoutSrs == 1
-                ? $"{_firstWithoutSrs.Name} has a geometry with no srsName, and the dataset's envelope gives none."
+                ? (ValidationMessage)$"{_firstWithoutSrs.Name} has a geometry with no srsName, and the dataset's envelope gives none."
                 : $"{_geometriesWithoutSrs} geometries have no srsName, and the dataset's envelope gives none; the first is on {_firstWithoutSrs.Name}.");
         }
 
@@ -156,7 +158,7 @@ internal sealed partial class GmlEncodingInspector
             // Edition 4.0.0 doesn't say the header is mandatory, and the IEC's
             // S-421 Edition 1.0.0 samples have none.
             if (_form == GmlEncodingForm.S100)
-                Report("100_0179", "The dataset has no S100:DatasetIdentificationInformation header.");
+                Report("100_0179", $"The dataset has no S100:DatasetIdentificationInformation header.");
             return;
         }
 
@@ -169,34 +171,36 @@ internal sealed partial class GmlEncodingInspector
             || Field("applicationProfile") == "2";
 
         bool current = _form == GmlEncodingForm.S100;
-        var problems = new List<string>();
+        var problems = new List<ValidationMessage>();
         var missing = (current ? [.. HeaderFields, "datasetPurpose", "updateNumber"] : HeaderFields)
             .Where(f => !fields.Contains(f)).ToList();
         if (missing.Count > 0)
             problems.Add($"no value for {string.Join(", ", missing)}");
 
-        void CheckField(string name, Func<string, bool> isValid, string expected)
+        void CheckField(string name, Func<string, bool> isValid, Func<string, ValidationMessage> problem)
         {
             foreach (var value in fields[name].Where(v => !isValid(v)))
-                problems.Add($"{name} '{value}' isn't {expected}");
+                problems.Add(problem(value));
         }
 
-        CheckField("encodingSpecification", v => v == "S-100 Part 10b", "'S-100 Part 10b'");
-        CheckField("applicationProfile", v => v is "1" or "2", "1 (base) or 2 (update)");
-        CheckField("datasetReferenceDate", v => DateOnly.TryParseExact(v, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _), "a YYYY-MM-DD date");
+        CheckField("encodingSpecification", v => v == "S-100 Part 10b", v => $"encodingSpecification '{v}' isn't 'S-100 Part 10b'");
+        CheckField("applicationProfile", v => v is "1" or "2", v => $"applicationProfile '{v}' isn't 1 (base) or 2 (update)");
+        CheckField("datasetReferenceDate", v => DateOnly.TryParseExact(v, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _), v => $"datasetReferenceDate '{v}' isn't a YYYY-MM-DD date");
         CheckField("datasetLanguage",
             v => v.All(char.IsAsciiLetter) && (v.Length == 3 || (v.Length == 2 && !current)),
-            current ? "a three-letter language code" : "a language code");
-        CheckField("datasetTopicCategory", TopicCategories.Contains, "an ISO 19115-1 topic category");
+            v => current
+                ? (ValidationMessage)$"datasetLanguage '{v}' isn't a three-letter language code"
+                : $"datasetLanguage '{v}' isn't a language code");
+        CheckField("datasetTopicCategory", TopicCategories.Contains, v => $"datasetTopicCategory '{v}' isn't an ISO 19115-1 topic category");
         if (current)
         {
             // Compared ignoring case: Table 10b-4 writes "Base", the IHO test datasets "base".
-            CheckField("datasetPurpose", v => v.ToLowerInvariant() is "base" or "update", "base or update");
-            CheckField("updateNumber", v => int.TryParse(v, NumberStyles.None, CultureInfo.InvariantCulture, out _), "a whole number of 0 or more");
+            CheckField("datasetPurpose", v => v.ToLowerInvariant() is "base" or "update", v => $"datasetPurpose '{v}' isn't base or update");
+            CheckField("updateNumber", v => int.TryParse(v, NumberStyles.None, CultureInfo.InvariantCulture, out _), v => $"updateNumber '{v}' isn't a whole number of 0 or more");
         }
 
         if (problems.Count > 0)
-            Report("100_0179", $"The dataset identification header has {string.Join("; ", problems)}.");
+            Report("100_0179", $"The dataset identification header has {ValidationMessage.Join("; ", problems)}.");
     }
 
     private void CheckSrsNames()
@@ -346,7 +350,7 @@ internal sealed partial class GmlEncodingInspector
         if (role is not ("truncated" or "suppressed"))
         {
             Report("100_0168", unit, null, role is null
-                ? $"{unit.Name} has a maskReference without an xlink:role; it must be 'truncated' or 'suppressed'."
+                ? (ValidationMessage)$"{unit.Name} has a maskReference without an xlink:role; it must be 'truncated' or 'suppressed'."
                 : $"{unit.Name} has a maskReference with xlink:role '{role}'; it must be 'truncated' or 'suppressed'.");
         }
 
@@ -373,7 +377,7 @@ internal sealed partial class GmlEncodingInspector
     private void CheckAssociation(Unit unit, XElement link, bool onSpatialObject)
     {
         var name = link.Name.LocalName;
-        var where = onSpatialObject ? $"{unit.Name}: the geometry's {name}" : $"{unit.Name}: association {name}";
+        ValidationMessage where = onSpatialObject ? (ValidationMessage)$"{unit.Name}: the geometry's {name}" : $"{unit.Name}: association {name}";
 
         var href = HrefOf(link)?.Trim();
         string? targetType = null;
@@ -406,7 +410,7 @@ internal sealed partial class GmlEncodingInspector
             if (arcRole is null || !SpatialRole().IsMatch(arcRole))
             {
                 Report("100_0177", unit, null, arcRole is null
-                    ? $"{where} has no xlink:arcrole; it must name the role as 'data:' plus the role code."
+                    ? (ValidationMessage)$"{where} has no xlink:arcrole; it must name the role as 'data:' plus the role code."
                     : $"{where} has xlink:arcrole '{arcRole}'; it must name the role as 'data:' plus the role code.");
             }
         }
@@ -420,8 +424,8 @@ internal sealed partial class GmlEncodingInspector
 
     private void CheckCoordinates(Unit unit, XElement geometry)
     {
-        string? dimensionProblem = null;
-        string? rangeProblem = null;
+        ValidationMessage? dimensionProblem = null;
+        string? notNumber = null;
         GeoPosition? outside = null;
         int outsideCount = 0;
 
@@ -450,7 +454,7 @@ internal sealed partial class GmlEncodingInspector
                 int axis = count++ % dimension;
                 if (!double.TryParse(token, NumberStyles.Float, CultureInfo.InvariantCulture, out var value))
                 {
-                    rangeProblem ??= $"has '{token}' as a coordinate, which isn't a number";
+                    notNumber ??= token.ToString();
                     value = 0;
                 }
 
@@ -476,18 +480,18 @@ internal sealed partial class GmlEncodingInspector
 
         if (dimensionProblem is not null)
             Report("100_0182", unit, Locate(geometry), $"{unit.Name} has a {geometry.Name.LocalName} with {dimensionProblem}.");
-        if (rangeProblem is not null)
-            Report("100_0183", unit, null, $"{unit.Name} {rangeProblem}.");
+        if (notNumber is not null)
+            Report("100_0183", unit, null, $"{unit.Name} has '{notNumber}' as a coordinate, which isn't a number.");
         if (outside is { } first)
         {
-            var more = outsideCount == 1 ? "" : $", the first of {outsideCount}";
-            Report("100_0183", unit, first, string.Create(CultureInfo.InvariantCulture,
-                $"{unit.Name} has a position outside the range of its CRS: latitude {first.Latitude}, longitude {first.Longitude}{more}."));
+            Report("100_0183", unit, first, outsideCount == 1
+                ? (ValidationMessage)$"{unit.Name} has a position outside the range of its CRS: latitude {first.Latitude}, longitude {first.Longitude}."
+                : $"{unit.Name} has a position outside the range of its CRS: latitude {first.Latitude}, longitude {first.Longitude}, the first of {outsideCount}.");
         }
     }
 
     // A point has one position, a line string at least two.
-    private static string? PositionCountProblem(XElement element)
+    private static ValidationMessage? PositionCountProblem(XElement element)
     {
         if (!IsInfrastructure(element.Name.Namespace))
             return null;
@@ -498,13 +502,13 @@ internal sealed partial class GmlEncodingInspector
                 if (element.Elements().Any(e => e.Name.LocalName == "Point"))
                     return null;
                 var positions = element.Elements().Count(IsPosition);
-                return positions == 1 ? null : $"{positions} positions; a point has one";
+                return positions == 1 ? null : (ValidationMessage)$"{positions} positions; a point has one";
             case "LineString" or "LineStringSegment":
                 if (element.Elements().Any(e => e.Name.LocalName is "pointProperty" or "pointRep"))
                     return null;
                 int points = element.Elements().Where(IsPosition).Sum(e =>
                     e.Name.LocalName == "pos" ? 1 : e.Value.Split(Separators, StringSplitOptions.RemoveEmptyEntries).Length / 2);
-                return points >= 2 ? null : $"{points} position(s) in a {element.Name.LocalName}; a curve has at least two";
+                return points >= 2 ? null : (ValidationMessage)$"{points} position(s) in a {element.Name.LocalName}; a curve has at least two";
             default:
                 return null;
         }
@@ -529,9 +533,9 @@ internal sealed partial class GmlEncodingInspector
 
     private static readonly char[] Separators = [' ', '\t', '\n', '\r', ','];
 
-    private void Report(string checkId, string message) => _issues.Add(new GmlEncodingIssue(checkId, message));
+    private void Report(string checkId, ValidationMessage message) => _issues.Add(new GmlEncodingIssue(checkId, message));
 
-    private void Report(string checkId, Unit unit, GeoPosition? point, string message)
+    private void Report(string checkId, Unit unit, GeoPosition? point, ValidationMessage message)
     {
         bool isObject = unit.Element != _root;
         _issues.Add(new GmlEncodingIssue(

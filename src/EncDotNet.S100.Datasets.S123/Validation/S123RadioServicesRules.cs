@@ -69,6 +69,13 @@ public static class S123RadioServicesRules
             [S123FeatureTypes.QualityOfNonBathymetricData] = [S100GeometryType.Surface],
         };
 
+    private static ValidationMessage Name(S100GeometryType type) => type switch
+    {
+        S100GeometryType.Point => (ValidationMessage)$"point",
+        S100GeometryType.Curve => $"curve",
+        _ => $"surface",
+    };
+
     /// <summary>
     /// The information type each information association role must reach
     /// (S-123 Feature Catalogue Edition 2.0.0 information bindings).
@@ -107,11 +114,11 @@ public static class S123RadioServicesRules
                     {
                         if (item.Attributes.Contains(code) || item.Attributes.GetComplex(code).Count > 0)
                             continue;
-                        findings.Add(new ValidationFinding
+                        findings.Add(ValidationFinding.Create(
+                            "S123-R-7.5",
+                            ValidationSeverity.Error,
+                            $"{item.Code} '{item.Id}' has no value for mandatory attribute '{code}'.") with
                         {
-                            RuleId = "S123-R-7.5",
-                            Severity = ValidationSeverity.Error,
-                            Message = $"{item.Code} '{item.Id}' has no value for mandatory attribute '{code}'.",
                             RelatedFeatureId = item.Id,
                         });
                     }
@@ -141,13 +148,13 @@ public static class S123RadioServicesRules
                         continue;
                     }
 
-                    findings.Add(new ValidationFinding
+                    findings.Add(ValidationFinding.Create(
+                        "S123-R-4.6",
+                        ValidationSeverity.Error,
+                        feature.GeometryType == S100GeometryType.None
+                            ? (ValidationMessage)$"{feature.Code} '{feature.Id}' has no geometry; it needs a {ValidationMessage.AnyOf(permitted.Select(Name))}."
+                            : (ValidationMessage)$"{feature.Code} '{feature.Id}' is encoded as a {Name(feature.GeometryType)}, which its type doesn't permit.") with
                     {
-                        RuleId = "S123-R-4.6",
-                        Severity = ValidationSeverity.Error,
-                        Message = feature.GeometryType == S100GeometryType.None
-                            ? $"{feature.Code} '{feature.Id}' has no geometry; it needs a {string.Join(" or ", permitted).ToLowerInvariant()}."
-                            : $"{feature.Code} '{feature.Id}' is encoded as a {feature.GeometryType.ToString().ToLowerInvariant()}, which its type doesn't permit.",
                         RelatedFeatureId = feature.Id,
                     });
                 }
@@ -172,20 +179,18 @@ public static class S123RadioServicesRules
                 {
                     if (string.IsNullOrEmpty(item.Id))
                     {
-                        findings.Add(new ValidationFinding
-                        {
-                            RuleId = "S123-R-7.7",
-                            Severity = ValidationSeverity.Error,
-                            Message = $"A {item.Code} has no gml:id.",
-                        });
+                        findings.Add(ValidationFinding.Create(
+                            "S123-R-7.7",
+                            ValidationSeverity.Error,
+                            $"A {item.Code} has no gml:id."));
                     }
                     else if (!seen.Add(item.Id))
                     {
-                        findings.Add(new ValidationFinding
+                        findings.Add(ValidationFinding.Create(
+                            "S123-R-7.7",
+                            ValidationSeverity.Error,
+                            $"Duplicate gml:id '{item.Id}' ({item.Code}).") with
                         {
-                            RuleId = "S123-R-7.7",
-                            Severity = ValidationSeverity.Error,
-                            Message = $"Duplicate gml:id '{item.Id}' ({item.Code}).",
                             RelatedFeatureId = item.Id,
                         });
                     }
@@ -219,11 +224,11 @@ public static class S123RadioServicesRules
                             continue;
                         }
 
-                        findings.Add(new ValidationFinding
+                        findings.Add(ValidationFinding.Create(
+                            "S123-R-FC-ROLE",
+                            ValidationSeverity.Warning,
+                            $"{item.Code} '{item.Id}' {association.Role} reaches {target.Code} '{target.Id}'; the Feature Catalogue binds it to {expected}.") with
                         {
-                            RuleId = "S123-R-FC-ROLE",
-                            Severity = ValidationSeverity.Warning,
-                            Message = $"{item.Code} '{item.Id}' {association.Role} reaches {target.Code} '{target.Id}'; the Feature Catalogue binds it to {expected}.",
                             RelatedFeatureId = item.Id,
                         });
                     }
@@ -245,11 +250,11 @@ public static class S123RadioServicesRules
             .Yield((dataset, _) => dataset.ServiceAreas
                 .Where(a => a.TransmitterIdentificationCharacter is { } c
                     && !(c.Length == 1 && c[0] is >= 'A' and <= 'Z'))
-                .Select(a => new ValidationFinding
+                .Select(a => ValidationFinding.Create(
+                    "S123-R-FC-NAVTEX",
+                    ValidationSeverity.Error,
+                    $"{a.Code} '{a.Id}' has transmitter identification character '{a.TransmitterIdentificationCharacter}'; it must be one letter A-Z.") with
                 {
-                    RuleId = "S123-R-FC-NAVTEX",
-                    Severity = ValidationSeverity.Error,
-                    Message = $"{a.Code} '{a.Id}' has transmitter identification character '{a.TransmitterIdentificationCharacter}'; it must be one letter A-Z.",
                     RelatedFeatureId = a.Id,
                 }).ToList())
             .Build();
@@ -270,11 +275,11 @@ public static class S123RadioServicesRules
                         .Select(c => (Item: (S123Object)c, Mmsi: c.Mmsi ?? string.Empty)));
                 return codes
                     .Where(x => !(x.Mmsi.Length == 9 && x.Mmsi.All(char.IsAsciiDigit)))
-                    .Select(x => new ValidationFinding
+                    .Select(x => ValidationFinding.Create(
+                        "S123-R-FC-MMSI",
+                        ValidationSeverity.Warning,
+                        $"{x.Item.Code} '{x.Item.Id}' has MMSI '{x.Mmsi}'; an MMSI is nine digits.") with
                     {
-                        RuleId = "S123-R-FC-MMSI",
-                        Severity = ValidationSeverity.Warning,
-                        Message = $"{x.Item.Code} '{x.Item.Id}' has MMSI '{x.Mmsi}'; an MMSI is nine digits.",
                         RelatedFeatureId = x.Item.Id,
                     }).ToList();
             })
@@ -291,12 +296,10 @@ public static class S123RadioServicesRules
             .WithSeverity(ValidationSeverity.Warning)
             .Yield((dataset, _) => dataset.Features.Any(f => f.Code == S123FeatureTypes.DataCoverage)
                 ? []
-                : [new ValidationFinding
-                {
-                    RuleId = "S123-R-7.8",
-                    Severity = ValidationSeverity.Warning,
-                    Message = "The dataset has no DataCoverage feature.",
-                }])
+                : [ValidationFinding.Create(
+                    "S123-R-7.8",
+                    ValidationSeverity.Warning,
+                    $"The dataset has no DataCoverage feature.")])
             .Build();
 
     /// <summary>
@@ -314,14 +317,14 @@ public static class S123RadioServicesRules
                 foreach (var feature in dataset.Features)
                 {
                     var source = feature.Source;
-                    Check(feature, "exterior ring", source.ExteriorRing);
+                    Check(feature, source.ExteriorRing, isExterior: true);
                     foreach (var ring in source.InteriorRings)
-                        Check(feature, "interior ring", ring);
+                        Check(feature, ring, isExterior: false);
                 }
 
                 return findings;
 
-                void Check(S123FeatureRecord feature, string label, IReadOnlyList<GeoPosition> ring)
+                void Check(S123FeatureRecord feature, IReadOnlyList<GeoPosition> ring, bool isExterior)
                 {
                     if (ring.Count == 0)
                         return;
@@ -330,11 +333,13 @@ public static class S123RadioServicesRules
                         && Math.Abs(ring[0].Longitude - ring[^1].Longitude) <= 1e-9;
                     if (closed)
                         return;
-                    findings.Add(new ValidationFinding
+                    findings.Add(ValidationFinding.Create(
+                        "S123-R-4.6-RING",
+                        ValidationSeverity.Error,
+                        isExterior
+                            ? (ValidationMessage)$"{feature.Code} '{feature.Id}' exterior ring isn't closed or has fewer than four positions."
+                            : $"{feature.Code} '{feature.Id}' interior ring isn't closed or has fewer than four positions.") with
                     {
-                        RuleId = "S123-R-4.6-RING",
-                        Severity = ValidationSeverity.Error,
-                        Message = $"{feature.Code} '{feature.Id}' {label} isn't closed or has fewer than four positions.",
                         Point = ring[0],
                         RelatedFeatureId = feature.Id,
                     });

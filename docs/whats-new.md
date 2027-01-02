@@ -22,6 +22,17 @@ month. For package versions and release assets, see
   link short enough for GitHub to accept, and the dialog says that the issue
   will be public. Without a GitHub account, use **Copy report** or **Save
   report…**. The ZIP file and its `diagnostics.json` are gone.
+- **Every product's validation messages in your language.** SoundCharts can now
+  translate what a finding says is wrong for every product, for an exchange set
+  and for datasets that are checked together, and the warning about swapped
+  latitude and longitude in the dataset list. Names, codes and values from the
+  data stay as they are, and the English wording hasn't changed. `s100` and MCP
+  stay in English. In the libraries, `ValidationFinding.Create` makes a finding
+  from a `ValidationMessage`, and `ValidationMessage.Join` and `AnyOf` put a list
+  in one. `AxisOrderAssessment.BuildMessage`, `GmlUnresolvedGeometryReference.Reason`,
+  `GridGeoreferencing.CheckPosition` and the `failureMessage` of
+  `ValidationRuleBuilder` are now `ValidationMessage`s, and `CheckPosition` no
+  longer takes a `longitudeNote`.
 - **S-57 validation messages in your language.** SoundCharts can now translate
   what an S-57 finding says is wrong, as it does for S-101. Object class and
   attribute codes stay as they are. Some messages read a little differently, so

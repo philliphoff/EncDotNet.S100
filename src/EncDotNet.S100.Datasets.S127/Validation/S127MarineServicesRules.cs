@@ -85,13 +85,12 @@ public static class S127MarineServicesRules
                         && pbp.Coordinates.Count > 0)
                         continue;
 
-                    findings.Add(new ValidationFinding
+                    findings.Add(ValidationFinding.Create(
+                        "S127-R-12.2",
+                        ValidationSeverity.Error,
+                        $"PilotBoardingPlace '{pbp.Id}' has no geometry " +
+                            $"(GeometryKind={pbp.GeometryKind}, {pbp.Coordinates.Count} coordinate(s)).") with
                     {
-                        RuleId = "S127-R-12.2",
-                        Severity = ValidationSeverity.Error,
-                        Message =
-                            $"PilotBoardingPlace '{pbp.Id}' has no geometry " +
-                            $"(GeometryKind={pbp.GeometryKind}, {pbp.Coordinates.Count} coordinate(s)).",
                         RelatedFeatureId = pbp.Id,
                         DatasetId = dataset.DatasetIdentifier,
                     });
@@ -130,13 +129,12 @@ public static class S127MarineServicesRules
 
                     if (ring.Count < 4)
                     {
-                        findings.Add(new ValidationFinding
+                        findings.Add(ValidationFinding.Create(
+                            "S127-R-12.3",
+                            ValidationSeverity.Error,
+                            $"Feature '{feature.Id}' ({feature.FeatureType}) has a surface exterior ring " +
+                                $"with only {ring.Count} vertex(es); a closed polygon needs at least 4.") with
                         {
-                            RuleId = "S127-R-12.3",
-                            Severity = ValidationSeverity.Error,
-                            Message =
-                                $"Feature '{feature.Id}' ({feature.FeatureType}) has a surface exterior ring " +
-                                $"with only {ring.Count} vertex(es); a closed polygon needs at least 4.",
                             RelatedFeatureId = feature.Id,
                             DatasetId = dataset.DatasetIdentifier,
                         });
@@ -148,13 +146,12 @@ public static class S127MarineServicesRules
                     if (Math.Abs(first.Latitude - last.Latitude) > tolerance
                         || Math.Abs(first.Longitude - last.Longitude) > tolerance)
                     {
-                        findings.Add(new ValidationFinding
+                        findings.Add(ValidationFinding.Create(
+                            "S127-R-12.3",
+                            ValidationSeverity.Error,
+                            $"Feature '{feature.Id}' ({feature.FeatureType}) has an unclosed surface ring " +
+                                $"(first=({first.Latitude}, {first.Longitude}), last=({last.Latitude}, {last.Longitude})).") with
                         {
-                            RuleId = "S127-R-12.3",
-                            Severity = ValidationSeverity.Error,
-                            Message =
-                                $"Feature '{feature.Id}' ({feature.FeatureType}) has an unclosed surface ring " +
-                                $"(first=({first.Latitude}, {first.Longitude}), last=({last.Latitude}, {last.Longitude})).",
                             Point = first,
                             RelatedFeatureId = feature.Id,
                             DatasetId = dataset.DatasetIdentifier,
@@ -211,13 +208,12 @@ public static class S127MarineServicesRules
 
                         if (min <= max) continue;
 
-                        findings.Add(new ValidationFinding
+                        findings.Add(ValidationFinding.Create(
+                            "S127-R-12.5",
+                            ValidationSeverity.Warning,
+                            $"Feature '{feature.Id}' ({feature.FeatureType}) has {minKey}={minStr} " +
+                                $"greater than {maxKey}={maxStr}.") with
                         {
-                            RuleId = "S127-R-12.5",
-                            Severity = ValidationSeverity.Warning,
-                            Message =
-                                $"Feature '{feature.Id}' ({feature.FeatureType}) has {minKey}={minStr} " +
-                                $"greater than {maxKey}={maxStr}.",
                             RelatedFeatureId = feature.Id,
                             DatasetId = dataset.DatasetIdentifier,
                         });
@@ -265,13 +261,12 @@ public static class S127MarineServicesRules
                             && TryParseTime(todEnd, out var t1)
                             && t0 > t1)
                         {
-                            findings.Add(new ValidationFinding
+                            findings.Add(ValidationFinding.Create(
+                                "S127-R-12.6",
+                                ValidationSeverity.Warning,
+                                $"Feature '{feature.Id}' ({feature.FeatureType}) has {complex.Code} " +
+                                    $"timeOfDayStart={todStart} after timeOfDayEnd={todEnd}.") with
                             {
-                                RuleId = "S127-R-12.6",
-                                Severity = ValidationSeverity.Warning,
-                                Message =
-                                    $"Feature '{feature.Id}' ({feature.FeatureType}) has {complex.Code} " +
-                                    $"timeOfDayStart={todStart} after timeOfDayEnd={todEnd}.",
                                 RelatedFeatureId = feature.Id,
                                 DatasetId = dataset.DatasetIdentifier,
                             });
@@ -283,13 +278,12 @@ public static class S127MarineServicesRules
                             && TryParseDate(dEnd, out var d1)
                             && d0 > d1)
                         {
-                            findings.Add(new ValidationFinding
+                            findings.Add(ValidationFinding.Create(
+                                "S127-R-12.6",
+                                ValidationSeverity.Warning,
+                                $"Feature '{feature.Id}' ({feature.FeatureType}) has {complex.Code} " +
+                                    $"dateStart={dStart} after dateEnd={dEnd}.") with
                             {
-                                RuleId = "S127-R-12.6",
-                                Severity = ValidationSeverity.Warning,
-                                Message =
-                                    $"Feature '{feature.Id}' ({feature.FeatureType}) has {complex.Code} " +
-                                    $"dateStart={dStart} after dateEnd={dEnd}.",
                                 RelatedFeatureId = feature.Id,
                                 DatasetId = dataset.DatasetIdentifier,
                             });
@@ -330,11 +324,11 @@ public static class S127MarineServicesRules
                     var count = group.Count();
                     if (count <= 1) continue;
 
-                    findings.Add(new ValidationFinding
+                    findings.Add(ValidationFinding.Create(
+                        "S127-R-12.7",
+                        ValidationSeverity.Error,
+                        $"Feature identifier '{group.Key}' is used by {count} features.") with
                     {
-                        RuleId = "S127-R-12.7",
-                        Severity = ValidationSeverity.Error,
-                        Message = $"Feature identifier '{group.Key}' is used by {count} features.",
                         RelatedFeatureId = group.Key,
                         DatasetId = dataset.DatasetIdentifier,
                     });
@@ -366,11 +360,11 @@ public static class S127MarineServicesRules
                 {
                     if (!string.IsNullOrWhiteSpace(authority.AuthorityName)) continue;
 
-                    findings.Add(new ValidationFinding
+                    findings.Add(ValidationFinding.Create(
+                        "S127-R-12.8",
+                        ValidationSeverity.Warning,
+                        $"Authority '{authority.Id}' has no name.") with
                     {
-                        RuleId = "S127-R-12.8",
-                        Severity = ValidationSeverity.Warning,
-                        Message = $"Authority '{authority.Id}' has no name.",
                         RelatedFeatureId = authority.Id,
                         DatasetId = dataset.DatasetIdentifier,
                     });

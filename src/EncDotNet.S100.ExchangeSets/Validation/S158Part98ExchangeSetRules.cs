@@ -59,7 +59,7 @@ public static partial class S158Part98ExchangeSetRules
                         continue;
                     }
 
-                    run.Report(user, $"{user} is an {user.ProductIdentifier} dataset, but refers to the {product} support file {record.Path}.", record);
+                    run.Report(user, $"{user.Label} is an {user.ProductIdentifier} dataset, but refers to the {product} support file {record.Path}.", record);
                 }
 
                 users.RemoveAll(u => !IsSame(u.ProductIdentifier, product));
@@ -73,7 +73,7 @@ public static partial class S158Part98ExchangeSetRules
             if (editions.Count > 1)
             {
                 run.Report(record,
-                    $"{record} is shared by datasets of different editions of {editions[0].User.ProductIdentifier}: {string.Join(", ", editions.Select(e => $"{e.User.FileName} ({e.Edition})"))}.",
+                    $"{record.Label} is shared by datasets of different editions of {editions[0].User.ProductIdentifier}: {string.Join(", ", editions.Select(e => $"{e.User.FileName} ({e.Edition})"))}.",
                     [.. editions.Select(e => e.User)]);
             }
         }
@@ -87,7 +87,7 @@ public static partial class S158Part98ExchangeSetRules
                 && !DatasetSupportFormats.Contains(format, StringComparer.OrdinalIgnoreCase)
                 && UsersOf(run.View, record).Any())
             {
-                run.Report(record, $"{record} has the dataType '{format}'. S-158:98 allows only {string.Join(", ", DatasetSupportFormats)} for a file that a dataset uses.");
+                run.Report(record, $"{record.Label} has the dataType '{format}'. S-158:98 allows only {string.Join(", ", DatasetSupportFormats)} for a file that a dataset uses.");
             }
         }
     }
@@ -108,17 +108,17 @@ public static partial class S158Part98ExchangeSetRules
 
     // ── 98_6001, 98_6002 ────────────────────────────────────────────────
 
-    private static void FindCommonNames(Run run) => CheckCertificates(run, "CN", static (name, value) =>
-        value is null ? $"{name} has no common name; it must have the data server's producer code."
+    private static void FindCommonNames(Run run) => CheckCertificates(run, "CN", static (id, value) =>
+        value is null ? (ValidationMessage)$"Certificate '{id}' has no common name; it must have the data server's producer code."
             : HasProducerCode(value) ? null
-            : $"{name} has the common name '{value}', which has no producer code.");
+            : (ValidationMessage)$"Certificate '{id}' has the common name '{value}', which has no producer code.");
 
-    private static void FindRoles(Run run) => CheckCertificates(run, "S", static (name, value) =>
-        value is null ? $"{name} has no state or province; it must have the data server's role."
+    private static void FindRoles(Run run) => CheckCertificates(run, "S", static (id, value) =>
+        value is null ? (ValidationMessage)$"Certificate '{id}' has no state or province; it must have the data server's role."
             : RoleWord().IsMatch(value) ? null
-            : $"{name} has the state or province '{value}', which isn't a role in the data protection scheme.");
+            : (ValidationMessage)$"Certificate '{id}' has the state or province '{value}', which isn't a role in the data protection scheme.");
 
-    private static void CheckCertificates(Run run, string field, Func<string, string?, string?> problem)
+    private static void CheckCertificates(Run run, string field, Func<string, string?, ValidationMessage?> problem)
     {
         var certificates = DataServerCertificates(run.View).ToList();
         if (certificates.Count == 0)
@@ -142,7 +142,7 @@ public static partial class S158Part98ExchangeSetRules
 
             using (certificate)
             {
-                if (problem($"Certificate '{id}'", FieldOf(certificate.SubjectName, field)) is { } message)
+                if (problem(id, FieldOf(certificate.SubjectName, field)) is { } message)
                 {
                     run.Report(file, message);
                 }
@@ -236,15 +236,12 @@ public static partial class S158Part98ExchangeSetRules
 
         public List<ValidationFinding> Findings { get; } = [];
 
-        public void Report(ExchangeSetRecord subject, string message, params ExchangeSetRecord[] related) =>
+        public void Report(ExchangeSetRecord subject, ValidationMessage message, params ExchangeSetRecord[] related) =>
             Report(subject.FileName, message, related: related);
 
-        public void Report(string file, string message, BoundingBox? where = null, params ExchangeSetRecord[] related) =>
-            Findings.Add(new ValidationFinding
+        public void Report(string file, ValidationMessage message, BoundingBox? where = null, params ExchangeSetRecord[] related) =>
+            Findings.Add(ValidationFinding.Create(check.RuleId, check.Severity, message) with
             {
-                RuleId = check.RuleId,
-                Severity = check.Severity,
-                Message = message,
                 DatasetId = file,
                 RelatedDatasets = [.. related.Select(r => new ValidationDatasetReference(r.FileName))],
                 BoundingBox = where is null ? null : new Pipelines.BoundingBox(

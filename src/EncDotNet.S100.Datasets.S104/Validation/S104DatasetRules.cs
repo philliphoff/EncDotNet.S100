@@ -112,14 +112,13 @@ public static class S104DatasetRules
 
                     var offending = dataset.Coverages[i + 1];
                     var prev = dataset.Coverages[i];
-                    findings.Add(new ValidationFinding
+                    findings.Add(ValidationFinding.Create(
+                        "S104-R-2.2",
+                        ValidationSeverity.Warning,
+                        $"TimePoint cadence at index {i + 1} is {FmtDelta(deltas[i])} " +
+                            $"({ratio * 100.0:0.######}% of median {FmtDelta(median)}); " +
+                            $"outside the ±10% tolerance (previous = {FmtTime(prev.TimePoint)}, current = {FmtTime(offending.TimePoint)}).") with
                     {
-                        RuleId = "S104-R-2.2",
-                        Severity = ValidationSeverity.Warning,
-                        Message =
-                            $"TimePoint cadence at index {i + 1} is {FmtDelta(deltas[i])} " +
-                            $"({Fmt(ratio * 100.0)}% of median {FmtDelta(median)}); " +
-                            $"outside the ±10% tolerance (previous = {FmtTime(prev.TimePoint)}, current = {FmtTime(offending.TimePoint)}).",
                         RelatedFeatureId = $"{CoveragePath(offending)}#timePoint",
                     });
                 }
@@ -155,15 +154,12 @@ public static class S104DatasetRules
 
                 return new[]
                 {
-                    new ValidationFinding
-                    {
-                        RuleId = "S104-R-3.1",
-                        Severity = ValidationSeverity.Warning,
-                        Message =
-                            $"MethodWaterLevelProduct is not set on a multi-step dataset " +
+                    ValidationFinding.Create(
+                        "S104-R-3.1",
+                        ValidationSeverity.Warning,
+                        $"MethodWaterLevelProduct is not set on a multi-step dataset " +
                             $"({dataset.Coverages.Count} coverages); operational consumers expect this " +
-                            "provenance attribute on forecast or hindcast time series.",
-                    },
+                            $"provenance attribute on forecast or hindcast time series."),
                 };
             })
             .Build();
@@ -220,13 +216,12 @@ public static class S104DatasetRules
                     if (offending == 0)
                         continue;
 
-                    findings.Add(new ValidationFinding
+                    findings.Add(ValidationFinding.Create(
+                        "S104-R-4.1",
+                        ValidationSeverity.Warning,
+                        $"WaterLevelCoverage at '{CoveragePath(c)}' (timePoint {FmtTime(c.TimePoint)}) has {offending} non-NODATA " +
+                            $"value(s) outside the plausible range [-15, 15] m (worst observed: {worst:0.######} m).") with
                     {
-                        RuleId = "S104-R-4.1",
-                        Severity = ValidationSeverity.Warning,
-                        Message =
-                            $"WaterLevelCoverage at '{CoveragePath(c)}' (timePoint {FmtTime(c.TimePoint)}) has {offending} non-NODATA " +
-                            $"value(s) outside the plausible range [-15, 15] m (worst observed: {Fmt(worst)} m).",
                         RelatedFeatureId = CoveragePath(c),
                     });
                 }
@@ -271,15 +266,14 @@ public static class S104DatasetRules
                 return dataset.Coverages
                     .Where(c => !c.PointsAtCellCentres)
                     .DistinctBy(CoveragePath)
-                    .Select(c => new ValidationFinding
-                    {
-                        RuleId = "S104-R-1.4",
-                        Severity = ValidationSeverity.Info,
-                        Message =
-                            $"WaterLevelCoverage at '{CoveragePath(c)}' declares dataOffsetCode 5 (values at cell centres) but its " +
+                    .Select(c => ValidationFinding.Create(
+                        "S104-R-1.4",
+                        ValidationSeverity.Info,
+                        $"WaterLevelCoverage at '{CoveragePath(c)}' declares dataOffsetCode 5 (values at cell centres) but its " +
                             $"values array isn't (NumPointsLatitudinal − 1) × (NumPointsLongitudinal − 1) = " +
                             $"{Math.Max(0, c.NumPointsLatitudinal - 1)} × {Math.Max(0, c.NumPointsLongitudinal - 1)}; " +
-                            "it is read as values at the grid points.",
+                            $"it is read as values at the grid points.") with
+                    {
                         RelatedFeatureId = CoveragePath(c),
                     })
                     .ToList();
@@ -366,9 +360,6 @@ public static class S104DatasetRules
 
     private static string CoveragePath(WaterLevelCoverage coverage)
         => coverage.GroupPath ?? FallbackCoveragePath;
-
-    private static string Fmt(double value)
-        => value.ToString("0.######", CultureInfo.InvariantCulture);
 
     private static string FmtTime(DateTime value)
         => value.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);

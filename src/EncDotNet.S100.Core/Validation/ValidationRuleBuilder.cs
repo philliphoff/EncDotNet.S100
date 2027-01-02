@@ -16,7 +16,7 @@ namespace EncDotNet.S100.Validation;
 ///     .WithSeverity(ValidationSeverity.Error)
 ///     .WithSourceCheck(new ValidationCheckReference("S-421", "1.0.0", "3.1"))
 ///     .Check(plan =&gt; plan.Route.Waypoints.Length &gt;= 2,
-///            failureMessage: "Route contains fewer than two waypoints.")
+///            failureMessage: $"Route contains fewer than two waypoints.")
 ///     .Build();
 /// </code>
 /// </example>
@@ -65,7 +65,7 @@ public static class ValidationRuleBuilder
         /// </param>
         IRuleBuilder<TModel> Check(
             Func<TModel, bool> predicate,
-            string? failureMessage = null,
+            ValidationMessage? failureMessage = null,
             Func<TModel, GeoPosition?>? locator = null);
 
         /// <summary>
@@ -111,7 +111,7 @@ public static class ValidationRuleBuilder
 
         public IRuleBuilder<TModel> Check(
             Func<TModel, bool> predicate,
-            string? failureMessage = null,
+            ValidationMessage? failureMessage = null,
             Func<TModel, GeoPosition?>? locator = null)
         {
             ArgumentNullException.ThrowIfNull(predicate);
@@ -126,7 +126,8 @@ public static class ValidationRuleBuilder
                     {
                         RuleId = _ruleId,
                         Severity = _severity,
-                        Message = failureMessage ?? _description,
+                        Message = failureMessage?.ToString() ?? _description,
+                        LocalizableMessage = failureMessage,
                         Point = locator?.Invoke(model),
                     },
                 };

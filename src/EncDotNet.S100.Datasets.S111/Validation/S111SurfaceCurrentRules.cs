@@ -126,14 +126,13 @@ public static class S111SurfaceCurrentRules
 
                     var offending = dataset.Coverages[i + 1];
                     var prev = dataset.Coverages[i];
-                    findings.Add(new ValidationFinding
+                    findings.Add(ValidationFinding.Create(
+                        "S111-R-2.1",
+                        ValidationSeverity.Warning,
+                        $"TimePoint cadence at index {i + 1} is {FmtDelta(deltas[i])} " +
+                            $"({ratio * 100.0:0.######}% of median {FmtDelta(median)}); " +
+                            $"outside the ±10% tolerance (previous = {FmtTime(prev.TimePoint)}, current = {FmtTime(offending.TimePoint)}).") with
                     {
-                        RuleId = "S111-R-2.1",
-                        Severity = ValidationSeverity.Warning,
-                        Message =
-                            $"TimePoint cadence at index {i + 1} is {FmtDelta(deltas[i])} " +
-                            $"({Fmt(ratio * 100.0)}% of median {FmtDelta(median)}); " +
-                            $"outside the ±10% tolerance (previous = {FmtTime(prev.TimePoint)}, current = {FmtTime(offending.TimePoint)}).",
                         RelatedFeatureId = $"{CoveragePath(offending)}#timePoint",
                     });
                 }
@@ -179,11 +178,11 @@ public static class S111SurfaceCurrentRules
                 {
                     return new[]
                     {
-                        new ValidationFinding
+                        ValidationFinding.Create(
+                            "S111-R-3.1",
+                            ValidationSeverity.Warning,
+                            $"SurfaceCurrentDepth is non-finite ({depth}); expected a value in [-1500, 1500] metres.") with
                         {
-                            RuleId = "S111-R-3.1",
-                            Severity = ValidationSeverity.Warning,
-                            Message = $"SurfaceCurrentDepth is non-finite ({depth}); expected a value in [-1500, 1500] metres.",
                             RelatedFeatureId = FallbackCoveragePath,
                         },
                     };
@@ -195,13 +194,12 @@ public static class S111SurfaceCurrentRules
 
                 return new[]
                 {
-                    new ValidationFinding
+                    ValidationFinding.Create(
+                        "S111-R-3.1",
+                        ValidationSeverity.Warning,
+                        $"SurfaceCurrentDepth {depth:0.######} m is outside the plausible range [-1500, 1500] m; " +
+                            $"verify the producer is reporting metres relative to the reference level.") with
                     {
-                        RuleId = "S111-R-3.1",
-                        Severity = ValidationSeverity.Warning,
-                        Message =
-                            $"SurfaceCurrentDepth {Fmt(depth)} m is outside the plausible range [-1500, 1500] m; " +
-                            "verify the producer is reporting metres relative to the reference level.",
                         RelatedFeatureId = FallbackCoveragePath,
                     },
                 };
@@ -254,14 +252,13 @@ public static class S111SurfaceCurrentRules
 
                 return new[]
                 {
-                    new ValidationFinding
+                    ValidationFinding.Create(
+                        "S111-R-3.2",
+                        ValidationSeverity.Warning,
+                        $"TypeOfCurrentData {t} is not in the S-111 enumerated set " +
+                            $"{{1=History, 2=Real-time, 3=Astronomical prediction, 4=Analysis or hybrid, " +
+                            $"5=Hydrodynamic model hindcast, 6=Hydrodynamic model forecast}}.") with
                     {
-                        RuleId = "S111-R-3.2",
-                        Severity = ValidationSeverity.Warning,
-                        Message =
-                            $"TypeOfCurrentData {t} is not in the S-111 enumerated set " +
-                            "{1=History, 2=Real-time, 3=Astronomical prediction, 4=Analysis or hybrid, " +
-                            "5=Hydrodynamic model hindcast, 6=Hydrodynamic model forecast}.",
                         RelatedFeatureId = FallbackCoveragePath,
                     },
                 };
@@ -334,13 +331,12 @@ public static class S111SurfaceCurrentRules
                     if (offending == 0)
                         continue;
 
-                    findings.Add(new ValidationFinding
+                    findings.Add(ValidationFinding.Create(
+                        "S111-R-4.1",
+                        ValidationSeverity.Warning,
+                        $"SurfaceCurrentCoverage at '{CoveragePath(c)}' (timePoint {FmtTime(c.TimePoint)}) has {offending} non-NODATA " +
+                            $"speed(s) above the plausible 15 m/s (worst observed: {worstKnots:0.######} knots = {worstMps:0.######} m/s).") with
                     {
-                        RuleId = "S111-R-4.1",
-                        Severity = ValidationSeverity.Warning,
-                        Message =
-                            $"SurfaceCurrentCoverage at '{CoveragePath(c)}' (timePoint {FmtTime(c.TimePoint)}) has {offending} non-NODATA " +
-                            $"speed(s) above the plausible 15 m/s (worst observed: {Fmt(worstKnots)} knots = {Fmt(worstMps)} m/s).",
                         RelatedFeatureId = CoveragePath(c),
                     });
                 }
@@ -386,15 +382,14 @@ public static class S111SurfaceCurrentRules
                 return dataset.Coverages
                     .Where(c => !c.PointsAtCellCentres)
                     .DistinctBy(CoveragePath)
-                    .Select(c => new ValidationFinding
-                    {
-                        RuleId = "S111-R-1.4",
-                        Severity = ValidationSeverity.Info,
-                        Message =
-                            $"SurfaceCurrentCoverage at '{CoveragePath(c)}' declares dataOffsetCode 5 (values at cell centres) but its " +
+                    .Select(c => ValidationFinding.Create(
+                        "S111-R-1.4",
+                        ValidationSeverity.Info,
+                        $"SurfaceCurrentCoverage at '{CoveragePath(c)}' declares dataOffsetCode 5 (values at cell centres) but its " +
                             $"values array isn't (NumPointsLatitudinal − 1) × (NumPointsLongitudinal − 1) = " +
                             $"{Math.Max(0, c.NumPointsLatitudinal - 1)} × {Math.Max(0, c.NumPointsLongitudinal - 1)}; " +
-                            "it is read as values at the grid points.",
+                            $"it is read as values at the grid points.") with
+                    {
                         RelatedFeatureId = CoveragePath(c),
                     })
                     .ToList();
@@ -484,9 +479,6 @@ public static class S111SurfaceCurrentRules
 
     private static string CoveragePath(SurfaceCurrentCoverage coverage)
         => coverage.GroupPath ?? FallbackCoveragePath;
-
-    private static string Fmt(double value)
-        => value.ToString("0.######", CultureInfo.InvariantCulture);
 
     private static string FmtTime(DateTime value)
         => value.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);

@@ -1,5 +1,6 @@
 using System.Xml.Linq;
 using EncDotNet.S100.DataModel;
+using EncDotNet.S100.Validation;
 
 namespace EncDotNet.S100.Features;
 
@@ -69,7 +70,7 @@ public sealed class GmlEncodingInspection
 /// <summary>One breach of S-100 Part 10b, keyed by the S-158:100 check that asks for it.</summary>
 internal sealed record GmlEncodingIssue(
     string CheckId,
-    string Message,
+    ValidationMessage Message,
     string? ObjectId = null,
     string? ObjectType = null,
     GeoPosition? Point = null);

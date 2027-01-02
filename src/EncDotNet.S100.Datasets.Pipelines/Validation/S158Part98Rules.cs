@@ -178,13 +178,10 @@ public static partial class S158Part98Rules
         public List<ValidationFinding> Findings { get; } = [];
 
         public void Report(
-            IndexedDataset subject, IndexedDataset? other, string message, GeoExtent? where = null,
+            IndexedDataset subject, IndexedDataset? other, ValidationMessage message, GeoExtent? where = null,
             string? feature = null, string? otherFeature = null, string? featureType = null, string? attribute = null) =>
-            Findings.Add(new ValidationFinding
+            Findings.Add(ValidationFinding.Create(check.RuleId, check.Severity, message) with
             {
-                RuleId = check.RuleId,
-                Severity = check.Severity,
-                Message = message,
                 DatasetId = subject.Id,
                 RelatedFeatureId = feature,
                 RelatedDatasets = other is null ? [] : [new ValidationDatasetReference(other.Id, otherFeature)],
@@ -243,13 +240,20 @@ public static partial class S158Part98Rules
         static string DateKey(IndexedDataset d) => d.IssueDate?.Replace("-", string.Empty, StringComparison.Ordinal) ?? string.Empty;
     }
 
-    private static string Datum(int? code) =>
-        string.Create(CultureInfo.InvariantCulture, $"{VerticalDatums.GetLabel(code)} ({code})");
+    // The datum of a dataset with values to compare is a defined code; any other keeps the library's English label.
+    private static ValidationMessage Datum(int? code) => code is { } known && VerticalDatums.GetText(known) is { } name
+        ? (ValidationMessage)$"{name} ({known})"
+        : ValidationMessage.Literal(string.Create(CultureInfo.InvariantCulture, $"{VerticalDatums.GetLabel(code)} ({code})"));
 
-    private static string Metres(double value) => value.ToString("0.##", CultureInfo.InvariantCulture) + " m";
+    private static ValidationMessage Number(CellTally tally) => Number(tally.Samples, tally.Count);
 
-    private static string Number(CellTally tally) =>
-        string.Create(CultureInfo.InvariantCulture, $"{tally.Count} {tally.Samples.Noun}{(tally.Count == 1 ? string.Empty : "s")}");
+    private static ValidationMessage Number(CoverageSamples samples, int count) => (samples, count) switch
+    {
+        (GridSamples, 1) => (ValidationMessage)$"1 cell",
+        (GridSamples, _) => $"{count} cells",
+        (_, 1) => $"1 station",
+        _ => $"{count} stations",
+    };
 
     private static GeoExtent? Union(IEnumerable<GeoExtent?> boxes) =>
         boxes.OfType<GeoExtent>().ToList() is { Count: > 0 } known ? known.Aggregate((a, b) => a.Union(b)) : null;

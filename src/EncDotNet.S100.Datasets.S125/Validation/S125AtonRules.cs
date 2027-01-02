@@ -64,11 +64,11 @@ public static class S125AtonRules
                 }
                 foreach (var dup in dupes)
                 {
-                    findings.Add(new ValidationFinding
+                    findings.Add(ValidationFinding.Create(
+                        "S125-R-1.2",
+                        ValidationSeverity.Error,
+                        $"Duplicate aid gml:id '{dup}'.") with
                     {
-                        RuleId = "S125-R-1.2",
-                        Severity = ValidationSeverity.Error,
-                        Message = $"Duplicate aid gml:id '{dup}'.",
                         RelatedFeatureId = dup,
                         DatasetId = dataset.DatasetIdentifier,
                     });
@@ -105,11 +105,11 @@ public static class S125AtonRules
                     aid.ExtraAttributes.TryGetValue("mMSICode", out var mmsi);
                     if (string.IsNullOrEmpty(mmsi))
                     {
-                        findings.Add(new ValidationFinding
+                        findings.Add(ValidationFinding.Create(
+                            "S125-R-2.1",
+                            ValidationSeverity.Error,
+                            $"AIS aid '{aid.Id}' ({aid.FeatureType}) is missing the required mMSICode attribute.") with
                         {
-                            RuleId = "S125-R-2.1",
-                            Severity = ValidationSeverity.Error,
-                            Message = $"AIS aid '{aid.Id}' ({aid.FeatureType}) is missing the required mMSICode attribute.",
                             Point = aid.Position,
                             RelatedFeatureId = aid.Id,
                             DatasetId = dataset.DatasetIdentifier,
@@ -119,13 +119,12 @@ public static class S125AtonRules
 
                     if (mmsi.Length != 9 || !mmsi.All(char.IsAsciiDigit))
                     {
-                        findings.Add(new ValidationFinding
+                        findings.Add(ValidationFinding.Create(
+                            "S125-R-2.1",
+                            ValidationSeverity.Error,
+                            $"AIS aid '{aid.Id}' ({aid.FeatureType}) has malformed mMSICode '{mmsi}'; " +
+                                $"must be exactly 9 decimal digits.") with
                         {
-                            RuleId = "S125-R-2.1",
-                            Severity = ValidationSeverity.Error,
-                            Message =
-                                $"AIS aid '{aid.Id}' ({aid.FeatureType}) has malformed mMSICode '{mmsi}'; " +
-                                "must be exactly 9 decimal digits.",
                             Point = aid.Position,
                             RelatedFeatureId = aid.Id,
                             DatasetId = dataset.DatasetIdentifier,
@@ -162,14 +161,13 @@ public static class S125AtonRules
                     if (info.ChangeTypeCode is not { } code) continue;
                     if (info.ChangeType != S125ChangeType.Unknown) continue;
 
-                    findings.Add(new ValidationFinding
+                    findings.Add(ValidationFinding.Create(
+                        "S125-R-3.1",
+                        ValidationSeverity.Error,
+                        $"AtonStatusInformation '{info.Id}' has changeTypes code {code}; " +
+                            $"expected one of 1 (Advance Notice), 2 (Discrepancy), 3 (Proposed), " +
+                            $"4 (Temporary), 5 (Permanent).") with
                     {
-                        RuleId = "S125-R-3.1",
-                        Severity = ValidationSeverity.Error,
-                        Message =
-                            $"AtonStatusInformation '{info.Id}' has changeTypes code {code}; " +
-                            "expected one of 1 (Advance Notice), 2 (Discrepancy), 3 (Proposed), " +
-                            "4 (Temporary), 5 (Permanent).",
                         RelatedFeatureId = info.Id,
                         DatasetId = dataset.DatasetIdentifier,
                     });
@@ -204,13 +202,12 @@ public static class S125AtonRules
                     if (range is null) return;
                     if (range.Start is not { } s || range.End is not { } e) return;
                     if (s <= e) return;
-                    findings.Add(new ValidationFinding
+                    findings.Add(ValidationFinding.Create(
+                        "S125-R-3.2",
+                        ValidationSeverity.Error,
+                        $"AtonStatusInformation '{ownerId}' {label} has dateStart " +
+                            $"({s:O}) after dateEnd ({e:O}).") with
                     {
-                        RuleId = "S125-R-3.2",
-                        Severity = ValidationSeverity.Error,
-                        Message =
-                            $"AtonStatusInformation '{ownerId}' {label} has dateStart " +
-                            $"({s:O}) after dateEnd ({e:O}).",
                         RelatedFeatureId = ownerId,
                         DatasetId = dataset.DatasetIdentifier,
                     });
@@ -249,12 +246,11 @@ public static class S125AtonRules
                 foreach (var agg in dataset.Aggregations)
                 {
                     if (agg.Members.Count > 0) continue;
-                    findings.Add(new ValidationFinding
+                    findings.Add(ValidationFinding.Create(
+                        "S125-R-4.1",
+                        ValidationSeverity.Warning,
+                        $"{agg.Kind} '{agg.Id}' has no resolved member aids to navigation.") with
                     {
-                        RuleId = "S125-R-4.1",
-                        Severity = ValidationSeverity.Warning,
-                        Message =
-                            $"{agg.Kind} '{agg.Id}' has no resolved member aids to navigation.",
                         RelatedFeatureId = agg.Id,
                         DatasetId = dataset.DatasetIdentifier,
                     });
@@ -284,11 +280,11 @@ public static class S125AtonRules
                 foreach (var ind in dataset.StatusIndications)
                 {
                     if (ind.Position is not null) continue;
-                    findings.Add(new ValidationFinding
+                    findings.Add(ValidationFinding.Create(
+                        "S125-R-5.1",
+                        ValidationSeverity.Warning,
+                        $"AtonStatusIndication '{ind.Id}' has no point geometry.") with
                     {
-                        RuleId = "S125-R-5.1",
-                        Severity = ValidationSeverity.Warning,
-                        Message = $"AtonStatusIndication '{ind.Id}' has no point geometry.",
                         RelatedFeatureId = ind.Id,
                         DatasetId = dataset.DatasetIdentifier,
                     });

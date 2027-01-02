@@ -1,4 +1,3 @@
-using System.Globalization;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.Pipelines.Navigation;
 using EncDotNet.S100.Features;
@@ -153,8 +152,7 @@ public static partial class S158Part98Rules
 
                     var (subject, other) = Order(encs[i].Owner, encs[j].Owner);
                     run.Report(subject, other,
-                        string.Create(CultureInfo.InvariantCulture,
-                            $"The data coverages of {subject.Id} and {other.Id} share {squareMetres / 1e6:0.######} km² where their display scale ranges overlap. An overlap can be {S158Part98LinkedTables.DefaultVectorOverlapMetres} m wide at most."),
+                        $"The data coverages of {subject.Id} and {other.Id} share {squareMetres / 1e6:0.######} km² where their display scale ranges overlap. An overlap can be {S158Part98LinkedTables.DefaultVectorOverlapMetres} m wide at most.",
                         box,
                         featureType: "DataCoverage");
                 }
@@ -185,21 +183,23 @@ public static partial class S158Part98Rules
                     double halfRow = grid.Grid.SpacingY / 2, halfColumn = grid.Grid.SpacingX / 2;
                     var pointsOutside = e.WestLongitude + halfColumn < -180 || e.EastLongitude - halfColumn > 180
                         || e.SouthLatitude + halfRow < -90 || e.NorthLatitude - halfRow > 90;
-                    var problems = new List<string>();
+                    var problems = new List<ValidationMessage>();
                     if (e.WestLongitude < -180 - tolerance || e.EastLongitude > 180 + tolerance)
                     {
-                        problems.Add(string.Create(CultureInfo.InvariantCulture, $"longitudes {e.WestLongitude:0.######}° to {e.EastLongitude:0.######}°"));
+                        problems.Add($"longitudes {e.WestLongitude:0.######}° to {e.EastLongitude:0.######}°");
                     }
 
                     if (e.SouthLatitude < -90 - tolerance || e.NorthLatitude > 90 + tolerance)
                     {
-                        problems.Add(string.Create(CultureInfo.InvariantCulture, $"latitudes {e.SouthLatitude:0.######}° to {e.NorthLatitude:0.######}°"));
+                        problems.Add($"latitudes {e.SouthLatitude:0.######}° to {e.NorthLatitude:0.######}°");
                     }
 
                     if (problems.Count > 0)
                     {
                         run.Report(dataset, null,
-                            $"The grid cells of {dataset.Id} cover {string.Join(" and ", problems)}. A grid can't cross the 180° meridian or go past a pole.",
+                            problems is [var longitudes, var latitudes]
+                                ? (ValidationMessage)$"The grid cells of {dataset.Id} cover {longitudes} and {latitudes}. A grid can't cross the 180° meridian or go past a pole."
+                                : $"The grid cells of {dataset.Id} cover {problems[0]}. A grid can't cross the 180° meridian or go past a pole.",
                             feature: grid.Path,
                             attribute: pointsOutside ? GridPoints : null);
                     }

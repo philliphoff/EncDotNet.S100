@@ -54,13 +54,12 @@ public static class S129UkcRules
 
                 return new[]
                 {
-                    new ValidationFinding
+                    ValidationFinding.Create(
+                        "S129-R-1.1",
+                        ValidationSeverity.Error,
+                        $"Plan fixedTimeRange is inverted: start ({start:O}) " +
+                            $"is after end ({end:O}).") with
                     {
-                        RuleId = "S129-R-1.1",
-                        Severity = ValidationSeverity.Error,
-                        Message =
-                            $"Plan fixedTimeRange is inverted: start ({start:O}) " +
-                            $"is after end ({end:O}).",
                         RelatedFeatureId = plan.Plan?.Id,
                     },
                 };
@@ -96,14 +95,13 @@ public static class S129UkcRules
                         continue;
                     if (previous is { } prev && current <= prev)
                     {
-                        findings.Add(new ValidationFinding
-                        {
-                            RuleId = "S129-R-2.1",
-                            Severity = ValidationSeverity.Error,
-                            Message =
-                                $"Control point '{cp.Id}' expectedPassingTime ({current:O}) " +
+                        findings.Add(ValidationFinding.Create(
+                            "S129-R-2.1",
+                            ValidationSeverity.Error,
+                            $"Control point '{cp.Id}' expectedPassingTime ({current:O}) " +
                                 $"is not strictly after preceding control point " +
-                                $"'{previousId}' ({prev:O}).",
+                                $"'{previousId}' ({prev:O}).") with
+                        {
                             Point = cp.Position,
                             RelatedFeatureId = cp.Id,
                         });
@@ -146,14 +144,13 @@ public static class S129UkcRules
 
                 return new[]
                 {
-                    new ValidationFinding
-                    {
-                        RuleId = "S129-R-3.2",
-                        Severity = ValidationSeverity.Error,
-                        Message =
-                            $"Plan area '{pa.Id}' has degenerate geometry: " +
+                    ValidationFinding.Create(
+                        "S129-R-3.2",
+                        ValidationSeverity.Error,
+                        $"Plan area '{pa.Id}' has degenerate geometry: " +
                             $"{distinct} distinct vertex(es) on the exterior ring " +
-                            "(at least 3 required).",
+                            $"(at least 3 required).") with
+                    {
                         RelatedFeatureId = pa.Id,
                     },
                 };
@@ -183,12 +180,11 @@ public static class S129UkcRules
 
                 return new[]
                 {
-                    new ValidationFinding
+                    ValidationFinding.Create(
+                        "S129-R-4.1",
+                        ValidationSeverity.Error,
+                        $"Plan maximumDraught must be a positive finite value, found {draught}.") with
                     {
-                        RuleId = "S129-R-4.1",
-                        Severity = ValidationSeverity.Error,
-                        Message =
-                            $"Plan maximumDraught must be a positive finite value, found {draught}.",
                         RelatedFeatureId = plan.Plan?.Id,
                     },
                 };
@@ -219,23 +215,21 @@ public static class S129UkcRules
                 foreach (var cp in plan.ControlPoints)
                 {
                     if (cp.DistanceAboveUkcLimit is { } d && !double.IsFinite(d))
-                        findings.Add(new ValidationFinding
+                        findings.Add(ValidationFinding.Create(
+                            "S129-R-5.1",
+                            ValidationSeverity.Error,
+                            $"Control point '{cp.Id}' distanceAboveUKCLimit is non-finite ({d}).") with
                         {
-                            RuleId = "S129-R-5.1",
-                            Severity = ValidationSeverity.Error,
-                            Message =
-                                $"Control point '{cp.Id}' distanceAboveUKCLimit is non-finite ({d}).",
                             Point = cp.Position,
                             RelatedFeatureId = cp.Id,
                         });
 
                     if (cp.ExpectedPassingSpeed is { } s && !double.IsFinite(s))
-                        findings.Add(new ValidationFinding
+                        findings.Add(ValidationFinding.Create(
+                            "S129-R-5.1",
+                            ValidationSeverity.Error,
+                            $"Control point '{cp.Id}' expectedPassingSpeed is non-finite ({s}).") with
                         {
-                            RuleId = "S129-R-5.1",
-                            Severity = ValidationSeverity.Error,
-                            Message =
-                                $"Control point '{cp.Id}' expectedPassingSpeed is non-finite ({s}).",
                             Point = cp.Position,
                             RelatedFeatureId = cp.Id,
                         });
@@ -266,11 +260,11 @@ public static class S129UkcRules
                 foreach (var cp in plan.ControlPoints)
                 {
                     if (cp.Position is null)
-                        findings.Add(new ValidationFinding
+                        findings.Add(ValidationFinding.Create(
+                            "S129-R-5.2",
+                            ValidationSeverity.Warning,
+                            $"Control point '{cp.Id}' has no point geometry.") with
                         {
-                            RuleId = "S129-R-5.2",
-                            Severity = ValidationSeverity.Warning,
-                            Message = $"Control point '{cp.Id}' has no point geometry.",
                             RelatedFeatureId = cp.Id,
                         });
                 }

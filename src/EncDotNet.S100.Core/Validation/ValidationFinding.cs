@@ -120,4 +120,25 @@ public sealed record ValidationFinding
 
     /// <summary><see langword="true"/> when <see cref="ExpectedBy"/> is set.</summary>
     public bool IsExpected => ExpectedBy is not null;
+
+    /// <summary>
+    /// Creates a finding whose message a host can show in its user's language:
+    /// <see cref="Message"/> is <paramref name="message"/> in English and
+    /// <see cref="LocalizableMessage"/> is <paramref name="message"/> itself.
+    /// </summary>
+    /// <param name="ruleId">The <see cref="RuleId"/>.</param>
+    /// <param name="severity">The <see cref="Severity"/>.</param>
+    /// <param name="message">The message, as an interpolated string.</param>
+    /// <returns>The finding. Add its location and the rest with a <c>with</c> expression.</returns>
+    public static ValidationFinding Create(string ruleId, ValidationSeverity severity, ValidationMessage message)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+        return new ValidationFinding
+        {
+            RuleId = ruleId,
+            Severity = severity,
+            Message = message.ToString(),
+            LocalizableMessage = message,
+        };
+    }
 }

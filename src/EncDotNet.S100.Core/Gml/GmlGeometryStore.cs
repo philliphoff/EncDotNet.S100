@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Xml.Linq;
+using EncDotNet.S100.Validation;
 
 namespace EncDotNet.S100.Features;
 
@@ -126,12 +127,12 @@ public sealed class GmlGeometryStore
         while (pending.TryDequeue(out var property))
         {
             var href = property.Attribute(GmlNamespaces.XLink + "href")?.Value.Trim() ?? "";
-            string? reason = null;
+            ValidationMessage? reason = null;
             XElement? target = null;
             var id = href.StartsWith('#') ? href[1..] : null;
 
             if (id is null)
-                reason = "only same-document references (#id) are resolved";
+                reason = $"only same-document references (#id) are resolved";
             else if (!TryGetGeometry(id, out target))
                 reason = $"no geometry with gml:id '{id}' in the dataset";
             else if (property.AncestorsAndSelf().Any(a => a.Attribute(GmlNamespaces.Gml + "id")?.Value == id))
@@ -147,7 +148,7 @@ public sealed class GmlGeometryStore
                     property.Name.LocalName,
                     feature?.Attribute(GmlNamespaces.Gml + "id")?.Value,
                     feature?.Name.LocalName,
-                    reason ?? "unresolved"));
+                    reason ?? $"unresolved"));
                 continue;
             }
 

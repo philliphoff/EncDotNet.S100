@@ -1121,11 +1121,11 @@ public sealed class S111DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
         if (!string.IsNullOrEmpty(ex.SpecReference))
             details.Add($"SpecReference='{ex.SpecReference}'");
 
-        var finding = new ValidationFinding
+        var finding = ValidationFinding.Create(
+            "S111-PROJ-SCHEMA",
+            ValidationSeverity.Error,
+            $"S111 reader raised S100DatasetSchemaException: {ex.Message} ({string.Join(", ", details)}).") with
         {
-            RuleId = "S111-PROJ-SCHEMA",
-            Severity = ValidationSeverity.Error,
-            Message = $"S111 reader raised S100DatasetSchemaException: {ex.Message} ({string.Join(", ", details)}).",
             RelatedFeatureId = ex.GroupPath,
         };
 
@@ -1143,12 +1143,10 @@ public sealed class S111DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
         if (!string.IsNullOrEmpty(ex.SpecReference))
             details.Add($"SpecReference='{ex.SpecReference}'");
 
-        var finding = new ValidationFinding
-        {
-            RuleId = "S111-PROJ-UNSUPPORTED",
-            Severity = ValidationSeverity.Error,
-            Message = $"S111 reader raised S100DatasetNotSupportedException: {ex.Message} ({string.Join(", ", details)}).",
-        };
+        var finding = ValidationFinding.Create(
+            "S111-PROJ-UNSUPPORTED",
+            ValidationSeverity.Error,
+            $"S111 reader raised S100DatasetNotSupportedException: {ex.Message} ({string.Join(", ", details)}).");
 
         return new ValidationReport(
             [finding],

@@ -56,13 +56,13 @@ public static class GmlGeometryReferenceRules
             .WithDescription(Description)
             .WithSeverity(severity)
             .Yield((model, _) => unresolved(model)
-                .Select(reference => new ValidationFinding
+                .Select(reference => ValidationFinding.Create(
+                    ruleId,
+                    severity,
+                    reference.FeatureId is null
+                        ? (ValidationMessage)$"Geometry reference '{reference.Href}' on {reference.PropertyName} cannot be resolved: {reference.Reason}."
+                        : (ValidationMessage)$"Feature '{reference.FeatureId}' ({reference.FeatureType}) has geometry reference '{reference.Href}' on {reference.PropertyName} that cannot be resolved: {reference.Reason}.") with
                 {
-                    RuleId = ruleId,
-                    Severity = severity,
-                    Message = reference.FeatureId is null
-                        ? $"Geometry reference '{reference.Href}' on {reference.PropertyName} cannot be resolved: {reference.Reason}."
-                        : $"Feature '{reference.FeatureId}' ({reference.FeatureType}) has geometry reference '{reference.Href}' on {reference.PropertyName} that cannot be resolved: {reference.Reason}.",
                     RelatedFeatureId = reference.FeatureId,
                     FeatureType = reference.FeatureType,
                     DatasetId = datasetId(model),

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Xml.Linq;
+using EncDotNet.S100.Validation;
 
 namespace EncDotNet.S100.ExchangeSets.Validation;
 
@@ -127,12 +128,17 @@ internal sealed class ExchangeSetRecord
     public bool IsTrue(string localName) => Text(localName) is "true" or "1" or "True" or "TRUE";
 
     /// <summary>The record in a finding message: its kind and file.</summary>
-    public override string ToString() => Kind switch
+    public ValidationMessage Label => (Kind, Path.Length) switch
     {
-        ExchangeSetRecordKind.Dataset => "Dataset ",
-        ExchangeSetRecordKind.SupportFile => "Support file ",
-        _ => "Catalogue file ",
-    } + (Path.Length == 0 ? "with no fileName" : Path);
+        (ExchangeSetRecordKind.Dataset, 0) => (ValidationMessage)$"Dataset with no fileName",
+        (ExchangeSetRecordKind.Dataset, _) => $"Dataset {Path}",
+        (ExchangeSetRecordKind.SupportFile, 0) => $"Support file with no fileName",
+        (ExchangeSetRecordKind.SupportFile, _) => $"Support file {Path}",
+        (_, 0) => $"Catalogue file with no fileName",
+        _ => $"Catalogue file {Path}",
+    };
+
+    public override string ToString() => Label.ToString();
 
     private int? Integer(string localName) =>
         int.TryParse(Text(localName), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var n) ? n : null;

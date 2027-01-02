@@ -21,9 +21,10 @@ You don't need to know the code to report one.
 Report a warning, a direction, a unit or a safety setting that reads wrongly
 even if you don't know the right words for it.
 
-Some text is in English in every language, such as the technical reason after an
-error and other messages from the libraries. That isn't a wrong translation; it's
-tracked in [issue 2253](https://github.com/philliphoff/EncDotNet.S100/issues/2253).
+Some text is in English in every language: the technical reason after an error,
+rule and error codes, units, and names from the official catalogues. A few
+messages from the libraries are too. That isn't a wrong translation; what's left
+is tracked in [issue 2253](https://github.com/philliphoff/EncDotNet.S100/issues/2253).
 
 ## How text is translated
 
@@ -35,7 +36,7 @@ tracked in [issue 2253](https://github.com/philliphoff/EncDotNet.S100/issues/225
   keeps nautical terms the same everywhere.
 - Continuous integration checks that translations have the right placeholders
   and plural forms. It can't check what they mean.
-- Text where a mistake could endanger a vessel is marked `Safety:`, about 800
+- Text where a mistake could endanger a vessel is marked `Safety:`, about 2,000
   entries in each language. The mark says a person should approve the
   translation. It doesn't hold the translation back: SoundCharts shows the
   machine translation until someone does.

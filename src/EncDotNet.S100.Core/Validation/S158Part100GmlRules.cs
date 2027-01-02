@@ -134,11 +134,11 @@ public static class S158Part100GmlRules
                 var issues = check.CheckId == AssociationBindingCheck
                     ? UnboundAssociations(inspection, context)
                     : inspection.Issues.Where(i => i.CheckId == check.CheckId);
-                return [.. issues.Select(issue => new ValidationFinding
+                return [.. issues.Select(issue => ValidationFinding.Create(
+                    check.RuleId,
+                    check.Severity,
+                    issue.Message) with
                 {
-                    RuleId = check.RuleId,
-                    Severity = check.Severity,
-                    Message = issue.Message,
                     Point = issue.Point,
                     RelatedFeatureId = issue.ObjectId,
                     FeatureType = issue.ObjectType,
@@ -158,10 +158,11 @@ public static class S158Part100GmlRules
             if (bindings.IsAssociationBound(use.OwnerType, use.Role, use.Association, use.TargetType) != false)
                 continue;
             var owner = use.OwnerId is null ? use.OwnerType : $"{use.OwnerType} '{use.OwnerId}'";
-            var target = use.TargetType is null ? "" : $" to {use.TargetType}";
             yield return new GmlEncodingIssue(
                 AssociationBindingCheck,
-                $"{owner} has association '{use.Association}' with role '{use.Role}'{target}, which the feature catalogue doesn't bind to {use.OwnerType}.",
+                use.TargetType is null
+                    ? (ValidationMessage)$"{owner} has association '{use.Association}' with role '{use.Role}', which the feature catalogue doesn't bind to {use.OwnerType}."
+                    : $"{owner} has association '{use.Association}' with role '{use.Role}' to {use.TargetType}, which the feature catalogue doesn't bind to {use.OwnerType}.",
                 use.OwnerId,
                 use.OwnerType);
         }

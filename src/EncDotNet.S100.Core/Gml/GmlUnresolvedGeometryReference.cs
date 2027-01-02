@@ -1,3 +1,5 @@
+using EncDotNet.S100.Validation;
+
 namespace EncDotNet.S100.Features;
 
 /// <summary>
@@ -18,10 +20,10 @@ namespace EncDotNet.S100.Features;
 /// The feature type code (element local name) of that feature, or
 /// <c>null</c> when the property is not inside a feature.
 /// </param>
-/// <param name="Reason">Why the reference could not be resolved.</param>
+/// <param name="Reason">Why the reference could not be resolved, as a clause a message can end with.</param>
 public sealed record GmlUnresolvedGeometryReference(
     string Href,
     string PropertyName,
     string? FeatureId,
     string? FeatureType,
-    string Reason);
+    ValidationMessage Reason);
