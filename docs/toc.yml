@@ -142,6 +142,10 @@
           href: design/sonar-transports.md
         - name: Sonar inputs
           href: design/sonar-inputs.md
+        - name: Radar overlay
+          href: design/radar-overlay.md
+        - name: Radar overlay UX
+          href: design/radar-overlay-ux.md
         - name: Add-in SDK for .NET
           href: design/addin-sdk.md
         - name: Add-in host-context services
