@@ -190,6 +190,20 @@ internal interface IExchangeSetService
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Opens the chosen datasets of several exchange sets to load as they come
+    /// into view, as <see cref="OpenSubsetAsync"/> does for one, but lists them
+    /// all in a single update: each update makes the whole app look at every
+    /// dataset again, and a Library source can hold hundreds of sets of one
+    /// cell each. A set that cannot be read doesn't stop the others.
+    /// </summary>
+    /// <param name="requests">The sets, each with the items to open.</param>
+    /// <param name="cancellationToken">Cancels the open; nothing is listed then.</param>
+    /// <returns>What each request opened, in request order.</returns>
+    Task<IReadOnlyList<ExchangeSetSubsetResult>> OpenSubsetsDeferredAsync(
+        IReadOnlyList<ExchangeSetSubsetRequest> requests,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Closes <paramref name="entries"/> (#809): they stop loading as you pan
     /// and leave the Datasets panel; a set left empty is released.
     /// </summary>
@@ -213,6 +227,13 @@ internal sealed record ExchangeSetSubsetRequest(
     string? CatalogueRelativePath,
     IReadOnlyList<ExchangeSetSubsetItem> Items,
     EncDotNet.S100.Collections.Library.LibrarySourceLabel? LibrarySource = null);
+
+/// <summary>What one request of <see cref="IExchangeSetService.OpenSubsetsDeferredAsync"/> opened.</summary>
+/// <param name="Entries">The entries for the requested items, in request order; empty when the set could not be read.</param>
+/// <param name="Error">Why the set could not be read, or <see langword="null"/>.</param>
+internal sealed record ExchangeSetSubsetResult(
+    IReadOnlyList<ViewModels.DatasetEntry> Entries,
+    Exception? Error = null);
 
 /// <summary>One dataset in an <see cref="ExchangeSetSubsetRequest"/>.</summary>
 /// <param name="RelativePath">The base dataset file, relative to the root (forward slashes).</param>

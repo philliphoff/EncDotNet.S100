@@ -2,6 +2,7 @@ using System.Collections.Specialized;
 using System.ComponentModel;
 using EncDotNet.S100.Collections;
 using EncDotNet.S100.Collections.Library;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.Notifications;
@@ -190,14 +191,31 @@ internal sealed class LibraryLoadService : ILibraryLoader, IDisposable
 
         public async Task<LibraryOpenOutcome> OpenAsync(LibraryOpenGroup group, bool defer, CancellationToken cancellationToken)
         {
-            var request = new ExchangeSetSubsetRequest(
-                group.RootPath,
-                group.CatalogueRelativePath,
-                group.Items.Select(ToSubsetItem).ToArray(),
-                group.Source);
+            var entries = await _exchangeSets.OpenSubsetAsync(RequestOf(group), defer, cancellationToken).ConfigureAwait(true);
+            Remember(group, entries);
+            return new LibraryOpenOutcome(entries.Count, []);
+        }
 
-            var entries = await _exchangeSets.OpenSubsetAsync(request, defer, cancellationToken).ConfigureAwait(true);
+        /// <summary>Lists every group's datasets in one update of the Datasets panel.</summary>
+        public async Task<LibraryOpenOutcome> OpenDeferredAsync(IReadOnlyList<LibraryOpenGroup> groups, CancellationToken cancellationToken)
+        {
+            var results = await _exchangeSets.OpenSubsetsDeferredAsync([.. groups.Select(RequestOf)], cancellationToken).ConfigureAwait(true);
+            for (var i = 0; i < results.Count; i++)
+                Remember(groups[i], results[i].Entries);
+            return new LibraryOpenOutcome(
+                results.Sum(r => r.Entries.Count),
+                [.. results.Select(r => r.Error).OfType<Exception>().Select(e => CodedError.From(e).ToString())]);
+        }
 
+        private static ExchangeSetSubsetRequest RequestOf(LibraryOpenGroup group) => new(
+            group.RootPath,
+            group.CatalogueRelativePath,
+            group.Items.Select(ToSubsetItem).ToArray(),
+            group.Source);
+
+        /// <summary>Remembers which entry each of the group's items became, and passes on its credit.</summary>
+        private void Remember(LibraryOpenGroup group, IReadOnlyList<DatasetEntry> entries)
+        {
             for (var i = 0; i < entries.Count && i < group.Items.Count; i++)
             {
                 var local = LibraryOpenGroup.LocationOf(group.Items[i]);
@@ -211,8 +229,6 @@ internal sealed class LibraryLoadService : ILibraryLoader, IDisposable
                 if (EncDotNet.S100.Collections.Weather.WeatherRuns.CreditOf(group.Items[i]) is { } credit)
                     entries[i].Credit = credit;
             }
-
-            return new LibraryOpenOutcome(entries.Count, []);
         }
 
         /// <summary>Closes the entries opened for <paramref name="locations"/>; returns how many.</summary>

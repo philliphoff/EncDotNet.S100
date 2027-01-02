@@ -226,6 +226,109 @@ public sealed class ExchangeSetServiceSubsetTests
         Assert.Equal(0, loader.Loads);
     }
 
+    private static ExchangeSetSubsetRequest Framed(
+        EncDotNet.S100.Collections.Library.LibrarySourceLabel? label, params string[] cells) =>
+        new(Fixture("Synthetic-S57-Framed"), "CATALOG.031", [.. cells.Select(Cell)], label);
+
+    private static ExchangeSetSubsetRequest Updates(EncDotNet.S100.Collections.Library.LibrarySourceLabel? label) =>
+        new(Fixture("Synthetic-S101Updates"), "CATALOG.XML", [new ExchangeSetSubsetItem("S-101/SYNTH101.000", [], "S-101", "SYNTH101")], label);
+
+    private static (DatasetsViewModel Datasets, ExchangeSetService Service, Services.LazyLoading.ExchangeSetLazyLoadCoordinator Coordinator) CreateDeferringSystem()
+    {
+        var datasets = new DatasetsViewModel(new CountingLoader());
+        var coordinator = new Services.LazyLoading.ExchangeSetLazyLoadCoordinator(
+            new FakeViewportSet(), (_, _) => Task.CompletedTask, _ => { },
+            options: null, marshal: null, hasVisibleTileWork: null, unloadMany: null, planners: null);
+        return (datasets, new ExchangeSetService(datasets, Notifications.TestNotifications.Create(), coordinator, metadataReader: null, s57CatalogCache: null), coordinator);
+    }
+
+    [Fact]
+    public async Task Several_sets_are_listed_in_one_update()
+    {
+        var (datasets, service, coordinator) = CreateDeferringSystem();
+        using var _ = coordinator;
+        using var __ = service;
+        var label = new EncDotNet.S100.Collections.Library.LibrarySourceLabel(Guid.NewGuid(), "Charts");
+        var updates = new List<System.Collections.Specialized.NotifyCollectionChangedAction>();
+        datasets.Entries.CollectionChanged += (_, e) => updates.Add(e.Action);
+
+        var results = await service.OpenSubsetsDeferredAsync(
+            [Framed(label, "US5WA51M", "US5WA52M"), Updates(label)], TestContext.Current.CancellationToken);
+
+        Assert.Single(updates);
+        Assert.All(results, r => Assert.Null(r.Error));
+        Assert.Equal(["US5WA51M", "US5WA52M"], results[0].Entries.Select(e => e.DisplayName));
+        Assert.Equal(["SYNTH101"], results[1].Entries.Select(e => e.DisplayName));
+        // As when opened one after another: the later set on top.
+        Assert.Equal(["SYNTH101", "US5WA51M", "US5WA52M"], datasets.Entries.Select(e => e.DisplayName));
+        Assert.All(datasets.Entries, e => Assert.True(e.IsDeferred));
+        Assert.Equal(3, coordinator.DeferredCount);
+        var header = Assert.Single(datasets.ExchangeSetHeaders);
+        Assert.Equal((2, 3, 3), (header.SetCount, header.LoadedCount, header.MemberCount));
+
+        // Each set is still released on its own.
+        service.CloseEntries(results[1].Entries);
+        Assert.Equal((1, 2, 2), (header.SetCount, header.LoadedCount, header.MemberCount));
+    }
+
+    [Fact]
+    public async Task Several_sets_reuse_what_is_listed_and_list_a_repeated_dataset_once()
+    {
+        var (datasets, service, coordinator) = CreateDeferringSystem();
+        using var _ = coordinator;
+        using var __ = service;
+        var ct = TestContext.Current.CancellationToken;
+        var first = Assert.Single(await service.OpenSubsetAsync(Framed(null, "US5WA51M"), defer: true, ct));
+
+        var results = await service.OpenSubsetsDeferredAsync([Framed(null, "US5WA51M", "US5WA52M"), Framed(null, "US5WA52M")], ct);
+
+        Assert.Equal(2, datasets.Entries.Count);
+        Assert.Same(first, results[0].Entries[0]);
+        Assert.Same(results[0].Entries[1], Assert.Single(results[1].Entries));
+        Assert.Single(datasets.ExchangeSetHeaders);
+    }
+
+    [Fact]
+    public async Task A_set_that_cannot_be_read_does_not_stop_the_others()
+    {
+        var (datasets, service, coordinator) = CreateDeferringSystem();
+        using var _ = coordinator;
+        using var __ = service;
+        var broken = Path.Combine(Path.GetTempPath(), $"broken-{Guid.NewGuid():N}.zip");
+        await File.WriteAllTextAsync(broken, "not a zip", TestContext.Current.CancellationToken);
+        try
+        {
+            var results = await service.OpenSubsetsDeferredAsync(
+                [new ExchangeSetSubsetRequest(broken, null, [Cell("GONE")]), Updates(null)], TestContext.Current.CancellationToken);
+
+            Assert.IsType<InvalidDataException>(results[0].Error);
+            Assert.Empty(results[0].Entries);
+            Assert.Equal("SYNTH101", Assert.Single(results[1].Entries).DisplayName);
+            Assert.Single(datasets.Entries);
+        }
+        finally
+        {
+            File.Delete(broken);
+        }
+    }
+
+    [Fact]
+    public async Task Cancelling_several_sets_lists_nothing_and_releases_them()
+    {
+        var (datasets, service, coordinator) = CreateDeferringSystem();
+        using var _ = coordinator;
+        using var __ = service;
+        using var cancel = new CancellationTokenSource();
+        // Cancel once the first set is open.
+        datasets.ExchangeSetHeaders.CollectionChanged += (_, _) => cancel.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => service.OpenSubsetsDeferredAsync([Framed(null, "US5WA51M"), Updates(null)], cancel.Token));
+
+        Assert.Empty(datasets.Entries);
+        Assert.Empty(datasets.ExchangeSetHeaders);
+    }
+
     private sealed class CountingLoader : IDatasetLoaderService
     {
         public int Loads { get; private set; }

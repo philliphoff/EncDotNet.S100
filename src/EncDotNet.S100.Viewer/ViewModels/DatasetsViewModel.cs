@@ -1311,7 +1311,7 @@ internal sealed partial class DatasetsViewModel : ViewModelBase
     /// followed by any loose <see cref="DatasetEntry"/> items (files or live
     /// feeds not belonging to an exchange set).
     /// </summary>
-    public ObservableCollection<object> GroupedNodes { get; } = new();
+    public BulkObservableCollection<object> GroupedNodes { get; } = new();
 
     private DatasetEntry? _selectedDataset;
     /// <summary>
@@ -2238,7 +2238,9 @@ internal sealed partial class DatasetsViewModel : ViewModelBase
         if (groupKey is not null && ExchangeSetHeaders.FirstOrDefault(h => h.GroupKey == groupKey) is { } shared)
         {
             shared.AddSource(source, sourcePath);
-            RebuildExchangeSetGrouping();
+            // A new set has no datasets yet, and a source can have hundreds of sets.
+            if (Entries.Any(e => ReferenceEquals(e.Source, source)))
+                RebuildExchangeSetGrouping();
             return shared;
         }
 
@@ -2285,22 +2287,7 @@ internal sealed partial class DatasetsViewModel : ViewModelBase
         {
             var members = Entries.Where(e => header.Contains(e.Source)).ToList();
 
-            // Fast path: already in sync (same items, same order).
-            if (header.Datasets.Count == members.Count)
-            {
-                var same = true;
-                for (var i = 0; i < members.Count; i++)
-                {
-                    if (!ReferenceEquals(header.Datasets[i], members[i])) { same = false; break; }
-                }
-                if (same) continue;
-            }
-
-            header.Datasets.Clear();
-            foreach (var member in members)
-            {
-                header.Datasets.Add(member);
-            }
+            header.Datasets.SynchronizeTo(members);
         }
 
         // Keep the unified grouped tree in sync: exchange set headers first,
@@ -2314,19 +2301,8 @@ internal sealed partial class DatasetsViewModel : ViewModelBase
                 desired.Add(entry);
         }
 
-        if (GroupedNodes.Count == desired.Count)
-        {
-            var same = true;
-            for (var i = 0; i < desired.Count; i++)
-            {
-                if (!ReferenceEquals(GroupedNodes[i], desired[i])) { same = false; break; }
-            }
-            if (same) return;
-        }
-
-        GroupedNodes.Clear();
-        foreach (var node in desired)
-            GroupedNodes.Add(node);
+        // Only what changed: re-adding a header makes the tree build its rows again.
+        GroupedNodes.SynchronizeTo(desired);
     }
 
     /// <summary>

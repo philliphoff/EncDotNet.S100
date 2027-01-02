@@ -18,6 +18,10 @@ public class DatasetLoadGatewayTests
         public Task<IReadOnlyList<DatasetEntry>> OpenSubsetAsync(
             ExchangeSetSubsetRequest request, bool defer, CancellationToken cancellationToken = default)
             => Task.FromResult<IReadOnlyList<DatasetEntry>>([]);
+
+        public Task<IReadOnlyList<ExchangeSetSubsetResult>> OpenSubsetsDeferredAsync(
+            IReadOnlyList<ExchangeSetSubsetRequest> requests, CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyList<ExchangeSetSubsetResult>>([.. requests.Select(_ => new ExchangeSetSubsetResult([]))]);
     }
 
     // Synchronous dispatcher so the production gateway runs without an

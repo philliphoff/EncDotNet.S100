@@ -296,17 +296,17 @@
                         <Panel>
                             <!-- Grouped-by-source view (shown when By source is on and exchange sets exist):
                                  exchange set headers expand to their cells, followed by loose datasets / live feeds. -->
-                            <TreeView x:Name="GroupedTree"
-                                      IsVisible="{Binding ShowGroupedView}"
-                                      AutomationProperties.AutomationId="Datasets.Sources"
-                                      Classes="accentTree"
-                                      ItemsSource="{Binding GroupedNodes}"
-                                      SelectedItem="{Binding SelectedSourceNode, Mode=TwoWay}"
-                                      DoubleTapped="OnDatasetDoubleTapped"
-                                      Background="Transparent"
-                                      BorderThickness="0"
-                                      Margin="4,0,4,0"
-                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                            <views:VirtualizingTreeView x:Name="GroupedTree"
+                                                        IsVisible="{Binding ShowGroupedView}"
+                                                        AutomationProperties.AutomationId="Datasets.Sources"
+                                                        Classes="accentTree"
+                                                        ItemsSource="{Binding GroupedNodes}"
+                                                        SelectedItem="{Binding SelectedSourceNode, Mode=TwoWay}"
+                                                        DoubleTapped="OnDatasetDoubleTapped"
+                                                        Background="Transparent"
+                                                        BorderThickness="0"
+                                                        Margin="4,0,4,0"
+                                                        ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                                 <TreeView.Styles>
                                     <Style Selector="TreeViewItem">
                                         <Setter Property="AutomationProperties.Name" Value="{ReflectionBinding DisplayName}" />
@@ -616,7 +616,7 @@
                                         </Border>
                                     </DataTemplate>
                                 </TreeView.DataTemplates>
-                            </TreeView>
+                            </views:VirtualizingTreeView>
 
                             <!-- Flat dataset list (render order; shown when only loose files are loaded
                                  or when By source is toggled off). -->

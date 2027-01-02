@@ -297,6 +297,48 @@ public sealed class LibraryOperationsTests : IDisposable
         Assert.Equal("valid · signer not trusted", Source().Index!.Items.Single(i => i.Key == "ref-0001").Properties["signature"]);
     }
 
+    [Fact]
+    public async Task Deferred_groups_open_together_and_one_that_fails_is_a_problem()
+    {
+        var opener = new BatchOpener();
+        using var loader = new LibraryLoader(opener);
+        var items = await IndexS57SetAsync();
+
+        var deferred = await loader.LoadAsync(items, defer: true, TestContext.Current.CancellationToken);
+        var loaded = await loader.LoadAsync(items, defer: false, TestContext.Current.CancellationToken);
+
+        Assert.Equal((1, 1), (opener.Batches, opener.Single));
+        Assert.Equal((items.Count - 1, 1), (deferred.Opened, deferred.Skipped));
+        Assert.Equal(["One is unreadable."], deferred.Problems);
+        Assert.Equal((items.Count, 0), (loaded.Opened, loaded.Skipped));
+    }
+
+    /// <summary>A host that opens deferred groups in one go; the batch leaves one item out.</summary>
+    private sealed class BatchOpener : ILibraryDatasetOpener
+    {
+        public int Batches { get; private set; }
+
+        public int Single { get; private set; }
+
+        public event EventHandler? Changed { add { } remove { } }
+
+        public LibraryLoadState StateOf(LocalItemLocation location) => LibraryLoadState.None;
+
+        public Task<LibraryOpenOutcome> OpenAsync(LibraryOpenGroup group, bool defer, CancellationToken cancellationToken)
+        {
+            Single++;
+            return Task.FromResult(new LibraryOpenOutcome(group.Items.Count, []));
+        }
+
+        public Task<LibraryOpenOutcome> OpenDeferredAsync(IReadOnlyList<LibraryOpenGroup> groups, CancellationToken cancellationToken)
+        {
+            Batches++;
+            return Task.FromResult(new LibraryOpenOutcome(groups.Sum(g => g.Items.Count) - 1, ["One is unreadable."]));
+        }
+
+        public int Close(IReadOnlyList<LocalItemLocation> locations) => 0;
+    }
+
     /// <summary>Opens every group (optionally after a gate) and remembers what it opened.</summary>
     private sealed class FakeOpener : ILibraryDatasetOpener
     {

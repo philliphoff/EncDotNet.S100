@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Windows.Input;
@@ -190,7 +189,7 @@ internal sealed partial class ExchangeSetHeader : ViewModelBase
     /// each source's datasets beneath it. This is a view (not a reorder
     /// surface) — render order lives in the Datasets tab.
     /// </summary>
-    public ObservableCollection<DatasetEntry> Datasets { get; } = new();
+    public BulkObservableCollection<DatasetEntry> Datasets { get; } = new();
 
     /// <summary>Number of loaded member datasets currently nested under
     /// this source (the count badge in the Exchange sets tree).</summary>

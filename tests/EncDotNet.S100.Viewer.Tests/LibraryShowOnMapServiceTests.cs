@@ -51,11 +51,14 @@ public sealed class LibraryShowOnMapServiceTests : IDisposable
         Directory.Move(_context.CreateS57ExchangeSet("a"), Path.Combine(root, "a"));
         Directory.Move(_context.CreateS57ExchangeSet("b"), Path.Combine(root, "b"));
         var source = new LocalFolderSource(Guid.NewGuid(), null, root) { ShowOnMap = true };
+        var updates = 0;
+        datasets.Entries.CollectionChanged += (_, _) => updates++;
         var collection = library.AddCollection("Charts", [source]);
 
         await SettleAsync(library, service);
 
         Assert.Equal(4, datasets.Entries.Count);
+        Assert.Equal(1, updates);  // one update for the source, not one per set
         var header = Assert.Single(datasets.ExchangeSetHeaders);
         Assert.Equal("Charts", header.DisplayName);
         Assert.Equal(2, header.SetCount);
