@@ -1,5 +1,6 @@
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Viewer.Services;
 using ShadUI;
 
@@ -35,7 +36,8 @@ internal sealed class AppCommandsViewModel : ViewModelBase
         _isDarkTheme = themeService.IsDarkTheme;
 
         ToggleThemeCommand = new RelayCommand(() => IsDarkTheme = _theme.ToggleTheme());
-        ShowFeedbackCommand = new AsyncRelayCommand(ShowFeedbackAsync);
+        ShowFeedbackCommand = new AsyncRelayCommand(() => ShowFeedbackAsync(error: null));
+        ReportErrorCommand = new AsyncRelayCommand<ErrorCode>(ShowFeedbackAsync);
         ShowAboutCommand = new AsyncRelayCommand(ShowAboutAsync);
 
         // Keep IsDarkTheme in sync when the theme is changed via paths
@@ -67,6 +69,12 @@ internal sealed class AppCommandsViewModel : ViewModelBase
     public ICommand ShowFeedbackCommand { get; }
 
     /// <summary>
+    /// Opens the "Report Feedback" dialog for the <see cref="ErrorCode"/> in
+    /// its parameter. Triggered from an error's notification.
+    /// </summary>
+    public ICommand ReportErrorCommand { get; }
+
+    /// <summary>
     /// Opens the "About" modal dialog (version info + update check).
     /// Triggered from the Help menu.
     /// </summary>
@@ -76,10 +84,10 @@ internal sealed class AppCommandsViewModel : ViewModelBase
     /// Collects diagnostics + an optional screenshot, then presents the
     /// feedback dialog via the ShadUI dialog manager.
     /// </summary>
-    private async Task ShowFeedbackAsync()
+    private async Task ShowFeedbackAsync(ErrorCode? error)
     {
         var dialog = _feedbackDialogFactory();
-        await dialog.InitializeAsync();
+        await dialog.InitializeAsync(error);
         _dialogManager.CreateDialog(dialog)
             .Dismissible()
             .WithMaxWidth(660)

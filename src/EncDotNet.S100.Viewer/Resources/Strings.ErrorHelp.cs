@@ -8,4 +8,7 @@ internal static partial class Strings
     public static string ErrorHelp_Link => Get(nameof(ErrorHelp_Link));
     public static string ErrorHelp_LinkNameFormat => Get(nameof(ErrorHelp_LinkNameFormat));
     public static string ErrorHelp_LinkTooltip => Get(nameof(ErrorHelp_LinkTooltip));
+    public static string ErrorHelp_Report => Get(nameof(ErrorHelp_Report));
+    public static string ErrorHelp_ReportNameFormat => Get(nameof(ErrorHelp_ReportNameFormat));
+    public static string ErrorHelp_ReportTooltip => Get(nameof(ErrorHelp_ReportTooltip));
 }

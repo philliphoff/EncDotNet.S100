@@ -25,7 +25,7 @@
         </Style>
     </UserControl.Styles>
 
-    <!-- An error's code, to search for, and its entry on the help page. -->
+    <!-- An error's code, to search for, its entry on the help page and a report of it. -->
     <WrapPanel ItemSpacing="8">
         <SelectableTextBlock Text="{Binding CodeText}" FontSize="11.5"
                              Foreground="{DynamicResource MutedColor}"
@@ -39,6 +39,17 @@
                 AutomationProperties.Name="{Binding LinkName}"
                 AutomationProperties.HelpText="{x:Static loc:Strings.ErrorHelp_LinkTooltip}">
             <TextBlock Text="{x:Static loc:Strings.ErrorHelp_Link}" FontSize="11.5"
+                       Foreground="{DynamicResource AccentBrush}" />
+        </Button>
+        <Button Classes="errorHelpLink"
+                Command="{Binding ReportCommand}"
+                IsVisible="{Binding CanReport}"
+                VerticalAlignment="Center"
+                ToolTip.Tip="{x:Static loc:Strings.ErrorHelp_ReportTooltip}"
+                AutomationProperties.AutomationId="ErrorHelp.Report"
+                AutomationProperties.Name="{Binding ReportName}"
+                AutomationProperties.HelpText="{x:Static loc:Strings.ErrorHelp_ReportTooltip}">
+            <TextBlock Text="{x:Static loc:Strings.ErrorHelp_Report}" FontSize="11.5"
                        Foreground="{DynamicResource AccentBrush}" />
         </Button>
     </WrapPanel>

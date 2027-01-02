@@ -1,3 +1,5 @@
+using EncDotNet.S100.Core;
+
 namespace EncDotNet.S100.Viewer.Services;
 
 /// <summary>
@@ -11,8 +13,9 @@ internal interface IFeedbackService
     /// Collects the report's texts and a screenshot. A part that can't be
     /// collected is left out.
     /// </summary>
+    /// <param name="error">The error the user reports, when they started from one.</param>
     /// <param name="cancellationToken">Optional cancellation token.</param>
-    Task<FeedbackCollectResult> CollectAsync(CancellationToken cancellationToken = default);
+    Task<FeedbackCollectResult> CollectAsync(ErrorCode? error = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Opens a filled-in GitHub issue page in the browser. What the page's

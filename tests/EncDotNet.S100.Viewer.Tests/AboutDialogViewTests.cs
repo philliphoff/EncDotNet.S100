@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.VisualTree;
 using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.Updates;
+using EncDotNet.S100.Viewer.Tests.Headless;
 using EncDotNet.S100.Viewer.ViewModels;
 using EncDotNet.S100.Viewer.Views;
 
@@ -45,11 +46,11 @@ public sealed class AboutDialogViewTests
         public void Open(string url) => LastUrl = url;
     }
 
-    private static AboutDialogViewModel CreateViewModel(AppVersionInfo? version = null) => new(
+    private static AboutDialogViewModel CreateViewModel(AppVersionInfo? version = null, IUrlOpener? urls = null) => new(
         new ShadUI.DialogManager(),
         new StubUpdateService(),
         new StubVersionProvider(version),
-        new StubUrlOpener(),
+        urls ?? new StubUrlOpener(),
         TimeProvider.System);
 
     [AvaloniaFact]
@@ -87,6 +88,17 @@ public sealed class AboutDialogViewTests
         Assert.Contains("NOAA", text.Text);
         Assert.Contains("public domain", text.Text);
         window.Close();
+    }
+
+    [AvaloniaFact]
+    public void Privacy_opens_the_privacy_page()
+    {
+        var urls = new StubUrlOpener();
+        using var host = ViewHost.Show(new AboutDialogView { DataContext = CreateViewModel(urls: urls) }, 480, 800);
+
+        host.Click(host.Find<Button>("About.Privacy"));
+
+        Assert.Equal("https://soundcharts.app/docs/privacy.html", urls.LastUrl);
     }
 
     [Fact]

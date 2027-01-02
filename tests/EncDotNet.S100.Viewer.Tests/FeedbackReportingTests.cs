@@ -1,5 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
+using EncDotNet.S100.Core;
+using EncDotNet.S100.ExchangeSets.Protection;
 using EncDotNet.S100.Viewer.Diagnostics;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services;
@@ -237,13 +239,15 @@ public class FeedbackReportingTests
 
     // ── The dialog ──────────────────────────────────────────────────────
 
-    private static async Task<(FeedbackDialogViewModel Dialog, FakeFeedbackService Service)> DialogAsync()
+    private static async Task<(FeedbackDialogViewModel Dialog, FakeFeedbackService Service)> DialogAsync(
+        IUrlOpener? urls = null, ErrorCode? error = null)
     {
         var service = new FakeFeedbackService();
         var dialog = new FeedbackDialogViewModel(
             new ShadUI.DialogManager(), service,
-            new NotificationService(new ImmediateUiDispatcher(), TimeProvider.System, new RecordingUrls()));
-        await dialog.InitializeAsync();
+            new NotificationService(new ImmediateUiDispatcher(), TimeProvider.System, new RecordingUrls()),
+            urls ?? new RecordingUrls());
+        await dialog.InitializeAsync(error);
         return (dialog, service);
     }
 
@@ -307,6 +311,32 @@ public class FeedbackReportingTests
 
         host.Click(host.Find<RadioButton>("Feedback.Kind.Problem"));
         Assert.Equal("my details", host.Find<TextBox>("Feedback.Details").Text);
+    }
+
+    [AvaloniaFact]
+    public async Task A_report_of_an_error_has_its_code_but_an_idea_doesnt()
+    {
+        var (dialog, _) = await DialogAsync(error: ProtectionErrors.PermitMissing);
+
+        Assert.Contains("\nReported error: SND2102\n", dialog.Draft.Details, StringComparison.Ordinal);
+        dialog.IsIdea = true;
+        Assert.DoesNotContain("SND2102", dialog.Draft.Details, StringComparison.Ordinal);
+
+        var (plain, _) = await DialogAsync();
+        Assert.DoesNotContain("Reported error", plain.Draft.Details, StringComparison.Ordinal);
+    }
+
+    [AvaloniaFact]
+    public async Task The_privacy_page_opens_and_the_dialog_stays()
+    {
+        var urls = new RecordingUrls();
+        var (dialog, service) = await DialogAsync(urls);
+        using var host = ViewHost.Show(new FeedbackDialogView { DataContext = dialog }, 600, 640);
+
+        host.Click(host.Find<Button>("Feedback.Privacy"));
+
+        Assert.Equal(["https://soundcharts.app/docs/privacy.html"], urls.Opened);
+        Assert.Null(service.Sent);
     }
 
     private static FeedbackService Service(Control? window, IUrlOpener urls, Action<string> reveal) => new(
@@ -374,8 +404,8 @@ public class FeedbackReportingTests
 
         public FeedbackDraft? Saved { get; private set; }
 
-        public Task<FeedbackCollectResult> CollectAsync(CancellationToken cancellationToken = default) =>
-            Task.FromResult(new FeedbackCollectResult(FeedbackReport.From(Snapshot()), Png));
+        public Task<FeedbackCollectResult> CollectAsync(ErrorCode? error = null, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new FeedbackCollectResult(FeedbackReport.From(Snapshot() with { ReportedError = error?.Id }), Png));
 
         public Task<FeedbackGitHubResult> ContinueOnGitHubAsync(FeedbackDraft draft, CancellationToken cancellationToken = default)
         {

@@ -13,6 +13,9 @@ body:
         name. Remove anything you don't want to publish before you submit it, and
         don't attach licensed chart data.
 
+        [Privacy](https://soundcharts.app/docs/privacy.html) says who can see it
+        and how to have it deleted.
+
   - type: textarea
     id: feedback
     attributes:

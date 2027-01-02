@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Windows.Input;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.Input;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.Notifications;
@@ -34,11 +35,13 @@ internal sealed class FeedbackDialogViewModel : ViewModelBase
     public FeedbackDialogViewModel(
         DialogManager dialogManager,
         IFeedbackService feedbackService,
-        INotificationService notifications)
+        INotificationService notifications,
+        IUrlOpener urls)
     {
         ArgumentNullException.ThrowIfNull(dialogManager);
         ArgumentNullException.ThrowIfNull(feedbackService);
         ArgumentNullException.ThrowIfNull(notifications);
+        ArgumentNullException.ThrowIfNull(urls);
 
         _dialogManager = dialogManager;
         _feedbackService = feedbackService;
@@ -48,6 +51,7 @@ internal sealed class FeedbackDialogViewModel : ViewModelBase
         CopyCommand = new AsyncRelayCommand(() => RunAsync(CopyAsync), () => !IsBusy);
         SaveCommand = new AsyncRelayCommand(() => RunAsync(SaveAsync), () => !IsBusy);
         CancelCommand = new RelayCommand(Cancel);
+        PrivacyCommand = new RelayCommand(() => urls.Open(ProductLinks.PrivacyUrl));
     }
 
     private FeedbackKind _kind = FeedbackKind.Problem;
@@ -176,6 +180,9 @@ internal sealed class FeedbackDialogViewModel : ViewModelBase
     /// <summary>Closes the dialog.</summary>
     public ICommand CancelCommand { get; }
 
+    /// <summary>Opens the privacy page in the browser, and leaves the dialog open.</summary>
+    public ICommand PrivacyCommand { get; }
+
     /// <summary>The report as it stands in the dialog, without anything that isn't shown or chosen.</summary>
     internal FeedbackDraft Draft
     {
@@ -199,9 +206,10 @@ internal sealed class FeedbackDialogViewModel : ViewModelBase
     }
 
     /// <summary>Collects the report and the screenshot. Call once before showing the dialog.</summary>
-    public async Task InitializeAsync()
+    /// <param name="error">The error the user reports, when they started from one.</param>
+    public async Task InitializeAsync(ErrorCode? error = null)
     {
-        var result = await _feedbackService.CollectAsync().ConfigureAwait(true);
+        var result = await _feedbackService.CollectAsync(error).ConfigureAwait(true);
         var report = result.Report;
         _version = report.Version;
         _problemDetails = report.ProblemDetails;

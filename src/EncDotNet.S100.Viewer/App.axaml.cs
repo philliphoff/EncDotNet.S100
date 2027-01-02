@@ -1713,7 +1713,12 @@ public partial class App : Application
         services.AddSingleton<IUiDispatcher, AvaloniaUiDispatcher>();
         // Real time, and the operational time that vessels, alerts and forecasts follow (#2234).
         services.AddClocks();
-        services.AddSingleton<INotificationService, NotificationService>();
+        services.AddSingleton<INotificationService>(sp => new NotificationService(
+            sp.GetRequiredService<IUiDispatcher>(),
+            sp.GetRequiredService<TimeProvider>(),
+            sp.GetRequiredService<IUrlOpener>(),
+            // Looked up on use: the feedback dialog itself shows notifications.
+            reportError: code => sp.GetRequiredService<AppCommandsViewModel>().ReportErrorCommand.Execute(code)));
 
         // Feedback reporting: diagnostics capture + modal dialog plumbing.
         services.AddSingleton<EncDotNet.S100.Viewer.Diagnostics.ILastErrorTracker,

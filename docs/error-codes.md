@@ -5,7 +5,8 @@ the same in every language and version, so you can search for it. This page
 lists the codes with what each means, what causes it, and how to fix it.
 
 In SoundCharts the code is under the message, with a **Help** link that opens
-its entry here. `s100` and the log files put it before the message, which is
+its entry here. In a notification, **Report** opens the **Report Feedback**
+dialog with the code filled in. `s100` and the log files put it before the message, which is
 always in English:
 
 ```text
@@ -17,7 +18,7 @@ failed. It's always in English, so include it when you report a problem.
 
 If this page doesn't help, search the
 [issues](https://github.com/philliphoff/EncDotNet.S100/issues) for the code, or
-open a new one.
+open a new one. What you post there is public: see [Privacy](privacy.md).
 
 | Codes | Area |
 |---|---|
