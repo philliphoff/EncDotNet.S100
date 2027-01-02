@@ -120,8 +120,10 @@ attribute, then the rule id and the count: *Mandatory attributes must be
 present · LNDRGN · CATLND · S58-507 · 50*. `IValidationRule.Description`
 exists, but the report drops it, and in the S-58 pack it's only a citation
 (§6). We write the descriptions ourselves; IHO text can't be shipped (checks
-note §4.2). A rule with no description shows its first finding's message after
-"For example:".
+note §4.2). A rule with no description, such as a host's own, shows its first finding's
+message after "For example:"; every rule in the libraries has one. In another
+language the title is translated (`RuleTitles`), the rule id isn't, the details
+also give the English title, and search finds all three.
 
 **D6. Expected and Info findings are listed, last.** Expected groups keep the
 grey icon and say which clause expects them. Neither is filtered out by

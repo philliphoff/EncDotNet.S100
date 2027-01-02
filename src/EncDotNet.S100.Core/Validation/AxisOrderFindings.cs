@@ -19,7 +19,8 @@ namespace EncDotNet.S100.Validation;
 /// </remarks>
 public static class AxisOrderFindings
 {
-    private const string Description = "Positions fit the declared extent in the declared axis order.";
+    /// <summary>The title of the axis order check (<see cref="ValidationRuleInfo.Description"/>), the same for every product.</summary>
+    public const string Description = "Positions fit the declared extent in the declared axis order.";
 
     /// <summary>
     /// The rule id for <paramref name="productName"/> (e.g. <c>"S-104"</c>

@@ -436,10 +436,8 @@ internal sealed class ValidationViewModel : ViewModelBase, IActivityTabShown
             IReadOnlyList<ValidationFindingViewModel> visible;
             if (!Toggles[(int)group.Group.Kind].IsOn)
                 visible = [];
-            else if (query.IsEmpty)
-                visible = group.Group.Findings;
             else
-                visible = group.Group.Findings.Where(f => query.Matches(f.Finding, group.Group.Title)).ToArray();
+                visible = group.Group.Matching(query);
             group.SetVisible(visible);
             if (visible.Count == 0)
                 continue;

@@ -3037,6 +3037,8 @@ also lists what's left to translate.
 The built-in online catalogues and live sources are saved under their English
 names and translated when they're shown, by `KnownSourceText` and
 `LocalizedText.OfSource`. A name the user gave is shown as it is.
+The Validation tab's titles are translated the same way, by `RuleTitles`; rule
+ids and the findings' messages aren't.
 `DatasetEntry.DisplayName` identifies a dataset to the MCP tools and stays in
 English; views bind `ShownName`.
 

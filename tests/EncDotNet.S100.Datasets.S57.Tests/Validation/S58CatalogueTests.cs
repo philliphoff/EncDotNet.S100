@@ -70,14 +70,15 @@ public class S58CatalogueTests
     }
 
     [Fact]
-    public void RuleDescriptions_AreForLiveChecks()
+    public void EveryRule_HasItsOwnDescription()
     {
-        Assert.NotEmpty(S58RuleDescriptions.CheckIds);
-        Assert.All(S58RuleDescriptions.CheckIds, id =>
-        {
-            Assert.True(S58Checks.ById.ContainsKey(id), id);
-            Assert.NotEmpty(S58RuleDescriptions.For(id));
-        });
+        var rules = S58Rules.Default.Rules.Select(r => r.SourceCheck?.CheckId).OfType<string>().ToArray();
+        Assert.NotEmpty(rules);
+        Assert.All(rules, id => Assert.NotEmpty(S58RuleDescriptions.For(id)));
+        Assert.All(S58RuleDescriptions.CheckIds, id => Assert.True(S58Checks.ById.ContainsKey(id), id));
+        Assert.Equal(
+            S58RuleDescriptions.CheckIds.Count,
+            S58RuleDescriptions.CheckIds.Select(S58RuleDescriptions.For).Distinct(StringComparer.OrdinalIgnoreCase).Count());
         Assert.Empty(S58RuleDescriptions.For("not a check"));
     }
 

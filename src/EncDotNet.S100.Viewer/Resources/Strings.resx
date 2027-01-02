@@ -14809,6 +14809,10 @@
     <value>Expected by</value>
     <comment>Field name in a finding's details; the value is the clause of a standard that allows it, e.g. "S-65 Annex C §6.14".</comment>
   </data>
+  <data name="Validation_Field_EnglishTitle" xml:space="preserve">
+    <value>In English</value>
+    <comment>Field name in a finding's details; the value is the rule's title in English, to search for or to quote in a report. Shown only when the app is in another language.</comment>
+  </data>
   <data name="Validation_CheckWithClauseFormat" xml:space="preserve">
     <value>{0}, {1}</value>
     <comment>{0} is a check such as 'S-58 Ed 8.0.0 check 507', {1} the clause it cites.</comment>
