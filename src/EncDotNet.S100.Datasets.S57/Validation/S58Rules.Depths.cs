@@ -38,7 +38,7 @@ public static partial class S58Rules
     public static IValidationRule<S57Document> SoundingNotOnAreaMinimum { get; } = Rule("1768a", (doc, rule) =>
         SoundingDepthFindings(doc, rule, [S57ObjectCode.DEPARE], (depth, area) =>
             S58Cell.Number(area, "DRVAL1") is { } d1 && Math.Abs(depth - d1) < 0.005 && !IsolatedShallowArea(S58Cell.For(doc), area),
-            "equal to the DRVAL1 of"));
+            (f, depth, area) => $"{Describe(f)} has a sounding of {depth} m, equal to the DRVAL1 of {Describe(area)} ({S58Cell.Attribute(area, "DRVAL1")})."));
 
     /// <summary>
     /// <c>S58-1768b</c> (E, §3.4): no sounding inside a <c>DEPARE</c> or
@@ -47,7 +47,7 @@ public static partial class S58Rules
     public static IValidationRule<S57Document> SoundingNotAboveArea { get; } = Rule("1768b", (doc, rule) =>
         SoundingDepthFindings(doc, rule, [S57ObjectCode.DEPARE, S57ObjectCode.DRGARE], (depth, area) =>
             S58Cell.Number(area, "DRVAL1") is { } d1 && depth < d1 - 0.005,
-            "shallower than the DRVAL1 of"));
+            (f, depth, area) => $"{Describe(f)} has a sounding of {depth} m, shallower than the DRVAL1 of {Describe(area)} ({S58Cell.Attribute(area, "DRVAL1")})."));
 
     // ── Dredged and swept areas (UOC §5.5, §5.6) ────────────────────────
 
@@ -219,30 +219,39 @@ public static partial class S58Rules
         DredgedDepth,
     }
 
+    // How a feature's depth compares with one area: default when the area
+    // doesn't apply, and no failure when the feature passes.
+    private readonly record struct DepthTest(bool Applies, ValidationMessage? Failure)
+    {
+        public static DepthTest Passed => new(true, null);
+    }
+
     // EXPSOU 1 (or none): VALSOU must lie in (DRVAL1, DRVAL2] of the area.
     private static IValidationRule<S57Document> WithinRangeRule(string checkId, S57ObjectCode code, S57ObjectCode areaClass)
-        => ExpositionRule(checkId, code, [areaClass], expsou => expsou is null or 1, (valsou, area) =>
+        => ExpositionRule(checkId, code, [areaClass], expsou => expsou is null or 1, (f, valsou, area) =>
         {
-            if (S58Cell.Number(area, "DRVAL1") is not { } d1) return null;
+            if (S58Cell.Number(area, "DRVAL1") is not { } d1) return default;
             var d2 = S58Cell.Number(area, "DRVAL2");
-            if (areaClass == S57ObjectCode.DRGARE && (d2 is null || d2 == d1)) return null;
-            return valsou <= d1 || valsou > d2
-                ? string.Create(CultureInfo.InvariantCulture, $"is within the range of the area around it (EXPSOU {{0}}) but its VALSOU {valsou} isn't in ({d1}, {d2?.ToString(CultureInfo.InvariantCulture) ?? "-"}] of")
-                : string.Empty;
+            if (areaClass == S57ObjectCode.DRGARE && (d2 is null || d2 == d1)) return default;
+            if (valsou > d1 && !(valsou > d2)) return DepthTest.Passed;
+            var maximum = d2?.ToString(CultureInfo.InvariantCulture) ?? "-";
+            return new(true, S58Cell.Number(f, "EXPSOU") is null
+                ? (ValidationMessage)$"{Describe(f)} has no EXPSOU, which means it is within the range of the area around it, but its VALSOU {valsou} isn't in ({d1}, {maximum}] of {Describe(area)}."
+                : $"{Describe(f)} is within the range of the area around it (EXPSOU 1) but its VALSOU {valsou} isn't in ({d1}, {maximum}] of {Describe(area)}.");
         });
 
     // EXPSOU 2: VALSOU must be no deeper than DRVAL1.
     private static IValidationRule<S57Document> ShoalerRule(string checkId, S57ObjectCode code)
-        => ExpositionRule(checkId, code, [S57ObjectCode.DEPARE, S57ObjectCode.DRGARE], expsou => expsou == 2, (valsou, area) =>
+        => ExpositionRule(checkId, code, [S57ObjectCode.DEPARE, S57ObjectCode.DRGARE], expsou => expsou == 2, (f, valsou, area) =>
             S58Cell.Number(area, "DRVAL1") is not { } d1
-                ? null
+                ? default
                 : valsou > d1
-                    ? string.Create(CultureInfo.InvariantCulture, $"is shoaler than the area around it (EXPSOU {{0}}) but its VALSOU {valsou} is deeper than the DRVAL1 {d1} of")
-                    : string.Empty);
+                    ? new(true, $"{Describe(f)} is shoaler than the area around it (EXPSOU 2) but its VALSOU {valsou} is deeper than the DRVAL1 {d1} of {Describe(area)}.")
+                    : DepthTest.Passed);
 
     // EXPSOU 3: VALSOU must be deeper than the area's deepest value.
     private static IValidationRule<S57Document> DeeperRule(string checkId, S57ObjectCode code, DeeperCase which)
-        => ExpositionRule(checkId, code, [which == DeeperCase.DepthArea ? S57ObjectCode.DEPARE : S57ObjectCode.DRGARE], expsou => expsou == 3, (valsou, area) =>
+        => ExpositionRule(checkId, code, [which == DeeperCase.DepthArea ? S57ObjectCode.DEPARE : S57ObjectCode.DRGARE], expsou => expsou == 3, (f, valsou, area) =>
         {
             var d1 = S58Cell.Number(area, "DRVAL1");
             var d2 = S58Cell.Number(area, "DRVAL2");
@@ -252,20 +261,18 @@ public static partial class S58Rules
                 DeeperCase.DredgedRange => d1 is not null ? d2 : null,
                 _ => d1 is not null && !HasAttribute(area, "DRVAL2") ? d1 : null,
             };
-            if (limit is not { } deepest) return null;
+            if (limit is not { } deepest) return default;
             return valsou <= deepest
-                ? string.Create(CultureInfo.InvariantCulture, $"is deeper than the area around it (EXPSOU {{0}}) but its VALSOU {valsou} isn't deeper than {deepest} in")
-                : string.Empty;
+                ? new(true, $"{Describe(f)} is deeper than the area around it (EXPSOU 3) but its VALSOU {valsou} isn't deeper than {deepest} in {Describe(area)}.")
+                : DepthTest.Passed;
         });
 
     // Features of a class with a known VALSOU and a matching EXPSOU, tested
-    // against each area of the classes they lie in or reach into. test
-    // returns null when the area doesn't apply, an empty string when the
-    // feature passes, and otherwise the failing clause ({0} is EXPSOU). A
+    // against each area of the classes they lie in or reach into. A
     // feature that reaches several areas (a point on their shared edge, or
     // a line or area across them) fails only when it fails in every one.
     private static IValidationRule<S57Document> ExpositionRule(
-        string checkId, S57ObjectCode code, S57ObjectCode[] areaClasses, Func<int?, bool> exposition, Func<double, S57FeatureRecord, string?> test)
+        string checkId, S57ObjectCode code, S57ObjectCode[] areaClasses, Func<int?, bool> exposition, Func<S57FeatureRecord, double, S57FeatureRecord, DepthTest> test)
         => Rule(checkId, (doc, rule) =>
         {
             var cell = S58Cell.For(doc);
@@ -275,13 +282,9 @@ public static partial class S58Rules
                 if (S58Cell.Number(f, "VALSOU") is not { } valsou) continue;
                 var expsou = S58Cell.Number(f, "EXPSOU") is { } e ? (int)e : (int?)null;
                 if (!exposition(expsou) || cell.ValidGeometry(f) is not { } g) continue;
-                var results = areaClasses.SelectMany(c => Covering(cell, c, g)).Select(a => (Area: a, Failure: test(valsou, a))).Where(r => r.Failure is not null).ToList();
-                if (results.Count == 0) continue;
-                if (results.Any(r => r.Failure!.Length == 0)) continue;
-                var failing = results[0];
-                findings.Add(rule.Finding(doc,
-                    $"{Describe(f)} {string.Format(CultureInfo.InvariantCulture, failing.Failure!, expsou?.ToString(CultureInfo.InvariantCulture) ?? "none")} {Describe(failing.Area)}.",
-                    FeatureId(f), At(doc, cell, f)));
+                var results = areaClasses.SelectMany(c => Covering(cell, c, g)).Select(a => test(f, valsou, a)).Where(r => r.Applies).ToList();
+                if (results.Count == 0 || results.Any(r => r.Failure is null)) continue;
+                findings.Add(rule.Finding(doc, results[0].Failure!, FeatureId(f), At(doc, cell, f)));
             }
             return findings;
         });
@@ -289,7 +292,8 @@ public static partial class S58Rules
     // Soundings (one finding per SOUNDG, for its first failing sounding)
     // that lie inside an area of the classes and fail the test.
     private static IEnumerable<ValidationFinding> SoundingDepthFindings(
-        S57Document doc, CheckRule rule, S57ObjectCode[] areaClasses, Func<double, S57FeatureRecord, bool> fails, string relation)
+        S57Document doc, CheckRule rule, S57ObjectCode[] areaClasses, Func<double, S57FeatureRecord, bool> fails,
+        Func<S57FeatureRecord, double, S57FeatureRecord, ValidationMessage> message)
     {
         var cell = S58Cell.For(doc);
         var somf = doc.SoundingMultiplicationFactor > 0 ? doc.SoundingMultiplicationFactor : 10;
@@ -301,8 +305,7 @@ public static partial class S58Rules
                 var area = areaClasses.SelectMany(c => MetaIndex(cell, c).Query(point.EnvelopeInternal))
                     .FirstOrDefault(a => Interior(cell, a.Feature, a.Geometry)?.Intersects(point) == true && fails(depth, a.Feature));
                 if (area.Feature is null) continue;
-                findings.Add(rule.Finding(doc, string.Create(CultureInfo.InvariantCulture,
-                    $"{Describe(f)} has a sounding of {depth} m, {relation} {Describe(area.Feature)} ({S58Cell.Attribute(area.Feature, "DRVAL1")})."), FeatureId(f), Position(doc, point.Coordinate)));
+                findings.Add(rule.Finding(doc, message(f, depth, area.Feature), FeatureId(f), Position(doc, point.Coordinate)));
                 break;
             }
         }

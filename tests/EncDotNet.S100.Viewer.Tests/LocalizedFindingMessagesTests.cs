@@ -68,6 +68,20 @@ public sealed class LocalizedFindingMessagesTests : IDisposable
     }
 
     [Fact]
+    public void A_record_name_in_an_S57_message_is_translated_with_it()
+    {
+        ValidationMessage edge = $"Edge {12}";
+        var finding = Finding("S58-32", $"{edge} isn't referenced by any feature.");
+
+        var shown = new ValidationFindingViewModel(finding).Message;
+
+        Assert.Equal("Edge 12 isn't referenced by any feature.", finding.Message);
+        Assert.StartsWith("[", shown, StringComparison.Ordinal);
+        Assert.Contains("12", shown, StringComparison.Ordinal);
+        Assert.DoesNotContain("Edge", shown, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void In_English_the_message_is_shown_once()
     {
         Use("en");

@@ -1,4 +1,3 @@
-using System.Globalization;
 using EncDotNet.S100.Validation;
 using EncDotNet.S57;
 using NetTopologySuite.Geometries;
@@ -27,11 +26,11 @@ public static partial class S58Rules
 
     /// <summary><c>S58-1500a</c> (W, §3.4): a <c>CBLARE</c> doesn't lie in or overlap an area <c>LNDARE</c>.</summary>
     public static IValidationRule<S57Document> CableAreaOffLand { get; } =
-        InteriorOverlapRule("1500a", f => f.ObjectCode == S57ObjectCode.CBLARE, f => IsLand(f), "lies in or overlaps");
+        InteriorOverlapRule("1500a", f => f.ObjectCode == S57ObjectCode.CBLARE, f => IsLand(f), LiesInOrOverlaps);
 
     /// <summary><c>S58-1500b</c> (W, §3.4): a <c>SBDARE</c> doesn't lie in, cross or overlap an area <c>LNDARE</c>.</summary>
     public static IValidationRule<S57Document> SeabedOffLand { get; } =
-        InteriorOverlapRule("1500b", f => f.ObjectCode == S57ObjectCode.SBDARE, f => IsLand(f), "lies in, crosses or overlaps");
+        InteriorOverlapRule("1500b", f => f.ObjectCode == S57ObjectCode.SBDARE, f => IsLand(f), (f, area) => $"{Describe(f)} lies in, crosses or overlaps {Describe(area)}.");
 
     /// <summary>
     /// <c>S58-1563</c> (W, §3.4): a RIVERS, CANALS, LAKARE, DOCARE or LOKBSN
@@ -75,7 +74,7 @@ public static partial class S58Rules
 
     /// <summary><c>S58-1599b</c> (W, §3.4): a <c>RAPIDS</c> or <c>WATFAL</c> lies on an area <c>LNDARE</c> or <c>UNSARE</c>.</summary>
     public static IValidationRule<S57Document> RapidsOnLand { get; } =
-        CoveredByRule("1599b", f => f.ObjectCode is S57ObjectCode.RAPIDS or S57ObjectCode.WATFAL, [S57ObjectCode.LNDARE, S57ObjectCode.UNSARE], "LNDARE or UNSARE");
+        CoveredByRule("1599b", f => f.ObjectCode is S57ObjectCode.RAPIDS or S57ObjectCode.WATFAL, [S57ObjectCode.LNDARE, S57ObjectCode.UNSARE]);
 
     /// <summary>
     /// <c>S58-1630</c> (W, §3.4): an area RIVERS, LOKBSN, DOCARE, LAKARE or
@@ -83,7 +82,7 @@ public static partial class S58Rules
     /// </summary>
     public static IValidationRule<S57Document> InlandWaterOffBuiltUpArea { get; } = InteriorOverlapRule("1630",
         f => InlandWaterAreas.Contains(f.ObjectCode) && f.Primitive == S57GeometricPrimitive.Area,
-        f => f.ObjectCode == S57ObjectCode.BUAARE, "lies in or overlaps");
+        f => f.ObjectCode == S57ObjectCode.BUAARE, LiesInOrOverlaps);
 
     /// <summary>
     /// <c>S58-1805</c> (W, §3.4): an area <c>SMCFAC</c> doesn't lie in or
@@ -91,7 +90,7 @@ public static partial class S58Rules
     /// </summary>
     public static IValidationRule<S57Document> SmallCraftFacilityOnLand { get; } = InteriorOverlapRule("1805",
         f => f.ObjectCode == S57ObjectCode.SMCFAC && f.Primitive == S57GeometricPrimitive.Area,
-        f => f.ObjectCode is S57ObjectCode.DEPARE or S57ObjectCode.DRGARE or S57ObjectCode.UNSARE, "lies in or overlaps");
+        f => f.ObjectCode is S57ObjectCode.DEPARE or S57ObjectCode.DRGARE or S57ObjectCode.UNSARE, LiesInOrOverlaps);
 
     /// <summary>
     /// <c>S58-1808</c> (W, §3.4): an area <c>LNDARE</c> doesn't lie in or
@@ -100,7 +99,7 @@ public static partial class S58Rules
     /// </summary>
     public static IValidationRule<S57Document> LandUnderAssessedQuality { get; } = InteriorOverlapRule("1808",
         f => IsLand(f) && f.Primitive == S57GeometricPrimitive.Area,
-        f => f.ObjectCode == S57ObjectCode.M_QUAL && S58Cell.Number(f, "CATZOC") != 6, "lies in or overlaps");
+        f => f.ObjectCode == S57ObjectCode.M_QUAL && S58Cell.Number(f, "CATZOC") != 6, LiesInOrOverlaps);
 
     // ── Areas repeating a SEAARE (1577, 1581, 1602, 1609) ───────────────
 
@@ -133,7 +132,7 @@ public static partial class S58Rules
             var quapos = edges.Any(e => VectorAttribute(cell, e, "QUAPOS") != "4");
             if (!catcoa && !quapos) continue;
             findings.Add(rule.Finding(doc, catcoa
-                ? $"{Describe(coast)} runs along a marsh LNDRGN (CATLND 2) but isn't marshy shore (CATCOA 8)."
+                ? (ValidationMessage)$"{Describe(coast)} runs along a marsh LNDRGN (CATLND 2) but isn't marshy shore (CATCOA 8)."
                 : $"{Describe(coast)} runs along a marsh LNDRGN (CATLND 2) on edges that aren't approximate (QUAPOS 4).", FeatureId(coast), At(doc, cell, coast)));
         }
         return findings;
@@ -158,7 +157,7 @@ public static partial class S58Rules
     /// <c>LNDRGN</c> (<c>CATLND</c> 15) is flat coast (<c>CATCOA</c> 2) (S-57 UOC §4.7.9).
     /// </summary>
     public static IValidationRule<S57Document> SaltPanCoastline { get; } = CoastlineCategoryRule("1604",
-        o => o.ObjectCode == S57ObjectCode.LNDRGN && Values(o, "CATLND").Contains("15"), "2", "a salt pan LNDRGN (CATLND 15)", "flat coast");
+        o => o.ObjectCode == S57ObjectCode.LNDRGN && Values(o, "CATLND").Contains("15"), "2", f => $"{Describe(f)} runs along a salt pan LNDRGN (CATLND 15) but isn't flat coast (CATCOA 2).");
 
     /// <summary>
     /// <c>S58-1606</c> (W, §3.4): a <c>COALNE</c> along a glacier
@@ -166,14 +165,14 @@ public static partial class S58Rules
     /// (<c>CATCOA</c> 6) (S-57 UOC §4.7.10).
     /// </summary>
     public static IValidationRule<S57Document> GlacierCoastline { get; } = CoastlineCategoryRule("1606",
-        o => o.ObjectCode == S57ObjectCode.ICEARE && S58Cell.Number(o, "CATICE") == 5, "6", "a glacier ICEARE (CATICE 5)", "a glacier's seaward end");
+        o => o.ObjectCode == S57ObjectCode.ICEARE && S58Cell.Number(o, "CATICE") == 5, "6", f => $"{Describe(f)} runs along a glacier ICEARE (CATICE 5) but isn't a glacier's seaward end (CATCOA 6).");
 
     /// <summary>
     /// <c>S58-1607a</c> (W, §3.4): a <c>COALNE</c> along a mangrove
     /// <c>VEGATN</c> (<c>CATVEG</c> 7) is mangrove (<c>CATCOA</c> 7) (S-57 UOC §4.7.11).
     /// </summary>
     public static IValidationRule<S57Document> MangroveCoastline { get; } = CoastlineCategoryRule("1607a",
-        o => o.ObjectCode == S57ObjectCode.VEGATN && Values(o, "CATVEG").Contains("7"), "7", "a mangrove VEGATN (CATVEG 7)", "mangrove");
+        o => o.ObjectCode == S57ObjectCode.VEGATN && Values(o, "CATVEG").Contains("7"), "7", f => $"{Describe(f)} runs along a mangrove VEGATN (CATVEG 7) but isn't mangrove (CATCOA 7).");
 
     /// <summary>
     /// <c>S58-1607b</c> (W, §3.4): the nodes and edges of a mangrove
@@ -203,7 +202,7 @@ public static partial class S58Rules
     /// on a <c>SWPARE</c> (S-57 UOC §2.2.3.1, §5.6).
     /// </summary>
     public static IValidationRule<S57Document> QualityDepthOnSweptArea { get; } = CoveredByRule("1524",
-        f => f.ObjectCode == S57ObjectCode.M_QUAL && S58Cell.Attribute(f, "DRVAL1") is not null, [S57ObjectCode.SWPARE], "SWPARE");
+        f => f.ObjectCode == S57ObjectCode.M_QUAL && S58Cell.Attribute(f, "DRVAL1") is not null, [S57ObjectCode.SWPARE]);
 
     /// <summary>
     /// <c>S58-1542</c> (W, §3.4): a node or edge doesn't repeat the
@@ -238,7 +237,7 @@ public static partial class S58Rules
         var cell = S58Cell.For(doc);
         var scales = Union(doc.FeatureRecords.Where(f => f.ObjectCode == S57ObjectCode.M_CSCL && f.Primitive == S57GeometricPrimitive.Area).Select(cell.ValidGeometry));
         return scales is not null && Coverage(cell, 1) is { } coverage && SameArea(scales, coverage)
-            ? [rule.Finding(doc, "The M_CSCL objects cover exactly the data coverage (M_COVR CATCOV 1).")]
+            ? [rule.Finding(doc, $"The M_CSCL objects cover exactly the data coverage (M_COVR CATCOV 1).")]
             : [];
     });
 
@@ -261,7 +260,7 @@ public static partial class S58Rules
         var meta = doc.FeatureRecords.Where(f => f.ObjectCode is S57ObjectCode.M_QUAL or S57ObjectCode.M_ACCY && f.Primitive == S57GeometricPrimitive.Area).ToList();
         if (!meta.Any(f => f.ObjectCode == S57ObjectCode.M_QUAL) || !meta.Any(f => f.ObjectCode == S57ObjectCode.M_ACCY)) return [];
         return Union(meta.Select(cell.ValidGeometry)) is { } combined && Coverage(cell, 1) is { } coverage && !SameArea(combined, coverage)
-            ? [rule.Finding(doc, "The M_QUAL and M_ACCY objects together don't cover exactly the data coverage (M_COVR CATCOV 1).")]
+            ? [rule.Finding(doc, $"The M_QUAL and M_ACCY objects together don't cover exactly the data coverage (M_COVR CATCOV 1).")]
             : [];
     });
 
@@ -271,7 +270,7 @@ public static partial class S58Rules
     /// </summary>
     public static IValidationRule<S57Document> QualityNotOverAccuracy { get; } = InteriorOverlapRule("1765b",
         f => f.ObjectCode == S57ObjectCode.M_QUAL && f.Primitive == S57GeometricPrimitive.Area,
-        f => f.ObjectCode == S57ObjectCode.M_ACCY, "overlaps");
+        f => f.ObjectCode == S57ObjectCode.M_ACCY, (f, area) => $"{Describe(f)} overlaps {Describe(area)}.");
 
     // ── Tunnels and aerodromes (1614, 1625) ─────────────────────────────
 
@@ -366,21 +365,21 @@ public static partial class S58Rules
     /// <c>DRVAL2</c> of the <c>DEPARE</c> it lies in (S-57 UOC §5.3).
     /// </summary>
     public static IValidationRule<S57Document> DeepSoundingInDepthArea { get; } = DeepSoundingRule("1770a", S57ObjectCode.DEPARE,
-        a => S58Cell.Number(a, "DRVAL2"), "isn't deeper than the DRVAL2 of");
+        a => S58Cell.Number(a, "DRVAL2"), "DRVAL2");
 
     /// <summary>
     /// <c>S58-1770b</c> (W, §3.4): the same for a <c>DRGARE</c> with
     /// <c>DRVAL1</c> and <c>DRVAL2</c>.
     /// </summary>
     public static IValidationRule<S57Document> DeepSoundingInDredgedArea { get; } = DeepSoundingRule("1770b", S57ObjectCode.DRGARE,
-        a => S58Cell.Number(a, "DRVAL1") is null ? null : S58Cell.Number(a, "DRVAL2"), "isn't deeper than the DRVAL2 of");
+        a => S58Cell.Number(a, "DRVAL1") is null ? null : S58Cell.Number(a, "DRVAL2"), "DRVAL2");
 
     /// <summary>
     /// <c>S58-1770c</c> (W, §3.4): a <c>SOUNDG</c> with <c>EXPSOU</c> 3 in a
     /// <c>DRGARE</c> with no <c>DRVAL2</c> is deeper than its <c>DRVAL1</c>.
     /// </summary>
     public static IValidationRule<S57Document> DeepSoundingInOpenDredgedArea { get; } = DeepSoundingRule("1770c", S57ObjectCode.DRGARE,
-        a => S58Cell.Attribute(a, "DRVAL2") is null ? S58Cell.Number(a, "DRVAL1") : null, "isn't deeper than the DRVAL1 of");
+        a => S58Cell.Attribute(a, "DRVAL2") is null ? S58Cell.Number(a, "DRVAL1") : null, "DRVAL1");
 
     /// <summary>
     /// <c>S58-1771</c> (W, §3.4): a <c>DEPCNT</c> between two <c>DEPARE</c>
@@ -399,8 +398,7 @@ public static partial class S58Rules
             foreach (var contour in list.Where(o => o.ObjectCode == S57ObjectCode.DEPCNT))
             {
                 if (S58Cell.Number(contour, "VALDCO") is not { } valdco || Math.Abs(valdco - Math.Min(a, b)) < 1e-6 || !reported.Add(contour)) continue;
-                findings.Add(rule.Finding(doc, string.Create(CultureInfo.InvariantCulture,
-                    $"{Describe(contour)} has VALDCO {valdco} between DEPAREs whose smaller DRVAL2 is {Math.Min(a, b)}."), FeatureId(contour), At(doc, cell, contour)));
+                findings.Add(rule.Finding(doc, $"{Describe(contour)} has VALDCO {valdco} between DEPAREs whose smaller DRVAL2 is {Math.Min(a, b)}.", FeatureId(contour), At(doc, cell, contour)));
             }
         }
         return findings;
@@ -465,13 +463,17 @@ public static partial class S58Rules
 
     // Selected features whose interior meets the interior of an area of the
     // other selection, by more than one unit (the 1/COMF tolerance).
+    private static ValidationMessage LiesInOrOverlaps(S57FeatureRecord f, S57FeatureRecord area)
+        => $"{Describe(f)} lies in or overlaps {Describe(area)}.";
+
     private static IValidationRule<S57Document> InteriorOverlapRule(
-        string checkId, Func<S57FeatureRecord, bool> select, Func<S57FeatureRecord, bool> areas, string verb) => Rule(checkId, (doc, rule) =>
+        string checkId, Func<S57FeatureRecord, bool> select, Func<S57FeatureRecord, bool> areas,
+        Func<S57FeatureRecord, S57FeatureRecord, ValidationMessage> message) => Rule(checkId, (doc, rule) =>
     {
         var cell = S58Cell.For(doc);
         var index = Index(cell, doc.FeatureRecords.Where(f => f.Primitive == S57GeometricPrimitive.Area && areas(f)));
         return InteriorsMeet(cell, doc.FeatureRecords.Where(select), index)
-            .Select(m => rule.Finding(doc, $"{Describe(m.Feature)} {verb} {Describe(m.Other)}.", FeatureId(m.Feature), At(doc, cell, m.Feature)));
+            .Select(m => rule.Finding(doc, message(m.Feature, m.Other), FeatureId(m.Feature), At(doc, cell, m.Feature)));
     });
 
     private static IValidationRule<S57Document> SameAsSeaAreaRule(string checkId, S57ObjectCode code) => Rule(checkId, (doc, rule) =>
@@ -512,11 +514,11 @@ public static partial class S58Rules
     }
 
     private static IValidationRule<S57Document> CoastlineCategoryRule(
-        string checkId, Func<S57FeatureRecord, bool> other, string catcoa, string what, string meaning) => Rule(checkId, (doc, rule) =>
+        string checkId, Func<S57FeatureRecord, bool> other, string catcoa, Func<S57FeatureRecord, ValidationMessage> message) => Rule(checkId, (doc, rule) =>
     {
         var cell = S58Cell.For(doc);
         return CoastlinesAlong(cell, other).Where(c => !Values(c.Coast, "CATCOA").Contains(catcoa))
-            .Select(c => rule.Finding(doc, $"{Describe(c.Coast)} runs along {what} but isn't {meaning} (CATCOA {catcoa}).", FeatureId(c.Coast), At(doc, cell, c.Coast)));
+            .Select(c => rule.Finding(doc, message(c.Coast), FeatureId(c.Coast), At(doc, cell, c.Coast)));
     });
 
     // The trimmed value of an attribute (ATTV) on a vector record, or null.
@@ -542,7 +544,7 @@ public static partial class S58Rules
     // SOUNDGs with EXPSOU 3 (deeper than the range of the surrounding depth
     // area), one finding per feature for its first sounding no deeper than
     // the limit of the area of the class it lies in.
-    private static IValidationRule<S57Document> DeepSoundingRule(string checkId, S57ObjectCode areaClass, Func<S57FeatureRecord, double?> limit, string relation)
+    private static IValidationRule<S57Document> DeepSoundingRule(string checkId, S57ObjectCode areaClass, Func<S57FeatureRecord, double?> limit, string attribute)
         => Rule(checkId, (doc, rule) =>
         {
             var cell = S58Cell.For(doc);
@@ -555,8 +557,7 @@ public static partial class S58Rules
                     var area = MetaIndex(cell, areaClass).Query(point.EnvelopeInternal)
                         .FirstOrDefault(a => limit(a.Feature) is { } l && depth <= l && Interior(cell, a.Feature, a.Geometry)?.Intersects(point) == true);
                     if (area.Feature is null) continue;
-                    findings.Add(rule.Finding(doc, string.Create(CultureInfo.InvariantCulture,
-                        $"{Describe(f)} is deeper than its area's range (EXPSOU 3), but its sounding of {depth} m {relation} {Describe(area.Feature)} ({limit(area.Feature)})."),
+                    findings.Add(rule.Finding(doc, $"{Describe(f)} is deeper than its area's range (EXPSOU 3), but its sounding of {depth} m isn't deeper than the {attribute} of {Describe(area.Feature)} ({limit(area.Feature)}).",
                         FeatureId(f), Position(doc, point.Coordinate)));
                     break;
                 }

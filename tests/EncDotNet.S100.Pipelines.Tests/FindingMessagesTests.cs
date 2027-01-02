@@ -34,8 +34,8 @@ public partial class FindingMessagesTests
     [Fact]
     public void Every_message_has_a_text_that_can_be_translated()
     {
-        // S-101 alone has about four hundred, so few means they weren't found.
-        Assert.True(Sentences.Count > 350, $"Only {Sentences.Count} sentences were found.");
+        // S-57 and S-101 have about four hundred each, so few means they weren't found.
+        Assert.True(Sentences.Count > 750, $"Only {Sentences.Count} sentences were found.");
         if (Environment.GetEnvironmentVariable(UpdateVariable) == "1")
         {
             Update();
@@ -67,6 +67,20 @@ public partial class FindingMessagesTests
         var text = FindingMessages.Of(Finding(ours));
         Assert.False(text.IsList);
         Assert.Equal("Wreck A:1.1 has both valueOfSounding and height.", text.GetText(English));
+    }
+
+    [Fact]
+    public void A_name_in_a_message_is_translated_with_it()
+    {
+        ValidationMessage edge = $"Edge {5}";
+        ValidationMessage ours = $"{edge} isn't referenced by any feature.";
+        var text = FindingMessages.Of(Finding(ours));
+        Assert.Equal("Edge 5 isn't referenced by any feature.", text.GetText(English));
+        Assert.False(Assert.IsType<LocalizableText>(Assert.Single(text.Values)).IsList);
+
+        ValidationMessage own = $"{{Our edge}} {5}";
+        ValidationMessage withOwn = $"{own} isn't referenced by any feature.";
+        Assert.Equal("{Our edge} 5 isn't referenced by any feature.", FindingMessages.Of(Finding(withOwn)).GetText(English));
     }
 
     [Fact]

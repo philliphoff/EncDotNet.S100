@@ -30,7 +30,9 @@ public static partial class S58Rules
     /// </summary>
     public static IValidationRule<S57Document> MooringBuoyShape { get; } = Rule("1677", (doc, rule) =>
         doc.FeatureRecords.Where(f => f.ObjectCode == S57ObjectCode.MORFAC && HasAttribute(f, "BOYSHP") && S58Cell.Number(f, "CATMOR") != 7)
-            .Select(f => rule.Finding(doc, $"{Describe(f)} has BOYSHP but isn't a mooring buoy (CATMOR {S58Cell.Attribute(f, "CATMOR") ?? "none"}).", FeatureId(f))));
+            .Select(f => rule.Finding(doc, S58Cell.Attribute(f, "CATMOR") is { } catmor
+                ? (ValidationMessage)$"{Describe(f)} has BOYSHP but isn't a mooring buoy (CATMOR {catmor})."
+                : $"{Describe(f)} has BOYSHP but no CATMOR, so it isn't a mooring buoy.", FeatureId(f))));
 
     // ── Tracks (UOC §10.1) ──────────────────────────────────────────────
 
@@ -44,7 +46,7 @@ public static partial class S58Rules
     public static IValidationRule<S57Document> LeadingLineHasTrack { get; } = CoincidentLineRule("1791a",
         f => f.ObjectCode == S57ObjectCode.NAVLNE && S58Cell.Number(f, "CATNAV") == 3,
         f => f.ObjectCode == S57ObjectCode.RECTRC && S58Cell.Number(f, "CATTRK") == 1,
-        "is a leading line bearing a recommended track (CATNAV 3) but shares no geometry with a RECTRC based on fixed marks (CATTRK 1)");
+        f => $"{Describe(f)} is a leading line bearing a recommended track (CATNAV 3) but shares no geometry with a RECTRC based on fixed marks (CATTRK 1).");
 
     /// <summary>
     /// <c>S58-1791b</c> (E, §3.4): a <c>RECTRC</c> based on fixed marks
@@ -55,7 +57,7 @@ public static partial class S58Rules
     public static IValidationRule<S57Document> TrackHasLeadingLine { get; } = CoincidentLineRule("1791b",
         f => f.ObjectCode == S57ObjectCode.RECTRC && S58Cell.Number(f, "CATTRK") == 1,
         f => f.ObjectCode == S57ObjectCode.NAVLNE && S58Cell.Number(f, "CATNAV") == 3,
-        "is based on fixed marks (CATTRK 1) but shares no geometry with a leading line (NAVLNE, CATNAV 3)");
+        f => $"{Describe(f)} is based on fixed marks (CATTRK 1) but shares no geometry with a leading line (NAVLNE, CATNAV 3).");
 
     // ── Routeing measures (UOC §10.2) ───────────────────────────────────
 
@@ -146,7 +148,7 @@ public static partial class S58Rules
     /// </summary>
     public static IValidationRule<S57Document> DeepWaterRouteOnDepths { get; } = CoveredByRule("1692",
         f => f.ObjectCode == S57ObjectCode.DWRTPT,
-        [S57ObjectCode.DEPARE, S57ObjectCode.DRGARE], "DEPARE or DRGARE");
+        [S57ObjectCode.DEPARE, S57ObjectCode.DRGARE]);
 
     // ── Areas, cables and pipelines (UOC §11) ───────────────────────────
 
@@ -263,7 +265,7 @@ public static partial class S58Rules
     // line the other predicate selects. A line that reaches the data
     // coverage boundary is skipped: its partner may be in the next cell.
     private static IValidationRule<S57Document> CoincidentLineRule(
-        string checkId, Func<S57FeatureRecord, bool> select, Func<S57FeatureRecord, bool> partner, string message) => Rule(checkId, (doc, rule) =>
+        string checkId, Func<S57FeatureRecord, bool> select, Func<S57FeatureRecord, bool> partner, Func<S57FeatureRecord, ValidationMessage> message) => Rule(checkId, (doc, rule) =>
     {
         var cell = S58Cell.For(doc);
         var users = EdgeUsers(cell);
@@ -275,7 +277,7 @@ public static partial class S58Rules
             if (SharesEdge(f, users, partner)) continue;
             if (cell.ValidGeometry(f) is not { } g || (limit is not null && limit.IsWithinDistance(g, 1))) continue;
             if (partners.Query(Expand(g.EnvelopeInternal)).Any(p => g.Intersection(Cover(cell, p.Feature, p.Geometry).Geometry).Length > 1)) continue;
-            findings.Add(rule.Finding(doc, $"{Describe(f)} {message}.", FeatureId(f), At(doc, cell, f)));
+            findings.Add(rule.Finding(doc, message(f), FeatureId(f), At(doc, cell, f)));
         }
         return findings;
     });

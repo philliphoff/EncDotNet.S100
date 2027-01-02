@@ -322,7 +322,7 @@ public sealed class S58ExchangeSetRulesTests
         {
             Entries = [new S57CatalogEntry { RecordName = "CD", RecordId = 1, FileName = S58ExchangeSet.CatalogueFileName, Volume = "V01X01", Implementation = "ASC" }],
         });
-        var problems = new List<string>();
+        var problems = new List<ValidationMessage>();
         S58ExchangeSet.CheckCatalogueEncoding(bytes, problems, []);
         Assert.Empty(problems);
 
@@ -332,7 +332,7 @@ public sealed class S58ExchangeSetRulesTests
         var broken = (byte[])bytes.Clone();
         broken[Array.LastIndexOf(broken, (byte)0x1F)] = (byte)' ';
         S58ExchangeSet.CheckCatalogueEncoding(broken, problems, []);
-        Assert.Contains(problems, p => p.Contains("CATD", StringComparison.Ordinal));
+        Assert.Contains(problems, p => p.Sentence.Contains("CATD", StringComparison.Ordinal));
 
         problems.Clear();
         S58ExchangeSet.CheckCatalogueEncoding("not a catalogue"u8.ToArray(), problems, []);
@@ -342,7 +342,7 @@ public sealed class S58ExchangeSetRulesTests
         {
             DirectoryName = S58ExchangeSet.RootDirectoryName,
             HasCatalogueFile = true,
-            CatalogueFormatProblems = ["The catalogue can't be read."],
+            CatalogueFormatProblems = [$"The catalogue can't be read: {"no file"}"],
             Files = [],
         };
         AssertFinding("S58-1017", set, S58ExchangeSet.CatalogueFileName);

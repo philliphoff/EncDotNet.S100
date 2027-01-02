@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using EncDotNet.Iso8211;
+using EncDotNet.S100.Validation;
 using EncDotNet.S57;
 using EncDotNet.S57.ExchangeSets;
 
@@ -59,7 +60,7 @@ public sealed class S58ExchangeSet
     /// <c>CATD</c> field doesn't have the structure S-57 Part 3 §7.4 gives it.
     /// Empty when it is well formed.
     /// </summary>
-    public IReadOnlyList<string> CatalogueFormatProblems { get; init; } = [];
+    public IReadOnlyList<ValidationMessage> CatalogueFormatProblems { get; init; } = [];
 
     /// <summary>
     /// The field tags the catalogue's data descriptive record defines, such as
@@ -154,7 +155,7 @@ public sealed class S58ExchangeSet
         }
 
         var bytes = File.ReadAllBytes(cataloguePath);
-        var problems = new List<string>();
+        var problems = new List<ValidationMessage>();
         var tags = new List<string>();
         CheckCatalogueEncoding(bytes, problems, tags);
 
@@ -199,7 +200,7 @@ public sealed class S58ExchangeSet
     /// Checks the catalogue's ISO 8211 encoding against S-57 Part 3 §7.4 and
     /// collects the field tags its data descriptive record defines.
     /// </summary>
-    internal static void CheckCatalogueEncoding(byte[] bytes, List<string> problems, List<string> tags)
+    internal static void CheckCatalogueEncoding(byte[] bytes, List<ValidationMessage> problems, List<string> tags)
     {
         Iso8211Document document;
         try
@@ -214,7 +215,7 @@ public sealed class S58ExchangeSet
 
         if (document.DataDescriptiveRecord is not { } ddrRecord)
         {
-            problems.Add("The catalogue has no data descriptive record.");
+            problems.Add($"The catalogue has no data descriptive record.");
             return;
         }
 
@@ -222,12 +223,12 @@ public sealed class S58ExchangeSet
         tags.AddRange(ddr.FieldDefinitions.Select(d => d.Tag));
         var catd = ddr.GetFieldDefinition("CATD");
         if (catd is null)
-            problems.Add("The catalogue's data descriptive record doesn't define the CATD field.");
+            problems.Add($"The catalogue's data descriptive record doesn't define the CATD field.");
         else if (!catd.SubfieldDefinitions.Select(s => s.Name).SequenceEqual(CatdSubfields, StringComparer.Ordinal))
             problems.Add($"The CATD field has subfields {string.Join("!", catd.SubfieldDefinitions.Select(s => s.Name))}; S-57 gives {string.Join("!", CatdSubfields)}.");
 
         if (!document.DataRecords.Any())
-            problems.Add("The catalogue has no records.");
+            problems.Add($"The catalogue has no records.");
 
         var number = 0;
         foreach (var record in document.DataRecords)

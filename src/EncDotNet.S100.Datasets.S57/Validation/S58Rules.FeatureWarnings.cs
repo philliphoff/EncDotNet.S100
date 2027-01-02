@@ -226,7 +226,11 @@ public static partial class S58Rules
     /// </summary>
     public static IValidationRule<S57Document> ShoalRockAboveArea { get; } = ExpositionRule("1773", S57ObjectCode.UWTROC,
         [S57ObjectCode.DEPARE, S57ObjectCode.DRGARE], e => e == 2,
-        (valsou, area) => S58Cell.Number(area, "DRVAL1") is { } d1 ? (valsou > d1 ? "is shoaler than its area's range (EXPSOU {0}) but deeper than the DRVAL1 of" : "") : null);
+        (f, valsou, area) => S58Cell.Number(area, "DRVAL1") is not { } d1
+            ? default
+            : valsou > d1
+                ? new(true, $"{Describe(f)} is shoaler than its area's range (EXPSOU 2) but deeper than the DRVAL1 of {Describe(area)}.")
+                : DepthTest.Passed);
 
     /// <summary><c>S58-1786</c> (W, §3.4): an area that is always dry (<c>WATLEV</c> 2) lies on an area <c>LNDARE</c>.</summary>
     public static IValidationRule<S57Document> DryAreaOnLand { get; } = Rule("1786", (doc, rule) =>
@@ -240,10 +244,10 @@ public static partial class S58Rules
     // ── Seabed (1673b–1673e, 1674, 1780) ────────────────────────────────
 
     /// <summary><c>S58-1673b</c> (W, §3.4): an <c>SBDARE</c>'s <c>NATSUR</c> doesn't start or end with a comma or slash (S-57 UOC §7.1).</summary>
-    public static IValidationRule<S57Document> SeabedNatureEnds { get; } = NatureRule("1673b", v => v[0] is ',' or '/' || v[^1] is ',' or '/', "starts or ends with a comma or slash");
+    public static IValidationRule<S57Document> SeabedNatureEnds { get; } = NatureRule("1673b", v => v[0] is ',' or '/' || v[^1] is ',' or '/', f => $"{Describe(f)} has NATSUR '{S58Cell.Attribute(f, "NATSUR")}', which starts or ends with a comma or slash.");
 
     /// <summary><c>S58-1673c</c> (W, §3.4): an <c>SBDARE</c>'s <c>NATSUR</c> has no <c>,,</c> or <c>//</c>.</summary>
-    public static IValidationRule<S57Document> SeabedNatureDoubled { get; } = NatureRule("1673c", v => v.Contains(",,", StringComparison.Ordinal) || v.Contains("//", StringComparison.Ordinal), "has two separators in a row");
+    public static IValidationRule<S57Document> SeabedNatureDoubled { get; } = NatureRule("1673c", v => v.Contains(",,", StringComparison.Ordinal) || v.Contains("//", StringComparison.Ordinal), f => $"{Describe(f)} has NATSUR '{S58Cell.Attribute(f, "NATSUR")}', which has two separators in a row.");
 
     /// <summary>
     /// <c>S58-1673d</c> (W, §3.4): an <c>SBDARE</c> whose <c>NATSUR</c> has
@@ -260,7 +264,7 @@ public static partial class S58Rules
     /// <summary><c>S58-1673e</c> (W, §3.4): an <c>SBDARE</c>'s <c>NATSUR</c> doesn't put rock (9) over another layer (<c>9/</c>).</summary>
     public static IValidationRule<S57Document> SeabedRockUnderneath { get; } = NatureRule("1673e",
         v => v.Split(',').Any(p => p.Trim().StartsWith("9/", StringComparison.Ordinal)),
-        "puts rock (9) over another layer");
+        f => $"{Describe(f)} has NATSUR '{S58Cell.Attribute(f, "NATSUR")}', which puts rock (9) over another layer.");
 
     /// <summary>
     /// <c>S58-1674</c> (W, §3.4): an area <c>SBDARE</c> on DEPAREs that dry
@@ -584,9 +588,9 @@ public static partial class S58Rules
                     $"{Describe(f)} has a combination of {string.Join(", ", table.Attributes)} ({string.Join(", ", table.Attributes.Select(a => S58Cell.Attribute(f, a) ?? "-"))}) that S-58 doesn't list.",
                     FeatureId(f), At(doc, S58Cell.For(doc), f))));
 
-    private static IValidationRule<S57Document> NatureRule(string checkId, Func<string, bool> fails, string what) => Rule(checkId, (doc, rule) =>
+    private static IValidationRule<S57Document> NatureRule(string checkId, Func<string, bool> fails, Func<S57FeatureRecord, ValidationMessage> message) => Rule(checkId, (doc, rule) =>
         doc.FeatureRecords.Where(f => f.ObjectCode == S57ObjectCode.SBDARE && S58Cell.Attribute(f, "NATSUR") is { } v && fails(v))
-            .Select(f => rule.Finding(doc, $"{Describe(f)} has NATSUR '{S58Cell.Attribute(f, "NATSUR")}', which {what}.", FeatureId(f))));
+            .Select(f => rule.Finding(doc, message(f), FeatureId(f))));
 
     private static int Separators(string value) => value.Count(c => c is ',' or '/');
 
@@ -603,7 +607,7 @@ public static partial class S58Rules
 
     private static IValidationRule<S57Document> DisusedRule(string checkId, S57ObjectCode code, string[] attributes) => Rule(checkId, (doc, rule) =>
         doc.FeatureRecords.Where(f => f.ObjectCode == code && Values(f, "STATUS").Contains("4") && attributes.Any(a => S58Cell.Attribute(f, a) is not null))
-            .Select(f => rule.Finding(doc, $"{Describe(f)} isn't in use (STATUS 4) but has {string.Join(" or ", attributes.Where(a => S58Cell.Attribute(f, a) is not null))}.", FeatureId(f), At(doc, S58Cell.For(doc), f))));
+            .Select(f => rule.Finding(doc, $"{Describe(f)} isn't in use (STATUS 4) but has {string.Join(", ", attributes.Where(a => S58Cell.Attribute(f, a) is not null))}.", FeatureId(f), At(doc, S58Cell.For(doc), f))));
 
     // Each feature in a collection of the classes, with the collections it is in.
     private static Dictionary<S57FeatureRecord, HashSet<S57FeatureRecord>> Members(S57Document doc, params S57ObjectCode[] classes)

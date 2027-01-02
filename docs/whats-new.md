@@ -22,6 +22,13 @@ month. For package versions and release assets, see
   link short enough for GitHub to accept, and the dialog says that the issue
   will be public. Without a GitHub account, use **Copy report** or **Save
   report…**. The ZIP file and its `diagnostics.json` are gone.
+- **S-57 validation messages in your language.** SoundCharts can now translate
+  what an S-57 finding says is wrong, as it does for S-101. Object class and
+  attribute codes stay as they are. Some messages read a little differently, so
+  that each is a whole sentence: a wrong topmark or light colour, for example, is
+  now given by its `COLOUR` code with the colour it should be. In the libraries,
+  `S58EncodingProblem.Detail` is now `Message`, a whole sentence, and
+  `S58ExchangeSet.CatalogueFormatProblems` is a list of `ValidationMessage`.
 - **S-101 validation messages in your language.** SoundCharts can now translate
   what an S-101 finding says is wrong. Names, codes and values from the chart stay
   as they are, the details also give the message in English, and search finds

@@ -156,7 +156,9 @@ public static partial class S58Rules
     /// <summary><c>S58-15</c> (C): every boundary of an area closes (S-57 Part 3 §4.7.3.1).</summary>
     public static IValidationRule<S57Document> BoundariesClose { get; } = Rule("15", (doc, rule) =>
         Areas(doc).SelectMany(a => a.Rings.Where(r => !r.IsClosed)
-            .Select(r => rule.Finding(doc, $"{Describe(a.Feature)}: the {(r.IsExterior ? "exterior" : "interior")} boundary starting at edge {r.Edges[0].Pointer.Name.RecordId} doesn't close.", FeatureId(a.Feature)))));
+            .Select(r => rule.Finding(doc, r.IsExterior
+                ? (ValidationMessage)$"{Describe(a.Feature)}: the exterior boundary starting at edge {r.Edges[0].Pointer.Name.RecordId} doesn't close."
+                : $"{Describe(a.Feature)}: the interior boundary starting at edge {r.Edges[0].Pointer.Name.RecordId} doesn't close.", FeatureId(a.Feature)))));
 
     /// <summary><c>S58-16</c> (C): an area's exterior boundary runs clockwise (S-57 Part 3 §4.7.3.2).</summary>
     public static IValidationRule<S57Document> ExteriorClockwise { get; } = Rule("16", (doc, rule) =>
@@ -244,7 +246,13 @@ public static partial class S58Rules
     /// </summary>
     public static IValidationRule<S57Document> PermittedPrimitive { get; } = Rule("20a", (doc, rule) =>
         doc.FeatureRecords.Where(f => S57ObjectCatalogue.Iho.GetObjectClass((int)f.ObjectCode) is { } c && !Permits(c.Primitives, f.Primitive))
-            .Select(f => rule.Finding(doc, $"{Describe(f)} has primitive {f.Primitive}, which its class doesn't permit.", FeatureId(f))));
+            .Select(f => rule.Finding(doc, f.Primitive switch
+            {
+                S57GeometricPrimitive.Point => $"{Describe(f)} is a point, which its class doesn't permit.",
+                S57GeometricPrimitive.Line => $"{Describe(f)} is a line, which its class doesn't permit.",
+                S57GeometricPrimitive.Area => $"{Describe(f)} is an area, which its class doesn't permit.",
+                _ => $"{Describe(f)} has no geometry (PRIM {(int)f.Primitive}), which its class doesn't permit.",
+            }, FeatureId(f))));
 
     /// <summary>
     /// <c>S58-20b</c> (C): every isolated node and edge is referenced by a
@@ -546,7 +554,9 @@ public static partial class S58Rules
         => Rule(checkId, (doc, rule) =>
             doc.FeatureRecords.Where(f => f.Primitive == primitive)
                 .SelectMany(f => f.SpatialPointers.Select(value).Where(v => !allowed.Contains(v)).Distinct()
-                    .Select(v => rule.Finding(doc, $"{Describe(f)} has an FSPT {subfield} of {v}; it must be {string.Join(" or ", allowed)}.", FeatureId(f)))));
+                    .Select(v => rule.Finding(doc, allowed.Length == 1
+                        ? (ValidationMessage)$"{Describe(f)} has an FSPT {subfield} of {v}; it must be {allowed[0]}."
+                        : $"{Describe(f)} has an FSPT {subfield} of {v}; it must be one of {string.Join(", ", allowed)}.", FeatureId(f)))));
 
     private sealed record Break(S57FeatureRecord Feature, int Previous, int Next);
 
@@ -650,15 +660,18 @@ public static partial class S58Rules
         return f.LongName is { } name ? $"{acronym} {name}" : $"{acronym} (RCID {f.RecordName.RecordId})";
     }
 
-    private static string ClassName(S57FeatureRecord f)
-        => S57ObjectCatalogue.Iho.GetObjectClass((int)f.ObjectCode)?.Acronym ?? ((int)f.ObjectCode).ToString(System.Globalization.CultureInfo.InvariantCulture);
+    private static string ClassName(S57FeatureRecord f) => ClassName(f.ObjectCode);
+
+    private static string ClassName(S57ObjectCode code)
+        => S57ObjectCatalogue.Iho.GetObjectClass((int)code)?.Acronym ?? ((int)code).ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     private static string? FeatureId(S57FeatureRecord f) => f.LongName?.ToString();
 
     private static string AttributeName(int code)
         => S57ObjectCatalogue.Iho.GetAttribute(code)?.Acronym ?? code.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
-    private static string VectorName(S57RecordName name) => name.RecordNameCode switch
+    // A name that goes into other messages.
+    private static ValidationMessage VectorName(S57RecordName name) => name.RecordNameCode switch
     {
         S58Cell.RcnmIsolatedNode => $"Isolated node {name.RecordId}",
         S58Cell.RcnmConnectedNode => $"Connected node {name.RecordId}",

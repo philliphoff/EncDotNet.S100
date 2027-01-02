@@ -52,6 +52,18 @@ public class ValidationMessageTests
     }
 
     [Fact]
+    public void A_message_in_another_is_kept_as_a_message()
+    {
+        ValidationMessage name = $"Edge {5}";
+        ValidationMessage message = $"{name} repeats vertex {2}.";
+
+        Assert.Equal("{0} repeats vertex {1}.", message.Sentence);
+        Assert.Equal([name, 2], message.Values);
+        Assert.Equal("Edge 5 repeats vertex 2.", message.ToString());
+        Assert.Throws<InvalidOperationException>(() => name.AppendLiteral("x"));
+    }
+
+    [Fact]
     public void Messages_with_the_same_sentence_and_values_are_equal()
     {
         static ValidationMessage Of(int n) => $"Curve {n} intersects itself.";

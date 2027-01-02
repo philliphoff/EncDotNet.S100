@@ -39,16 +39,16 @@ public static partial class S58Rules
             if (field.Subfields.Count == 0 || !S58EncodingSpec.FieldFormats.TryGetValue(field.Tag, out var expected)) continue;
             var actual = field.Subfields.Select(s => $"{s.Label}:{s.Format}").ToArray();
             if (actual.SequenceEqual(expected, StringComparer.Ordinal)) continue;
-            var differences = Enumerable.Range(0, Math.Max(actual.Length, expected.Length))
-                .Where(i => i >= actual.Length || i >= expected.Length || actual[i] != expected[i])
-                .Select(i => $"{Subfield(actual, i)} where S-57 has {Subfield(expected, i)}");
-            findings.Add(rule.Finding(file.Name, $"The DDR describes {field.Tag} with {string.Join("; ", differences)}."));
+            var different = Enumerable.Range(0, Math.Max(actual.Length, expected.Length))
+                .Where(i => i >= actual.Length || i >= expected.Length || actual[i] != expected[i]).ToArray();
+            findings.Add(rule.Finding(file.Name,
+                $"The DDR describes {field.Tag} with {string.Join(", ", different.Select(i => Subfield(actual, i)))}, where S-57 has {string.Join(", ", different.Select(i => Subfield(expected, i)))}."));
         }
         findings.AddRange(ProblemFindings(file, rule, S58EncodingProblemKind.Format));
         findings.AddRange(ProblemFindings(file, rule, S58EncodingProblemKind.Framing));
         return findings;
 
-        static string Subfield(string[] labels, int i) => i < labels.Length ? labels[i].Replace(':', ' ') : "nothing";
+        static string Subfield(string[] labels, int i) => i < labels.Length ? labels[i].Replace(':', ' ') : "-";
     });
 
     /// <summary>
@@ -62,19 +62,19 @@ public static partial class S58Rules
     {
         if (file.DeclaredCounts is not { } declared) return [];
         var actual = file.Counts;
-        (string Label, string What, long Declared, long Actual)[] counts =
+        List<(long Declared, long Actual, Func<long, long, ValidationMessage> Message)> counts =
         [
-            ("NOMR", "meta", declared.Meta, actual.Meta),
-            ("NOCR", "cartographic", declared.Cartographic, actual.Cartographic),
-            ("NOGR", "geo", declared.Geo, actual.Geo),
-            ("NOLR", "collection", declared.Collection, actual.Collection),
-            ("NOIN", "isolated node", declared.IsolatedNodes, actual.IsolatedNodes),
-            ("NOCN", "connected node", declared.ConnectedNodes, actual.ConnectedNodes),
-            ("NOED", "edge", declared.Edges, actual.Edges),
-            ("NOFA", "face", declared.Faces, actual.Faces),
+            (declared.Meta, actual.Meta, (given, held) => $"DSSI NOMR is {given}, but the file holds {held} meta records."),
+            (declared.Cartographic, actual.Cartographic, (given, held) => $"DSSI NOCR is {given}, but the file holds {held} cartographic records."),
+            (declared.Geo, actual.Geo, (given, held) => $"DSSI NOGR is {given}, but the file holds {held} geo records."),
+            (declared.Collection, actual.Collection, (given, held) => $"DSSI NOLR is {given}, but the file holds {held} collection records."),
+            (declared.IsolatedNodes, actual.IsolatedNodes, (given, held) => $"DSSI NOIN is {given}, but the file holds {held} isolated node records."),
+            (declared.ConnectedNodes, actual.ConnectedNodes, (given, held) => $"DSSI NOCN is {given}, but the file holds {held} connected node records."),
+            (declared.Edges, actual.Edges, (given, held) => $"DSSI NOED is {given}, but the file holds {held} edge records."),
+            (declared.Faces, actual.Faces, (given, held) => $"DSSI NOFA is {given}, but the file holds {held} face records."),
         ];
         return counts.Where(c => c.Declared != c.Actual)
-            .Select(c => rule.Finding(file.Name, $"DSSI {c.Label} is {c.Declared}, but the file holds {c.Actual} {c.What} records."));
+            .Select(c => rule.Finding(file.Name, c.Message(c.Declared, c.Actual)));
     });
 
     /// <summary>
@@ -84,7 +84,7 @@ public static partial class S58Rules
     /// Annex A).
     /// </summary>
     public static IValidationRule<S58EncodedFile> BaseFileDescription { get; } = EncodedRule("90b", (file, rule) =>
-        file.IsUpdate ? [] : DescriptionFindings(file, rule, S58EncodingSpec.BaseFileFields, "a base (EN) cell"));
+        file.IsUpdate ? [] : DescriptionFindings(file, rule, S58EncodingSpec.BaseFileFields, tag => $"The DDR describes a {tag} field, which a base (EN) cell doesn't hold."));
 
     /// <summary>
     /// <c>S58-90c</c> (W, §3.1): the DDR of an update (ER) file describes only
@@ -92,7 +92,7 @@ public static partial class S58Rules
     /// control fields (S-57 Part 3 §7, §8.4).
     /// </summary>
     public static IValidationRule<S58EncodedFile> UpdateFileDescription { get; } = EncodedRule("90c", (file, rule) =>
-        file.IsUpdate ? DescriptionFindings(file, rule, S58EncodingSpec.UpdateFileFields, "an update (ER) cell") : []);
+        file.IsUpdate ? DescriptionFindings(file, rule, S58EncodingSpec.UpdateFileFields, tag => $"The DDR describes a {tag} field, which an update (ER) cell doesn't hold.") : []);
 
     /// <summary>
     /// <c>S58-520f</c> (E, §3.2): the unit and field terminators of an ATTF or
@@ -105,9 +105,10 @@ public static partial class S58Rules
 
     private static IEnumerable<ValidationFinding> ProblemFindings(S58EncodedFile file, CheckRule rule, S58EncodingProblemKind kind)
         => file.Problems.Where(p => p.Kind == kind)
-            .Select(p => rule.Finding(file.Name, $"Record {p.Record}: {p.Tag}{(p.Label is null ? string.Empty : " " + p.Label)} {p.Detail}."));
+            .Select(p => rule.Finding(file.Name, p.Message));
 
-    private static IEnumerable<ValidationFinding> DescriptionFindings(S58EncodedFile file, CheckRule rule, IReadOnlySet<string> allowed, string what)
+    private static IEnumerable<ValidationFinding> DescriptionFindings(S58EncodedFile file, CheckRule rule, IReadOnlySet<string> allowed,
+        Func<string, ValidationMessage> message)
         => file.Fields.Where(f => !allowed.Contains(f.Tag))
-            .Select(f => rule.Finding(file.Name, $"The DDR describes a {f.Tag} field, which {what} doesn't hold."));
+            .Select(f => rule.Finding(file.Name, message(f.Tag)));
 }

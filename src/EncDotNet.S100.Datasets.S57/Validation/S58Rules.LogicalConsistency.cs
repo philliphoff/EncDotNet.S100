@@ -74,8 +74,8 @@ public static partial class S58Rules
                     if (!reported.Add((l, ol))) continue;
                     var a = names[l].Rcid;
                     var b = names[ol].Rcid;
-                    var message = l == ol
-                        ? $"Edge {a} runs back along itself."
+                    ValidationMessage message = l == ol
+                        ? (ValidationMessage)$"Edge {a} runs back along itself."
                         : $"Edges {a} and {b} run along each other.";
                     findings.Add(rule.Finding(doc, message, point: Position(doc, intersector.GetIntersection(0))));
                 }
@@ -141,7 +141,7 @@ public static partial class S58Rules
             .GroupBy(x => (x.Sounding.X, x.Sounding.Y))
             .Where(g => g.Count() > 1)
             .Select(g => rule.Finding(doc,
-                $"{g.Count()} soundings share one position ({string.Join(", ", g.Select(x => VectorName(x.Vector.RecordName)).Distinct())}).",
+                $"{g.Count()} soundings share one position, in the vector records with RCID {string.Join(", ", g.Select(x => x.Vector.RecordName.RecordId).Distinct())}.",
                 point: Position(doc, new Coordinate(g.Key.X, g.Key.Y)))));
 
     /// <summary>
@@ -226,8 +226,7 @@ public static partial class S58Rules
             var rhumb = positions.Skip(1).SkipLast(1).Max(p => RhumbOffset(positions[0], positions[^1], p));
             var greatCircle = positions.Skip(1).SkipLast(1).Max(p => GreatCircleOffset(positions[0], positions[^1], p));
             if (Math.Min(rhumb, greatCircle) <= tolerance) continue;
-            findings.Add(rule.Finding(doc, string.Create(CultureInfo.InvariantCulture,
-                $"{Describe(f)} bends: a vertex lies {Math.Min(rhumb, greatCircle):0.#} m off the straight line between its ends."), FeatureId(f), positions[0]));
+            findings.Add(rule.Finding(doc, $"{Describe(f)} bends: a vertex lies {Math.Min(rhumb, greatCircle):0.#} m off the straight line between its ends.", FeatureId(f), positions[0]));
         }
         return findings;
     });
@@ -330,7 +329,8 @@ public static partial class S58Rules
     /// (a <c>DEPARE</c> with <c>DRVAL2</c> ≤ 0).
     /// </summary>
     public static IValidationRule<S57Document> SubmergedLineInWater { get; } =
-        DryAreaRule("61a", S57GeometricPrimitive.Line, [3], intertidal: true, "is always under water (WATLEV 3) but runs into");
+        DryAreaRule("61a", S57GeometricPrimitive.Line, [3], intertidal: true,
+            (f, area) => $"{Describe(f)} is always under water (WATLEV 3) but runs into {Describe(area)}.");
 
     /// <summary>
     /// <c>S58-61b</c> (E, §3.1): a point that is always under water
@@ -354,7 +354,7 @@ public static partial class S58Rules
             var onLand = landMarks.Query(search).Any(l => l.Geometry.IsWithinDistance(g, 1));
             if (inWater && !onLand) continue;
             findings.Add(rule.Finding(doc, onLand
-                ? $"{Describe(f)} is always under water (WATLEV 3) but lies on a point or line LNDARE."
+                ? (ValidationMessage)$"{Describe(f)} is always under water (WATLEV 3) but lies on a point or line LNDARE."
                 : $"{Describe(f)} is always under water (WATLEV 3) but isn't in a DEPARE deeper than 0, a DRGARE or an UNSARE.",
                 FeatureId(f), At(doc, cell, f)));
         }
@@ -366,7 +366,8 @@ public static partial class S58Rules
     /// (<c>WATLEV</c> 3) doesn't overlap land or an area that dries.
     /// </summary>
     public static IValidationRule<S57Document> SubmergedAreaInWater { get; } =
-        DryAreaRule("61c", S57GeometricPrimitive.Area, [3], intertidal: true, "is always under water (WATLEV 3) but overlaps");
+        DryAreaRule("61c", S57GeometricPrimitive.Area, [3], intertidal: true,
+            (f, area) => $"{Describe(f)} is always under water (WATLEV 3) but overlaps {Describe(area)}.");
 
     /// <summary>
     /// <c>S58-63</c> (E, §3.1): a <c>RECTRC</c> doesn't meet a line or area
@@ -406,7 +407,8 @@ public static partial class S58Rules
     /// (<c>WATLEV</c> 4 or 5) doesn't overlap an area <c>LNDARE</c>.
     /// </summary>
     public static IValidationRule<S57Document> TidalAreaOffLand { get; } =
-        DryAreaRule("93a", S57GeometricPrimitive.Area, [4, 5], intertidal: false, "covers and uncovers or is awash (WATLEV 4 or 5) but overlaps");
+        DryAreaRule("93a", S57GeometricPrimitive.Area, [4, 5], intertidal: false,
+            (f, area) => $"{Describe(f)} covers and uncovers or is awash (WATLEV 4 or 5) but overlaps {Describe(area)}.");
 
     /// <summary>
     /// <c>S58-93b</c> (E, §3.1): a point that covers and uncovers or is awash
@@ -432,7 +434,8 @@ public static partial class S58Rules
     /// (<c>WATLEV</c> 4 or 5) doesn't cross or lie in an area <c>LNDARE</c>.
     /// </summary>
     public static IValidationRule<S57Document> TidalLineOffLand { get; } =
-        DryAreaRule("93c", S57GeometricPrimitive.Line, [4, 5], intertidal: false, "covers and uncovers or is awash (WATLEV 4 or 5) but runs into");
+        DryAreaRule("93c", S57GeometricPrimitive.Line, [4, 5], intertidal: false,
+            (f, area) => $"{Describe(f)} covers and uncovers or is awash (WATLEV 4 or 5) but runs into {Describe(area)}.");
 
     // ── Duplicates, masking and relationships (67a–72b, 96, 98) ─────────
 
@@ -514,9 +517,9 @@ public static partial class S58Rules
     {
         var findings = new List<ValidationFinding>();
         if (LexicalLevel(doc.DataSetIdentification?.Comment) > 0)
-            findings.Add(rule.Finding(doc, "The DSID comment (COMT) has characters outside lexical level 0 (ASCII)."));
+            findings.Add(rule.Finding(doc, $"The DSID comment (COMT) has characters outside lexical level 0 (ASCII)."));
         if (LexicalLevel(doc.DataSetParameters?.Comment) > 0)
-            findings.Add(rule.Finding(doc, "The DSPM comment (COMT) has characters outside lexical level 0 (ASCII)."));
+            findings.Add(rule.Finding(doc, $"The DSPM comment (COMT) has characters outside lexical level 0 (ASCII)."));
         return findings;
     });
 
@@ -630,7 +633,7 @@ public static partial class S58Rules
                 && S58Cell.Number(f, given) is { } a
                 && (S58Cell.Number(f, other) is not { } b || AngleBetween(a, b) < 1e-9))
             .Select(f => rule.Finding(doc, S58Cell.Attribute(f, other) is null
-                ? $"{Describe(f)} has {given} {S58Cell.Attribute(f, given)} but no {other}."
+                ? (ValidationMessage)$"{Describe(f)} has {given} {S58Cell.Attribute(f, given)} but no {other}."
                 : $"{Describe(f)} has {given} and {other} on the same bearing ({S58Cell.Attribute(f, given)}).", FeatureId(f), At(doc, S58Cell.For(doc), f))));
 
     private static bool IsLand(S57FeatureRecord f) => f.ObjectCode == S57ObjectCode.LNDARE;
@@ -753,7 +756,8 @@ public static partial class S58Rules
     // Features of one primitive with one of the WATLEV values whose interior
     // meets an area LNDARE or, with intertidal, a DEPARE that dries (DRVAL2 ≤ 0).
     private static IValidationRule<S57Document> DryAreaRule(
-        string checkId, S57GeometricPrimitive primitive, int[] waterLevels, bool intertidal, string verb) => Rule(checkId, (doc, rule) =>
+        string checkId, S57GeometricPrimitive primitive, int[] waterLevels, bool intertidal,
+        Func<S57FeatureRecord, S57FeatureRecord, ValidationMessage> message) => Rule(checkId, (doc, rule) =>
     {
         var cell = S58Cell.For(doc);
         var dry = Index(cell, doc.FeatureRecords.Where(f => f.Primitive == S57GeometricPrimitive.Area
@@ -761,7 +765,7 @@ public static partial class S58Rules
         var features = doc.FeatureRecords.Where(f => f.Primitive == primitive
             && S58Cell.Number(f, "WATLEV") is { } w && waterLevels.Contains((int)w));
         return InteriorsMeet(cell, features, dry)
-            .Select(m => rule.Finding(doc, $"{Describe(m.Feature)} {verb} {Describe(m.Other)}.", FeatureId(m.Feature), At(doc, cell, m.Feature)));
+            .Select(m => rule.Finding(doc, message(m.Feature, m.Other), FeatureId(m.Feature), At(doc, cell, m.Feature)));
     });
 
     // Loops in the graph of master → slave and collection → member links,
@@ -873,7 +877,9 @@ public static partial class S58Rules
             if (r < 0) continue;
             if (r < rank && last is not null)
             {
-                findings.Add(rule.Finding(doc, $"{VectorName(v.RecordName)}{(r == 0 ? " (a sounding)" : string.Empty)} comes after {VectorName(last.RecordName)}; soundings come first, then isolated nodes, then connected nodes."));
+                findings.Add(rule.Finding(doc, r == 0
+                    ? (ValidationMessage)$"{VectorName(v.RecordName)} (a sounding) comes after {VectorName(last.RecordName)}; soundings come first, then isolated nodes, then connected nodes."
+                    : $"{VectorName(v.RecordName)} comes after {VectorName(last.RecordName)}; soundings come first, then isolated nodes, then connected nodes."));
                 break;
             }
             if (r > rank)

@@ -63,7 +63,7 @@ public class S58EncodingRulesTests
     {
         var file = Recode(Written(Conformant()), describe: d => d.Tag == "DSID" ? Reformat(d, "RCNM", new Iso8211SubfieldFormat { FormatType = Iso8211SubfieldFormatType.UnsignedInteger, Width = 2 }) : d);
 
-        AssertFires("27", Findings(file), "RCNM b12 where S-57 has RCNM b11");
+        AssertFires("27", Findings(file), "RCNM b12, where S-57 has RCNM b11");
     }
 
     [Fact]

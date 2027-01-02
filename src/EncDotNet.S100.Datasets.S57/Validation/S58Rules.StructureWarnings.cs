@@ -81,7 +81,7 @@ public static partial class S58Rules
             .GroupBy(n => (n.Value.X, n.Value.Y))
             .Where(g => g.Count() > 1)
             .Select(g => rule.Finding(doc,
-                $"{string.Join(", ", g.Select(n => $"{(n.Key.Rcnm == S58Cell.RcnmIsolatedNode ? "Isolated" : "Connected")} node {n.Key.Rcid}"))} are at the same position.",
+                $"Nodes at the same position: {string.Join(", ", g.Select(n => $"{(n.Key.Rcnm == S58Cell.RcnmIsolatedNode ? "VI" : "VC")} {n.Key.Rcid}"))}.",
                 point: Position(doc, g.First().Value)));
     });
 
@@ -125,8 +125,7 @@ public static partial class S58Rules
         }
         if (dense.Count == 0) return [];
         var first = dense[0];
-        return [rule.Finding(doc, string.Create(CultureInfo.InvariantCulture,
-            $"{dense.Count} edges have vertices closer than 0.3 mm at 1:{dspm.CompilationScale} ({minimum:0.#} m); edge {first.Edge} has two {first.Metres:0.##} m apart."), point: first.At)];
+        return [rule.Finding(doc, $"{dense.Count} edges have vertices closer than 0.3 mm at 1:{dspm.CompilationScale} ({minimum:0.#} m); edge {first.Edge} has two {first.Metres:0.##} m apart.", point: first.At)];
     });
 
     // ── Lines that should be one (40, 45a, 45b, 548c) ──────────────────
@@ -541,7 +540,7 @@ public static partial class S58Rules
             SharedEdgePairs(S58Cell.For(doc), f => f.Primitive == S57GeometricPrimitive.Line && GeoFeature(f) && classes(f.ObjectCode))
                 .Where(p => p.A.ObjectCode == p.B.ObjectCode && (!sameAttributes || Encoding(p.A) == Encoding(p.B)))
                 .Select(p => rule.Finding(doc, sameAttributes
-                    ? $"{Describe(p.A)} shares an edge with {Describe(p.B)}, which has the same attributes."
+                    ? (ValidationMessage)$"{Describe(p.A)} shares an edge with {Describe(p.B)}, which has the same attributes."
                     : $"{Describe(p.A)} shares an edge with {Describe(p.B)}, of the same class.", FeatureId(p.A), At(doc, S58Cell.For(doc), p.A))));
 
     private static IValidationRule<S57Document> LineOnOwnAreaRule(string checkId, S57ObjectCode code) => Rule(checkId, (doc, rule) =>
@@ -595,8 +594,13 @@ public static partial class S58Rules
             if (contours.Any(c => Math.Abs(c - value) < 1e-6)) continue;
             if (shallow ? value < shallowest : Math.Abs(value - deepest) < 1e-6) continue;
             if (isolated && ExtremeSounding(doc, cell, area, shallow) is { } sounding && Math.Abs(sounding - value) < 1e-6) continue;
-            findings.Add(rule.Finding(doc, string.Create(CultureInfo.InvariantCulture,
-                $"{Describe(area)} has {attribute} {value}, which isn't a contour value in the cell{(shallow ? " and isn't shallower than all of them" : " or the deepest DRVAL2")}{(isolated ? (shallow ? ", nor its shallowest sounding" : ", nor its deepest sounding") : "")}."),
+            findings.Add(rule.Finding(doc, (shallow, isolated) switch
+            {
+                (true, true) => $"{Describe(area)} has DRVAL1 {value}, which isn't a contour value in the cell and isn't shallower than all of them, nor its shallowest sounding.",
+                (true, false) => $"{Describe(area)} has DRVAL1 {value}, which isn't a contour value in the cell and isn't shallower than all of them.",
+                (false, true) => $"{Describe(area)} has DRVAL2 {value}, which isn't a contour value in the cell or the deepest DRVAL2, nor its deepest sounding.",
+                _ => $"{Describe(area)} has DRVAL2 {value}, which isn't a contour value in the cell or the deepest DRVAL2.",
+            },
                 FeatureId(area), At(doc, cell, area)));
         }
         return findings;

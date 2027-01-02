@@ -34,8 +34,10 @@ public static class FindingMessages
     public static LocalizableText Of(ValidationFinding finding)
     {
         ArgumentNullException.ThrowIfNull(finding);
-        return finding.LocalizableMessage is { } message && KeysBySentence.Value.TryGetValue(message.Sentence, out var key)
-            ? new LocalizableText(Text, key, message.Values)
-            : LocalizableText.Literal(finding.Message);
+        return finding.LocalizableMessage is { } message && TextOf(message) is { } text ? text : LocalizableText.Literal(finding.Message);
     }
+
+    private static LocalizableText? TextOf(ValidationMessage message) => KeysBySentence.Value.TryGetValue(message.Sentence, out var key)
+        ? new LocalizableText(Text, key, message.Values.Select(v => v is ValidationMessage name ? TextOf(name) ?? LocalizableText.Literal(name.ToString()) : v))
+        : null;
 }
