@@ -36,7 +36,7 @@ public static partial class S58Rules
     /// </summary>
     public static IValidationRule<S58UpdateStep> UpdateControlCounts { get; } = StepRule("29", (step, rule) =>
         Operations(step).Where(o => o.Problem == ControlProblem.Count)
-            .Select(o => rule.Finding(step.Name, $"{o.Record}: {o.Control} {o.Instruction} at {o.Index} counts {o.Count}, but {o.Detail}.", o.FeatureId)));
+            .Select(o => rule.Finding(step.Name, o.Message!, o.FeatureId)));
 
     /// <summary>
     /// <c>S58-30</c> (C, §3.1): the index of an update control is a position
@@ -45,7 +45,7 @@ public static partial class S58Rules
     /// </summary>
     public static IValidationRule<S58UpdateStep> UpdateControlIndexes { get; } = StepRule("30", (step, rule) =>
         Operations(step).Where(o => o.Problem == ControlProblem.Index)
-            .Select(o => rule.Finding(step.Name, $"{o.Record}: {o.Control} {o.Instruction} at index {o.Index}, but {o.Detail}.", o.FeatureId)));
+            .Select(o => rule.Finding(step.Name, o.Message!, o.FeatureId)));
 
     /// <summary>
     /// <c>S58-32</c> (C, §3.1): each update record names a record of the right
@@ -55,7 +55,7 @@ public static partial class S58Rules
     /// </summary>
     public static IValidationRule<S58UpdateStep> UpdateRecordNames { get; } = StepRule("32", (step, rule) =>
         Walk(step).Where(r => r.NameProblem is not null)
-            .Select(r => rule.Finding(step.Name, $"{r.Describe()}: {r.NameProblem}", r.FeatureId)));
+            .Select(r => rule.Finding(step.Name, r.NameProblem!, r.FeatureId)));
 
     /// <summary>
     /// <c>S58-33</c> (C, §3.1): each attribute an update record carries
@@ -122,7 +122,7 @@ public static partial class S58Rules
     /// </summary>
     public static IValidationRule<S58UpdateStep> UpdateRecordVersions { get; } = StepRule("35", (step, rule) =>
         Walk(step).Where(r => r.ExpectedVersion is { } v && r.Version != v)
-            .Select(r => rule.Finding(step.Name, $"{r.Describe()} has RVER {r.Version}; it must be {r.ExpectedVersion}.", r.FeatureId)));
+            .Select(r => rule.Finding(step.Name, $"{r.Label} ({r.Instruction}) has RVER {r.Version}; it must be {r.ExpectedVersion}.", r.FeatureId)));
 
     // ── Update files (36a, 36b) ─────────────────────────────────────────
 
@@ -150,9 +150,9 @@ public static partial class S58Rules
             ? []
             : doc.FeatureRecords.Where(f => f.UpdateInstruction is S57UpdateInstruction.Insert or S57UpdateInstruction.Modify
                     && !HasContent(f) && (f.UpdateInstruction == S57UpdateInstruction.Modify || f.LongName is null))
-                .Select(f => rule.Finding(doc, $"{UpdateRecordName(f)} has update instruction {f.UpdateInstruction} but the update record holds nothing to {Verb(f.UpdateInstruction)}.", FeatureId(f)))
+                .Select(f => rule.Finding(doc, NothingToUpdate(UpdateRecordName(f), f.UpdateInstruction), FeatureId(f)))
                 .Concat(doc.VectorRecords.Where(v => v.UpdateInstruction is S57UpdateInstruction.Insert or S57UpdateInstruction.Modify && !HasContent(v))
-                    .Select(v => rule.Finding(doc, $"{VectorName(v.RecordName)} has update instruction {v.UpdateInstruction} but the update record holds nothing to {Verb(v.UpdateInstruction)}."))));
+                    .Select(v => rule.Finding(doc, NothingToUpdate(VectorName(v.RecordName), v.UpdateInstruction)))));
 
     // ── Encoding (38, 536, 540b) ────────────────────────────────────────
 
@@ -189,7 +189,9 @@ public static partial class S58Rules
         {
             if (record.Kind is not { } kind || !EncRecordKinds.Contains(kind))
             {
-                findings.Add(rule.Finding(file.Name, $"Record {record.Number} is a {record.Kind ?? "empty"} record, which an ENC data set file doesn't use."));
+                findings.Add(rule.Finding(file.Name, record.Kind is { } unused
+                    ? (ValidationMessage)$"Record {record.Number} is a {unused} record, which an ENC data set file doesn't use."
+                    : $"Record {record.Number} is an empty record, which an ENC data set file doesn't use."));
                 continue;
             }
             foreach (var tag in record.Tags.Where(t => !EncFieldTags.Contains(t) && !CurveFieldTags.Contains(t)).Distinct(StringComparer.Ordinal))
@@ -243,24 +245,24 @@ public static partial class S58Rules
         => v.Attributes.Count > 0 || v.VectorPointers.Count > 0 || v.Coordinates2D.Count > 0 || v.Soundings.Count > 0
             || v.ArcCurves.Count > 0 || v.VectorPointerControl is not null || v.CoordinateControl is not null;
 
-    private static string Verb(S57UpdateInstruction instruction) => instruction == S57UpdateInstruction.Insert ? "insert" : "change";
+    private static ValidationMessage NothingToUpdate(ValidationMessage record, S57UpdateInstruction instruction) => instruction == S57UpdateInstruction.Insert
+        ? (ValidationMessage)$"{record} has update instruction Insert but the update record holds nothing to insert."
+        : $"{record} has update instruction Modify but the update record holds nothing to change.";
 
-    private static string UpdateRecordName(S57FeatureRecord f)
+    // A name that goes into other messages.
+    private static ValidationMessage UpdateRecordName(S57FeatureRecord f)
     {
         var acronym = S57ObjectCatalogue.Iho.GetObjectClass((int)f.ObjectCode)?.Acronym;
-        return acronym is null ? $"Feature record {f.RecordName.RecordId}" : $"{acronym} (feature record {f.RecordName.RecordId})";
+        return acronym is null ? (ValidationMessage)$"Feature record {f.RecordName.RecordId}" : $"{acronym} (feature record {f.RecordName.RecordId})";
     }
 
     private enum ControlProblem { None, Count, Index }
 
     private sealed record ControlOperation(
-        string Record, string? FeatureId, string Control, S57UpdateInstruction Instruction, int Index, int Count, ControlProblem Problem, string Detail);
+        string? FeatureId, ControlProblem Problem, ValidationMessage? Message);
 
     private sealed record WalkedRecord(
-        bool IsFeature, S57RecordName Name, string Label, string? FeatureId, S57UpdateInstruction Instruction, int Version, int? ExpectedVersion, string? NameProblem)
-    {
-        public string Describe() => $"{Label} ({Instruction})";
-    }
+        bool IsFeature, S57RecordName Name, ValidationMessage Label, string? FeatureId, S57UpdateInstruction Instruction, int Version, int? ExpectedVersion, ValidationMessage? NameProblem);
 
     // The array lengths of a record as the update walks it: FSPT, FFPT, VRPT
     // and coordinates.
@@ -300,7 +302,7 @@ public static partial class S58Rules
     }
 
     private static WalkedRecord WalkRecord(
-        Dictionary<(int, int), RecordState> states, bool isFeature, S57RecordName name, string label, string? featureId,
+        Dictionary<(int, int), RecordState> states, bool isFeature, S57RecordName name, ValidationMessage label, string? featureId,
         S57UpdateInstruction instruction, int version, Func<RecordState> inserted)
     {
         var key = S58Cell.Key(name);
@@ -308,16 +310,18 @@ public static partial class S58Rules
             ? name.RecordNameCode == S58Cell.RcnmFeature
             : name.RecordNameCode is S58Cell.RcnmIsolatedNode or S58Cell.RcnmConnectedNode or S58Cell.RcnmEdge;
         var exists = states.TryGetValue(key, out var state);
-        string? problem = null;
+        ValidationMessage? problem = null;
         int? expected = null;
         if (!kindOk)
-            problem = $"RCNM {name.RecordNameCode} isn't a {(isFeature ? "feature (100)" : "vector (110, 120 or 130)")} record name.";
+            problem = isFeature
+                ? (ValidationMessage)$"{label} ({instruction}): RCNM {name.RecordNameCode} isn't a feature (100) record name."
+                : $"{label} ({instruction}): RCNM {name.RecordNameCode} isn't a vector (110, 120 or 130) record name.";
         else if (instruction == S57UpdateInstruction.Insert && exists)
-            problem = $"record {name.RecordId} is already in the cell.";
+            problem = $"{label} ({instruction}): record {name.RecordId} is already in the cell.";
         else if (instruction is S57UpdateInstruction.Delete or S57UpdateInstruction.Modify && !exists)
-            problem = $"record {name.RecordId} isn't in the cell.";
+            problem = $"{label} ({instruction}): record {name.RecordId} isn't in the cell.";
         else if (instruction is not (S57UpdateInstruction.Insert or S57UpdateInstruction.Delete or S57UpdateInstruction.Modify))
-            problem = $"RUIN {(int)instruction} isn't an update instruction (1, 2 or 3).";
+            problem = $"{label} ({instruction}): RUIN {(int)instruction} isn't an update instruction (1, 2 or 3).";
 
         if (problem is null)
         {
@@ -386,29 +390,27 @@ public static partial class S58Rules
 
     private delegate ref int LengthRef();
 
-    private static ControlOperation Check(string record, string? featureId, string control, S57FieldUpdateControl c, int entries, LengthRef? length)
+    private static ControlOperation Check(ValidationMessage record, string? featureId, string control, S57FieldUpdateControl c, int entries, LengthRef? length)
     {
         var instruction = c.UpdateInstruction;
         var index = (int)c.Index;
         var count = (int)c.Count;
-        ControlOperation Result(ControlProblem problem, string detail)
-            => new(record, featureId, control, instruction, index, count, problem, detail);
 
         if (instruction is S57UpdateInstruction.Insert or S57UpdateInstruction.Modify && count != entries)
-            return Result(ControlProblem.Count, $"the update record holds {entries}");
+            return new(featureId, ControlProblem.Count, $"{record}: {control} {instruction} at {index} counts {count}, but the update record holds {entries}.");
         if (length is null)
-            return Result(ControlProblem.None, string.Empty);
+            return new(featureId, ControlProblem.None, null);
 
         ref var n = ref length();
         var lastIndex = instruction == S57UpdateInstruction.Insert ? n + 1 : n;
         if (index < 1 || index > lastIndex)
-            return Result(ControlProblem.Index, $"the record's array has {n} entries");
+            return new(featureId, ControlProblem.Index, $"{record}: {control} {instruction} at index {index}, but the record's array has {n} entries.");
         if (instruction is S57UpdateInstruction.Delete or S57UpdateInstruction.Modify && index + count - 1 > n)
-            return Result(ControlProblem.Count, $"the record's array has only {n - index + 1} entries from there");
+            return new(featureId, ControlProblem.Count, $"{record}: {control} {instruction} at {index} counts {count}, but the record's array has only {n - index + 1} entries from there.");
 
         if (instruction == S57UpdateInstruction.Insert) n += count;
         else if (instruction == S57UpdateInstruction.Delete) n -= count;
-        return Result(ControlProblem.None, string.Empty);
+        return new(featureId, ControlProblem.None, null);
     }
 
     private static IValidationRule<S58UpdateStep> StepRule(

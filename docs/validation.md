@@ -411,8 +411,8 @@ foreach (var finding in report.Findings)
   another language, call `RuleTitles.Of(rule).GetText(culture)`
   (`EncDotNet.S100.Datasets.Pipelines.Validation`). Your own rules' descriptions
   come back unchanged. Show the rule ID too: it's the same in every language.
-- A finding's `Message` is in English. To show an S-101 rule's message in
-  another language, call `FindingMessages.Of(finding).GetText(culture)`
+- A finding's `Message` is in English. To show an S-101 or S-57 rule's message
+  in another language, call `FindingMessages.Of(finding).GetText(culture)`
   (the same namespace). Other products' messages, and your own rules', come back
   in English.
 - Start from `ValidationRuleSet<TModel>.Empty` instead of `Default` when you

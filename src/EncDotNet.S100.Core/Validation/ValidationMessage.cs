@@ -46,7 +46,7 @@ public sealed class ValidationMessage : IEquatable<ValidationMessage>
     /// </summary>
     public string Sentence => _finished ?? Finish();
 
-    /// <summary>The values, in order: numbers and dates as they are, anything else as text.</summary>
+    /// <summary>The values, in order: numbers, dates and other messages as they are, anything else as text.</summary>
     public ImmutableArray<object> Values => _values.ToImmutable();
 
     /// <summary>Called by the compiler for the text between values.</summary>
@@ -77,6 +77,7 @@ public sealed class ValidationMessage : IEquatable<ValidationMessage>
         _values.Add(value switch
         {
             null => string.Empty,
+            ValidationMessage message => message.Finished(),
             IFormattable and ValueType => value,
             _ => value.ToString() ?? string.Empty,
         });
@@ -85,6 +86,12 @@ public sealed class ValidationMessage : IEquatable<ValidationMessage>
     /// <summary>The message in English.</summary>
     /// <returns>The sentence with its values.</returns>
     public override string ToString() => string.Format(CultureInfo.InvariantCulture, Sentence, [.. _values]);
+
+    private ValidationMessage Finished()
+    {
+        _ = Sentence;
+        return this;
+    }
 
     private StringBuilder Writing => _writing ?? throw new InvalidOperationException("The message is finished.");
 

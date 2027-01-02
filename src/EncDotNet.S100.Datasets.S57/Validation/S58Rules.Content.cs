@@ -231,12 +231,12 @@ public static partial class S58Rules
         var cell = S58Cell.For(doc);
         if (Coverage(cell, 1) is not { } coverage) return [];
         if (SkinOfTheEarth(cell) is not { } skin)
-            return [rule.Finding(doc, "The cell has data coverage (M_COVR with CATCOV = 1) but no skin-of-the-earth areas.")];
+            return [rule.Finding(doc, $"The cell has data coverage (M_COVR with CATCOV = 1) but no skin-of-the-earth areas.")];
         var findings = new List<ValidationFinding>();
         if (Remainder(coverage, skin) is { } gap)
-            findings.Add(rule.Finding(doc, "Part of the data coverage (M_COVR with CATCOV = 1) has no skin-of-the-earth area.", point: Position(doc, gap)));
+            findings.Add(rule.Finding(doc, $"Part of the data coverage (M_COVR with CATCOV = 1) has no skin-of-the-earth area.", point: Position(doc, gap)));
         if (Remainder(skin, coverage) is { } spill)
-            findings.Add(rule.Finding(doc, "Skin-of-the-earth areas reach outside the data coverage (M_COVR with CATCOV = 1).", point: Position(doc, spill)));
+            findings.Add(rule.Finding(doc, $"Skin-of-the-earth areas reach outside the data coverage (M_COVR with CATCOV = 1).", point: Position(doc, spill)));
         return findings;
     });
 
@@ -315,7 +315,7 @@ public static partial class S58Rules
     {
         var cell = S58Cell.For(doc);
         return doc.FeatureRecords.SelectMany(f => MissingMandatory(cell, f)
-            .Select(missing => rule.AttributeFinding(doc, f, missing.Attribute, $"{Describe(f)} has {missing.Problem}.")));
+            .Select(missing => rule.AttributeFinding(doc, f, missing.Attribute, missing.Message)));
     });
 
     /// <summary>
@@ -366,7 +366,7 @@ public static partial class S58Rules
     public static IValidationRule<S57Document> SharedFoidSamePrimitive { get; } = Rule("560b", (doc, rule) =>
         SharedFoids(doc)
             .Where(g => g.Any(f => f.Primitive == S57GeometricPrimitive.Point) || g.Select(f => f.Primitive).Distinct().Count() > 1)
-            .Select(g => rule.Finding(doc, $"{g.Count()} features share FOID {g.Key}, and they are points or have different primitives ({string.Join(", ", g.Select(f => f.Primitive))}).", g.Key.ToString())));
+            .Select(g => rule.Finding(doc, $"{g.Count()} features share FOID {g.Key}, and they are points or have different primitives (PRIM {string.Join(", ", g.Select(f => (int)f.Primitive))}).", g.Key.ToString())));
 
     /// <summary>
     /// <c>S58-566</c> (C): a NEWOBJ has one of the CLSDEF, CLSNAM and SYMINS
@@ -428,7 +428,7 @@ public static partial class S58Rules
             .Where(s => Math.Abs(s.First.X - s.Second.X) > limit)
             .Select(s => s.First)
             .FirstOrDefault();
-        return at is null ? [] : [rule.Finding(doc, "The cell crosses the 180° meridian.", point: Position(doc, at))];
+        return at is null ? [] : [rule.Finding(doc, $"The cell crosses the 180° meridian.", point: Position(doc, at))];
     });
 
     // ── Attribute encoding (S-57 UOC §2.1, §2.2) ────────────────────────
@@ -506,7 +506,7 @@ public static partial class S58Rules
         var cell = S58Cell.For(doc);
         if (Coverage(cell, 1) is not { } coverage) return [];
         return Remainder(coverage, Union(MarkedSystems(doc).Select(cell.ValidGeometry))) is { } gap
-            ? [rule.Finding(doc, "Part of the data coverage has no M_NSYS with MARSYS.", point: Position(doc, gap))]
+            ? [rule.Finding(doc, $"Part of the data coverage has no M_NSYS with MARSYS.", point: Position(doc, gap))]
             : [];
     });
 
@@ -733,23 +733,23 @@ public static partial class S58Rules
             && S58Cell.Attribute(f, "MARSYS") is not null);
 
     // What check 507 reports for a feature: the attribute, or null when one
-    // of several would do, and the problem as the end of "<feature> has …".
-    private static IEnumerable<(string? Attribute, string Problem)> MissingMandatory(S58Cell cell, S57FeatureRecord f)
+    // of several would do, and the message.
+    private static IEnumerable<(string? Attribute, ValidationMessage Message)> MissingMandatory(S58Cell cell, S57FeatureRecord f)
     {
         if (!MandatoryByClass.TryGetValue((int)f.ObjectCode, out var rows)) yield break;
         var objectClass = rows[0].ObjectClass;
         if (MandatoryAlternatives.TryGetValue(objectClass, out var group) && !group.Any(a => HasAttribute(f, a)))
-            yield return (null, $"{DescribeAlternatives(group)}; one of them is mandatory on {objectClass}");
+            yield return (null, MissingAlternatives(Describe(f), objectClass, group));
         foreach (var (rowClass, attribute) in rows)
         {
             if (!HasAttribute(f, attribute) && Applies(rowClass, attribute, cell, f))
-                yield return (attribute, $"no {attribute}, which is mandatory on {DescribeCondition(rowClass, attribute)}");
+                yield return (attribute, MissingAttribute(Describe(f), rowClass, attribute));
         }
     }
 
-    private static string DescribeAlternatives(string[] group) => group.Length == 2
-        ? $"neither {group[0]} nor {group[1]}"
-        : $"none of {string.Join(", ", group[..^1])} or {group[^1]}";
+    private static ValidationMessage MissingAlternatives(string feature, string objectClass, string[] group) => group.Length == 2
+        ? (ValidationMessage)$"{feature} has neither {group[0]} nor {group[1]}; one of them is mandatory on {objectClass}."
+        : $"{feature} has none of {string.Join(", ", group)}; one of them is mandatory on {objectClass}.";
 
     // Whether the attribute is mandatory by itself on this feature.
     private static bool Applies(string objectClass, string attribute, S58Cell cell, S57FeatureRecord f) => (objectClass, attribute) switch
@@ -770,18 +770,18 @@ public static partial class S58Rules
         _ => !MandatoryAlternatives.TryGetValue(objectClass, out var group) || !group.Contains(attribute),
     };
 
-    private static string DescribeCondition(string objectClass, string attribute) => (objectClass, attribute) switch
+    private static ValidationMessage MissingAttribute(string feature, string objectClass, string attribute) => (objectClass, attribute) switch
     {
-        (_, "COLPAT") => $"a {objectClass} with several colours",
-        ("LIGHTS", "ORIENT") => "a directional or moiré effect light (CATLIT 1 or 16)",
-        ("LIGHTS", "SECTR1" or "SECTR2") => "a sector light",
-        ("LIGHTS", "SIGGRP" or "SIGPER") => "LIGHTS other than fixed (LITCHR 1), air obstruction and fog detector lights",
-        ("LIGHTS", _) => "LIGHTS other than air obstruction and fog detector lights",
-        ("BRIDGE", "VERCLR") => "a fixed BRIDGE over navigable water",
-        ("BRIDGE", "VERCCL") => "an opening BRIDGE over navigable water",
-        ("BRIDGE" or "CBLOHD" or "CONVYR" or "PIPOHD", _) => $"a {objectClass} over navigable water",
-        (_, "VALSOU") => $"a {objectClass} that isn't always dry",
-        _ => objectClass,
+        (_, "COLPAT") => $"{feature} has no {attribute}, which is mandatory on a {objectClass} with several colours.",
+        ("LIGHTS", "ORIENT") => $"{feature} has no {attribute}, which is mandatory on a directional or moiré effect light (CATLIT 1 or 16).",
+        ("LIGHTS", "SECTR1" or "SECTR2") => $"{feature} has no {attribute}, which is mandatory on a sector light.",
+        ("LIGHTS", "SIGGRP" or "SIGPER") => $"{feature} has no {attribute}, which is mandatory on LIGHTS other than fixed (LITCHR 1), air obstruction and fog detector lights.",
+        ("LIGHTS", _) => $"{feature} has no {attribute}, which is mandatory on LIGHTS other than air obstruction and fog detector lights.",
+        ("BRIDGE", "VERCLR") => $"{feature} has no {attribute}, which is mandatory on a fixed BRIDGE over navigable water.",
+        ("BRIDGE", "VERCCL") => $"{feature} has no {attribute}, which is mandatory on an opening BRIDGE over navigable water.",
+        ("BRIDGE" or "CBLOHD" or "CONVYR" or "PIPOHD", _) => $"{feature} has no {attribute}, which is mandatory on a {objectClass} over navigable water.",
+        (_, "VALSOU") => $"{feature} has no {attribute}, which is mandatory on a {objectClass} that isn't always dry.",
+        _ => $"{feature} has no {attribute}, which is mandatory on {objectClass}.",
     };
 
     // S-57 UOC §12.8.1: air obstruction (CATLIT 6) and fog detector (7) lights

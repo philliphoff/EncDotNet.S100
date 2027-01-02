@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.RegularExpressions;
 using EncDotNet.S100.Validation;
 using EncDotNet.S57;
@@ -67,7 +66,8 @@ public static partial class S58Rules
     /// wholly inside or wholly outside each <c>M_VDAT</c> (S-57 UOC §2.1.2).
     /// </summary>
     public static IValidationRule<S57Document> VerticalDistanceNotSplitByDatum { get; } =
-        StraddleRule("1506", S57ObjectCode.M_VDAT, VerticalDistances, "vertical distance");
+        StraddleRule("1506", S57ObjectCode.M_VDAT, VerticalDistances,
+            (f, area) => $"{Describe(f)} has a vertical distance and lies partly inside {Describe(area)}; split it at the boundary.");
 
     /// <summary><c>S58-1507</c> (E, §3.4): <c>M_VDAT</c> objects don't overlap (S-57 UOC §2.1.2).</summary>
     public static IValidationRule<S57Document> VerticalDatumsDoNotOverlap { get; } = MetaOverlapRule("1507", S57ObjectCode.M_VDAT);
@@ -109,7 +109,8 @@ public static partial class S58Rules
     /// (S-57 UOC §2.1.3).
     /// </summary>
     public static IValidationRule<S57Document> DepthNotSplitByDatum { get; } =
-        StraddleRule("1512b", S57ObjectCode.M_SDAT, DepthAttributes, "depth");
+        StraddleRule("1512b", S57ObjectCode.M_SDAT, DepthAttributes,
+            (f, area) => $"{Describe(f)} has a depth and lies partly inside {Describe(area)}; split it at the boundary.");
 
     /// <summary>
     /// <c>S58-1512c</c> (E, §3.4): no sounding of a <c>SOUNDG</c> lies on the
@@ -362,8 +363,7 @@ public static partial class S58Rules
             if (S58Cell.Number(f, "SCAMIN") is not { } scamin || cell.ValidGeometry(f) is not { } g) continue;
             var scale = Covering(cell, S57ObjectCode.M_CSCL, g).Select(m => S58Cell.Number(m, "CSCALE")).OfType<double>().DefaultIfEmpty(cellScale).Max();
             if (scale <= 0 || scamin > scale) continue;
-            findings.Add(rule.Finding(doc, string.Create(CultureInfo.InvariantCulture,
-                $"{Describe(f)} has SCAMIN {scamin}, not smaller than the compilation scale 1:{scale} where it lies."), FeatureId(f), At(doc, cell, f)));
+            findings.Add(rule.Finding(doc, $"{Describe(f)} has SCAMIN {scamin}, not smaller than the compilation scale 1:{scale} where it lies.", FeatureId(f), At(doc, cell, f)));
         }
         return findings;
     });
@@ -381,7 +381,7 @@ public static partial class S58Rules
     /// <c>T_TIMS</c> or <c>T_HMON</c> (S-57 UOC §3.2.3).
     /// </summary>
     public static IValidationRule<S57Document> NonHarmonicTideAssociated { get; } =
-        PredictionAssociationRule("1559", S57ObjectCode.T_NHMN, [S57ObjectCode.T_TIMS, S57ObjectCode.T_HMON]);
+        PredictionAssociationRule("1559", S57ObjectCode.T_NHMN, S57ObjectCode.T_TIMS, S57ObjectCode.T_HMON);
 
     /// <summary><c>S58-1560</c> (E, §3.4): a <c>TS_PRH</c>'s <c>T_MTOD</c> is 1 or 2 (harmonic) (S-57 UOC §3.3.3).</summary>
     public static IValidationRule<S57Document> HarmonicStreamMethod { get; } = PredictionMethodRule("1560", S57ObjectCode.TS_PRH, [1, 2]);
@@ -394,7 +394,7 @@ public static partial class S58Rules
     /// <c>TS_TIS</c> or <c>TS_PRH</c> (S-57 UOC §3.3.4).
     /// </summary>
     public static IValidationRule<S57Document> NonHarmonicStreamAssociated { get; } =
-        PredictionAssociationRule("1562", S57ObjectCode.TS_PNH, [S57ObjectCode.TS_TIS, S57ObjectCode.TS_PRH]);
+        PredictionAssociationRule("1562", S57ObjectCode.TS_PNH, S57ObjectCode.TS_TIS, S57ObjectCode.TS_PRH);
 
     // ── Text (UOC §2.3) ─────────────────────────────────────────────────
 
@@ -523,7 +523,7 @@ public static partial class S58Rules
 
     // Lines and areas with one of the attributes that reach into a meta
     // area of the class without lying inside it.
-    private static IValidationRule<S57Document> StraddleRule(string checkId, S57ObjectCode meta, string[] attributes, string what)
+    private static IValidationRule<S57Document> StraddleRule(string checkId, S57ObjectCode meta, string[] attributes, Func<S57FeatureRecord, S57FeatureRecord, ValidationMessage> message)
         => Rule(checkId, (doc, rule) =>
         {
             var cell = S58Cell.For(doc);
@@ -535,7 +535,7 @@ public static partial class S58Rules
                 var split = metas.Query(g.EnvelopeInternal).FirstOrDefault(m =>
                     Interior(cell, m.Feature, m.Geometry)?.Intersects(g) == true && !Cover(cell, m.Feature, m.Geometry).Covers(g));
                 if (split.Feature is null) continue;
-                findings.Add(rule.Finding(doc, $"{Describe(f)} has a {what} and lies partly inside {Describe(split.Feature)}; split it at the boundary.", FeatureId(f), At(doc, cell, f)));
+                findings.Add(rule.Finding(doc, message(f, split.Feature), FeatureId(f), At(doc, cell, f)));
             }
             return findings;
         });
@@ -553,8 +553,7 @@ public static partial class S58Rules
                 var depth = S58Cell.Number(f, depthAttribute) ?? 0;
                 var quality = Covering(cell, S57ObjectCode.M_QUAL, g).FirstOrDefault(q => ZoneDepthAccuracy(q, depth) is { } zone && accuracy >= zone - 0.005);
                 if (quality is null) continue;
-                findings.Add(rule.Finding(doc, string.Create(CultureInfo.InvariantCulture,
-                    $"{Describe(f)} has SOUACC {accuracy}, no better than the CATZOC of {Describe(quality)} (±{ZoneDepthAccuracy(quality, depth):0.##} m)."), FeatureId(f), At(doc, cell, f)));
+                findings.Add(rule.Finding(doc, $"{Describe(f)} has SOUACC {accuracy}, no better than the CATZOC of {Describe(quality)} (±{ZoneDepthAccuracy(quality, depth):0.##} m).", FeatureId(f), At(doc, cell, f)));
             }
             return findings;
         });
@@ -578,9 +577,11 @@ public static partial class S58Rules
 
     private static IValidationRule<S57Document> PredictionMethodRule(string checkId, S57ObjectCode code, int[] methods) => Rule(checkId, (doc, rule) =>
         doc.FeatureRecords.Where(f => f.ObjectCode == code && S58Cell.Number(f, "T_MTOD") is { } m && !methods.Contains((int)m))
-            .Select(f => rule.Finding(doc, $"{Describe(f)} has T_MTOD {S58Cell.Attribute(f, "T_MTOD")}; it must be {string.Join(" or ", methods)}.", FeatureId(f))));
+            .Select(f => rule.Finding(doc, methods.Length == 1
+                ? (ValidationMessage)$"{Describe(f)} has T_MTOD {S58Cell.Attribute(f, "T_MTOD")}; it must be {methods[0]}."
+                : $"{Describe(f)} has T_MTOD {S58Cell.Attribute(f, "T_MTOD")}; it must be one of {string.Join(", ", methods)}.", FeatureId(f))));
 
-    private static IValidationRule<S57Document> PredictionAssociationRule(string checkId, S57ObjectCode code, S57ObjectCode[] partners)
+    private static IValidationRule<S57Document> PredictionAssociationRule(string checkId, S57ObjectCode code, S57ObjectCode partner, S57ObjectCode otherPartner)
         => Rule(checkId, (doc, rule) =>
         {
             var byFoid = ByFoid(doc);
@@ -588,11 +589,10 @@ public static partial class S58Rules
             foreach (var association in doc.FeatureRecords.Where(f => f.ObjectCode == S57ObjectCode.C_ASSO))
             {
                 var members = association.FeaturePointers.Select(p => byFoid.GetValueOrDefault(Foid(p.Name))).OfType<S57FeatureRecord>().ToList();
-                if (!members.Any(m => partners.Contains(m.ObjectCode))) continue;
+                if (!members.Any(m => m.ObjectCode == partner || m.ObjectCode == otherPartner)) continue;
                 foreach (var m in members) associated.Add(m);
             }
-            var names = string.Join(" or ", partners.Select(p => S57ObjectCatalogue.Iho.GetObjectClass((int)p)?.Acronym));
             return doc.FeatureRecords.Where(f => f.ObjectCode == code && !associated.Contains(f))
-                .Select(f => rule.Finding(doc, $"{Describe(f)} isn't in a C_ASSO with a {names}.", FeatureId(f)));
+                .Select(f => rule.Finding(doc, $"{Describe(f)} isn't in a C_ASSO with a {ClassName(partner)} or {ClassName(otherPartner)}.", FeatureId(f)));
         });
 }

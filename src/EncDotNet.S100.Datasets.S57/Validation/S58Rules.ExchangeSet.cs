@@ -128,7 +128,7 @@ public static partial class S58Rules
         where found is not { Exists: true } || !SupportFileNamePattern().IsMatch(reference.FileName)
         select rule.Finding(file.Name,
             found is not { Exists: true }
-                ? $"{reference.Attribute} names {reference.FileName}, which isn't in the exchange set."
+                ? (ValidationMessage)$"{reference.Attribute} names {reference.FileName}, which isn't in the exchange set."
                 : $"{reference.Attribute} names {reference.FileName}, which isn't named as the ENC Product Specification requires.",
             feature.LongName?.ToString()));
 
@@ -148,7 +148,7 @@ public static partial class S58Rules
         where !VolumeNamePattern().IsMatch(volume)
         select rule.Finding(S58ExchangeSet.CatalogueFileName,
             volume.Length == 0
-                ? $"Catalogue entry {entry.FileName} has no volume name."
+                ? (ValidationMessage)$"Catalogue entry {entry.FileName} has no volume name."
                 : $"Catalogue entry {entry.FileName} has volume name {volume}, which isn't of the form VnnXnn."));
 
     /// <summary>
@@ -294,8 +294,7 @@ public static partial class S58Rules
             if (Math.Abs(limits.South - extent.MinY / comf) > tolerance || Math.Abs(limits.West - extent.MinX / comf) > tolerance
                 || Math.Abs(limits.North - extent.MaxY / comf) > tolerance || Math.Abs(limits.East - extent.MaxX / comf) > tolerance)
             {
-                findings.Add(rule.Finding(file.Name, string.Create(CultureInfo.InvariantCulture,
-                    $"The catalogue gives {file.LeafName} limits S {limits.South}, W {limits.West}, N {limits.North}, E {limits.East}; its M_COVR objects span S {extent.MinY / comf}, W {extent.MinX / comf}, N {extent.MaxY / comf}, E {extent.MaxX / comf}.")));
+                findings.Add(rule.Finding(file.Name, $"The catalogue gives {file.LeafName} limits S {limits.South}, W {limits.West}, N {limits.North}, E {limits.East}; its M_COVR objects span S {extent.MinY / comf}, W {extent.MinX / comf}, N {extent.MaxY / comf}, E {extent.MaxX / comf}."));
             }
         }
         return findings;
@@ -318,8 +317,7 @@ public static partial class S58Rules
                 foreach (var update in cell.Updates)
                 {
                     if (update.Entry is not { } entry || Limits(entry) is not { } limits || SameLimits(limits, baseLimits)) continue;
-                    findings.Add(rule.Finding(update.Name, string.Create(CultureInfo.InvariantCulture,
-                        $"The catalogue gives update {update.LeafName} limits S {limits.South}, W {limits.West}, N {limits.North}, E {limits.East}; its base cell's are S {baseLimits.South}, W {baseLimits.West}, N {baseLimits.North}, E {baseLimits.East}.")));
+                    findings.Add(rule.Finding(update.Name, $"The catalogue gives update {update.LeafName} limits S {limits.South}, W {limits.West}, N {limits.North}, E {limits.East}; its base cell's are S {baseLimits.South}, W {baseLimits.West}, N {baseLimits.North}, E {baseLimits.East}."));
                 }
             }
 
@@ -330,8 +328,7 @@ public static partial class S58Rules
                 if (Math.Abs(from.MinX - to.MinX) > 1 || Math.Abs(from.MaxX - to.MaxX) > 1
                     || Math.Abs(from.MinY - to.MinY) > 1 || Math.Abs(from.MaxY - to.MaxY) > 1)
                 {
-                    findings.Add(rule.Finding(update.Name, string.Create(CultureInfo.InvariantCulture,
-                        $"Update {update.LeafName} changes the extent of M_COVR from S {from.MinY / comf}, W {from.MinX / comf}, N {from.MaxY / comf}, E {from.MaxX / comf} to S {to.MinY / comf}, W {to.MinX / comf}, N {to.MaxY / comf}, E {to.MaxX / comf}.")));
+                    findings.Add(rule.Finding(update.Name, $"Update {update.LeafName} changes the extent of M_COVR from S {from.MinY / comf}, W {from.MinX / comf}, N {from.MaxY / comf}, E {from.MaxX / comf} to S {to.MinY / comf}, W {to.MinX / comf}, N {to.MaxY / comf}, E {to.MaxX / comf}."));
                 }
             }
         }
@@ -357,8 +354,7 @@ public static partial class S58Rules
                 var moved = BoundaryShiftMetres(from, to, comf);
                 var allowed = 0.00025 * dspm.CompilationScale;
                 if (moved > allowed)
-                    findings.Add(rule.Finding(update.Name, string.Create(CultureInfo.InvariantCulture,
-                        $"Update {update.LeafName} moves the data coverage boundary by {moved:0.#} m, more than 0.25 mm at 1:{dspm.CompilationScale} ({allowed:0.#} m); issue a new edition instead.")));
+                    findings.Add(rule.Finding(update.Name, $"Update {update.LeafName} moves the data coverage boundary by {moved:0.#} m, more than 0.25 mm at 1:{dspm.CompilationScale} ({allowed:0.#} m); issue a new edition instead."));
             }
         }
         return findings;
@@ -401,8 +397,7 @@ public static partial class S58Rules
         where file.UpdateNumber is not null && file.Exists
         let length = file.ReadContent()?.LongLength ?? 0
         where length > MaximumCellFileSize
-        select rule.Finding(file.Name, string.Create(CultureInfo.InvariantCulture,
-            $"{file.LeafName} is {length / 1048576.0:0.##} MB; a cell file may be at most 5 MB.")));
+        select rule.Finding(file.Name, $"{file.LeafName} is {length / 1048576.0:0.##} MB; a cell file may be at most 5 MB."));
 
     private const long MaximumCellFileSize = 5L * 1024 * 1024;
 
@@ -480,11 +475,13 @@ public static partial class S58Rules
 
         foreach (var file in exchangeSet.Files.Where(f => f.UpdateNumber is not null && f.Exists && f.ReadError is not null))
         {
+            ValidationMessage message = $"{file.Name} can't be read as an S-57 data set: {file.ReadError}";
             findings.Add(new ValidationFinding
             {
                 RuleId = ReadFailureRuleId,
                 Severity = ValidationSeverity.Error,
-                Message = $"{file.Name} can't be read as an S-57 data set: {file.ReadError}",
+                Message = message.ToString(),
+                LocalizableMessage = message,
                 DatasetId = file.Name,
             });
         }

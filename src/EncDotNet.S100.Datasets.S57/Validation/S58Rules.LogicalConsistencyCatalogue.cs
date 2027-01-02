@@ -54,14 +54,16 @@ public static partial class S58Rules
     /// is 0 or deeper.
     /// </summary>
     public static IValidationRule<S57Document> CoversAndUncoversAboveDatum { get; } =
-        WaterLevelOverDepthRule("1783a", 4, d1 => d1 >= 0, "covers and uncovers (WATLEV 4)");
+        WaterLevelOverDepthRule("1783a", 4, d1 => d1 >= 0, (f, area) =>
+            $"{Describe(f)} covers and uncovers (WATLEV 4) but overlaps {Describe(area)} (DRVAL1 {S58Cell.Attribute(area, "DRVAL1")}).");
 
     /// <summary>
     /// <c>S58-1783b</c> (E, §3.4): an area that is awash (<c>WATLEV</c> 5)
     /// doesn't overlap a <c>DEPARE</c> whose <c>DRVAL1</c> is deeper than 0.
     /// </summary>
     public static IValidationRule<S57Document> AwashNotInDeepWater { get; } =
-        WaterLevelOverDepthRule("1783b", 5, d1 => d1 > 0, "is awash (WATLEV 5)");
+        WaterLevelOverDepthRule("1783b", 5, d1 => d1 > 0, (f, area) =>
+            $"{Describe(f)} is awash (WATLEV 5) but overlaps {Describe(area)} (DRVAL1 {S58Cell.Attribute(area, "DRVAL1")}).");
 
     /// <summary>
     /// <c>S58-1785</c> (E, §3.4): only a windmill or windmotor (<c>CATLMK</c>
@@ -177,7 +179,7 @@ public static partial class S58Rules
 
     // ── Helpers ─────────────────────────────────────────────────────────
 
-    private static IValidationRule<S57Document> WaterLevelOverDepthRule(string checkId, int waterLevel, Func<double, bool> deep, string what)
+    private static IValidationRule<S57Document> WaterLevelOverDepthRule(string checkId, int waterLevel, Func<double, bool> deep, Func<S57FeatureRecord, S57FeatureRecord, ValidationMessage> message)
         => Rule(checkId, (doc, rule) =>
         {
             var cell = S58Cell.For(doc);
@@ -185,7 +187,7 @@ public static partial class S58Rules
                 && S58Cell.Number(f, "DRVAL1") is { } d1 && deep(d1)));
             var areas = doc.FeatureRecords.Where(f => f.Primitive == S57GeometricPrimitive.Area && S58Cell.Number(f, "WATLEV") == waterLevel);
             return InteriorsMeet(cell, areas, depths)
-                .Select(m => rule.Finding(doc, $"{Describe(m.Feature)} {what} but overlaps {Describe(m.Other)} (DRVAL1 {S58Cell.Attribute(m.Other, "DRVAL1")}).", FeatureId(m.Feature), At(doc, cell, m.Feature)));
+                .Select(m => rule.Finding(doc, message(m.Feature, m.Other), FeatureId(m.Feature), At(doc, cell, m.Feature)));
         });
 
     // The VERDAT of the datum meta object of the class at a point, or null.

@@ -83,7 +83,7 @@ public static partial class S58Rules
         if (coverage is null) return [];
         var extent = S58Cell.Factory.ToGeometry(coverage.EnvelopeInternal);
         return Remainder(extent, coverage) is { } gap
-            ? [rule.Finding(doc, "The M_COVR objects don't cover a rectangle: part of their bounding box has no M_COVR.", point: Position(doc, gap))]
+            ? [rule.Finding(doc, $"The M_COVR objects don't cover a rectangle: part of their bounding box has no M_COVR.", point: Position(doc, gap))]
             : [];
     });
 
@@ -265,7 +265,7 @@ public static partial class S58Rules
             if (S58Cell.Number(f, "SIGPER") is not { } period) return [];
             var sum = NumberPattern().Matches(sequence).Sum(m => double.Parse(m.Value, CultureInfo.InvariantCulture));
             return Math.Abs(sum - period) > 0.05
-                ? [rule.Finding(doc, $"{Describe(f)} has SIGPER {period.ToString(CultureInfo.InvariantCulture)} s, but its SIGSEQ adds up to {sum.ToString("0.###", CultureInfo.InvariantCulture)} s.", FeatureId(f))]
+                ? [rule.Finding(doc, $"{Describe(f)} has SIGPER {period} s, but its SIGSEQ adds up to {sum:0.###} s.", FeatureId(f))]
                 : Array.Empty<ValidationFinding>();
         }));
 
@@ -503,7 +503,9 @@ public static partial class S58Rules
         doc.FeatureRecords.Where(f => Values(f, "STATUS") is var status
                 && status.Contains(value.ToString(CultureInfo.InvariantCulture))
                 && conflicts.Any(c => status.Contains(c.ToString(CultureInfo.InvariantCulture))))
-            .Select(f => rule.Finding(doc, $"{Describe(f)} has STATUS {S58Cell.Attribute(f, "STATUS")}, which combines {value} with {string.Join(" or ", conflicts)}.", FeatureId(f))));
+            .Select(f => rule.Finding(doc, conflicts.Length == 1
+                ? (ValidationMessage)$"{Describe(f)} has STATUS {S58Cell.Attribute(f, "STATUS")}, which combines {value} with {conflicts[0]}."
+                : $"{Describe(f)} has STATUS {S58Cell.Attribute(f, "STATUS")}, which combines {value} with one of {string.Join(", ", conflicts)}.", FeatureId(f))));
 
     // A number with a leading zero before the first digit of its integer
     // part ("02.5", "007") or a trailing zero after the last digit of its

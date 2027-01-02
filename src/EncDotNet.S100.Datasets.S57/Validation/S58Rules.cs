@@ -48,9 +48,9 @@ public static partial class S58Rules
     {
         var findings = new List<ValidationFinding>();
         if (doc.DataSetIdentification is null)
-            findings.Add(rule.Finding(doc, "The cell has no DSID (data set identification) field."));
+            findings.Add(rule.Finding(doc, $"The cell has no DSID (data set identification) field."));
         if (doc.DataSetParameters is null)
-            findings.Add(rule.Finding(doc, "The cell has no DSPM (data set parameter) field."));
+            findings.Add(rule.Finding(doc, $"The cell has no DSPM (data set parameter) field."));
         return findings;
     });
 
@@ -68,23 +68,23 @@ public static partial class S58Rules
 
     /// <summary><c>S58-523</c> (C, §3.2): DSPM <c>HDAT</c> is 2 (WGS 84) (S-57 Appendix B.1 §4.1).</summary>
     public static IValidationRule<S57Document> HorizontalDatum { get; } =
-        DspmEquals("523", "HDAT", p => p.HorizontalDatum, 2, "WGS 84");
+        DspmEquals("523", p => p.HorizontalDatum, 2, value => $"DSPM HDAT is {value}; it must be 2 (WGS 84).");
 
     /// <summary><c>S58-524</c> (C, §3.2): DSPM <c>DUNI</c> is 1 (metres) (S-57 Appendix B.1 §4.4).</summary>
     public static IValidationRule<S57Document> DepthUnits { get; } =
-        DspmEquals("524", "DUNI", p => p.DepthUnits, 1, "metres");
+        DspmEquals("524", p => p.DepthUnits, 1, value => $"DSPM DUNI is {value}; it must be 1 (metres).");
 
     /// <summary><c>S58-525</c> (C, §3.2): DSPM <c>PUNI</c> is 1 (metres) (S-57 Appendix B.1 §4.4).</summary>
     public static IValidationRule<S57Document> PositionalUnits { get; } =
-        DspmEquals("525", "PUNI", p => p.PositionalUnits, 1, "metres");
+        DspmEquals("525", p => p.PositionalUnits, 1, value => $"DSPM PUNI is {value}; it must be 1 (metres).");
 
     /// <summary><c>S58-526</c> (C, §3.2): DSPM <c>COUN</c> is 1 (latitude/longitude) (S-57 Appendix B.1 §4.4).</summary>
     public static IValidationRule<S57Document> CoordinateUnits { get; } =
-        DspmEquals("526", "COUN", p => p.CoordinateUnits, 1, "latitude/longitude");
+        DspmEquals("526", p => p.CoordinateUnits, 1, value => $"DSPM COUN is {value}; it must be 1 (latitude/longitude).");
 
     /// <summary><c>S58-1513</c> (C, §3.4): DSPM <c>HUNI</c> is 1 (metres) (S-57 UOC §2.1.4).</summary>
     public static IValidationRule<S57Document> HeightUnits { get; } =
-        DspmEquals("1513", "HUNI", p => p.HeightUnits, 1, "metres");
+        DspmEquals("1513", p => p.HeightUnits, 1, value => $"DSPM HUNI is {value}; it must be 1 (metres).");
 
     /// <summary>
     /// <c>S58-539</c> (C, §3.2): DSID <c>PROF</c> is 1 (EN, new cell) or 2
@@ -101,29 +101,29 @@ public static partial class S58Rules
 
     /// <summary><c>S58-1504a</c> (C, §3.4): DSPM <c>VDAT</c> is populated (S-57 UOC §2.1.2).</summary>
     public static IValidationRule<S57Document> VerticalDatumPresent { get; } =
-        DspmPresent("1504a", "VDAT", p => p.VerticalDatum, "the vertical datum");
+        DspmPresent("1504a", p => p.VerticalDatum, $"DSPM VDAT is empty; it must give the vertical datum of the cell.");
 
     /// <summary>
     /// <c>S58-1504b</c> (E, §3.4): DSPM <c>VDAT</c> is a high water or local
     /// datum: 3, 16–21, 24–26, 28–30 (S-57 UOC §2.1.2).
     /// </summary>
     public static IValidationRule<S57Document> VerticalDatumAllowed { get; } =
-        DspmOneOf("1504b", "VDAT", p => p.VerticalDatum, [3, 16, 17, 18, 19, 20, 21, 24, 25, 26, 28, 29, 30], "a high water or local datum");
+        DspmOneOf("1504b", p => p.VerticalDatum, [3, 16, 17, 18, 19, 20, 21, 24, 25, 26, 28, 29, 30], value => $"DSPM VDAT is {value}, which isn't a high water or local datum.");
 
     /// <summary><c>S58-1510a</c> (C, §3.4): DSPM <c>SDAT</c> is populated (S-57 UOC §2.1.3).</summary>
     public static IValidationRule<S57Document> SoundingDatumPresent { get; } =
-        DspmPresent("1510a", "SDAT", p => p.SoundingDatum, "the sounding datum");
+        DspmPresent("1510a", p => p.SoundingDatum, $"DSPM SDAT is empty; it must give the sounding datum of the cell.");
 
     /// <summary>
     /// <c>S58-1510b</c> (E, §3.4): DSPM <c>SDAT</c> is a low water or local
     /// datum: 1–15, 19, 22–27 (S-57 UOC §2.1.3).
     /// </summary>
     public static IValidationRule<S57Document> SoundingDatumAllowed { get; } =
-        DspmOneOf("1510b", "SDAT", p => p.SoundingDatum, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 19, 22, 23, 24, 25, 26, 27], "a low water or local datum");
+        DspmOneOf("1510b", p => p.SoundingDatum, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 19, 22, 23, 24, 25, 26, 27], value => $"DSPM SDAT is {value}, which isn't a low water or local datum.");
 
     /// <summary><c>S58-1549</c> (C, §3.4): DSPM <c>CSCL</c> is populated (S-57 UOC §2.2.6).</summary>
     public static IValidationRule<S57Document> CompilationScalePresent { get; } =
-        DspmPresent("1549", "CSCL", p => p.CompilationScale, "the compilation scale");
+        DspmPresent("1549", p => p.CompilationScale, $"DSPM CSCL is empty; it must give the compilation scale of the cell.");
 
     /// <summary>
     /// <c>S58-1522b</c> (C, §3.4): an update cell (file extension other than
@@ -269,12 +269,13 @@ public static partial class S58Rules
                 var longName = feature.LongName;
                 var expectedBy = longName is { } name ? expected.Find("2000", name, row.Attribute) : null;
                 var values = string.Join(", ", disallowed);
-                var where = longName is { } n ? $" (feature {n})" : string.Empty;
                 yield return rule.AttributeFinding(
                     doc,
                     feature,
                     row.Attribute,
-                    $"{row.Attribute} = {values} isn't allowed on {row.ObjectClass}{where}.") with
+                    longName is { } n
+                        ? (ValidationMessage)$"{row.Attribute} = {values} isn't allowed on {row.ObjectClass} (feature {n})."
+                        : $"{row.Attribute} = {values} isn't allowed on {row.ObjectClass}.") with
                 { ExpectedBy = expectedBy };
             }
         }
@@ -302,34 +303,34 @@ public static partial class S58Rules
     // ── Helpers ─────────────────────────────────────────────────────────
 
     private static IValidationRule<S57Document> DspmEquals(
-        string checkId, string subfield, Func<S57DataSetParameters, int> value, int required, string meaning)
+        string checkId, Func<S57DataSetParameters, int> value, int required, Func<int, ValidationMessage> message)
         => Rule(checkId, (doc, rule) =>
         {
             if (doc.DataSetParameters is not { } dspm) return [];
             var actual = value(dspm);
             return actual == required
                 ? []
-                : [rule.Finding(doc, $"DSPM {subfield} is {actual}; it must be {required} ({meaning}).")];
+                : [rule.Finding(doc, message(actual))];
         });
 
     private static IValidationRule<S57Document> DspmPresent(
-        string checkId, string subfield, Func<S57DataSetParameters, int> value, string meaning)
+        string checkId, Func<S57DataSetParameters, int> value, ValidationMessage message)
         => Rule(checkId, (doc, rule) =>
         {
             if (doc.DataSetParameters is not { } dspm) return [];
             return value(dspm) > 0
                 ? []
-                : [rule.Finding(doc, $"DSPM {subfield} is empty; it must give {meaning} of the cell.")];
+                : [rule.Finding(doc, message)];
         });
 
     private static IValidationRule<S57Document> DspmOneOf(
-        string checkId, string subfield, Func<S57DataSetParameters, int> value, int[] allowed, string meaning)
+        string checkId, Func<S57DataSetParameters, int> value, int[] allowed, Func<int, ValidationMessage> message)
         => Rule(checkId, (doc, rule) =>
         {
             if (doc.DataSetParameters is not { } dspm) return [];
             var actual = value(dspm);
             if (actual <= 0 || allowed.Contains(actual)) return [];
-            return [rule.Finding(doc, $"DSPM {subfield} is {actual}, which isn't {meaning}.")];
+            return [rule.Finding(doc, message(actual))];
         });
 
     private static string? Extension(string? dataSetName)
@@ -367,11 +368,12 @@ public static partial class S58Rules
 
     private sealed record CheckRule(string RuleId, ValidationSeverity Severity)
     {
-        public ValidationFinding Finding(S57Document doc, string message, string? featureId = null, GeoPosition? point = null) => new()
+        public ValidationFinding Finding(S57Document doc, ValidationMessage message, string? featureId = null, GeoPosition? point = null) => new()
         {
             RuleId = RuleId,
             Severity = Severity,
-            Message = message,
+            Message = message.ToString(),
+            LocalizableMessage = message,
             DatasetId = doc.DataSetIdentification?.DataSetName,
             RelatedFeatureId = featureId,
             Point = point,
@@ -384,18 +386,19 @@ public static partial class S58Rules
         /// <paramref name="attribute"/> is <see langword="null"/> when any one
         /// of several attributes would do.
         /// </summary>
-        public ValidationFinding AttributeFinding(S57Document doc, S57FeatureRecord feature, string? attribute, string message)
+        public ValidationFinding AttributeFinding(S57Document doc, S57FeatureRecord feature, string? attribute, ValidationMessage message)
             => Finding(doc, message, FeatureId(feature), At(doc, S58Cell.For(doc), feature)) with
             {
                 FeatureType = ClassName(feature),
                 Attribute = attribute,
             };
 
-        public ValidationFinding Finding(string? datasetId, string message, string? featureId = null) => new()
+        public ValidationFinding Finding(string? datasetId, ValidationMessage message, string? featureId = null) => new()
         {
             RuleId = RuleId,
             Severity = Severity,
-            Message = message,
+            Message = message.ToString(),
+            LocalizableMessage = message,
             DatasetId = datasetId,
             RelatedFeatureId = featureId,
         };

@@ -355,7 +355,7 @@ public class S58ContentRulesTests
     [Theory]
     [InlineData("CTNARE", "neither INFORM nor TXTDSC")]
     [InlineData("PRCARE", "neither INFORM nor TXTDSC")]
-    [InlineData("M_ACCY", "none of HORACC, POSACC, SOUACC or VERACC")]
+    [InlineData("M_ACCY", "none of HORACC, POSACC, SOUACC, VERACC")]
     public void Classes_needing_one_of_several_attributes_are_reported(string objectClass, string expected)
     {
         Assert.Contains(expected, Assert.Single(MandatoryFindings(objectClass)), StringComparison.Ordinal);

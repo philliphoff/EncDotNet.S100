@@ -103,7 +103,9 @@ public static partial class S58Rules
     /// </summary>
     public static IValidationRule<S57Document> LightOrientationNeedsDirection { get; } = Rule("1751", (doc, rule) =>
         Lights(doc).Where(f => HasAttribute(f, "ORIENT") && !Directional(f))
-            .Select(f => rule.Finding(doc, $"{Describe(f)} has ORIENT but isn't directional or moiré (CATLIT {S58Cell.Attribute(f, "CATLIT") ?? "none"}).", FeatureId(f))));
+            .Select(f => rule.Finding(doc, S58Cell.Attribute(f, "CATLIT") is { } catlit
+                ? (ValidationMessage)$"{Describe(f)} has ORIENT but isn't directional or moiré (CATLIT {catlit})."
+                : $"{Describe(f)} has ORIENT but no CATLIT, so it isn't directional or moiré.", FeatureId(f))));
 
     /// <summary>
     /// <c>S58-1752</c> (E, §3.4): a fixed light (<c>LITCHR</c> 1) has no

@@ -61,8 +61,8 @@ public static partial class S58Rules
                     || !S57ObjectCatalogue.Iho.TryGetAttribute(attribute.AttributeCode, out var definition)
                     || !S57AppendixA.AttributeTypes.TryGetValue(definition.Acronym, out var type)
                     || type is not ('F' or 'I')) continue;
-                if (NumericProblem(definition.Acronym, type, attribute.Value.Trim()) is { } problem)
-                    findings.Add(rule.AttributeFinding(doc, feature, definition.Acronym, $"{Describe(feature)} has {definition.Acronym} = '{attribute.Value}', {problem}."));
+                if (NumericProblem(feature, definition.Acronym, type, attribute.Value) is { } message)
+                    findings.Add(rule.AttributeFinding(doc, feature, definition.Acronym, message));
             }
         }
         return findings;
@@ -73,14 +73,16 @@ public static partial class S58Rules
         => doc.DataSetIdentification is not { } dsid || ReferenceEquals(S57ObjectCatalogue.For(dsid), S57ObjectCatalogue.Iho);
 
     // What is wrong with a float or integer attribute value, or null.
-    private static string? NumericProblem(string acronym, char type, string value)
+    private static ValidationMessage? NumericProblem(S57FeatureRecord feature, string acronym, char type, string value)
     {
         var styles = type == 'I' ? NumberStyles.AllowLeadingSign : NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint;
-        if (!double.TryParse(value, styles, CultureInfo.InvariantCulture, out var number))
-            return type == 'I' ? "which isn't an integer" : "which isn't a real number";
+        if (!double.TryParse(value.Trim(), styles, CultureInfo.InvariantCulture, out var number))
+            return type == 'I'
+                ? (ValidationMessage)$"{Describe(feature)} has {acronym} = '{value}', which isn't an integer."
+                : $"{Describe(feature)} has {acronym} = '{value}', which isn't a real number.";
         if (!S57AppendixA.ValueLimits.TryGetValue(acronym, out var limits)) return null;
-        if (limits.Min is { } min && number < min) return $"below its minimum of {min.ToString(CultureInfo.InvariantCulture)}";
-        if (limits.Max is { } max && number > max) return $"above its maximum of {max.ToString(CultureInfo.InvariantCulture)}";
+        if (limits.Min is { } min && number < min) return $"{Describe(feature)} has {acronym} = '{value}', below its minimum of {min}.";
+        if (limits.Max is { } max && number > max) return $"{Describe(feature)} has {acronym} = '{value}', above its maximum of {max}.";
         return null;
     }
 

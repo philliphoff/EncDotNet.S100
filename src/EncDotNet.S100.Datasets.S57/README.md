@@ -472,7 +472,10 @@ Each rule in `S58Rules` implements one S-58 Ed 8.0.0 check. Its ID is `S58-`
 plus the check number, its severity is the check's class (S-58 §1.2: C is
 `Critical`, E is `Error`, W is `Warning`), and its `SourceCheck` names the
 check and the clause it conforms to. The finding messages are written here;
-S-58's own text isn't reproduced. The check list and the check 2000 table are
+S-58's own text isn't reproduced. Messages are `ValidationMessage`s, so a host
+can translate them
+([Validation messages](../EncDotNet.S100.Datasets.Pipelines/README.md#validation-messages)).
+The check list and the check 2000 table are
 generated from the S-58 PDF by
 [`tools/s58-checks`](https://github.com/philliphoff/EncDotNet.S100/tree/main/tools/s58-checks).
 The attribute sets and value limits of S-57 Appendix A (`S57AppendixA`) are

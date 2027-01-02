@@ -192,7 +192,7 @@ public static partial class S58Rules
     /// </summary>
     public static IValidationRule<S57Document> ShorelineAreaOnGroup1 { get; } = CoveredByRule("1568",
         f => f.ObjectCode == S57ObjectCode.SLCONS && f.Primitive == S57GeometricPrimitive.Area,
-        [S57ObjectCode.LNDARE, S57ObjectCode.DEPARE, S57ObjectCode.UNSARE], "LNDARE, DEPARE or UNSARE");
+        [S57ObjectCode.LNDARE, S57ObjectCode.DEPARE, S57ObjectCode.UNSARE]);
 
     /// <summary>
     /// <c>S58-1569</c> (E, §3.4): an area <c>SLCONS</c> that is under water,
@@ -201,7 +201,7 @@ public static partial class S58Rules
     /// </summary>
     public static IValidationRule<S57Document> WetShorelineAreaInWater { get; } = CoveredByRule("1569",
         f => f.ObjectCode == S57ObjectCode.SLCONS && f.Primitive == S57GeometricPrimitive.Area && S58Cell.Number(f, "WATLEV") is 3 or 4 or 5,
-        [S57ObjectCode.DEPARE, S57ObjectCode.UNSARE], "DEPARE or UNSARE");
+        [S57ObjectCode.DEPARE, S57ObjectCode.UNSARE]);
 
     // ── Ports (UOC §4.6) ────────────────────────────────────────────────
 
@@ -219,7 +219,7 @@ public static partial class S58Rules
     /// </summary>
     public static IValidationRule<S57Document> GateOnGroup1 { get; } = CoveredByRule("1580",
         f => f.ObjectCode == S57ObjectCode.GATCON,
-        [S57ObjectCode.DEPARE, S57ObjectCode.DRGARE, S57ObjectCode.UNSARE, S57ObjectCode.LNDARE], "DEPARE, DRGARE, UNSARE or LNDARE");
+        [S57ObjectCode.DEPARE, S57ObjectCode.DRGARE, S57ObjectCode.UNSARE, S57ObjectCode.LNDARE]);
 
     /// <summary>
     /// <c>S58-1584</c> (E, §3.4): an area <c>MORFAC</c> that dries
@@ -252,7 +252,7 @@ public static partial class S58Rules
     /// </summary>
     public static IValidationRule<S57Document> IceOnGroup1 { get; } = CoveredByRule("1605",
         f => f.ObjectCode == S57ObjectCode.ICEARE,
-        [S57ObjectCode.LNDARE, S57ObjectCode.UNSARE, S57ObjectCode.DEPARE], "LNDARE, UNSARE or DEPARE");
+        [S57ObjectCode.LNDARE, S57ObjectCode.UNSARE, S57ObjectCode.DEPARE]);
 
     // ── Cultural features (UOC §4.8) ────────────────────────────────────
 
@@ -349,7 +349,12 @@ public static partial class S58Rules
     /// </summary>
     public static IValidationRule<S57Document> EncodingsEcdisDisplays { get; } = Rule("1797", (doc, rule) =>
         doc.FeatureRecords.Where(NotDisplayed)
-            .Select(f => rule.Finding(doc, $"{Describe(f)} is a {f.Primitive.ToString().ToLowerInvariant()} encoding that ECDIS doesn't display.", FeatureId(f), At(doc, S58Cell.For(doc), f))));
+            .Select(f => rule.Finding(doc, f.Primitive switch
+            {
+                S57GeometricPrimitive.Point => $"{Describe(f)} is a point encoding that ECDIS doesn't display.",
+                S57GeometricPrimitive.Line => $"{Describe(f)} is a line encoding that ECDIS doesn't display.",
+                _ => $"{Describe(f)} is an area encoding that ECDIS doesn't display.",
+            }, FeatureId(f), At(doc, S58Cell.For(doc), f))));
 
     /// <summary>The §3.4 Error rules on S-57 UOC §4, in check order.</summary>
     private static IValidationRule<S57Document>[] FeatureErrorRules =>
@@ -413,13 +418,15 @@ public static partial class S58Rules
         return Union(candidates.Select(c => c.Geometry)) is { } union && union.Buffer(1).Covers(g);
     }
 
-    private static IValidationRule<S57Document> CoveredByRule(string checkId, Func<S57FeatureRecord, bool> select, S57ObjectCode[] classes, string names)
+    private static IValidationRule<S57Document> CoveredByRule(string checkId, Func<S57FeatureRecord, bool> select, S57ObjectCode[] classes)
         => Rule(checkId, (doc, rule) =>
         {
             var cell = S58Cell.For(doc);
             return doc.FeatureRecords.Where(select)
                 .Where(f => cell.ValidGeometry(f) is { } g && !CoveredBy(cell, g, classes))
-                .Select(f => rule.Finding(doc, $"{Describe(f)} isn't covered by {names} areas.", FeatureId(f), At(doc, cell, f)));
+                .Select(f => rule.Finding(doc, classes.Length == 1
+                    ? (ValidationMessage)$"{Describe(f)} isn't covered by {ClassName(classes[0])} areas."
+                    : $"{Describe(f)} isn't covered by areas of these classes: {string.Join(", ", classes.Select(ClassName))}.", FeatureId(f), At(doc, cell, f)));
         });
 
     // Check 1797: the encodings S-57 UOC §4 says ECDIS doesn't display.

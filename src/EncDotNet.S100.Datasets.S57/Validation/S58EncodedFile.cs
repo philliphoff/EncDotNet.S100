@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using EncDotNet.Iso8211;
+using EncDotNet.S100.Validation;
 using EncDotNet.S57;
 
 namespace EncDotNet.S100.Datasets.S57.Validation;
@@ -143,7 +144,7 @@ public sealed class S58EncodedFile
                 // give, so there is nothing to split.
                 if (data.Length == 0 || (plan.IsArray ? data.Length % plan.FixedSize != 0 : data.Length != plan.FixedSize))
                 {
-                    Problem(S58EncodingProblemKind.Framing, record, tag, null, $"holds {data.Length} bytes, which isn't a whole number of {plan.FixedSize}-byte entries");
+                    Problem(S58EncodingProblemKind.Framing, record, tag, null, $"Record {record}: {tag} holds {data.Length} bytes, which isn't a whole number of {plan.FixedSize}-byte entries.");
                     return;
                 }
                 if (!plan.NeedsValues) return;
@@ -168,9 +169,9 @@ public sealed class S58EncodedFile
                 var other = 3 - width;
                 if (isText && Split(plan.Definition, data, other == 2 ? 2 : 1, other) is { } alternative
                     && Consumed(alternative, plan, other) == Expected(span, other))
-                    Problem(S58EncodingProblemKind.Terminator, record, tag, "ATVL", $"ends its values with {other}-byte unit terminators; lexical level {level} takes {width}-byte ones");
+                    Problem(S58EncodingProblemKind.Terminator, record, tag, "ATVL", $"Record {record}: {tag} ATVL ends its values with {other}-byte unit terminators; lexical level {level} takes {width}-byte ones.");
                 else
-                    Problem(S58EncodingProblemKind.Framing, record, tag, null, $"doesn't split into the subfields its DDR description gives ({span.Length} bytes)");
+                    Problem(S58EncodingProblemKind.Framing, record, tag, null, $"Record {record}: {tag} doesn't split into the subfields its DDR description gives ({span.Length} bytes).");
                 return;
             }
             if (plan.NeedsValues) CheckValues(record, tag, plan, reader);
@@ -185,15 +186,15 @@ public sealed class S58EncodedFile
         {
             const byte ut = S58EncodingSpec.UnitTerminator;
             var twoByteEnd = span.Length >= 3 && span[^1] == S58EncodingSpec.FieldTerminator && span[^2] == 0 && span[^3] == ut;
-            string? problem = null;
+            ValidationMessage? problem = null;
             if (level == 2 && !twoByteEnd)
             {
-                if (span.Length >= 2 && span[^1] == 0 && span[^2] == ut) problem = "ends with a 1-byte field terminator; lexical level 2 takes a 2-byte one";
-                else if (span.Length >= 1 && span[^1] == ut) problem = "ends with 1-byte terminators; lexical level 2 takes 2-byte ones";
+                if (span.Length >= 2 && span[^1] == 0 && span[^2] == ut) problem = $"Record {record}: {tag} ends with a 1-byte field terminator; lexical level 2 takes a 2-byte one.";
+                else if (span.Length >= 1 && span[^1] == ut) problem = $"Record {record}: {tag} ends with 1-byte terminators; lexical level 2 takes 2-byte ones.";
             }
             else if (level != 2 && twoByteEnd)
             {
-                problem = $"ends with 2-byte terminators; lexical level {level} takes 1-byte ones";
+                problem = $"Record {record}: {tag} ends with 2-byte terminators; lexical level {level} takes 1-byte ones.";
             }
             if (problem is null) return true;
             Problem(S58EncodingProblemKind.Terminator, record, tag, null, problem);
@@ -257,13 +258,13 @@ public sealed class S58EncodedFile
             switch (check.Kind)
             {
                 case ValueKind.Coded when plan.Conforms && !check.Codes.Contains((int)Unsigned(bytes)):
-                    Problem(S58EncodingProblemKind.OutOfRange, record, tag, label, $"is {Unsigned(bytes)}; S-57 allows {string.Join(", ", check.Codes)}");
+                    Problem(S58EncodingProblemKind.OutOfRange, record, tag, label, $"Record {record}: {tag} {label} is {Unsigned(bytes)}; S-57 allows {string.Join(", ", check.Codes)}.");
                     break;
                 case ValueKind.Ranged when plan.Conforms && Unsigned(bytes) is var v && (v < check.Min || v > check.Max):
-                    Problem(S58EncodingProblemKind.OutOfRange, record, tag, label, $"is {v}; S-57 allows {check.Min} to {check.Max}");
+                    Problem(S58EncodingProblemKind.OutOfRange, record, tag, label, $"Record {record}: {tag} {label} is {v}; S-57 allows {check.Min} to {check.Max}.");
                     break;
-                case ValueKind.Text when plan.Conforms && TextProblem(bytes, check.Domain, tag, label) is { } problem:
-                    Problem(problem.Kind, record, tag, label, problem.Detail);
+                case ValueKind.Text when plan.Conforms && TextProblem(record, bytes, check.Domain, tag, label) is { } problem:
+                    Problem(problem.Kind, record, tag, label, problem.Message);
                     break;
                 case ValueKind.Count:
                     Count(tag, label, Unsigned(bytes));
@@ -271,7 +272,7 @@ public sealed class S58EncodedFile
                 case ValueKind.Declared:
                     Declare(label, Unsigned(bytes));
                     if (plan.Conforms && check.Codes.Length > 0 && !check.Codes.Contains((int)Unsigned(bytes)))
-                        Problem(S58EncodingProblemKind.OutOfRange, record, tag, label, $"is {Unsigned(bytes)}; an ENC takes {string.Join(", ", check.Codes)}");
+                        Problem(S58EncodingProblemKind.OutOfRange, record, tag, label, $"Record {record}: {tag} {label} is {Unsigned(bytes)}; an ENC takes {string.Join(", ", check.Codes)}.");
                     break;
                 default:
                     break;
@@ -373,7 +374,7 @@ public sealed class S58EncodedFile
             };
         }
 
-        private static (S58EncodingProblemKind Kind, string Detail)? TextProblem(ReadOnlySpan<byte> bytes, S58TextDomain domain, string tag, string label)
+        private static (S58EncodingProblemKind Kind, ValidationMessage Message)? TextProblem(int record, ReadOnlySpan<byte> bytes, S58TextDomain domain, string tag, string label)
         {
             switch (domain)
             {
@@ -383,21 +384,21 @@ public sealed class S58EncodedFile
                     foreach (var b in bytes)
                     {
                         if (b is < 0x20 or > 0x7E && !(allowDelete && b == 0x7F))
-                            return (S58EncodingProblemKind.Format, $"holds byte 0x{b:X2}, which isn't basic text (lexical level 0)");
+                            return (S58EncodingProblemKind.Format, $"Record {record}: {tag} {label} holds byte 0x{b:X2}, which isn't basic text (lexical level 0).");
                     }
                     return null;
                 case S58TextDomain.Date:
                     if (IsBlank(bytes)) return null;
                     if (bytes.Length != 8 || !IsDigits(bytes) || !IsDate(bytes))
-                        return (S58EncodingProblemKind.Format, $"is \"{Ascii(bytes)}\", which isn't a YYYYMMDD date");
+                        return (S58EncodingProblemKind.Format, $"Record {record}: {tag} {label} is \"{Ascii(bytes)}\", which isn't a YYYYMMDD date.");
                     return null;
                 case S58TextDomain.Real:
                     if (label == "STED" && IsBlank(bytes))
-                        return (S58EncodingProblemKind.OutOfRange, $"is blank; S-57 Ed 3.1 takes \"{S58EncodingSpec.S57Edition}\"");
+                        return (S58EncodingProblemKind.OutOfRange, $"Record {record}: {tag} {label} is blank; S-57 Ed 3.1 takes \"{S58EncodingSpec.S57Edition}\".");
                     if (!IsReal(bytes))
-                        return (S58EncodingProblemKind.Format, $"is \"{Ascii(bytes)}\", which isn't a real number");
+                        return (S58EncodingProblemKind.Format, $"Record {record}: {tag} {label} is \"{Ascii(bytes)}\", which isn't a real number.");
                     if (label == "STED" && Ascii(bytes).Trim() != S58EncodingSpec.S57Edition)
-                        return (S58EncodingProblemKind.OutOfRange, $"is \"{Ascii(bytes)}\"; S-57 Ed 3.1 takes \"{S58EncodingSpec.S57Edition}\"");
+                        return (S58EncodingProblemKind.OutOfRange, $"Record {record}: {tag} {label} is \"{Ascii(bytes)}\"; S-57 Ed 3.1 takes \"{S58EncodingSpec.S57Edition}\".");
                     return null;
                 default:
                     return null;
@@ -461,18 +462,20 @@ public sealed class S58EncodedFile
         // few of each kind per subfield and count the rest.
         private const int RepeatLimit = 20;
 
-        private void Problem(S58EncodingProblemKind kind, int record, string tag, string? label, string detail)
+        private void Problem(S58EncodingProblemKind kind, int record, string tag, string? label, ValidationMessage message)
         {
             var key = (kind, tag, label);
             _repeats.TryGetValue(key, out var seen);
             _repeats[key] = (seen.Count + 1, record);
-            if (seen.Count < RepeatLimit) Problems.Add(new S58EncodingProblem(kind, record, tag, label, detail));
+            if (seen.Count < RepeatLimit) Problems.Add(new S58EncodingProblem(kind, record, tag, label, message));
         }
 
         public List<S58EncodingProblem> Finish()
         {
             foreach (var ((kind, tag, label), (count, last)) in _repeats.Where(r => r.Value.Count > RepeatLimit))
-                Problems.Add(new S58EncodingProblem(kind, last, tag, label, $"has the same problem in {count - RepeatLimit} more records, up to record {last}"));
+                Problems.Add(new S58EncodingProblem(kind, last, tag, label, label is null
+                    ? (ValidationMessage)$"Record {last}: {tag} has the same problem in {count - RepeatLimit} more records, this one the last."
+                    : $"Record {last}: {tag} {label} has the same problem in {count - RepeatLimit} more records, this one the last."));
             return Problems;
         }
     }
@@ -621,5 +624,5 @@ public enum S58EncodingProblemKind
 /// <param name="Record">The data record's number, from 1.</param>
 /// <param name="Tag">The field tag.</param>
 /// <param name="Label">The subfield label, or <see langword="null"/> for the whole field.</param>
-/// <param name="Detail">What was found, phrased to follow "<c>TAG LABEL</c>" (for example "is 7; S-57 allows 1, 2, 3").</param>
-public sealed record S58EncodingProblem(S58EncodingProblemKind Kind, int Record, string Tag, string? Label, string Detail);
+/// <param name="Message">What is wrong, as a whole sentence that names the record and the subfield.</param>
+public sealed record S58EncodingProblem(S58EncodingProblemKind Kind, int Record, string Tag, string? Label, ValidationMessage Message);

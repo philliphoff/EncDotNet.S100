@@ -189,7 +189,7 @@ public class S58AidRulesTests
         var findings = S58Rules.Default.Run(cell.Build()).Findings.Where(f => f.RuleId == "S58-1729").ToList();
 
         Assert.Contains(findings, f => f.Message.Contains("cone point up", StringComparison.Ordinal));
-        Assert.Contains(findings, f => f.Message.Contains("light is white", StringComparison.Ordinal));
+        Assert.Contains(findings, f => f.Message.Contains("its light has COLOUR 1; it should be red (3)", StringComparison.Ordinal));
     }
 
     [Fact]

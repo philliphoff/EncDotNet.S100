@@ -95,8 +95,8 @@ public static partial class S58Rules
             if (MarineSystem(cell, mark) is not { } system) continue;
             var parts = (slaves.GetValueOrDefault(mark) ?? []).Concat(NodeKeys(mark).SelectMany(k => equipmentByNode[k]))
                 .ToHashSet(ReferenceEqualityComparer.Instance).Cast<S57FeatureRecord>().ToList();
-            foreach (var problem in IalaProblems(mark, system, parts))
-                findings.Add(rule.Finding(doc, $"{Describe(mark)} (IALA {(system == 1 ? "A" : "B")}): {problem}.", FeatureId(mark), At(doc, cell, mark)));
+            foreach (var message in IalaProblems(mark, system, parts))
+                findings.Add(rule.Finding(doc, message, FeatureId(mark), At(doc, cell, mark)));
         }
         return findings;
     });
@@ -114,8 +114,10 @@ public static partial class S58Rules
         return own?.Trim() switch { "1" => 1, "2" => 2, _ => null };
     }
 
-    private static IEnumerable<string> IalaProblems(S57FeatureRecord mark, int system, List<S57FeatureRecord> parts)
+    private static IEnumerable<ValidationMessage> IalaProblems(S57FeatureRecord mark, int system, List<S57FeatureRecord> parts)
     {
+        var name = Describe(mark);
+        var iala = system == 1 ? "A" : "B";
         var colours = Values(mark, "COLOUR");
         var topmarks = parts.Where(p => p.ObjectCode == S57ObjectCode.TOPMAR).ToList();
         var lights = parts.Where(p => p.ObjectCode == S57ObjectCode.LIGHTS).ToList();
@@ -129,56 +131,68 @@ public static partial class S58Rules
                     var portType = catlam is "1" or "3";
                     var main = portType == (system == 1) ? Red : Green;
                     if (colours.Count > 0 && colours[0] != main)
-                        yield return $"a {LateralName(catlam)} has COLOUR {string.Join(",", colours)}; its main colour is {ColourName(main)}";
+                        yield return main == Red
+                            ? (ValidationMessage)$"{name} (IALA {iala}): a lateral mark with CATLAM {catlam} has COLOUR {string.Join(",", colours)}; its main colour is red (3)."
+                            : $"{name} (IALA {iala}): a lateral mark with CATLAM {catlam} has COLOUR {string.Join(",", colours)}; its main colour is green (4).";
                     foreach (var top in topmarks)
                     {
                         var shape = S58Cell.Attribute(top, "TOPSHP")?.Trim();
-                        if (portType && shape == "1") yield return $"its topmark is a cone point up, which marks the starboard hand";
-                        if (!portType && shape == "5") yield return $"its topmark is a can, which marks the port hand";
-                        if (Values(top, "COLOUR") is [var c, ..] && c != main) yield return $"its topmark is {ColourName(c)}, not {ColourName(main)}";
+                        if (portType && shape == "1") yield return $"{name} (IALA {iala}): its topmark is a cone point up, which marks the starboard hand.";
+                        if (!portType && shape == "5") yield return $"{name} (IALA {iala}): its topmark is a can, which marks the port hand.";
+                        if (Values(top, "COLOUR") is [var c, ..] && c != main)
+                        {
+                            yield return main == Red
+                                ? (ValidationMessage)$"{name} (IALA {iala}): its topmark has COLOUR {c}; it should be red (3)."
+                                : $"{name} (IALA {iala}): its topmark has COLOUR {c}; it should be green (4).";
+                        }
                     }
                     foreach (var light in lights)
                     {
-                        if (Values(light, "COLOUR") is [var c] && c != main) yield return $"its light is {ColourName(c)}, not {ColourName(main)}";
+                        if (Values(light, "COLOUR") is [var c] && c != main)
+                        {
+                            yield return main == Red
+                                ? (ValidationMessage)$"{name} (IALA {iala}): its light has COLOUR {c}; it should be red (3)."
+                                : $"{name} (IALA {iala}): its light has COLOUR {c}; it should be green (4).";
+                        }
                     }
                     yield break;
                 }
             case S57ObjectCode.BCNCAR or S57ObjectCode.BOYCAR:
                 {
                     if (colours.Count > 0 && (colours.Any(c => c is not (Black or Yellow)) || !colours.Contains(Black) || !colours.Contains(Yellow)))
-                        yield return $"a cardinal mark has COLOUR {string.Join(",", colours)}; it is black and yellow";
+                        yield return $"{name} (IALA {iala}): a cardinal mark has COLOUR {string.Join(",", colours)}; it is black and yellow.";
                     var expected = S58Cell.Attribute(mark, "CATCAM")?.Trim() switch { "1" => "13", "2" => "11", "3" => "14", "4" => "10", _ => null };
                     foreach (var top in topmarks)
                     {
                         if (expected is not null && S58Cell.Attribute(top, "TOPSHP")?.Trim() is { } shape && shape != expected)
-                            yield return $"its topmark has TOPSHP {shape}; its CATCAM takes {expected}";
-                        if (Values(top, "COLOUR") is { Count: > 0 } c && c.Any(v => v != Black)) yield return "its topmark isn't black";
+                            yield return $"{name} (IALA {iala}): its topmark has TOPSHP {shape}; its CATCAM takes {expected}.";
+                        if (Values(top, "COLOUR") is { Count: > 0 } c && c.Any(v => v != Black)) yield return $"{name} (IALA {iala}): its topmark isn't black.";
                     }
-                    foreach (var problem in WhiteLights(lights)) yield return problem;
+                    foreach (var message in WhiteLights(name, iala, lights)) yield return message;
                     yield break;
                 }
             case S57ObjectCode.BCNISD or S57ObjectCode.BOYISD:
                 {
                     if (colours.Count > 0 && (colours.Any(c => c is not (Black or Red)) || !colours.Contains(Black) || !colours.Contains(Red)))
-                        yield return $"an isolated danger mark has COLOUR {string.Join(",", colours)}; it is black with red";
+                        yield return $"{name} (IALA {iala}): an isolated danger mark has COLOUR {string.Join(",", colours)}; it is black with red.";
                     foreach (var top in topmarks)
                     {
-                        if (S58Cell.Attribute(top, "TOPSHP")?.Trim() is { } shape && shape != "4") yield return $"its topmark has TOPSHP {shape}; it takes two spheres (4)";
-                        if (Values(top, "COLOUR") is { Count: > 0 } c && c.Any(v => v != Black)) yield return "its topmark isn't black";
+                        if (S58Cell.Attribute(top, "TOPSHP")?.Trim() is { } shape && shape != "4") yield return $"{name} (IALA {iala}): its topmark has TOPSHP {shape}; it takes two spheres (4).";
+                        if (Values(top, "COLOUR") is { Count: > 0 } c && c.Any(v => v != Black)) yield return $"{name} (IALA {iala}): its topmark isn't black.";
                     }
-                    foreach (var problem in WhiteLights(lights)) yield return problem;
+                    foreach (var message in WhiteLights(name, iala, lights)) yield return message;
                     yield break;
                 }
             case S57ObjectCode.BCNSAW or S57ObjectCode.BOYSAW:
                 {
                     if (colours.Count > 0 && (colours.Any(c => c is not (Red or White)) || !colours.Contains(Red) || !colours.Contains(White)))
-                        yield return $"a safe water mark has COLOUR {string.Join(",", colours)}; it is red and white";
+                        yield return $"{name} (IALA {iala}): a safe water mark has COLOUR {string.Join(",", colours)}; it is red and white.";
                     foreach (var top in topmarks)
                     {
-                        if (S58Cell.Attribute(top, "TOPSHP")?.Trim() is { } shape && shape != "3") yield return $"its topmark has TOPSHP {shape}; it takes a sphere (3)";
-                        if (Values(top, "COLOUR") is { Count: > 0 } c && c.Any(v => v != Red)) yield return "its topmark isn't red";
+                        if (S58Cell.Attribute(top, "TOPSHP")?.Trim() is { } shape && shape != "3") yield return $"{name} (IALA {iala}): its topmark has TOPSHP {shape}; it takes a sphere (3).";
+                        if (Values(top, "COLOUR") is { Count: > 0 } c && c.Any(v => v != Red)) yield return $"{name} (IALA {iala}): its topmark isn't red.";
                     }
-                    foreach (var problem in WhiteLights(lights)) yield return problem;
+                    foreach (var message in WhiteLights(name, iala, lights)) yield return message;
                     yield break;
                 }
             default:
@@ -186,26 +200,9 @@ public static partial class S58Rules
         }
     }
 
-    private static IEnumerable<string> WhiteLights(IEnumerable<S57FeatureRecord> lights)
-        => lights.Where(l => Values(l, "COLOUR") is [var c] && c != White).Select(l => $"its light is {ColourName(Values(l, "COLOUR")[0])}, not white");
-
-    private static string LateralName(string catlam) => catlam switch
-    {
-        "1" => "port-hand mark",
-        "2" => "starboard-hand mark",
-        "3" => "preferred-channel-to-starboard mark",
-        _ => "preferred-channel-to-port mark",
-    };
-
-    private static string ColourName(string code) => code switch
-    {
-        White => "white",
-        Black => "black",
-        Red => "red",
-        Green => "green",
-        Yellow => "yellow",
-        _ => $"COLOUR {code}",
-    };
+    private static IEnumerable<ValidationMessage> WhiteLights(string name, string iala, IEnumerable<S57FeatureRecord> lights)
+        => lights.Where(l => Values(l, "COLOUR") is [var c] && c != White)
+            .Select(l => (ValidationMessage)$"{name} (IALA {iala}): its light has COLOUR {Values(l, "COLOUR")[0]}; it should be white (1).");
 
     private static IValidationRule<S57Document>[] AidSystemRules =>
     [
