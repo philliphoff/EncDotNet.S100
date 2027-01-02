@@ -234,6 +234,28 @@ internal sealed class FileDialogService : IFileDialogService
         return file?.TryGetLocalPath();
     }
 
+    public async Task<string?> SaveChartSheetAsync(TopLevel? topLevel, string suggestedName, string extension)
+    {
+        if (topLevel?.StorageProvider is not { } picker)
+            return null;
+
+        var normalizedExt = extension.TrimStart('.').ToLowerInvariant();
+        var isPdf = string.Equals(normalizedExt, "pdf", StringComparison.Ordinal);
+        var pdfType = new FilePickerFileType(Strings.FilePicker_PdfType) { Patterns = ["*.pdf"] };
+        var pngType = new FilePickerFileType(Strings.FilePicker_PngType) { Patterns = ["*.png"] };
+
+        var file = await picker.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = Strings.FilePicker_ExportChartSheetTitle,
+            SuggestedFileName = suggestedName,
+            DefaultExtension = isPdf ? "pdf" : "png",
+            ShowOverwritePrompt = true,
+            FileTypeChoices = isPdf ? [pdfType, pngType] : [pngType, pdfType],
+        });
+
+        return file?.TryGetLocalPath();
+    }
+
     public async Task<string?> SaveTrafficLogAsync(TopLevel? topLevel, string suggestedName)
     {
         if (topLevel?.StorageProvider is not { } picker)

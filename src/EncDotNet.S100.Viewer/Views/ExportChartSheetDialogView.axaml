@@ -1,0 +1,143 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:EncDotNet.S100.Viewer.ViewModels"
+             xmlns:loc="using:EncDotNet.S100.Viewer.Resources"
+             xmlns:ic="using:FluentIcons.Avalonia"
+             x:Class="EncDotNet.S100.Viewer.Views.ExportChartSheetDialogView"
+             x:DataType="vm:ExportChartSheetDialogViewModel"
+             AutomationProperties.AutomationId="ExportChartSheet.Dialog"
+             Width="500">
+
+    <UserControl.Styles>
+        <Style Selector="RadioButton.formatCard">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Padding" Value="10,8" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Name="Card" CornerRadius="8" BorderThickness="1" Padding="{TemplateBinding Padding}"
+                            BorderBrush="{DynamicResource BorderColor}" Background="Transparent">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                            <Panel Width="14" Height="14" VerticalAlignment="Top" Margin="0,2,0,0">
+                                <Ellipse Stroke="{DynamicResource MutedColor}" StrokeThickness="1.5" />
+                                <Ellipse Name="Dot" Width="7" Height="7" Fill="{DynamicResource AccentBrush}" IsVisible="False" />
+                            </Panel>
+                            <ContentPresenter Grid.Column="1" Content="{TemplateBinding Content}" />
+                        </Grid>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="RadioButton.formatCard:checked /template/ Border#Card">
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+        </Style>
+        <Style Selector="RadioButton.formatCard:checked /template/ Ellipse#Dot">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" Margin="18,14,18,14" RowSpacing="12">
+        <StackPanel Spacing="3" Margin="0,0,28,0">
+            <TextBlock Text="{x:Static loc:Strings.ExportChartSheet_DialogTitle}" FontSize="14.5" FontWeight="SemiBold" />
+            <TextBlock Text="{x:Static loc:Strings.ExportChartSheet_DialogSummary}" FontSize="12.5" Opacity="0.65" TextWrapping="Wrap" />
+        </StackPanel>
+
+        <!-- Format -->
+        <StackPanel Grid.Row="1" Spacing="6">
+            <TextBlock Text="{x:Static loc:Strings.ExportChartSheet_FormatHeading}" FontSize="11" FontWeight="SemiBold" Opacity="0.65" />
+            <RadioButton Classes="formatCard"
+                         GroupName="ExportChartSheetFormat"
+                         AutomationProperties.AutomationId="ExportChartSheet.Format.Pdf"
+                         AutomationProperties.Name="{x:Static loc:Strings.ExportChartSheet_FormatPdf}"
+                         IsChecked="{Binding IsFormatPdf, Mode=TwoWay}">
+                <StackPanel Spacing="2">
+                    <TextBlock Text="{x:Static loc:Strings.ExportChartSheet_FormatPdf}" FontSize="12.5" FontWeight="SemiBold" />
+                    <TextBlock Text="{x:Static loc:Strings.ExportChartSheet_FormatPdfDescription}" FontSize="11.5" Opacity="0.65" TextWrapping="Wrap" />
+                </StackPanel>
+            </RadioButton>
+            <RadioButton Classes="formatCard"
+                         GroupName="ExportChartSheetFormat"
+                         AutomationProperties.AutomationId="ExportChartSheet.Format.Png"
+                         AutomationProperties.Name="{x:Static loc:Strings.ExportChartSheet_FormatPng}"
+                         IsChecked="{Binding IsFormatPng, Mode=TwoWay}">
+                <StackPanel Spacing="2">
+                    <TextBlock Text="{x:Static loc:Strings.ExportChartSheet_FormatPng}" FontSize="12.5" FontWeight="SemiBold" />
+                    <TextBlock Text="{x:Static loc:Strings.ExportChartSheet_FormatPngDescription}" FontSize="11.5" Opacity="0.65" TextWrapping="Wrap" />
+                </StackPanel>
+            </RadioButton>
+        </StackPanel>
+
+        <!-- Chart title -->
+        <StackPanel Grid.Row="2" Spacing="4">
+            <TextBlock Text="{x:Static loc:Strings.ExportChartSheet_TitleLabel}" FontSize="12" FontWeight="Medium" />
+            <TextBox AutomationProperties.AutomationId="ExportChartSheet.Title"
+                     AutomationProperties.Name="{x:Static loc:Strings.ExportChartSheet_TitleLabel}"
+                     Text="{Binding Title, Mode=TwoWay}"
+                     PlaceholderText="{x:Static loc:Strings.ExportChartSheet_TitlePlaceholder}" />
+        </StackPanel>
+
+        <!-- Sheet size & DPI -->
+        <StackPanel Grid.Row="3" Spacing="4">
+            <TextBlock Text="{x:Static loc:Strings.ExportChartSheet_SizeLabel}" FontSize="12" FontWeight="Medium" />
+            <ComboBox HorizontalAlignment="Stretch"
+                      AutomationProperties.AutomationId="ExportChartSheet.SizePreset"
+                      AutomationProperties.Name="{x:Static loc:Strings.ExportChartSheet_SizeLabel}"
+                      ItemsSource="{Binding SizePresets}"
+                      SelectedItem="{Binding SelectedSizePreset, Mode=TwoWay}" />
+        </StackPanel>
+
+        <!-- Magnetic variation -->
+        <StackPanel Grid.Row="4" Spacing="4">
+            <TextBlock Text="{x:Static loc:Strings.ExportChartSheet_MagVarLabel}" FontSize="12" FontWeight="Medium" />
+            <TextBox AutomationProperties.AutomationId="ExportChartSheet.MagneticVariation"
+                     AutomationProperties.Name="{x:Static loc:Strings.ExportChartSheet_MagVarLabel}"
+                     Text="{Binding MagneticVariationText, Mode=TwoWay}"
+                     PlaceholderText="{x:Static loc:Strings.ExportChartSheet_MagVarPlaceholder}" />
+        </StackPanel>
+
+        <!-- Surround element toggles -->
+        <StackPanel Grid.Row="5" Spacing="6">
+            <TextBlock Text="{x:Static loc:Strings.ExportChartSheet_SurroundHeading}" FontSize="11" FontWeight="SemiBold" Opacity="0.65" />
+            <WrapPanel Orientation="Horizontal">
+                <CheckBox Margin="0,0,16,4"
+                          AutomationProperties.AutomationId="ExportChartSheet.ShowCompassRose"
+                          Content="{x:Static loc:Strings.ExportChartSheet_ShowCompassRose}"
+                          IsChecked="{Binding ShowCompassRose, Mode=TwoWay}" />
+                <CheckBox Margin="0,0,16,4"
+                          AutomationProperties.AutomationId="ExportChartSheet.ShowScaleBar"
+                          Content="{x:Static loc:Strings.ExportChartSheet_ShowScaleBar}"
+                          IsChecked="{Binding ShowScaleBar, Mode=TwoWay}" />
+                <CheckBox Margin="0,0,0,4"
+                          AutomationProperties.AutomationId="ExportChartSheet.ShowTitleBlock"
+                          Content="{x:Static loc:Strings.ExportChartSheet_ShowTitleBlock}"
+                          IsChecked="{Binding ShowTitleBlock, Mode=TwoWay}" />
+            </WrapPanel>
+        </StackPanel>
+
+        <!-- Error banner -->
+        <Grid Grid.Row="6" ColumnDefinitions="Auto,*" ColumnSpacing="8" IsVisible="{Binding HasError}">
+            <ic:FluentIcon Icon="ErrorCircle" FontSize="14" Foreground="#D13438" VerticalAlignment="Top" Margin="0,1,0,0" />
+            <TextBlock Grid.Column="1"
+                       AutomationProperties.AutomationId="ExportChartSheet.Error"
+                       Text="{Binding ErrorMessage}"
+                       Foreground="#D13438"
+                       FontSize="12"
+                       TextWrapping="Wrap" />
+        </Grid>
+
+        <!-- Actions -->
+        <WrapPanel Grid.Row="7" HorizontalAlignment="Right">
+            <Button Classes="Outline"
+                    Margin="0,0,8,0"
+                    Content="{x:Static loc:Strings.Button_Cancel}"
+                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_ExportChartSheet_Cancel}"
+                    Command="{Binding CancelCommand}"
+                    AutomationProperties.AutomationId="ExportChartSheet.Cancel" />
+            <Button Classes="Primary"
+                    Content="{Binding ExportButtonLabel}"
+                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_ExportChartSheet_Confirm}"
+                    Command="{Binding ExportCommand}"
+                    AutomationProperties.AutomationId="ExportChartSheet.Confirm" />
+        </WrapPanel>
+    </Grid>
+</UserControl>

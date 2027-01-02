@@ -22,6 +22,7 @@ internal sealed class PresentationMcpToolGroup : IViewerMcpToolGroup
     private readonly IDatasetCatalog _catalog;
     private readonly EncDotNet.S100.Maps.ICatalogueEditionController? _catalogueEditions;
     private readonly EncDotNet.S100.Maps.IChartThemeController? _chartTheme;
+    private readonly IChartSheetExportService? _chartSheetExporter;
 
     public PresentationMcpToolGroup(
         IRenderStateControllerAccessor renderState,
@@ -31,7 +32,8 @@ internal sealed class PresentationMcpToolGroup : IViewerMcpToolGroup
         IDatasetLoadGateway loadGateway,
         IDatasetCatalog catalog,
         EncDotNet.S100.Maps.ICatalogueEditionController? catalogueEditions = null,
-        EncDotNet.S100.Maps.IChartThemeController? chartTheme = null)
+        EncDotNet.S100.Maps.IChartThemeController? chartTheme = null,
+        IChartSheetExportService? chartSheetExporter = null)
     {
         ArgumentNullException.ThrowIfNull(renderState);
         ArgumentNullException.ThrowIfNull(presentationProjection);
@@ -48,6 +50,7 @@ internal sealed class PresentationMcpToolGroup : IViewerMcpToolGroup
         _catalog = catalog;
         _catalogueEditions = catalogueEditions;
         _chartTheme = chartTheme;
+        _chartSheetExporter = chartSheetExporter;
     }
 
     /// <inheritdoc />
@@ -71,7 +74,7 @@ internal sealed class PresentationMcpToolGroup : IViewerMcpToolGroup
         // inside the adapter.
         var catalog = new ViewerMutableDatasetCatalog(_catalog, _loadGateway);
 
-        return EncDotNet.S100.Mcp.MutableTools.S100MutableTools.Create(
+        var tools = EncDotNet.S100.Mcp.MutableTools.S100MutableTools.Create(
             presentation: presentation, time: time, renderer: _imageRenderer, catalog: catalog,
             catalogueEditions: _catalogueEditions is { } editions
                 ? new StaticCapabilityAccessor<EncDotNet.S100.Maps.ICatalogueEditionController>(editions)
@@ -79,5 +82,10 @@ internal sealed class PresentationMcpToolGroup : IViewerMcpToolGroup
             chartTheme: _chartTheme is { } theme
                 ? new StaticCapabilityAccessor<EncDotNet.S100.Maps.IChartThemeController>(theme)
                 : null);
+
+        if (_chartSheetExporter is { } exporter)
+            return tools.Append(ExportChartSheetMcpAdapter.Create(new ExportChartSheetTool(exporter)));
+
+        return tools;
     }
 }

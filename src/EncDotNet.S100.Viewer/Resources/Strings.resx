@@ -501,6 +501,10 @@
     <value>Open Exchange Set (ZIP)...</value>
     <comment>File menu entry that opens a .zip file containing a CATALOG.XML.</comment>
   </data>
+  <data name="Menu_ExportChartSheet" xml:space="preserve">
+    <value>Export Chart Sheet...</value>
+    <comment>File menu entry that opens the dialog to export the current map view as a paper-chart sheet (PDF or PNG) with neatline, compass rose, scale bar and title block.</comment>
+  </data>
   <data name="Menu_OpenRecent" xml:space="preserve">
     <value>Open Recent</value>
     <comment>Item in the File menu: opens a list of files opened before. Use the operating system's usual words.</comment>
@@ -710,6 +714,138 @@
   <data name="FilePicker_TextType" xml:space="preserve">
     <value>Text file</value>
     <comment>Kind of file in the window for saving a file.</comment>
+  </data>
+  <data name="FilePicker_ExportChartSheetTitle" xml:space="preserve">
+    <value>Export chart sheet</value>
+    <comment>Title of the save-file dialog when exporting a framed nautical chart sheet as PDF or PNG.</comment>
+  </data>
+  <data name="FilePicker_PdfType" xml:space="preserve">
+    <value>PDF document</value>
+    <comment>File type filter label for PDF files in a save-file dialog.</comment>
+  </data>
+  <data name="FilePicker_PngType" xml:space="preserve">
+    <value>PNG image</value>
+    <comment>File type filter label for PNG image files in a save-file dialog.</comment>
+  </data>
+  <data name="DisplaySettings_ExportChartSheet" xml:space="preserve">
+    <value>Export chart sheet...</value>
+    <comment>Button in the Display settings popover that opens the Export Chart Sheet dialog to save a print-framed PDF or PNG of the current chart view.</comment>
+  </data>
+  <data name="Tooltip_ExportChartSheet" xml:space="preserve">
+    <value>Save the current view with a nautical neatline border, compass rose, scale bar and title block (PDF or PNG).</value>
+    <comment>Tooltip on the Export chart sheet button in the Display settings popover.</comment>
+  </data>
+  <data name="ExportChartSheet_DialogTitle" xml:space="preserve">
+    <value>Export chart sheet</value>
+    <comment>Heading of the Export Chart Sheet dialog.</comment>
+  </data>
+  <data name="ExportChartSheet_DialogSummary" xml:space="preserve">
+    <value>Save the current map view with an IHO S-4 / INT 1 neatline border, compass rose, scale bar and title block.</value>
+    <comment>Subtitle below the heading in the Export Chart Sheet dialog.</comment>
+  </data>
+  <data name="ExportChartSheet_FormatHeading" xml:space="preserve">
+    <value>Format</value>
+    <comment>Section heading above the PDF / PNG format choices in the Export Chart Sheet dialog.</comment>
+  </data>
+  <data name="ExportChartSheet_FormatPdf" xml:space="preserve">
+    <value>PDF</value>
+    <comment>Short label for PDF format option in the Export Chart Sheet dialog.</comment>
+  </data>
+  <data name="ExportChartSheet_FormatPdfDescription" xml:space="preserve">
+    <value>Vector neatline, compass rose and text for crisp printing</value>
+    <comment>Description of the PDF format choice in the Export Chart Sheet dialog.</comment>
+  </data>
+  <data name="ExportChartSheet_FormatPng" xml:space="preserve">
+    <value>PNG</value>
+    <comment>Short label for PNG format option in the Export Chart Sheet dialog.</comment>
+  </data>
+  <data name="ExportChartSheet_FormatPngDescription" xml:space="preserve">
+    <value>Lossless raster image for reports, briefings or sharing</value>
+    <comment>Description of the PNG format choice in the Export Chart Sheet dialog.</comment>
+  </data>
+  <data name="ExportChartSheet_TitleLabel" xml:space="preserve">
+    <value>Chart title</value>
+    <comment>Label for the chart title input in the Export Chart Sheet dialog.</comment>
+  </data>
+  <data name="ExportChartSheet_TitlePlaceholder" xml:space="preserve">
+    <value>Nautical Chart</value>
+    <comment>Placeholder text in the chart title input in the Export Chart Sheet dialog.</comment>
+  </data>
+  <data name="ExportChartSheet_SizeLabel" xml:space="preserve">
+    <value>Sheet size</value>
+    <comment>Label for the sheet pixel size and DPI preset chooser in the Export Chart Sheet dialog.</comment>
+  </data>
+  <data name="ExportChartSheet_SizeStandard" xml:space="preserve">
+    <value>Standard (1600 × 1200, 150 DPI)</value>
+    <comment>Sheet size preset option in the Export Chart Sheet dialog.</comment>
+  </data>
+  <data name="ExportChartSheet_SizeLetter" xml:space="preserve">
+    <value>Letter / A4 landscape (2200 × 1700, 200 DPI)</value>
+    <comment>Sheet size preset option in the Export Chart Sheet dialog.</comment>
+  </data>
+  <data name="ExportChartSheet_SizeWidescreen" xml:space="preserve">
+    <value>Widescreen (1920 × 1080, 150 DPI)</value>
+    <comment>Sheet size preset option in the Export Chart Sheet dialog.</comment>
+  </data>
+  <data name="ExportChartSheet_SizePoster" xml:space="preserve">
+    <value>Print poster (3300 × 2550, 300 DPI)</value>
+    <comment>Sheet size preset option in the Export Chart Sheet dialog.</comment>
+  </data>
+  <data name="ExportChartSheet_MagVarLabel" xml:space="preserve">
+    <value>Magnetic variation (°E)</value>
+    <comment>Safety: Label for the optional magnetic variation input in degrees (positive east, negative west) in the Export Chart Sheet dialog.</comment>
+  </data>
+  <data name="ExportChartSheet_MagVarPlaceholder" xml:space="preserve">
+    <value>Optional (e.g. -14.25 for 14°15'W)</value>
+    <comment>Placeholder example in the magnetic variation field of the Export Chart Sheet dialog.</comment>
+  </data>
+  <data name="ExportChartSheet_MagVarInvalid" xml:space="preserve">
+    <value>Enter a magnetic variation between -180 and 180 degrees, or leave it blank for True North only.</value>
+    <comment>Safety: Validation error when the magnetic variation input cannot be parsed as a valid angle in degrees.</comment>
+  </data>
+  <data name="ExportChartSheet_SurroundHeading" xml:space="preserve">
+    <value>Surround elements</value>
+    <comment>Section heading above the Compass rose, Scale bar and Title block checkboxes in the Export Chart Sheet dialog.</comment>
+  </data>
+  <data name="ExportChartSheet_ShowCompassRose" xml:space="preserve">
+    <value>Compass rose</value>
+    <comment>Check box label in the Export Chart Sheet dialog to include the INT 1 compass rose.</comment>
+  </data>
+  <data name="ExportChartSheet_ShowScaleBar" xml:space="preserve">
+    <value>Scale bar</value>
+    <comment>Check box label in the Export Chart Sheet dialog to include the nautical-mile and metric scale bar.</comment>
+  </data>
+  <data name="ExportChartSheet_ShowTitleBlock" xml:space="preserve">
+    <value>Title block</value>
+    <comment>Check box label in the Export Chart Sheet dialog to include the chart title and metadata cartouche.</comment>
+  </data>
+  <data name="ExportChartSheet_ConfirmButton" xml:space="preserve">
+    <value>Export...</value>
+    <comment>Primary action button in the Export Chart Sheet dialog that opens the save-file picker and writes the chart sheet.</comment>
+  </data>
+  <data name="ExportChartSheet_ExportingButton" xml:space="preserve">
+    <value>Exporting...</value>
+    <comment>Label shown on the primary button in the Export Chart Sheet dialog while rendering and saving the sheet.</comment>
+  </data>
+  <data name="Tooltip_ExportChartSheet_Confirm" xml:space="preserve">
+    <value>Choose where to save the exported chart sheet.</value>
+    <comment>Tooltip on the primary Export button in the Export Chart Sheet dialog.</comment>
+  </data>
+  <data name="Tooltip_ExportChartSheet_Cancel" xml:space="preserve">
+    <value>Close without exporting.</value>
+    <comment>Tooltip on the Cancel button in the Export Chart Sheet dialog.</comment>
+  </data>
+  <data name="ExportChartSheet_SavedTitle" xml:space="preserve">
+    <value>Chart sheet exported</value>
+    <comment>Notification title shown after a chart sheet PDF or PNG has been saved.</comment>
+  </data>
+  <data name="ExportChartSheet_SavedBody" xml:space="preserve">
+    <value>Saved to {0}.</value>
+    <comment>Notification body shown after exporting a chart sheet. {0} is the saved file path.</comment>
+  </data>
+  <data name="ExportChartSheet_Failed" xml:space="preserve">
+    <value>Could not export the chart sheet: {0}</value>
+    <comment>Error message shown in the Export Chart Sheet dialog when rendering or writing the file fails. {0} is the reason.</comment>
   </data>
   <data name="Feedback_SubmittedTitle" xml:space="preserve">
     <value>Feedback ready</value>

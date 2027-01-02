@@ -16,12 +16,14 @@ internal sealed class AppCommandsViewModel : ViewModelBase
     private readonly ShadUI.DialogManager _dialogManager;
     private readonly Func<FeedbackDialogViewModel> _feedbackDialogFactory;
     private readonly Func<AboutDialogViewModel> _aboutDialogFactory;
+    private readonly Func<ExportChartSheetDialogViewModel>? _exportChartSheetDialogFactory;
 
     public AppCommandsViewModel(
         IThemeService themeService,
         ShadUI.DialogManager dialogManager,
         Func<FeedbackDialogViewModel> feedbackDialogFactory,
-        Func<AboutDialogViewModel> aboutDialogFactory)
+        Func<AboutDialogViewModel> aboutDialogFactory,
+        Func<ExportChartSheetDialogViewModel>? exportChartSheetDialogFactory = null)
     {
         ArgumentNullException.ThrowIfNull(themeService);
         ArgumentNullException.ThrowIfNull(dialogManager);
@@ -32,6 +34,7 @@ internal sealed class AppCommandsViewModel : ViewModelBase
         _dialogManager = dialogManager;
         _feedbackDialogFactory = feedbackDialogFactory;
         _aboutDialogFactory = aboutDialogFactory;
+        _exportChartSheetDialogFactory = exportChartSheetDialogFactory;
         DialogManager = dialogManager;
         _isDarkTheme = themeService.IsDarkTheme;
 
@@ -39,6 +42,7 @@ internal sealed class AppCommandsViewModel : ViewModelBase
         ShowFeedbackCommand = new AsyncRelayCommand(() => ShowFeedbackAsync(error: null));
         ReportErrorCommand = new AsyncRelayCommand<ErrorCode>(ShowFeedbackAsync);
         ShowAboutCommand = new AsyncRelayCommand(ShowAboutAsync);
+        ShowExportChartSheetCommand = new RelayCommand(ShowExportChartSheet, () => _exportChartSheetDialogFactory is not null);
 
         // Keep IsDarkTheme in sync when the theme is changed via paths
         // other than ToggleThemeCommand (e.g. the SettingsView chrome
@@ -79,6 +83,25 @@ internal sealed class AppCommandsViewModel : ViewModelBase
     /// Triggered from the Help menu.
     /// </summary>
     public ICommand ShowAboutCommand { get; }
+
+    /// <summary>
+    /// Opens the "Export Chart Sheet" modal dialog to save the active view as a
+    /// framed PDF or PNG paper-chart sheet. Triggered from the File menu, the
+    /// Display settings popover, and Cmd+Shift+E / Ctrl+Shift+E.
+    /// </summary>
+    public ICommand ShowExportChartSheetCommand { get; }
+
+    private void ShowExportChartSheet()
+    {
+        if (_exportChartSheetDialogFactory is not { } factory)
+            return;
+
+        var dialog = factory();
+        _dialogManager.CreateDialog(dialog)
+            .Dismissible()
+            .WithMaxWidth(520)
+            .Show();
+    }
 
     /// <summary>
     /// Collects diagnostics + an optional screenshot, then presents the
