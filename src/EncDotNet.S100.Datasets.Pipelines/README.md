@@ -627,6 +627,15 @@ store when the option holds a `sc-secret:` reference (`SecretReference`),
 then the option's plain value. SoundCharts passes its secret store as
 `ReadSecret`; `s100` and the MCP server use environment variables only.
 
+A registration's name, description and option labels are English. To show a
+built-in source in another language, pass each of them to `SourceText.Of` and
+call `GetText` on the result; any other text comes back unchanged:
+
+```csharp
+var name = SourceText.Of(S100Sources.NdbcObservations.DisplayName)
+    .GetText(CultureInfo.GetCultureInfo("de"));
+```
+
 ## Processor lifetime
 
 `DatasetProcessorOwner` owns the processors loaded into a map, independent of

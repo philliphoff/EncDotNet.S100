@@ -143,12 +143,14 @@ internal sealed class LibraryItemViewModel : ViewModelBase
     public string? Subtitle => IsPackageEntry
             // A downloaded SECOM exchange set that only cancels warnings (#916).
             ? Item.Properties.ContainsKey("contents") ? Strings.Library_PackageEmptyHint : Strings.Library_PackageHint
-        : IsModelHeader ? Item.Title
+        : IsModelHeader ? ShownTitle
         : IsStorm ? StormItemText.Subtitle(Item, EffectiveItem, ShownRun, IsNewerRunListed, FormatRun)
         : IsForecastTile ? null
         : IsGroupHeader ? null
         : _isGroupChild && Item.Title is { } title && Item.Properties.TryGetValue("packageTitle", out var package) && title == package ? null
-        : Item.Title;
+        : ShownTitle;
+
+    private string? ShownTitle => EncDotNet.S100.Collections.KnownSources.KnownSourceText.ItemTitle(Item, Source.Definition);
 
     /// <summary>True when there is a <see cref="Subtitle"/> to show.</summary>
     public bool HasSubtitle => !string.IsNullOrWhiteSpace(Subtitle);

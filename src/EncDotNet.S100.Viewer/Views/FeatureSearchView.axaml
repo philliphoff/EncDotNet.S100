@@ -126,7 +126,7 @@
                                        TextTrimming="CharacterEllipsis">
                                 <Run Text="{Binding ProductSpec}" />
                                 <Run Text="·" />
-                                <Run Text="{Binding DatasetFileName}" />
+                                <Run Text="{Binding DatasetText}" />
                             </TextBlock>
                         </StackPanel>
                     </Border>

@@ -294,7 +294,7 @@ internal sealed class LiveFeedLibrary : IDisposable
             if (Subscribed.Contains(id))
             {
                 _removedThisSession.Add(id);
-                _removedFromMap?.Invoke(entry.DisplayName);
+                _removedFromMap?.Invoke(entry.ShownName);
             }
         }
     }

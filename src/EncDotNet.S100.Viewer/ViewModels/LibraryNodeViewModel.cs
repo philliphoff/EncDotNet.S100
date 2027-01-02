@@ -120,7 +120,7 @@ internal sealed class LibraryNodeViewModel : ViewModelBase
     public bool CanChooseGroups => !IsGroup && _source?.Definition is LocalManifestSource && !_collection.IsSession;
 
     /// <summary>The display name.</summary>
-    public string Name => _group?.Name ?? (_source is { } s ? LibraryNodeText.SourceName(s, _collection) : _collection.Definition.Name);
+    public string Name => _group?.Name ?? (_source is { } s ? LibrarySourceNames.NameOf(s, _collection) : _collection.Definition.Name);
 
     /// <summary>
     /// A muted second name: a manifest source named like its collection shows

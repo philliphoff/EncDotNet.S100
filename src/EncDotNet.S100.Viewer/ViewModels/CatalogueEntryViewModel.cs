@@ -258,8 +258,11 @@ internal sealed class CatalogueEntryViewModel : ViewModelBase
     public bool Matches(string text) =>
         text.Length == 0
         || Name.Contains(text, StringComparison.CurrentCultureIgnoreCase)
-        || Source.Provider.Contains(text, StringComparison.CurrentCultureIgnoreCase)
-        || Source.Region.Any(r => r.Contains(text, StringComparison.CurrentCultureIgnoreCase))
+        || Provider.Contains(text, StringComparison.CurrentCultureIgnoreCase)
+        || Source.Region.Any(r => KnownSourceText.Of(r).Contains(text, StringComparison.CurrentCultureIgnoreCase))
+        // Also in English, as other lists and the documentation name it.
+        || Source.Name.Contains(text, StringComparison.OrdinalIgnoreCase)
+        || Source.Region.Any(r => r.Contains(text, StringComparison.OrdinalIgnoreCase))
         || FormatText.Contains(text, StringComparison.CurrentCultureIgnoreCase);
 
     /// <summary>True for a catalogue the user added by URL (it can be removed).</summary>
@@ -268,16 +271,18 @@ internal sealed class CatalogueEntryViewModel : ViewModelBase
     /// <summary>Removes a user-added catalogue from the list.</summary>
     public ICommand RemoveCommand { get; }
 
-    public string Name => Source.Name;
+    public string Name => KnownSourceText.Name(Source);
+
+    private string Provider => KnownSourceText.Provider(Source);
 
     /// <summary>The row's accessible name: the header's text, the registry row's action, else the source's name.</summary>
     public string? AccessibleName => IsRegistryRow ? Strings.Label_ShowSecomServices : IsGroupHeader ? GroupTitle : Name;
 
     /// <summary>"U.S. Army Corps of Engineers · North America › United States", or "host · added by URL".</summary>
     public string ProviderAndRegion =>
-        IsUser ? $"{Source.Provider} · {Strings.Library_DirectoryAddedByUrl}"
-        : Source.Region.Count == 0 ? Source.Provider
-        : $"{Source.Provider} · {string.Join(" › ", Source.Region)}";
+        IsUser ? $"{Provider} · {Strings.Library_DirectoryAddedByUrl}"
+        : Source.Region.Count == 0 ? Provider
+        : $"{Provider} · {string.Join(" › ", Source.Region.Select(KnownSourceText.Of))}";
 
     /// <summary>
     /// Where the source applies, in one word or two: the country ("United
@@ -287,11 +292,11 @@ internal sealed class CatalogueEntryViewModel : ViewModelBase
     public string? Place =>
         IsUser ? Strings.Library_DirectoryAddedByUrl
         : IsRegistry ? null
-        : Source.Region.Count > 1 ? Source.Region[1]
-        : Source.Region.FirstOrDefault();
+        : (Source.Region.Count > 1 ? Source.Region[1] : Source.Region.FirstOrDefault()) is { } region ? KnownSourceText.Of(region)
+        : null;
 
     /// <summary>"NOAA Office of Coast Survey · United States": the details pane's second line.</summary>
-    public string ProviderAndPlace => Place is { } place ? $"{Source.Provider} · {place}" : Source.Provider;
+    public string ProviderAndPlace => Place is { } place ? $"{Provider} · {place}" : Provider;
 
     private bool _showsPlace = true;
 
@@ -307,7 +312,7 @@ internal sealed class CatalogueEntryViewModel : ViewModelBase
     }
 
     /// <summary>The row's second line: the provider, and the country when the header doesn't say it.</summary>
-    public string RowDetail => ShowsPlace ? ProviderAndPlace : Source.Provider;
+    public string RowDetail => ShowsPlace ? ProviderAndPlace : Provider;
 
     /// <summary>
     /// What the source can't tell before anything is downloaded, one plain
@@ -343,7 +348,7 @@ internal sealed class CatalogueEntryViewModel : ViewModelBase
     /// <summary>Copies the catalogue URL to the clipboard.</summary>
     public ICommand CopyUrlCommand { get; }
 
-    public string? Note => Source.Note;
+    public string? Note => KnownSourceText.Note(Source);
 
     public bool HasNote => !string.IsNullOrWhiteSpace(Source.Note);
 

@@ -48,8 +48,8 @@ internal sealed record SourceStatus(SourceStatusKind Kind, string Text, string? 
             SourceStatusKind.NeedsSettings,
             option.Kind == SourceOptionKind.Secret ? Strings.SourceStatus_KeyNeeded : Strings.SourceStatus_NeedsSettings,
             option.Kind == SourceOptionKind.Secret && option.EnvironmentVariable is { } variable
-                ? string.Format(CultureInfo.CurrentCulture, Strings.SourceStatus_NeedsSettingsOrEnvironmentFormat, option.Label, variable)
-                : string.Format(CultureInfo.CurrentCulture, Strings.SourceStatus_NeedsSettingsFormat, option.Label));
+                ? string.Format(CultureInfo.CurrentCulture, Strings.SourceStatus_NeedsSettingsOrEnvironmentFormat, LocalizedText.OfSource(option.Label), variable)
+                : string.Format(CultureInfo.CurrentCulture, Strings.SourceStatus_NeedsSettingsFormat, LocalizedText.OfSource(option.Label)));
     }
 
     /// <summary>

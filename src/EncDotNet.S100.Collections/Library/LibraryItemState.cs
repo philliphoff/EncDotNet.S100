@@ -119,6 +119,7 @@ public sealed class LibraryItemState
         ArgumentNullException.ThrowIfNull(filter);
         return Item.Name.Contains(filter, StringComparison.OrdinalIgnoreCase)
             || (Item.Title?.Contains(filter, StringComparison.OrdinalIgnoreCase) ?? false)
+            || (KnownSources.KnownSourceText.ItemTitle(Item, Source.Definition)?.Contains(filter, StringComparison.CurrentCultureIgnoreCase) ?? false)
             || Item.ProductSpec.Contains(filter, StringComparison.OrdinalIgnoreCase)
             || Item.Properties.Values.Any(v => v.Contains(filter, StringComparison.OrdinalIgnoreCase));
     }

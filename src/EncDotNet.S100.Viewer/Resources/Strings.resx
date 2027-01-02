@@ -3580,6 +3580,62 @@
   <data name="Settings_McpEnabledTooltip" xml:space="preserve">
     <value>Host a Streamable HTTP MCP server on the loopback address so external agents can query loaded datasets. Off by default.</value>
   </data>
+  <data name="McpToolset_Query" xml:space="preserve">
+    <value>Read the loaded datasets: list, describe, find, identify, query, search and sample.</value>
+    <comment>Settings, Integrations: what a group of tools lets an AI agent do, beside its switch.</comment>
+  </data>
+  <data name="McpToolset_Datasets" xml:space="preserve">
+    <value>Open and close datasets by path, and add live data sources.</value>
+    <comment>Settings, Integrations: what a group of tools lets an AI agent do, beside its switch.</comment>
+  </data>
+  <data name="McpToolset_Presentation" xml:space="preserve">
+    <value>Palette, display category and mode, time step, viewport and render to an image.</value>
+    <comment>Settings, Integrations: what a group of tools lets an AI agent do, beside its switch. "Palette": colours for day, dusk or night. "Viewport": the part of the map on screen.</comment>
+  </data>
+  <data name="McpToolset_Routes" xml:space="preserve">
+    <value>Check routes; in SoundCharts also create, edit, import and export them.</value>
+    <comment>Settings, Integrations: what a group of tools lets an AI agent do, beside its switch.</comment>
+  </data>
+  <data name="McpToolset_Passage" xml:space="preserve">
+    <value>SoundCharts' passage check: check mode, departure, findings, clearance, route weather settings.</value>
+    <comment>Settings, Integrations: what a group of tools lets an AI agent do, beside its switch. "Clearance": room under the keel and below bridges.</comment>
+  </data>
+  <data name="McpToolset_Tides" xml:space="preserve">
+    <value>Tide and current stations and their predictions.</value>
+    <comment>Settings, Integrations: what a group of tools lets an AI agent do, beside its switch.</comment>
+  </data>
+  <data name="McpToolset_Library" xml:space="preserve">
+    <value>The Library: sources, items, downloads and SECOM services.</value>
+    <comment>Settings, Integrations: what a group of tools lets an AI agent do, beside its switch.</comment>
+  </data>
+  <data name="McpToolset_Warnings" xml:space="preserve">
+    <value>SoundCharts' navigational warnings panel and display.</value>
+    <comment>Settings, Integrations: what a group of tools lets an AI agent do, beside its switch.</comment>
+  </data>
+  <data name="McpToolset_Watch" xml:space="preserve">
+    <value>The shore watch and chart compliance: watch areas, encounters, reports, anchored vessels, vessel tags, compliance zones and violations.</value>
+    <comment>Settings, Integrations: what a group of tools lets an AI agent do, beside its switch. "Shore watch": watching ship traffic from land.</comment>
+  </data>
+  <data name="McpToolset_Fleet" xml:space="preserve">
+    <value>Fleets of vessels: their AIS status, their voyages and what lies ahead of them.</value>
+    <comment>Settings, Integrations: what a group of tools lets an AI agent do, beside its switch.</comment>
+  </data>
+  <data name="McpToolset_Display" xml:space="preserve">
+    <value>SoundCharts' display settings: weather, bathymetry, AML, tides, depth basis, display combinations, legend, chart reference.</value>
+    <comment>Settings, Integrations: what a group of tools lets an AI agent do, beside its switch.</comment>
+  </data>
+  <data name="McpToolset_Map" xml:space="preserve">
+    <value>SoundCharts' map: viewport, pick, timeline, dataset state, notifications, own ship, live sonar, measure, range/bearing.</value>
+    <comment>Settings, Integrations: what a group of tools lets an AI agent do, beside its switch. "Pick": click something on the map to see what it is.</comment>
+  </data>
+  <data name="McpToolset_Ui" xml:space="preserve">
+    <value>SoundCharts' window: panels, app screenshots, and with test hooks UI automation and the test clock.</value>
+    <comment>Settings, Integrations: what a group of tools lets an AI agent do, beside its switch. "Test hooks": ways for a test program to control the app.</comment>
+  </data>
+  <data name="McpToolset_Diagnostics" xml:space="preserve">
+    <value>SoundCharts' render and performance diagnostics and recent logs.</value>
+    <comment>Settings, Integrations: what a group of tools lets an AI agent do, beside its switch. "Render": draw.</comment>
+  </data>
   <data name="Settings_McpToolsets" xml:space="preserve">
     <value>Toolsets</value>
     <comment>Heading in Settings, Integrations: groups of functions offered to AI assistants. Not physical tools.</comment>

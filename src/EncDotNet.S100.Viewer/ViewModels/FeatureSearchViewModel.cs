@@ -273,6 +273,9 @@ internal sealed class FeatureSearchResultItem : ViewModelBase
 
     public required string DatasetFileName { get; init; }
 
+    /// <summary>The dataset as shown: a live source's name in the UI language, a file's as it is.</summary>
+    public string DatasetText => LocalizedText.OfSource(DatasetFileName);
+
     public required string ProductSpec { get; init; }
 
     /// <summary>

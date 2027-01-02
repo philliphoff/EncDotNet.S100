@@ -384,7 +384,7 @@ internal sealed class LayerStackEntryViewModel : ViewModelBase
         {
             // Show just the file name for typical file paths to keep
             // the tree narrow; tooltip carries the full id.
-            try { return System.IO.Path.GetFileName(Entry.SourceDatasetId) is { Length: > 0 } n ? n : Entry.SourceDatasetId; }
+            try { return System.IO.Path.GetFileName(Entry.SourceDatasetId) is { Length: > 0 } n ? LocalizedText.OfSource(n) : Entry.SourceDatasetId; }
             catch { return Entry.SourceDatasetId; }
         }
     }

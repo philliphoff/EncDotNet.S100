@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using EncDotNet.S100.Mcp;
+using EncDotNet.S100.Viewer.Resources;
 
 namespace EncDotNet.S100.Viewer.ViewModels;
 
@@ -17,7 +18,8 @@ internal sealed partial class McpToolsetOptionViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(info);
         ArgumentNullException.ThrowIfNull(toggled);
         Name = info.Name;
-        Summary = info.Summary;
+        // Clients get the summary in English, from the toolset itself.
+        Summary = Strings.McpToolsetSummary(info.Name) ?? info.Summary;
         _isEnabled = isEnabled;
         _toggled = toggled;
     }

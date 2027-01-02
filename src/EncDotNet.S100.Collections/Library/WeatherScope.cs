@@ -76,7 +76,8 @@ public sealed class WeatherScope : LibraryCatalogueScope
                 ? string.Format(CultureInfo.CurrentCulture, LibraryText.Get("Weather_LatestRunFormat"), WeatherRequests.FormatRun(run))
                 : null,
             AreaText,
-            _summary.Detail,
+            // The datasets' names, where they're ours and not the provider's.
+            _summary.Detail is { } detail ? string.Join("; ", detail.Split("; ").Select(KnownSourceText.Of)) : null,
         }.OfType<string>());
 
     /// <summary>"Area 32°N–40°N, 76°W–68°W", "Whole globe", or the marine zones.</summary>
@@ -109,7 +110,7 @@ public sealed class WeatherScope : LibraryCatalogueScope
         if (_service.IsGrib)
         {
             groups.Add(new LibraryChoiceGroup(LibraryText.Get("Weather_ParametersTitle"),
-                [.. _service.Parameters.Select(p => new LibraryChoice(p.IndexMatch, p.Name, $"{p.Id} · {p.Level}") { IsSelected = p.Default })])
+                [.. _service.Parameters.Select(p => new LibraryChoice(p.IndexMatch, KnownSourceText.Of(p.Name), $"{p.Id} · {p.Level}") { IsSelected = p.Default })])
             {
                 Key = ParametersKey,
             });
@@ -118,7 +119,7 @@ public sealed class WeatherScope : LibraryCatalogueScope
         if (_service.Kind is WeatherServiceKind.ErddapGriddap or WeatherServiceKind.ThreddsNcss)
         {
             groups.Add(new LibraryChoiceGroup(LibraryText.Get("Weather_DatasetsTitle"),
-                [.. _service.Datasets.Select(d => new LibraryChoice(d.Id, d.Name, string.Join(", ", d.Variables)) { IsSelected = d.Default || _service.Datasets.Count == 1 })])
+                [.. _service.Datasets.Select(d => new LibraryChoice(d.Id, KnownSourceText.Of(d.Name), string.Join(", ", d.Variables)) { IsSelected = d.Default || _service.Datasets.Count == 1 })])
             {
                 Key = DatasetsKey,
             });
@@ -127,7 +128,7 @@ public sealed class WeatherScope : LibraryCatalogueScope
         if (_service.Kind == WeatherServiceKind.WpcBulletins)
         {
             groups.Add(new LibraryChoiceGroup(LibraryText.Get("Weather_BulletinsTitle"),
-                [.. _service.Datasets.Select(d => new LibraryChoice(d.Id, d.Name, d.File ?? string.Empty) { IsSelected = d.Default || _service.Datasets.Count == 1 })])
+                [.. _service.Datasets.Select(d => new LibraryChoice(d.Id, KnownSourceText.Of(d.Name), d.File ?? string.Empty) { IsSelected = d.Default || _service.Datasets.Count == 1 })])
             {
                 Key = DatasetsKey,
             });
@@ -199,7 +200,7 @@ public sealed class WeatherScope : LibraryCatalogueScope
         : _service.Kind switch
         {
             WeatherServiceKind.NwsAlerts or WeatherServiceKind.NhcStorms =>
-                new LibraryChoice(_service.Model, _service.ModelName ?? _known.Name, Describe(CurrentSelection)),
+                new LibraryChoice(_service.Model, _service.ModelName is { } model ? KnownSourceText.Of(model) : KnownSourceText.Name(_known), Describe(CurrentSelection)),
             _ => null,
         };
 
@@ -230,7 +231,7 @@ public sealed class WeatherScope : LibraryCatalogueScope
         if (_service.Kind == WeatherServiceKind.NhcStorms)
             return LibraryText.Plural("Weather_ActiveStorms").Format(_summary?.Items ?? 0) + " · " + AreaText;
         if (_service.Kind == WeatherServiceKind.WpcBulletins)
-            return LibrarySourceText.List([.. selection.DatasetsOf(_service).Select(d => d.Name)]) + " · " + AreaText;
+            return LibrarySourceText.List([.. selection.DatasetsOf(_service).Select(d => KnownSourceText.Of(d.Name))]) + " · " + AreaText;
         var what = _service.IsGrib
             ? LibraryText.Plural("Weather_Parameters").Format(selection.ParametersOf(_service).Count)
             : LibraryText.Plural("Weather_Datasets").Format(selection.DatasetsOf(_service).Count);

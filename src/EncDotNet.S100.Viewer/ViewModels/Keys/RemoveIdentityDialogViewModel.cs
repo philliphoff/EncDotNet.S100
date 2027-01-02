@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
+using EncDotNet.S100.Collections.KnownSources;
 using EncDotNet.S100.Collections.Library;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services.Secom;
@@ -108,7 +109,7 @@ internal sealed class RemoveIdentityDialogViewModel : ViewModelBase
 
     /// <summary>F3: one line per affected source.</summary>
     public IReadOnlyList<RemoveIdentityEffect> Effects => [.. _users.Select(u => new RemoveIdentityEffect(
-        u.Definition.DisplayName ?? u.Definition.ServiceUri.Host,
+        u.Definition.DisplayName is { } name ? KnownSourceText.Of(name) : u.Definition.ServiceUri.Host,
         u.ViaDefault
             ? string.Format(CultureInfo.CurrentCulture, Strings.Keys_RemoveIdentity_ViaDefaultFormat,
                 NewDefaults.FirstOrDefault(c => c.IsSelected)?.Label ?? Strings.Secom_Identity_None)

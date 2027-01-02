@@ -47,6 +47,9 @@ internal sealed partial class ExchangeSetHeader : ViewModelBase
     /// folder or archive name).</summary>
     public string DisplayName { get; }
 
+    /// <summary>The name shown, as a <see cref="DatasetEntry.ShownName"/>: the same as <see cref="DisplayName"/>.</summary>
+    public string ShownName => DisplayName;
+
     /// <summary>The Library source this header stands for, or <see langword="null"/> for one exchange set.</summary>
     public string? GroupKey { get; }
 

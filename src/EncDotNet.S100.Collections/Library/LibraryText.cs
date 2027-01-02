@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Globalization;
 using System.Resources;
 using EncDotNet.S100.Core;
@@ -51,6 +52,18 @@ public static class LibraryText
         finally
         {
             CultureInfo.CurrentUICulture = culture;
+        }
+    }
+
+    /// <summary>The English text of every entry whose name starts with <paramref name="prefix"/>, by name.</summary>
+    /// <param name="prefix">What the names start with.</param>
+    internal static IEnumerable<KeyValuePair<string, string>> EnglishEntries(string prefix)
+    {
+        foreach (DictionaryEntry entry in Resources.GetResourceSet(CultureInfo.InvariantCulture, createIfNotExists: true, tryParents: true)
+            ?? throw new MissingManifestResourceException("The Library's text is missing."))
+        {
+            if (entry is { Key: string name, Value: string text } && name.StartsWith(prefix, StringComparison.Ordinal))
+                yield return new(name, text);
         }
     }
 

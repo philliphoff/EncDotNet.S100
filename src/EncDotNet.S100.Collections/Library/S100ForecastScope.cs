@@ -1,5 +1,6 @@
 using System.Globalization;
 using EncDotNet.S100.Collections.Indexing;
+using EncDotNet.S100.Collections.KnownSources;
 using EncDotNet.S100.Core;
 
 namespace EncDotNet.S100.Collections.Library;
@@ -115,7 +116,7 @@ public sealed class S100ForecastScope : LibraryCatalogueScope
         _groups =
         [
             new(LibraryText.Get("Wizard_ForecastModelsTitle"),
-                [.. summaries.Select(s => new LibraryChoice(s.Model.Id, s.Model.Name, string.Empty) { Note = OverlapNote(s, summaries) })]),
+                [.. summaries.Select(s => new LibraryChoice(s.Model.Id, KnownSourceText.Of(s.Model.Name), string.Empty) { Note = OverlapNote(s, summaries) })]),
         ];
         CatalogueDate = summaries.Max(m => m.Run) is { } latest ? DateOnly.FromDateTime(latest.UtcDateTime) : null;
         _summaries = summaries;
@@ -198,7 +199,7 @@ public sealed class S100ForecastScope : LibraryCatalogueScope
     public override LibraryChoice? SingleEntry => _summaries is [var model]
         ? new LibraryChoice(
             model.Model.Id,
-            model.Model.Name,
+            KnownSourceText.Of(model.Model.Name),
             string.Join(" · ", new[]
             {
                 LibraryText.Plural("Wizard_Tiles").Format(model.TileCount),
