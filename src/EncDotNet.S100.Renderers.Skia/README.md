@@ -146,6 +146,27 @@ These types are in the `EncDotNet.S100.Renderers.Skia.Scene` namespace.
   `padding` inside the box, with the pattern clipped inside it and an edge
   round it. The Legend's fill rows have no edge.
 
+### Paper-chart surround (`ChartSheet`)
+
+Types in `EncDotNet.S100.Renderers.Skia.ChartSheet` compose a traditional IHO
+S-4 / INT 1 nautical chart surround around a rendered map viewport, targeting
+both high-DPI raster bitmaps/PNGs and vector PDF documents via
+`SKDocument.CreatePdf`:
+
+- **`ChartSheetOptions`**: configures title, subtitle, chart number, natural
+  scale, projection, datums, depth unit, source note, magnetic variation
+  (angle, year, annual change), DPI, S-100 lighting palette (`Day`, `Dusk`,
+  `Night`), corner placement (`CompassRosePosition`, `TitleBlockPosition`), and
+  element toggles.
+- **`ChartSheetLayout`**: computes the outer frame, graduated border band,
+  inner map rectangle (`InnerMapRect`), exact Spherical Web Mercator latitude
+  and longitude neatline ticks (`ChartSheetTick`), DMS formatting
+  (`FormatDms`), and nice-number scale bars (`ComputeScaleBar`).
+- **`ChartSheetRenderer`**: renders the double-line graduated neatline border,
+  dual-ring magenta compass rose, linear nautical-mile and metric scale bar,
+  and framed title/metadata block onto an `SKCanvas`, `SKBitmap`, PNG bytes, or
+  vector PDF stream/bytes.
+
 ## Linux arm64 native dependency
 
 When you publish a `linux-arm64` executable that uses this renderer, reference

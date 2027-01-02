@@ -45,3 +45,16 @@ the bundled versions listed, newest first.
 `--chart-theme` selects the visual portrayal theme for S-101 and S-57 charts:
 `ecdis` (default) or `paper` (IHO S-4 / INT 1 paper-chart overlay layered over
 the active S-101 portrayal catalogue without modifying bundled assets).
+
+`--sheet` wraps the rendered chart in a traditional IHO S-4 / INT 1 nautical
+paper-chart surround: a double-line graduated latitude/longitude neatline border
+with DMS labels, a dual-ring magenta compass rose, a linear scale bar in
+nautical miles and metres/kilometres, and a framed title and metadata block.
+Metadata (title, chart number, edition, sounding datum, and `MagneticVariation`
+features) is read from the dataset automatically and can be overridden with
+`--title` and `--magnetic-variation <degrees>`. Use `--dpi <dpi>` (default 150)
+for physical scale calculation and PDF page dimensions, and `--no-compass-rose`,
+`--no-scale-bar`, or `--no-title-block` to omit individual surround elements.
+`--format pdf` (or a `.pdf` output path) writes a single-page PDF document,
+either standalone or as a vector chart sheet with `--sheet`. `--sheet` is
+rejected with `--format json`.
