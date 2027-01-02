@@ -969,6 +969,7 @@ namespace EncDotNet.S100.Tracking.Watch
         public EncDotNet.S100.Quantities.Angle? ExpectedOrientation { get; init; }
         public System.Collections.Generic.IReadOnlyList<string> FleetIds { get; init; }
         public bool IsAcknowledged { get; }
+        public EncDotNet.S100.Core.LocalizableText? LocalizableSummary { get; init; }
         public EncDotNet.S100.Tracking.Watch.WatchLocation? Location { get; init; }
         public EncDotNet.S100.Quantities.Depth? MaximumPermittedDraught { get; init; }
         public EncDotNet.S100.Quantities.Length? MaximumPermittedLength { get; init; }

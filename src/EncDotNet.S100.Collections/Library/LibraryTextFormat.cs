@@ -143,6 +143,32 @@ public static partial class LibraryTextFormat
         return words.ToString();
     }
 
+    /// <summary>
+    /// The value of an item property as it's shown. Values are saved in English
+    /// (<see cref="CollectionItem.Properties"/>); the ones the Library words
+    /// itself are translated here, and any other is given as it is.
+    /// </summary>
+    /// <param name="key">The property key.</param>
+    /// <param name="value">The saved value.</param>
+    public static string PropertyValue(string key, string value)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        ArgumentNullException.ThrowIfNull(value);
+        const string prefix = "Library_PropertyValue_";
+        return key switch
+        {
+            "signature" => string.Join(" · ", value.Split(" · ").Select(SignaturePart)),
+            "protection" or "contents" or Weather.WeatherFeedIndexer.BulletinKindProperty or Weather.WeatherFeedIndexer.BasinProperty =>
+                LibraryText.FromEnglish(prefix, value),
+            _ => value,
+        };
+
+        static string SignaturePart(string part) =>
+            part.StartsWith("trusted (", StringComparison.Ordinal) && part.EndsWith(')')
+                ? string.Format(CultureInfo.CurrentCulture, LibraryText.Get(prefix + "TrustedByFormat"), part["trusted (".Length..^1])
+                : LibraryText.FromEnglish(prefix, part);
+    }
+
     /// <summary>"S-57 · ENC cell", "S-101 · Electronic Navigational Chart (2.0.0)".</summary>
     /// <param name="item">The item.</param>
     public static string Product(CollectionItem item)

@@ -1,5 +1,6 @@
 using System.Globalization;
 using EncDotNet.S100.Collections.Library;
+using EncDotNet.S100.Collections.Manifests;
 using EncDotNet.S100.Core;
 
 namespace EncDotNet.S100.Collections.Tests;
@@ -54,6 +55,89 @@ public sealed class LibraryTextTests
             Assert.NotEqual(LibraryText.Find("Library_Tag_Queued"), english);
             Assert.Throws<InvalidOperationException>(() => LibraryText.InEnglish<string>(() => throw new InvalidOperationException()));
             Assert.Same(host, CultureInfo.CurrentUICulture);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = before;
+        }
+    }
+
+    [Theory]
+    [InlineData("signature", "valid")]
+    [InlineData("signature", "invalid")]
+    [InlineData("signature", "unsigned")]
+    [InlineData("signature", "not checked (unknown algorithm)")]
+    [InlineData("signature", "not checked (data encrypted)")]
+    [InlineData("signature", "trusted")]
+    [InlineData("signature", "trusted (MCP root)")]
+    [InlineData("signature", "signer not trusted")]
+    [InlineData("signature", "signer trust not checked")]
+    [InlineData("signature", "signer certificate revoked")]
+    [InlineData("signature", "revocation not checked")]
+    [InlineData("signature", "signer certificate expired")]
+    [InlineData("protection", "encrypted")]
+    [InlineData("contents", "no current datasets: every dataset in it is cancelled")]
+    [InlineData("bulletin", "forecast")]
+    [InlineData("bulletin", "analysis")]
+    [InlineData("basin", "Atlantic")]
+    [InlineData("basin", "East Pacific")]
+    [InlineData("basin", "Central Pacific")]
+    public void A_value_the_Library_words_is_saved_in_English_and_shown_in_the_host_s_language(string key, string saved)
+    {
+        Assert.Equal(saved, LibraryText.InEnglish(() => LibraryTextFormat.PropertyValue(key, saved)));
+        InPseudo(() => Assert.StartsWith("[", LibraryTextFormat.PropertyValue(key, saved), StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Several_signature_results_are_each_translated_and_other_values_stay_as_they_are() => InPseudo(() =>
+    {
+        var shown = LibraryTextFormat.PropertyValue("signature", "valid · trusted (MCP root) · revocation not checked").Split(" · ");
+
+        Assert.Equal(3, shown.Length);
+        Assert.All(shown, part => Assert.StartsWith("[", part, StringComparison.Ordinal));
+        Assert.Contains("MCP root", shown[1], StringComparison.Ordinal);
+        Assert.Equal("valid", LibraryTextFormat.PropertyValue("description", "valid"));
+    });
+
+    [Theory]
+    [InlineData("navigationPurpose", "Navigation purpose")]
+    [InlineData("secomVersion", "Secom version")]
+    [InlineData("signature", "Signature")]
+    [InlineData("intensityKnots", "Intensity knots")]
+    [InlineData("validTo", "Valid to")]
+    public void A_field_s_name_is_translated_and_its_English_is_as_before(string key, string english)
+    {
+        Assert.Equal(english, LibraryText.InEnglish(() => LibraryTextFormat.PropertyLabel(key)));
+        InPseudo(() => Assert.StartsWith("[", LibraryTextFormat.PropertyLabel(key), StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task What_s_wrong_with_a_manifest_is_shown_in_the_host_s_language_and_its_error_stays_English()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"manifest-{Guid.NewGuid():N}.json");
+        await File.WriteAllTextAsync(path, "{ \"format\": \"encdotnet-s100-collection\", \"version\": 1, \"name\": \"X\", \"groups\": [] }", TestContext.Current.CancellationToken);
+        try
+        {
+            var error = Assert.Throws<CollectionManifestException>(() => CollectionManifest.ReadFile(path));
+            var english = Assert.Single(error.Problems, p => p.Path == "groups");
+
+            Assert.Equal("groups: at least one group is required.", english.ToString());
+            InPseudo(() => Assert.StartsWith("groups: [", LibraryText.Get(english.ToText()), StringComparison.Ordinal));
+            InPseudo(() => Assert.Equal("groups: at least one group is required.", english.ToString()));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    private static void InPseudo(Action check)
+    {
+        var before = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("qps-ploc");
+            check();
         }
         finally
         {

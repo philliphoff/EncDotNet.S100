@@ -227,7 +227,7 @@ public class S101UpdateApplicatorTests
         Assert.False(report.Success);
         var message = Assert.Single(report.Messages);
         Assert.Equal(S101UpdateSeverity.Error, message.Severity);
-        Assert.Contains(expected, message.Text);
+        Assert.Contains(expected, message.Text.ToString());
     }
 
     [Theory]

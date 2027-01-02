@@ -99,7 +99,7 @@ public sealed class DatasetPipelineFactoryHdf5UndeclaredTests : IDisposable
         Assert.Null(DatasetPipelineFactory.DetectProductSpec(path));
         Assert.Equal(
             "This HDF5 file doesn't say which S-100 product it is (no productSpecification attribute).",
-            DatasetPipelineFactory.DescribeUnrecognizedDataset(path));
+            DatasetPipelineFactory.DescribeUnrecognizedDataset(path)?.ToString());
     }
 
     [Fact]
@@ -154,7 +154,7 @@ public sealed class DatasetPipelineFactoryHdf5UndeclaredTests : IDisposable
         Assert.Null(DatasetPipelineFactory.DetectProductSpec(path));
         Assert.Equal(
             "This HDF5 file declares productSpecification 'INT.IHO.S-412.1.0', which isn't a supported product.",
-            DatasetPipelineFactory.DescribeUnrecognizedDataset(path));
+            DatasetPipelineFactory.DescribeUnrecognizedDataset(path)?.ToString());
     }
 
     [Fact]
@@ -166,7 +166,7 @@ public sealed class DatasetPipelineFactoryHdf5UndeclaredTests : IDisposable
         Assert.Null(DatasetPipelineFactory.DetectProductSpec(path, s102Only));
         Assert.Equal(
             "This HDF5 file declares productSpecification 'INT.IHO.S-104.2.0', which isn't a supported product.",
-            DatasetPipelineFactory.DescribeUnrecognizedDataset(path, s102Only));
+            DatasetPipelineFactory.DescribeUnrecognizedDataset(path, s102Only)?.ToString());
     }
 
     // -----------------------------------------------------------------
@@ -182,7 +182,7 @@ public sealed class DatasetPipelineFactoryHdf5UndeclaredTests : IDisposable
         Assert.Null(DatasetPipelineFactory.DetectProductSpec(path));
         Assert.Equal(
             "This file is named .h5 but isn't readable as HDF5. It may be encrypted (S-100 Part 15), which opens only from its exchange set with a permit, or it isn't HDF5.",
-            DatasetPipelineFactory.DescribeUnrecognizedDataset(path));
+            DatasetPipelineFactory.DescribeUnrecognizedDataset(path)?.ToString());
     }
 
     [Fact]
@@ -194,7 +194,7 @@ public sealed class DatasetPipelineFactoryHdf5UndeclaredTests : IDisposable
         Assert.SkipUnless(File.Exists(path), $"Fixture not found: {path}");
 
         Assert.Null(DatasetPipelineFactory.DetectProductSpec(path));
-        Assert.Contains("may be encrypted (S-100 Part 15)", DatasetPipelineFactory.DescribeUnrecognizedDataset(path));
+        Assert.Contains("may be encrypted (S-100 Part 15)", DatasetPipelineFactory.DescribeUnrecognizedDataset(path)?.ToString());
     }
 
     [Fact]
@@ -207,7 +207,7 @@ public sealed class DatasetPipelineFactoryHdf5UndeclaredTests : IDisposable
         Assert.Null(DatasetPipelineFactory.DetectProductSpec(path));
         Assert.Equal(
             "This HDF5 file can't be read; it may be damaged or truncated.",
-            DatasetPipelineFactory.DescribeUnrecognizedDataset(path));
+            DatasetPipelineFactory.DescribeUnrecognizedDataset(path)?.ToString());
     }
 
     // -----------------------------------------------------------------

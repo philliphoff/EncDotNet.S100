@@ -1,4 +1,6 @@
 using System.Collections;
+using System.Collections.Concurrent;
+using System.Collections.Frozen;
 using System.Globalization;
 using System.Resources;
 using EncDotNet.S100.Core;
@@ -19,6 +21,8 @@ public static class LibraryText
 {
     private static readonly ResourceManager Resources =
         new("EncDotNet.S100.Collections.Library.LibraryText", typeof(LibraryText).Assembly);
+
+    private static readonly ConcurrentDictionary<string, FrozenDictionary<string, string>> KeysByEnglish = new(StringComparer.Ordinal);
 
     /// <summary>The language the text is written in, before translation.</summary>
     public static CultureInfo English { get; } = CultureInfo.GetCultureInfo("en");
@@ -67,8 +71,39 @@ public static class LibraryText
         }
     }
 
+    /// <summary>
+    /// A text that's kept in English, such as a value saved with an item, in the
+    /// language it's shown in; any other text as it is.
+    /// </summary>
+    /// <param name="prefix">What the names of the texts it can be start with.</param>
+    /// <param name="english">The text in English.</param>
+    public static string FromEnglish(string prefix, string english)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(prefix);
+        ArgumentNullException.ThrowIfNull(english);
+        var keys = KeysByEnglish.GetOrAdd(prefix, p => EnglishEntries(p).ToFrozenDictionary(e => e.Value, e => e.Key, StringComparer.Ordinal));
+        return keys.TryGetValue(english, out var key) ? Get(key) : english;
+    }
+
     /// <summary>The string named <paramref name="name"/>, or the name itself when there is none.</summary>
     internal static string Get(string name) => Find(name) ?? name;
+
+    /// <summary>A text for a host to put into its user's language; <see cref="LocalizableText.ToString"/> is English.</summary>
+    /// <param name="name">The resource key.</param>
+    /// <param name="values">The values to put in it, in order.</param>
+    internal static LocalizableText Of(string name, params IEnumerable<object> values) => new(Resources, name, values);
+
+    /// <summary>A text in the language the Library is shown in.</summary>
+    /// <param name="text">The text.</param>
+    internal static string Get(LocalizableText text)
+    {
+        var culture = CultureInfo.CurrentUICulture;
+        var format = text.GetFormat(culture);
+        return string.Format(
+            CultureInfo.CurrentCulture,
+            text.IsList ? format : PseudoLanguage.Localize(format, culture),
+            [.. text.Values.Select(v => v is LocalizableText part ? Get(part) : v)]);
+    }
 
     /// <summary>An error as a short status line says it: what's wrong, and the code to search for.</summary>
     /// <param name="error">The error.</param>

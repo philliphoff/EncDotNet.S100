@@ -95,7 +95,7 @@ public sealed class S64Part2UpdateTests
         Assert.Equal(3, report.AppliedThroughUpdateNumber);
         var refusal = Assert.Single(report.Messages, m => m.Severity >= S57UpdateSeverity.Warning);
         Assert.Equal((S57UpdateSeverity.Error, 4), (refusal.Severity, refusal.UpdateNumber));
-        Assert.Contains("follow on", refusal.Text, StringComparison.Ordinal);
+        Assert.Contains("follow on", refusal.Text.ToString(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -110,7 +110,7 @@ public sealed class S64Part2UpdateTests
         Assert.Equal(2, report.AppliedThroughUpdateNumber);
         var gap = Assert.Single(report.Messages, m => m.Severity >= S57UpdateSeverity.Warning);
         Assert.Equal((S57UpdateSeverity.Warning, 4), (gap.Severity, gap.UpdateNumber));
-        Assert.Contains("update 3 is missing", gap.Text, StringComparison.Ordinal);
+        Assert.Contains("update 3 is missing", gap.Text.ToString(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -184,7 +184,7 @@ public sealed class S64Part2UpdateTests
         Assert.Equal(0, report.AppliedThroughUpdateNumber);
         var refusal = Assert.Single(report.Messages);
         Assert.Equal(S57UpdateSeverity.Error, refusal.Severity);
-        Assert.Contains("edition", refusal.Text, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("edition", refusal.Text.ToString(), StringComparison.OrdinalIgnoreCase);
     }
 
     private static string Describe(S57UpdateReport? report)

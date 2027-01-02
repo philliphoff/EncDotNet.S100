@@ -594,9 +594,7 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
             }
             catch (Exception ex)
             {
-                readMessages.Add(new S101UpdateMessage(
-                    S101UpdateSeverity.Error,
-                    $"Failed to read update '{AssetSourceHelpers.GetFileName(updatePath)}': {ex.Message}."));
+                readMessages.Add(S101UpdateMessage.Unreadable(AssetSourceHelpers.GetFileName(updatePath), ex.Message));
             }
         }
 

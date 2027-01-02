@@ -1,4 +1,5 @@
 using EncDotNet.S100.Navigation;
+using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services.PassageCheck;
 
 namespace EncDotNet.S100.Viewer.ViewModels;
@@ -198,7 +199,7 @@ internal sealed class ClearanceProfile
     public string ElevationLabel(double shifted)
     {
         var metres = Math.Round(shifted - Offset, 1);
-        return Math.Abs(metres) < 0.05 ? "CD" : metres.ToString("0.#", System.Globalization.CultureInfo.CurrentCulture);
+        return Math.Abs(metres) < 0.05 ? Strings.CrossSection_ChartDatumAxis : metres.ToString("0.#", System.Globalization.CultureInfo.CurrentCulture);
     }
 
     /// <summary>The sample whose stretch contains a distance, or the nearest.</summary>

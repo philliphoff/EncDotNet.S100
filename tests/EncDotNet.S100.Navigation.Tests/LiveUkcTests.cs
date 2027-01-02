@@ -1,3 +1,4 @@
+using System.Globalization;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Features;
 using EncDotNet.S100.Geodesy;
@@ -339,6 +340,66 @@ public sealed class LiveUkcTests
         Assert.Equal(LiveUkcFindingKind.LookAheadHazard, finding.Kind);
         Assert.Equal(LiveUkcSeverity.Critical, finding.Severity);
         Assert.Equal("w-arc", finding.FeatureId);
+    }
+
+    // ── Wording (#2253) ──────────────────────────────────────────────
+
+    [Theory]
+    [InlineData("breach under", "Under-hull UKC breach: 0.5 m (req 1.0 m)")]
+    [InlineData("tight under", "Under-hull UKC tight: 1.2 m (req 1.0 m)")]
+    [InlineData("breach ahead", "Look-ahead UKC 0.5 m (req 1.0 m) at ")]
+    [InlineData("tight ahead", "Tight look-ahead UKC 1.2 m (req 1.0 m) at ")]
+    [InlineData("breach over", "Look-ahead UKC -2.5 m (req 1.0 m) over ")]
+    [InlineData("contour", "Safety contour (12.0 m) ahead: 7.5 m at ")]
+    [InlineData("land", "Land ahead at 2")]
+    [InlineData("coastline", "Coastline ahead at 2")]
+    [InlineData("drying", "Drying ground ahead at 2")]
+    [InlineData("hazard", "Wreck (8.0 m) ahead at ")]
+    [InlineData("awash", "Wreck (drying/awash) ahead at ")]
+    [InlineData("unknown", "Wreck (unknown depth) ahead at ")]
+    public void A_finding_s_summary_is_the_same_English_in_every_language(string name, string expected)
+    {
+        FakeDepth Shoal(double metres, double from) =>
+            new((_, lon) => FakeDepth.Bathymetry(lon * EastMetersPerDeg >= from ? metres : 20));
+        RouteChartFeature Area(RouteChartFeatureKind kind, double? depth = null) =>
+            FakeCharts.Area(kind, Harbour, "a", 200 / EastMetersPerDeg, 350 / EastMetersPerDeg) with { DepthMeters = depth };
+        var coast = new RouteChartFeature(RouteChartFeatureKind.Coastline, Harbour, "c", "Coastline", [],
+            [[new GeoPosition(-0.001, 250 / EastMetersPerDeg), new GeoPosition(0.001, 250 / EastMetersPerDeg)]]);
+        RouteChartFeature Wreck(double? depth, int? effect) => new(RouteChartFeatureKind.Danger, Harbour, "w", "Wreck", [], [])
+        {
+            Points = [new GeoPosition(0, 200 / EastMetersPerDeg)],
+            DepthMeters = depth,
+            WaterLevelEffect = effect,
+        };
+        ChartLookAheadEvaluator Chart(RouteChartFeature feature) => new(depth: null, charts: new FakeCharts([Harbour], [feature]));
+        var evaluator = name switch
+        {
+            "breach under" => new ChartLookAheadEvaluator(Shoal(10.5, -1000)),
+            "tight under" => new ChartLookAheadEvaluator(Shoal(11.2, -1000)),
+            "breach ahead" => new ChartLookAheadEvaluator(Shoal(10.5, 100)),
+            "tight ahead" => new ChartLookAheadEvaluator(Shoal(11.2, 100)),
+            "breach over" or "contour" => Chart(Area(RouteChartFeatureKind.DepthArea, 7.5)),
+            "land" => Chart(Area(RouteChartFeatureKind.Land)),
+            "coastline" => Chart(coast),
+            "drying" => Chart(Area(RouteChartFeatureKind.DryingArea)),
+            "hazard" => Chart(Wreck(8, null)),
+            "awash" => Chart(Wreck(null, 5)),
+            _ => Chart(Wreck(null, 3)),
+        };
+        var (culture, language) = (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture);
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("de-DE");
+            var findings = evaluator.Evaluate(
+                Vessel(draft: 10, sogKnots: 6, cog: 90, requiredUkc: 1, safetyContour: 12), T0, TestContext.Current.CancellationToken)!.Findings;
+
+            Assert.Contains(findings, f => f.Summary!.StartsWith(expected, StringComparison.Ordinal));
+            Assert.All(findings, f => Assert.Equal(f.Summary, f.LocalizableSummary?.ToString()));
+        }
+        finally
+        {
+            (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture) = (culture, language);
+        }
     }
 
     // ── Chart feature detection & scale ranking ──────────────────────

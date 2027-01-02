@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- What the S-57 library words itself. English; translations are in S57Text.<language>.resx. -->
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e087</value>
+  </resheader>
+
+  <data name="Update_Unnumbered" xml:space="preserve">
+    <value>Stopped at '{0}': it has no edition or update number.</value>
+    <comment>Safety: Why a chart's updates weren't all applied, shown in a warning after the chart's name. {0} is the update file's name.</comment>
+  </data>
+  <data name="Update_Gap" xml:space="preserve">
+    <value>Stopped at update {0}: update {1} is missing. The updates before it were applied.</value>
+    <comment>Safety: Why a chart's updates weren't all applied, shown in a warning after the chart's name. {0} is the update's number and {1} the number of the missing one.</comment>
+  </data>
+  <data name="Update_OlderEdition" xml:space="preserve">
+    <value>Refused update {0}: it's for edition {1}, but the cell is edition {2}. Updates for an older edition don't apply.</value>
+    <comment>Safety: Why a chart's updates weren't all applied, shown in a warning after the chart's name. {0} is the update's number. {1} is the edition the update is for and {2} the cell's. A "cell" is one chart.</comment>
+  </data>
+  <data name="Update_NewerEdition" xml:space="preserve">
+    <value>Refused update {0}: it's for edition {1}, but the cell is edition {2}. Load edition {1} of the cell first.</value>
+    <comment>Safety: Why a chart's updates weren't all applied, shown in a warning after the chart's name. {0} is the update's number. {1} is the edition the update is for and {2} the cell's. A "cell" is one chart.</comment>
+  </data>
+  <data name="Update_RecordsOutOfSequence" xml:space="preserve">
+    <value>Refused update {0}: it doesn't follow on from the updates applied ({1}). The updates before it were applied.</value>
+    <comment>Safety: Why a chart's updates weren't all applied, shown in a warning after the chart's name. {0} is the update's number. {1} is what's wrong, such as "it changes record 12, which isn't there".</comment>
+  </data>
+  <data name="Update_RecordExists" xml:space="preserve">
+    <value>it inserts record {0}, which is already there</value>
+    <comment>Safety: Part of a sentence, in brackets and lower case: what's wrong with a chart's update. "It" is the update. {0} is the number of a record in the chart.</comment>
+  </data>
+  <data name="Update_RecordMissing" xml:space="preserve">
+    <value>it changes record {0}, which isn't there</value>
+    <comment>Safety: Part of a sentence, in brackets and lower case: what's wrong with a chart's update. "It" is the update. {0} is the number of a record in the chart.</comment>
+  </data>
+  <data name="Update_RecordVersion" xml:space="preserve">
+    <value>record {0} is at version {1}, and the update makes it version {2}</value>
+    <comment>Safety: Part of a sentence, in brackets and lower case: what's wrong with a chart's update, whose version should be one more than the last. {0} is the number of a record in the chart, {1} and {2} its versions.</comment>
+  </data>
+  <data name="Update_Failed" xml:space="preserve">
+    <value>Failed to apply update {0}: {1} The updates before it were applied.</value>
+    <comment>Safety: Why a chart's updates weren't all applied, shown in a warning after the chart's name. {0} is the update's number. {1} is what the program reported, a sentence in English.</comment>
+  </data>
+</root>

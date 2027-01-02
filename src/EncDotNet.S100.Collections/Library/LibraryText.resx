@@ -723,6 +723,42 @@
     <value>line {0} · {1}</value>
     <comment>An error in a collection manifest file. {0}: line number in the file, e.g. "12"; {1}: the error, in English, e.g. "groups[5].id: …".</comment>
   </data>
+  <data name="Manifest_ProblemEmpty" xml:space="preserve">
+    <value>The manifest is empty.</value>
+    <comment>What's wrong. A "manifest" is a file that lists chart folders. Shown in the Add to Library dialog when a file that lists chart folders can't be read.</comment>
+  </data>
+  <data name="Manifest_ProblemFormat" xml:space="preserve">
+    <value>expected '{0}', found '{1}'.</value>
+    <comment>What's wrong, starting in lower case. Shown in the Add to Library dialog when a file that lists chart folders can't be read, after the place in the file, such as "groups[5]: ". {0} is the value that should be there and {1} the one that is.</comment>
+  </data>
+  <data name="Manifest_ProblemRequired" xml:space="preserve">
+    <value>required.</value>
+    <comment>What's wrong, starting in lower case: a value that must be there is missing. Shown in the Add to Library dialog when a file that lists chart folders can't be read, after the place in the file, such as "groups[5]: ".</comment>
+  </data>
+  <data name="Manifest_ProblemNoGroups" xml:space="preserve">
+    <value>at least one group is required.</value>
+    <comment>What's wrong, starting in lower case. Shown in the Add to Library dialog when a file that lists chart folders can't be read, after the place in the file, such as "groups[5]: ". A "group" is a set of chart folders in the file.</comment>
+  </data>
+  <data name="Manifest_ProblemNoGroup" xml:space="preserve">
+    <value>a group object is required.</value>
+    <comment>What's wrong, starting in lower case: there's something else where a group should be. Shown in the Add to Library dialog when a file that lists chart folders can't be read, after the place in the file, such as "groups[5]: ". "Object" is the JSON term.</comment>
+  </data>
+  <data name="Manifest_ProblemNoId" xml:space="preserve">
+    <value>'id' is required.</value>
+    <comment>What's wrong. Keep 'id' as it is: it's written like that in the file. Shown in the Add to Library dialog when a file that lists chart folders can't be read, after the place in the file, such as "groups[5]: ".</comment>
+  </data>
+  <data name="Manifest_ProblemId" xml:space="preserve">
+    <value>'{0}' may only contain letters, digits, '.', '_' and '-'.</value>
+    <comment>What's wrong. {0} is the value in the file. Shown in the Add to Library dialog when a file that lists chart folders can't be read, after the place in the file, such as "groups[5]: ".</comment>
+  </data>
+  <data name="Manifest_ProblemDuplicateId" xml:space="preserve">
+    <value>duplicate '{0}' (also groups[{1}]).</value>
+    <comment>What's wrong, starting in lower case: two groups have the same id. {0} is the id and {1} the number of the other group. Keep "groups[{1}]" as it is. Shown in the Add to Library dialog when a file that lists chart folders can't be read, after the place in the file, such as "groups[5]: ".</comment>
+  </data>
+  <data name="Manifest_ProblemNoPaths" xml:space="preserve">
+    <value>'paths' is required and must list at least one path.</value>
+    <comment>What's wrong. Keep 'paths' as it is: it's written like that in the file. Shown in the Add to Library dialog when a file that lists chart folders can't be read, after the place in the file, such as "groups[5]: ".</comment>
+  </data>
   <data name="Manifest_TwoFormat" xml:space="preserve">
     <value>{0} and {1}</value>
     <comment>Joins two group names; also used inside other sentences. {0}, {1}: the names, e.g. "Belgium" and "Germany".</comment>
@@ -995,6 +1031,186 @@
   <data name="Library_Property_variables" xml:space="preserve">
     <value>Variables</value>
     <comment>Field name in ocean data's details: codes of the quantities in the file.</comment>
+  </data>
+  <data name="Library_Property_navigationPurpose" xml:space="preserve">
+    <value>Navigation purpose</value>
+    <comment>Field name in the details of a dataset in the Library; the value is a kind of navigation from the data, such as "port" or "transit".</comment>
+  </data>
+  <data name="Library_Property_featureType" xml:space="preserve">
+    <value>Feature type</value>
+    <comment>Field name in the details of a dataset in the Library; the value is a code from the S-128 catalogue that lists it, such as "ElectronicProduct".</comment>
+  </data>
+  <data name="Library_Property_updateDate" xml:space="preserve">
+    <value>Update date</value>
+    <comment>Field name in the details of a dataset in the Library: the date its latest update was issued.</comment>
+  </data>
+  <data name="Library_Property_editionNumber" xml:space="preserve">
+    <value>Edition number</value>
+    <comment>Field name in the details of a dataset in the Library.</comment>
+  </data>
+  <data name="Library_Property_updateNumber" xml:space="preserve">
+    <value>Update number</value>
+    <comment>Field name in the details of a dataset in the Library: the number of its latest update.</comment>
+  </data>
+  <data name="Library_Property_files" xml:space="preserve">
+    <value>Files</value>
+    <comment>Field name in the details of a dataset in the Library: how many files it has.</comment>
+  </data>
+  <data name="Library_Property_dataReference" xml:space="preserve">
+    <value>Data reference</value>
+    <comment>Field name in the details of a dataset in the Library; the value is the identifier an online service gives it.</comment>
+  </data>
+  <data name="Library_Property_secomVersion" xml:space="preserve">
+    <value>Secom version</value>
+    <comment>Field name in the details of a dataset in the Library: the version of SECOM, the standard its online service follows. "SECOM" stays as it is.</comment>
+  </data>
+  <data name="Library_Property_description" xml:space="preserve">
+    <value>Description</value>
+    <comment>Field name in the details of a dataset in the Library; the value is the provider's own text.</comment>
+  </data>
+  <data name="Library_Property_secomStatus" xml:space="preserve">
+    <value>Secom status</value>
+    <comment>Field name in the details of a dataset in the Library; the value is a status from its SECOM online service. "SECOM" stays as it is.</comment>
+  </data>
+  <data name="Library_Property_protection" xml:space="preserve">
+    <value>Protection</value>
+    <comment>Field name in the details of a dataset in the Library: whether it's encrypted.</comment>
+  </data>
+  <data name="Library_Property_containerType" xml:space="preserve">
+    <value>Container type</value>
+    <comment>Field name in the details of a dataset in the Library; the value is a code for how it's packed, such as "exchangeSet".</comment>
+  </data>
+  <data name="Library_Property_signature" xml:space="preserve">
+    <value>Signature</value>
+    <comment>Field name in the details of a dataset in the Library: the result of checking its digital signature.</comment>
+  </data>
+  <data name="Library_Property_signer" xml:space="preserve">
+    <value>Signer</value>
+    <comment>Field name in the details of a dataset in the Library: who signed it digitally.</comment>
+  </data>
+  <data name="Library_Property_contents" xml:space="preserve">
+    <value>Contents</value>
+    <comment>Field name in the details of a dataset in the Library: what's in the package.</comment>
+  </data>
+  <data name="Library_Property_model" xml:space="preserve">
+    <value>Model</value>
+    <comment>Field name in the details of a dataset in the Library: the forecast model it comes from.</comment>
+  </data>
+  <data name="Library_Property_run" xml:space="preserve">
+    <value>Run</value>
+    <comment>Field name in the details of a dataset in the Library: when the forecast was calculated.</comment>
+  </data>
+  <data name="Library_Property_validTo" xml:space="preserve">
+    <value>Valid to</value>
+    <comment>Field name in the details of a dataset in the Library: when the forecast ends.</comment>
+  </data>
+  <data name="Library_Property_coverage" xml:space="preserve">
+    <value>Coverage</value>
+    <comment>Field name in the details of a dataset in the Library: the area it covers.</comment>
+  </data>
+  <data name="Library_Property_bulletin" xml:space="preserve">
+    <value>Bulletin</value>
+    <comment>Field name in the details of a dataset in the Library: the kind of weather bulletin, "forecast" or "analysis".</comment>
+  </data>
+  <data name="Library_Property_advisory" xml:space="preserve">
+    <value>Advisory</value>
+    <comment>Field name in the details of a dataset in the Library: the number of a tropical storm's official report.</comment>
+  </data>
+  <data name="Library_Property_stormName" xml:space="preserve">
+    <value>Storm name</value>
+    <comment>Field name in the details of a dataset in the Library; the value is a tropical storm's name.</comment>
+  </data>
+  <data name="Library_Property_stormClass" xml:space="preserve">
+    <value>Storm class</value>
+    <comment>Field name in the details of a dataset in the Library: how strong a tropical storm is, as a code.</comment>
+  </data>
+  <data name="Library_Property_intensityKnots" xml:space="preserve">
+    <value>Intensity knots</value>
+    <comment>Field name in the details of a dataset in the Library: a tropical storm's highest wind speed, in knots.</comment>
+  </data>
+  <data name="Library_Property_latitude" xml:space="preserve">
+    <value>Latitude</value>
+    <comment>Field name in the details of a dataset in the Library: a tropical storm's position.</comment>
+  </data>
+  <data name="Library_Property_basin" xml:space="preserve">
+    <value>Basin</value>
+    <comment>Field name in the details of a dataset in the Library: the part of the ocean a tropical storm is in, such as "Atlantic".</comment>
+  </data>
+  <data name="Library_PropertyValue_Valid" xml:space="preserve">
+    <value>valid</value>
+    <comment>Safety: Result of checking the digital signature of data from an online service, in the Library's details, in lower case. Several results can follow one another. The data is as the signer sent it.</comment>
+  </data>
+  <data name="Library_PropertyValue_Invalid" xml:space="preserve">
+    <value>invalid</value>
+    <comment>Safety: Result of checking the digital signature of data from an online service, in the Library's details, in lower case. Several results can follow one another. The signature doesn't match: the data may have been changed.</comment>
+  </data>
+  <data name="Library_PropertyValue_Unsigned" xml:space="preserve">
+    <value>unsigned</value>
+    <comment>Safety: Result of checking the digital signature of data from an online service, in the Library's details, in lower case. Several results can follow one another. There's no signature.</comment>
+  </data>
+  <data name="Library_PropertyValue_NotCheckedAlgorithm" xml:space="preserve">
+    <value>not checked (unknown algorithm)</value>
+    <comment>Safety: Result of checking the digital signature of data from an online service, in the Library's details, in lower case. Several results can follow one another. The signature is of a kind the app doesn't know.</comment>
+  </data>
+  <data name="Library_PropertyValue_NotCheckedEncrypted" xml:space="preserve">
+    <value>not checked (data encrypted)</value>
+    <comment>Safety: Result of checking the digital signature of data from an online service, in the Library's details, in lower case. Several results can follow one another. The signature can't be checked until the data is decrypted.</comment>
+  </data>
+  <data name="Library_PropertyValue_Trusted" xml:space="preserve">
+    <value>trusted</value>
+    <comment>Safety: Result of checking the digital signature of data from an online service, in the Library's details, in lower case. Several results can follow one another. The signer is one the user trusts.</comment>
+  </data>
+  <data name="Library_PropertyValue_TrustedByFormat" xml:space="preserve">
+    <value>trusted ({0})</value>
+    <comment>Safety: Result of checking the digital signature of data from an online service, in the Library's details, in lower case. Several results can follow one another. The signer is one the user trusts. {0} is the authority that vouches for it.</comment>
+  </data>
+  <data name="Library_PropertyValue_NotTrusted" xml:space="preserve">
+    <value>signer not trusted</value>
+    <comment>Safety: Result of checking the digital signature of data from an online service, in the Library's details, in lower case. Several results can follow one another. The data is unchanged, but nobody the user trusts vouches for who signed it.</comment>
+  </data>
+  <data name="Library_PropertyValue_TrustNotChecked" xml:space="preserve">
+    <value>signer trust not checked</value>
+    <comment>Safety: Result of checking the digital signature of data from an online service, in the Library's details, in lower case. Several results can follow one another. It isn't known whether the signer can be trusted.</comment>
+  </data>
+  <data name="Library_PropertyValue_Revoked" xml:space="preserve">
+    <value>signer certificate revoked</value>
+    <comment>Safety: Result of checking the digital signature of data from an online service, in the Library's details, in lower case. Several results can follow one another. The signer's certificate was withdrawn.</comment>
+  </data>
+  <data name="Library_PropertyValue_RevocationNotChecked" xml:space="preserve">
+    <value>revocation not checked</value>
+    <comment>Safety: Result of checking the digital signature of data from an online service, in the Library's details, in lower case. Several results can follow one another. It isn't known whether the signer's certificate was withdrawn.</comment>
+  </data>
+  <data name="Library_PropertyValue_Expired" xml:space="preserve">
+    <value>signer certificate expired</value>
+    <comment>Safety: Result of checking the digital signature of data from an online service, in the Library's details, in lower case. Several results can follow one another. The signer's certificate is past its end date.</comment>
+  </data>
+  <data name="Library_PropertyValue_Encrypted" xml:space="preserve">
+    <value>encrypted</value>
+    <comment>Value of "Protection" in the details of a dataset in the Library: it needs a key to open.</comment>
+  </data>
+  <data name="Library_PropertyValue_AllCancelled" xml:space="preserve">
+    <value>no current datasets: every dataset in it is cancelled</value>
+    <comment>Safety: Value of "Contents" in a package's details in the Library. The provider withdrew every dataset in it.</comment>
+  </data>
+  <data name="Library_PropertyValue_Forecast" xml:space="preserve">
+    <value>forecast</value>
+    <comment>Value of "Bulletin" in the Library: a weather bulletin about the coming days.</comment>
+  </data>
+  <data name="Library_PropertyValue_Analysis" xml:space="preserve">
+    <value>analysis</value>
+    <comment>Value of "Bulletin" in the Library: a weather bulletin about the weather as observed.</comment>
+  </data>
+  <data name="Library_PropertyValue_Atlantic" xml:space="preserve">
+    <value>Atlantic</value>
+    <comment>Part of the ocean a tropical storm is in, in the Library.</comment>
+  </data>
+  <data name="Library_PropertyValue_EastPacific" xml:space="preserve">
+    <value>East Pacific</value>
+    <comment>Part of the ocean a tropical storm is in, in the Library.</comment>
+  </data>
+  <data name="Library_PropertyValue_CentralPacific" xml:space="preserve">
+    <value>Central Pacific</value>
+    <comment>Part of the ocean a tropical storm is in, in the Library.</comment>
   </data>
   <data name="Library_Property_zones" xml:space="preserve">
     <value>Marine zones</value>
@@ -1712,6 +1928,38 @@
   <data name="KnownSource_Dataset_FMRC_ESPC_D_V02_uv3z_best_ncd" xml:space="preserve">
     <value>HYCOM ESPC-D-V02 global currents, 0.08°, best time series</value>
     <comment>A set of weather or ocean data, to choose from. Keep the names of services and models. "Best time series": the newest forecast for each hour, joined together.</comment>
+  </data>
+  <data name="KnownSource_Level_Surface" xml:space="preserve">
+    <value>surface</value>
+    <comment>The height a weather value is for, after the value's code when choosing what to download, such as "TMP · 2 m above ground".</comment>
+  </data>
+  <data name="KnownSource_Level_MeanSeaLevel" xml:space="preserve">
+    <value>mean sea level</value>
+    <comment>The height a weather value is for, after the value's code when choosing what to download, such as "TMP · 2 m above ground".</comment>
+  </data>
+  <data name="KnownSource_Level_Atmosphere" xml:space="preserve">
+    <value>entire atmosphere</value>
+    <comment>The height a weather value is for, after the value's code when choosing what to download, such as "TMP · 2 m above ground". The whole column of air.</comment>
+  </data>
+  <data name="KnownSource_Level_2m" xml:space="preserve">
+    <value>2 m above ground</value>
+    <comment>The height a weather value is for, after the value's code when choosing what to download, such as "TMP · 2 m above ground".</comment>
+  </data>
+  <data name="KnownSource_Level_10m" xml:space="preserve">
+    <value>10 m above ground</value>
+    <comment>The height a weather value is for, after the value's code when choosing what to download, such as "TMP · 2 m above ground".</comment>
+  </data>
+  <data name="SecomProblem_NotSecom" xml:space="preserve">
+    <value>It does not answer as a SECOM service.</value>
+    <comment>Why an online service (SECOM) can't be used, after "It could not be read: ". "It" is the service.</comment>
+  </data>
+  <data name="SecomProblem_NoAnswer" xml:space="preserve">
+    <value>The service did not answer in time.</value>
+    <comment>Why an online service (SECOM) can't be used, after "It could not be read: ".</comment>
+  </data>
+  <data name="SecomProblem_NoSummary" xml:space="preserve">
+    <value>It does not offer GetSummary, so it cannot be listed.</value>
+    <comment>Why an online service (SECOM) can't be used, after "It could not be read: ". "It" is the service. Keep "GetSummary": it's the name of a function.</comment>
   </data>
   <data name="KnownSourceFormat_West" xml:space="preserve">
     <value>{0} (west of 0°)</value>

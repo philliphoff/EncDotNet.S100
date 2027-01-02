@@ -12,7 +12,8 @@ internal static class NavigationText
 
     /// <summary>A text.</summary>
     /// <param name="key">Its name in the <c>.resx</c> file.</param>
-    public static LocalizableText Of(string key) => new(Resources, key);
+    /// <param name="values">The values to put in it, in order.</param>
+    public static LocalizableText Of(string key, params IEnumerable<object> values) => new(Resources, key, values);
 
     /// <summary>A text whose name ends in a code from a dataset, which may be one the file doesn't have.</summary>
     /// <param name="key">Its name in the <c>.resx</c> file.</param>

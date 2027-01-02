@@ -84,7 +84,7 @@ internal static class DatasetProcessorLoader
                 S101UpdateSeverity.Warning => "yellow",
                 _ => "grey",
             };
-            console.MarkupLine($"[{colour}]{Markup.Escape(message.Text)}[/]");
+            console.MarkupLine($"[{colour}]{Markup.Escape(message.Text.ToString())}[/]");
         }
     }
 }

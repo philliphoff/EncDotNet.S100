@@ -62,7 +62,7 @@ internal sealed class SecomConnectionStepViewModel : ViewModelBase
     public event EventHandler? StateChanged;
 
     /// <summary>The service's name, e.g. "KHRA S-124 navigational warnings".</summary>
-    public string ServiceName => _source.Name;
+    public string ServiceName => KnownSourceText.Name(_source);
 
     /// <summary>"SECOM v2 · " before the host.</summary>
     public string ProtocolText => Strings.Secom_Connection_Protocol;
@@ -192,7 +192,7 @@ internal sealed class SecomConnectionStepViewModel : ViewModelBase
     private void Build()
     {
         var state = State;
-        var provider = SecomConnection.ProviderName(_source.Provider);
+        var provider = SecomConnection.ProviderName(KnownSourceText.Provider(_source));
         var identity = _result?.IdentityId is { } id ? _identities.Find(id) : _identities.Resolve(Picker.Setting);
         var name = identity?.Name ?? _result?.Identity ?? string.Empty;
         var mrn = _result?.Identity ?? identity?.Mrn;

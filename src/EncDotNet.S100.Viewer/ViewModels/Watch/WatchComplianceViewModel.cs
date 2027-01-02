@@ -242,7 +242,7 @@ internal sealed class WatchComplianceViewModel : ViewModelBase
 
     /// <summary>Observed vs. limit detail for the selected violation.</summary>
     public string? DetailText => _selected is { Violation: var v }
-        ? !string.IsNullOrWhiteSpace(v.Summary) ? v.Summary : WatchComplianceText.Metric(v)
+        ? WatchComplianceText.Summary(v) ?? WatchComplianceText.Metric(v)
         : null;
 
     /// <summary>When the violation started and how long it has persisted.</summary>

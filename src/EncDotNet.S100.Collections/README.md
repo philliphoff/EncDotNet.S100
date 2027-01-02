@@ -98,7 +98,9 @@ groups of local folders, exchange sets or datasets. It indexes each path of
 each selected group in place, as `LocalSourceIndexer` does, and tags every item
 with its group. The manifest is re-read on every refresh. An unreadable
 manifest gives an error diagnostic and no items, and a missing path gives a
-warning; neither fails the index. See
+warning; neither fails the index. Each `CollectionManifestProblem` says where
+and what is wrong: its `Message` is a `LocalizableText`, and `ToString()` is in
+English. See
 [Local collection manifests](../../docs/local-collection-manifest.md).
 
 ### S-128 catalogues
@@ -449,6 +451,11 @@ SoundCharts Library panel is built on it, and a headless host such as the
   reads it in English for logs and tools, whatever the host's language.
   `PseudoLanguage` is a made-up culture (`qps-ploc`) that shows which text isn't
   localizable or doesn't fit; it is made from the English text on lookup.
+- `LibraryTextFormat.PropertyLabel` and `PropertyValue` word an item's properties.
+  Values are saved in English, and the ones the Library words itself, such as a
+  signature's result, are translated when they're shown. When an indexer writes
+  a new property, add its name as `Library_Property_*`, and any words in its value
+  as `Library_PropertyValue_*`.
 - `KnownSourceText` gives the words of the built-in online catalogues (names,
   notes, regions, forecast models, parameters and datasets) in the UI culture.
   The list and everything saved from it are English, so text is looked up by its

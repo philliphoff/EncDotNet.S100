@@ -3010,8 +3010,7 @@ Portuguese (`pt-BR`) in the same way.
 
 Some text is in English in every language:
 
-- messages from the libraries, such as the summary after opening a dataset and
-  validation findings
+- the technical reason after an error, and a few other messages from the libraries
 - names and descriptions from the S-100 feature and portrayal catalogues, such
   as those of features, attributes and symbols
 - text with no translation yet
@@ -3040,6 +3039,9 @@ names and translated when they're shown, by `KnownSourceText` and
 The Validation tab's titles are translated the same way, by `RuleTitles`,
 and by `FindingMessages` the findings' messages and the warning about swapped
 latitude and longitude; rule ids aren't.
+A vessel alert's sentence is translated when it's shown, from
+`LocalizableSummary`. Fleet alerts compare the English `Summary` to tell a new
+danger from one the user dismissed, so never put translated text there.
 `DatasetEntry.DisplayName` identifies a dataset to the MCP tools and stays in
 English; views bind `ShownName`.
 

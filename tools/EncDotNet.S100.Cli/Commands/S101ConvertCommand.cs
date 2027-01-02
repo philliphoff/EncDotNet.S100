@@ -139,7 +139,7 @@ internal sealed class S101ConvertCommand : Command<S101ConvertCommandSettings>
         foreach (var message in report.Messages.Where(m => m.Severity >= S101UpdateSeverity.Warning))
         {
             var colour = message.Severity == S101UpdateSeverity.Error ? "red" : "yellow";
-            AnsiConsole.MarkupLine($"[{colour}]{Markup.Escape(message.Text)}[/]");
+            AnsiConsole.MarkupLine($"[{colour}]{Markup.Escape(message.Text.ToString())}[/]");
         }
     }
 
@@ -355,7 +355,7 @@ internal sealed class S101ConvertCommand : Command<S101ConvertCommandSettings>
                 {
                     ["severity"] = JsonNamingPolicy.CamelCase.ConvertName(m.Severity.ToString()),
                     ["update"] = m.UpdateNumber,
-                    ["text"] = m.Text,
+                    ["text"] = m.Text.ToString(),
                 })
                 .ToArray()),
         };

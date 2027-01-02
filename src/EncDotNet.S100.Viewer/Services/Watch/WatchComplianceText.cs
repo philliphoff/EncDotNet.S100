@@ -123,21 +123,29 @@ internal static class WatchComplianceText
                     Strings.Watch_Compliance_GroundingAheadLabel,
                     FormatEta(ttr));
             }
-            else if (!string.IsNullOrWhiteSpace(violation.Summary))
-            {
-                core = violation.Summary;
-            }
             else
             {
-                core = Strings.Watch_Compliance_GroundingAheadLabel;
+                core = Summary(violation) ?? Strings.Watch_Compliance_GroundingAheadLabel;
             }
 
             return VesselText.Join(core, CautionBasisLabel(violation.DepthBasis));
         }
 
-        return !string.IsNullOrWhiteSpace(violation.Summary)
-            ? violation.Summary
-            : Rule(violation.Rule);
+        return Summary(violation) ?? Rule(violation.Rule);
+    }
+
+    /// <summary>
+    /// What the vessel did, as a sentence: in the app's language when the
+    /// library has the words, otherwise as <see cref="ComplianceViolation.Summary"/> says it.
+    /// </summary>
+    /// <param name="violation">The violation.</param>
+    /// <returns>The sentence, or <see langword="null"/> when the violation has none.</returns>
+    public static string? Summary(ComplianceViolation violation)
+    {
+        ArgumentNullException.ThrowIfNull(violation);
+        if (violation.LocalizableSummary is { } summary)
+            return LocalizedText.Of(summary);
+        return string.IsNullOrWhiteSpace(violation.Summary) ? null : violation.Summary;
     }
 
     /// <summary>Short UKC readout such as "UKC 2.1 m" or "UKC -0.4 m".</summary>

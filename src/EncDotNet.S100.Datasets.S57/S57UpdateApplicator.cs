@@ -1,4 +1,5 @@
 using System.Globalization;
+using EncDotNet.S100.Core;
 using EncDotNet.S57;
 
 namespace EncDotNet.S100.Datasets.S57;
@@ -18,11 +19,11 @@ public enum S57UpdateSeverity
 
 /// <summary>A message produced while applying S-57 updates.</summary>
 /// <param name="Severity">How serious the message is.</param>
-/// <param name="Text">What happened, for the user.</param>
+/// <param name="Text">What happened, for the user. Only a warning or an error is translated.</param>
 /// <param name="UpdateNumber">The update the message is about, when there is one.</param>
 public readonly record struct S57UpdateMessage(
     S57UpdateSeverity Severity,
-    string Text,
+    LocalizableText Text,
     int? UpdateNumber = null);
 
 /// <summary>
@@ -203,21 +204,21 @@ public static class S57UpdateApplicator
             {
                 var name = update.DataSetIdentification?.DataSetName;
                 Stop(S57UpdateOutcome.Unnumbered, S57UpdateSeverity.Error,
-                    $"Stopped at '{name}': it has no edition or update number.", $"'{name}'");
+                    S57Text.Of("Update_Unnumbered", name ?? string.Empty), $"'{name}'");
                 continue;
             }
 
             if (number <= appliedThrough && forEdition == edition)
             {
                 Record(S57UpdateOutcome.AlreadyIncluded, S57UpdateSeverity.Info,
-                    $"Skipped update {number}: the cell already includes it.");
+                    LocalizableText.Literal($"Skipped update {number}: the cell already includes it."));
                 continue;
             }
 
             if (number != appliedThrough + 1)
             {
                 Stop(S57UpdateOutcome.Gap, S57UpdateSeverity.Warning,
-                    $"Stopped at update {number}: update {appliedThrough + 1} is missing. The updates before it were applied.");
+                    S57Text.Of("Update_Gap", number, appliedThrough + 1));
                 continue;
             }
 
@@ -226,23 +227,22 @@ public static class S57UpdateApplicator
                 cancelledBy = number;
                 appliedThrough = number;
                 Stop(S57UpdateOutcome.CancelsCell, S57UpdateSeverity.Warning,
-                    $"Update {number} cancels the cell. It's no longer for use in navigation.");
+                    // SoundCharts has its own text for this.
+                    LocalizableText.Literal($"Update {number} cancels the cell. It's no longer for use in navigation."));
                 continue;
             }
 
             if (forEdition != edition)
             {
                 Stop(S57UpdateOutcome.OtherEdition, S57UpdateSeverity.Error,
-                    forEdition < edition
-                        ? $"Refused update {number}: it's for edition {forEdition}, but the cell is edition {edition}. Updates for an older edition don't apply."
-                        : $"Refused update {number}: it's for edition {forEdition}, but the cell is edition {edition}. Load edition {forEdition} of the cell first.");
+                    S57Text.Of(forEdition < edition ? "Update_OlderEdition" : "Update_NewerEdition", number, forEdition, edition));
                 continue;
             }
 
             if (FirstOutOfSequenceRecord(current, update) is { } record)
             {
                 Stop(S57UpdateOutcome.RecordsOutOfSequence, S57UpdateSeverity.Error,
-                    $"Refused update {number}: it doesn't follow on from the updates applied ({record}). The updates before it were applied.");
+                    S57Text.Of("Update_RecordsOutOfSequence", number, record));
                 continue;
             }
 
@@ -250,21 +250,21 @@ public static class S57UpdateApplicator
             {
                 current = current.ApplyChanges(update);
                 appliedThrough = number;
-                Record(S57UpdateOutcome.Applied, S57UpdateSeverity.Info, $"Applied update {number}.");
+                Record(S57UpdateOutcome.Applied, S57UpdateSeverity.Info, LocalizableText.Literal($"Applied update {number}."));
             }
             catch (Exception ex)
             {
                 Stop(S57UpdateOutcome.Failed, S57UpdateSeverity.Error,
-                    $"Failed to apply update {number}: {ex.Message} The updates before it were applied.");
+                    S57Text.Of("Update_Failed", number, ex.Message));
             }
 
-            void Record(S57UpdateOutcome outcome, S57UpdateSeverity severity, string text)
+            void Record(S57UpdateOutcome outcome, S57UpdateSeverity severity, LocalizableText text)
             {
                 messages.Add(new S57UpdateMessage(severity, text, updateNumber));
-                results.Add(new S57UpdateResult(updateNumber, updateEdition, outcome, text));
+                results.Add(new S57UpdateResult(updateNumber, updateEdition, outcome, text.ToString()));
             }
 
-            void Stop(S57UpdateOutcome outcome, S57UpdateSeverity severity, string text, string? stopper = null)
+            void Stop(S57UpdateOutcome outcome, S57UpdateSeverity severity, LocalizableText text, string? stopper = null)
             {
                 Record(outcome, severity, text);
                 stoppedBy = stopper ?? $"update {updateNumber}";
@@ -289,7 +289,7 @@ public static class S57UpdateApplicator
     /// follow on from <paramref name="document"/>, or returns
     /// <see langword="null"/> when they all do.
     /// </summary>
-    private static string? FirstOutOfSequenceRecord(S57Document document, S57Document update)
+    private static LocalizableText? FirstOutOfSequenceRecord(S57Document document, S57Document update)
     {
         var versions = new Dictionary<(int Code, long Id), int>();
         foreach (var record in document.FeatureRecords)
@@ -305,10 +305,9 @@ public static class S57UpdateApplicator
             var exists = versions.TryGetValue(key, out var current);
             var problem = instruction switch
             {
-                S57UpdateInstruction.Insert when exists => $"it inserts record {key.Id}, which is already there",
-                S57UpdateInstruction.Delete or S57UpdateInstruction.Modify when !exists => $"it changes record {key.Id}, which isn't there",
-                S57UpdateInstruction.Delete or S57UpdateInstruction.Modify when version != current + 1 =>
-                    $"record {key.Id} is at version {current}, and the update makes it version {version}",
+                S57UpdateInstruction.Insert when exists => S57Text.Of("Update_RecordExists", key.Id),
+                S57UpdateInstruction.Delete or S57UpdateInstruction.Modify when !exists => S57Text.Of("Update_RecordMissing", key.Id),
+                S57UpdateInstruction.Delete or S57UpdateInstruction.Modify when version != current + 1 => S57Text.Of("Update_RecordVersion", key.Id, current, version),
                 _ => null,
             };
             if (problem is not null)

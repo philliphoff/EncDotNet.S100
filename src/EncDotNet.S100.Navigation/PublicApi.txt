@@ -755,6 +755,7 @@ namespace EncDotNet.S100.Navigation
         public string? FeatureId { get; init; }
         public string? FeatureType { get; init; }
         public required EncDotNet.S100.Navigation.LiveUkcFindingKind Kind { get; init; }
+        public EncDotNet.S100.Core.LocalizableText? LocalizableSummary { get; init; }
         public required EncDotNet.S100.DataModel.GeoPosition Position { get; init; }
         public EncDotNet.S100.Quantities.Length? Range { get; init; }
         public EncDotNet.S100.Quantities.Depth? RequiredUkc { get; init; }

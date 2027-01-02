@@ -606,6 +606,7 @@ internal sealed class WatchComplianceService : IWatchCompliance, IDisposable
                 DistanceAhead = finding.DistanceAlong ?? finding.Range,
                 DepthBasis = FormatDepthBasis(finding.Basis),
                 Summary = finding.Summary,
+                LocalizableSummary = finding.LocalizableSummary,
                 Location = location,
                 FleetIds = meta?.FleetIds ?? [],
             };
@@ -655,6 +656,7 @@ internal sealed class WatchComplianceService : IWatchCompliance, IDisposable
             DistanceAhead = violation.DistanceAhead,
             DepthBasis = violation.DepthBasis,
             Summary = violation.Summary,
+            LocalizableSummary = violation.LocalizableSummary,
             Location = violation.Location,
             FleetIds = violation.FleetIds,
         };

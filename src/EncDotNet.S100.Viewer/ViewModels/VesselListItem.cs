@@ -5,6 +5,7 @@ using EncDotNet.S100.Quantities;
 using EncDotNet.S100.Tracking;
 using EncDotNet.S100.Tracking.Fleet;
 using EncDotNet.S100.Viewer.Resources;
+using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 using EncDotNet.S100.Viewer.Services.Voyages;
 using EncDotNet.S100.Viewer.Services.Watch;
@@ -351,7 +352,7 @@ internal sealed class VesselListItem(string id) : ViewModelBase
         }
         else if (grounding is not null)
         {
-            tooltip = grounding.Summary;
+            tooltip = grounding.LocalizableSummary is { } summary ? LocalizedText.Of(summary) : grounding.Summary;
         }
         else
         {

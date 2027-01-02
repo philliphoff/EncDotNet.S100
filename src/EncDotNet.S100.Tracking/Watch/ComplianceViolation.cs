@@ -1,3 +1,4 @@
+using EncDotNet.S100.Core;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Quantities;
 
@@ -98,8 +99,11 @@ public sealed class ComplianceViolation
     /// <summary>Depth datum or water-level basis used for UKC/grounding evaluation (for example <c>"adjusted"</c>, <c>"charted_only"</c>, or <c>"datum_unverified"</c>), when applicable.</summary>
     public string? DepthBasis { get; init; }
 
-    /// <summary>Human-readable summary describing the violation.</summary>
+    /// <summary>Human-readable summary describing the violation, in English.</summary>
     public string? Summary { get; init; }
+
+    /// <summary><see cref="Summary"/> as a text a host can show in its user's language, when it has one.</summary>
+    public LocalizableText? LocalizableSummary { get; init; }
 
     /// <summary>Watch area and sector containing <see cref="Position"/> when a <see cref="WatchAreaSet"/> is configured, or <see langword="null"/>.</summary>
     public WatchLocation? Location { get; init; }

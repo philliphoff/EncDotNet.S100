@@ -1,3 +1,4 @@
+using EncDotNet.S100.Core;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Quantities;
 
@@ -54,6 +55,12 @@ public sealed record LiveUkcFinding
     /// <summary>Identifier of the dataset or chart cell that supplied the feature or depth, when known.</summary>
     public string? DatasetId { get; init; }
 
-    /// <summary>Concise, human-readable summary of the finding.</summary>
+    /// <summary>
+    /// Concise, human-readable summary of the finding, in English. Alert logic
+    /// compares it, so it's the same whatever language a host shows.
+    /// </summary>
     public required string Summary { get; init; }
+
+    /// <summary><see cref="Summary"/> as a text a host can show in its user's language, when it has one.</summary>
+    public LocalizableText? LocalizableSummary { get; init; }
 }
