@@ -401,7 +401,7 @@ It has three forms:
   you can also name it with `--exchange-set` or `--from`.
 
 The output format comes from the output file's extension: `.png`, `.jpg` or
-`.jpeg`, `.webp`, or `.json` for a [display list](#display-list-output). Any
+`.jpeg`, `.webp`, `.pdf`, or `.json` for a [display list](#display-list-output). Any
 other extension writes PNG, unless you set `--format`.
 
 ### Render options
@@ -418,10 +418,17 @@ other extension writes PNG, unless you set `--format`.
 | `--source-timeout <seconds>` | `30` | How long to wait for each `--source`'s first data. |
 | `-w`, `--width <pixels>` | `1024` | Image width. |
 | `-h`, `--height <pixels>` | `768` | Image height. |
-| `--format <format>` | from the extension, else `png` | `png`, `jpeg` (or `jpg`), `webp` or `json`. A `--format` that contradicts a recognised output extension is an error. `json` works in the single-dataset form only. |
+| `--format <format>` | from the extension, else `png` | `png`, `jpeg` (or `jpg`), `webp`, `pdf` or `json`. A `--format` that contradicts a recognised output extension is an error. `pdf` writes a single-page PDF (vector chart sheet with `--sheet`). `json` works in the single-dataset form only. |
 | `--quality <1-100>` | `90` | Encoder quality for `jpeg` and `webp`. Ignored for `png`. |
 | `--palette <palette>` | `day` | `day`, `dusk` or `night`. |
 | `--chart-theme <theme>` | `ecdis` | S-101 / S-57 portrayal theme: `ecdis` (default IHO S-101 / S-52) or `paper` (`paper-chart`, IHO S-4 / INT 1 paper-chart overlay). |
+| `--sheet` | off | Renders a traditional nautical paper-chart surround: graduated lat/lon neatline border with DMS labels, dual-ring magenta compass rose, linear scale bar (NM and m/km), and framed title/metadata block. Rejected with `--format json`. |
+| `--title <text>` | from dataset | Chart title printed in the `--sheet` title block. |
+| `--magnetic-variation <degrees>` | from dataset | Magnetic variation in degrees (east positive, west negative) for the `--sheet` compass rose. Defaults to the dataset's `MagneticVariation` feature when present. |
+| `--dpi <dpi>` | `150` | Target print resolution in DPI for `--sheet` natural scale calculation and PDF page sizing (1–2400). |
+| `--no-compass-rose` | off | Omits the compass rose from a `--sheet` render. |
+| `--no-scale-bar` | off | Omits the linear scale bar from a `--sheet` render. |
+| `--no-title-block` | off | Omits the title and metadata block from a `--sheet` render. |
 | `--national-language <code>` | the catalogue's, `eng` | ISO 639-2 language, such as `fra`, to prefer for chart text where the product's portrayal supports it (S-101, S-131). A bibliographic code such as `fre` is read as its terminology code. A feature with no name in that language shows its default name. |
 | `--symbol-scale <factor>` | `1.0` | Multiplies the size of point symbols, soundings included. Must be greater than 0. |
 | `--text-scale <factor>` | `1.0` | Multiplies the size of text labels. Must be greater than 0. |
@@ -462,6 +469,8 @@ s100 render --layer chart.000 -o buoys.png --bbox -70.9,42.2,-70.5,42.5 --source
 ```bash
 s100 render currents.h5 currents.png --time-step 6 --palette night
 s100 render enc.000 paper.png --chart-theme paper
+s100 render enc.000 sheet.png --chart-theme paper --sheet --width 1600 --height 1200
+s100 render enc.000 sheet.pdf --chart-theme paper --sheet --dpi 300 --title "Seattle Approaches" --magnetic-variation 15.2
 s100 render warnings.gml warnings.png --width 2048 --height 1536
 s100 render warnings.gml warnings.jpg --quality 85
 s100 render warnings.gml preview.webp
@@ -828,6 +837,13 @@ the old file is left as it was.
 | `--quality <1-100>` | `90` | Encoder quality for `jpeg` and `webp`. Ignored for `png`. |
 | `--palette <palette>` | `day` | `day`, `dusk` or `night`. |
 | `--chart-theme <theme>` | `ecdis` | S-101 / S-57 portrayal theme: `ecdis` (default IHO S-101 / S-52) or `paper` (`paper-chart`, IHO S-4 / INT 1 paper-chart overlay). |
+| `--sheet` | off | Renders a traditional nautical paper-chart surround: graduated lat/lon neatline border with DMS labels, dual-ring magenta compass rose, linear scale bar (NM and m/km), and framed title/metadata block. Rejected with `--format json`. |
+| `--title <text>` | from dataset | Chart title printed in the `--sheet` title block. |
+| `--magnetic-variation <degrees>` | from dataset | Magnetic variation in degrees (east positive, west negative) for the `--sheet` compass rose. Defaults to the dataset's `MagneticVariation` feature when present. |
+| `--dpi <dpi>` | `150` | Target print resolution in DPI for `--sheet` natural scale calculation and PDF page sizing (1–2400). |
+| `--no-compass-rose` | off | Omits the compass rose from a `--sheet` render. |
+| `--no-scale-bar` | off | Omits the linear scale bar from a `--sheet` render. |
+| `--no-title-block` | off | Omits the title and metadata block from a `--sheet` render. |
 | `--national-language <code>` | the catalogue's, `eng` | ISO 639-2 language, such as `fra`, to prefer for chart text where the product's portrayal supports it (S-101, S-131). A bibliographic code such as `fre` is read as its terminology code. A feature with no name in that language shows its default name. |
 | `--symbol-scale <factor>` | `1.0` | Multiplies the size of point symbols, soundings included. Must be greater than 0. |
 | `--text-scale <factor>` | `1.0` | Multiplies the size of text labels. Must be greater than 0. |

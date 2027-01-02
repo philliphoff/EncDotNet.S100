@@ -39,8 +39,9 @@ internal static class CliApp
             config.SetHelpProvider(helpProvider ?? new S100HelpProvider(config.Settings));
 
             config.AddCommand<RenderCommand>("render")
-                .WithDescription("Render one S-100 dataset — or composite several (with --layer, or an entire exchange set) — to an image (PNG, JPEG, or WebP).")
+                .WithDescription("Render one S-100 dataset — or composite several (with --layer, or an entire exchange set) — to an image (PNG, JPEG, WebP) or PDF, optionally framed as a nautical paper-chart sheet (--sheet).")
                 .WithExample("render", "dataset.h5", "out.png")
+                .WithExample("render", "enc.000", "sheet.pdf", "--chart-theme", "paper", "--sheet", "--dpi", "300")
                 .WithExample("render", "warnings.gml", "out.png", "--width", "2048", "--height", "1536")
                 .WithExample("render", "currents.h5", "out.png", "--time-step", "2", "--palette", "night")
                 .WithExample("render", "--layer", "enc.000", "--layer", "bathy.h5", "--layer", "warnings.gml", "chart.png")

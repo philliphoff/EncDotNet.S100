@@ -9,6 +9,7 @@ using EncDotNet.S100.ExchangeSets.Protection;
 using EncDotNet.S100.Hdf5;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Pipelines.Vector;
+using EncDotNet.S100.Renderers.Skia.ChartSheet;
 using EncDotNet.S100.Rendering.Engine;
 using SkiaSharp;
 using Spectre.Console;
@@ -110,7 +111,7 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
         public double? Scale { get; init; }
 
         [CommandOption("--format")]
-        [Description("Output format: png, jpeg (jpg), webp, or json. json emits the S-100 Part 9 display list (single-dataset form only) instead of an image. Default: inferred from the output file extension, falling back to png.")]
+        [Description("Output format: png, jpeg (jpg), webp, pdf, or json. pdf writes a single-page PDF (vector with --sheet). json emits the S-100 Part 9 display list (single-dataset form only) instead of an image. Default: inferred from the output file extension, falling back to png.")]
         public string? Format { get; init; }
 
         [CommandOption("--quality")]
@@ -201,6 +202,39 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
         [CommandOption("--display-mode <MODE>")]
         [Description("Select the S-411 sea-ice portrayal display mode (S-411 only): ice-concentration (default), ice-sod (stage of development) or ice-navigational (PROVISIONAL preview derived from total concentration — NOT a POLARIS/RIO navigational-risk computation). A single dataset carries the full WMO egg code, so the same data can be shown in any mode. Supplying this option for any other product specification is a validation error.")]
         public string? DisplayMode { get; init; }
+
+        [CommandOption("--sheet")]
+        [Description("Render a traditional nautical paper-chart surround: graduated lat/lon neatline border, compass rose, scale bar, and title block.")]
+        [DefaultValue(false)]
+        public bool Sheet { get; init; }
+
+        [CommandOption("--title <TEXT>")]
+        [Description("Chart title printed in the --sheet title block. Defaults to the dataset title or filename.")]
+        public string? Title { get; init; }
+
+        [CommandOption("--magnetic-variation <DEGREES>")]
+        [Description("Magnetic variation in degrees (east positive, west negative) for the --sheet compass rose. Defaults to the dataset's MagneticVariation feature when present.")]
+        public double? MagneticVariation { get; init; }
+
+        [CommandOption("--dpi <DPI>")]
+        [Description("Target print resolution in dots per inch for --sheet scale calculation and PDF page sizing (default 150).")]
+        [DefaultValue(150f)]
+        public float Dpi { get; init; } = 150f;
+
+        [CommandOption("--no-compass-rose")]
+        [Description("Omit the compass rose from a --sheet render.")]
+        [DefaultValue(false)]
+        public bool NoCompassRose { get; init; }
+
+        [CommandOption("--no-scale-bar")]
+        [Description("Omit the linear scale bar from a --sheet render.")]
+        [DefaultValue(false)]
+        public bool NoScaleBar { get; init; }
+
+        [CommandOption("--no-title-block")]
+        [Description("Omit the title and metadata block from a --sheet render.")]
+        [DefaultValue(false)]
+        public bool NoTitleBlock { get; init; }
 
         /// <summary>Whether this invocation composites explicit <c>--layer</c> datasets.</summary>
         public bool IsComposite => Layers.Length > 0;
@@ -304,6 +338,12 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
                 return ValidationResult.Error(
                     $"Invalid --display-mode value '{DisplayMode}'. Use ice-concentration, ice-sod or ice-navigational.");
 
+            if (!float.IsFinite(Dpi) || Dpi <= 0f || Dpi > 2400f)
+                return ValidationResult.Error("--dpi must be a positive number (up to 2400).");
+
+            if (MagneticVariation is { } magVar && (!double.IsFinite(magVar) || magVar < -180.0 || magVar > 180.0))
+                return ValidationResult.Error("--magnetic-variation must be between -180 and 180 degrees.");
+
             if (IsComposite && IsExplicitExchangeSet)
                 return ValidationResult.Error(
                     "--layer and --exchange-set/--from cannot be combined. Use one or the other.");
@@ -406,6 +446,10 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
             if (outputKind == RenderOutputKind.DisplayList && (IsComposite || IsExchangeSetComposite))
                 return ValidationResult.Error(
                     "Display-list (json) output is currently supported only for the single-dataset form.");
+
+            if (Sheet && outputKind == RenderOutputKind.DisplayList)
+                return ValidationResult.Error(
+                    "--sheet cannot be combined with --format json (a display list is not an image or PDF).");
 
             var viewportResult = ValidateViewport(outputKind);
             if (!viewportResult.Successful)
@@ -522,27 +566,12 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
                 return 2;
             }
 
-            Viewport? viewport = ResolveViewport(settings);
-
-            var renderContext = RenderContextBuilder.Build(
-                processor, palette, settings.SymbolScale, settings.TextScale, settings.TimeStep, hidden,
-                ResolveBasemap(settings), displayModeId, viewport,
-                nationalLanguage: ResolveNationalLanguage(settings.NationalLanguage));
-            if (settings.ShowLayer is { } shown)
-            {
-                renderContext = renderContext with
-                {
-                    EcdisDisplay = (renderContext.EcdisDisplay ?? new EcdisDisplaySettings()) with
-                    {
-                        LayerVisibility = ParseLayerKeys(shown).ToDictionary(key => key, _ => true, StringComparer.Ordinal),
-                    },
-                };
-            }
-
             TryResolveOutput(settings.Format, outputPath, out var outputKind, out var imageFormat, out _);
 
             if (outputKind == RenderOutputKind.DisplayList)
             {
+                Viewport? jsonViewport = ResolveViewport(settings);
+                var jsonContext = BuildSingleRenderContext(processor, settings, palette, hidden, displayModeId, jsonViewport);
                 if (processor is not IVectorPortrayalSource vectorSource)
                 {
                     AnsiConsole.MarkupLineInterpolated(
@@ -550,7 +579,7 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
                     return 3;
                 }
 
-                var portrayal = vectorSource.BuildVectorPortrayalAsync(renderContext)
+                var portrayal = vectorSource.BuildVectorPortrayalAsync(jsonContext)
                     .GetAwaiter().GetResult();
                 var json = DisplayListJsonWriter.Serialize(
                     portrayal, Path.GetFileName(datasetPath), settings.Palette.Trim().ToLowerInvariant(), hidden);
@@ -562,12 +591,57 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
                 return 0;
             }
 
+            if (settings.Sheet)
+            {
+                if (processor is not (IVectorPortrayalSource or ICoveragePortrayalSource))
+                {
+                    AnsiConsole.MarkupLineInterpolated(
+                        $"[red]Headless sheet rendering is not supported for {spec}.[/]");
+                    return 3;
+                }
+
+                var sheetOptions = ChartSheetMetadataExtractor.Build(
+                    [processor],
+                    datasetPath,
+                    spec,
+                    palette,
+                    settings.Title,
+                    settings.MagneticVariation,
+                    settings.Dpi,
+                    !settings.NoCompassRose,
+                    !settings.NoScaleBar,
+                    !settings.NoTitleBlock);
+
+                var innerRect = ChartSheetLayout.ComputeInnerMapRect(settings.Width, settings.Height, sheetOptions);
+                Viewport? innerViewport = ResolveViewport(settings, innerRect.Width, innerRect.Height);
+                var sheetContext = BuildSingleRenderContext(processor, settings, palette, hidden, displayModeId, innerViewport);
+
+                RenderSheetFromRequests(
+                    [new ChartPortrayalRequest(processor, sheetContext)],
+                    settings,
+                    sheetOptions,
+                    innerRect,
+                    innerViewport,
+                    background ?? DefaultSheetBackground(palette),
+                    outputPath,
+                    outputKind,
+                    imageFormat);
+
+                string formatDesc = outputKind == RenderOutputKind.Pdf ? "PDF" : imageFormat.ToString();
+                AnsiConsole.MarkupLineInterpolated(
+                    $"[green]Wrote[/] {outputPath} ([grey]{spec}, sheet, {formatDesc}, {settings.Width}x{settings.Height}[/])");
+                return 0;
+            }
+
             if (processor is not IHeadlessImageRenderer headless)
             {
                 AnsiConsole.MarkupLineInterpolated(
                     $"[red]Headless image rendering is not supported for {spec}.[/]");
                 return 3;
             }
+
+            Viewport? viewport = ResolveViewport(settings);
+            var renderContext = BuildSingleRenderContext(processor, settings, palette, hidden, displayModeId, viewport);
 
             using var bitmap = RenderSingleImage(
                 processor,
@@ -577,6 +651,14 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
                 renderContext,
                 viewport,
                 background);
+
+            if (outputKind == RenderOutputKind.Pdf)
+            {
+                WriteStandalonePdf(bitmap, outputPath, settings.Dpi, Path.GetFileNameWithoutExtension(datasetPath));
+                AnsiConsole.MarkupLineInterpolated(
+                    $"[green]Wrote[/] {outputPath} ([grey]{spec}, PDF, {bitmap.Width}x{bitmap.Height}[/])");
+                return 0;
+            }
 
             WriteImage(bitmap, outputPath, imageFormat, settings.Quality);
 
@@ -636,9 +718,16 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
     {
         var outputPath = settings.ResolveOutputPath()!;
 
-        var resolved = new List<(Func<S100Dataset> Open, string Spec)>(settings.Layers.Length);
+        var resolved = new List<CompositeLayerSource>(settings.Layers.Length);
         foreach (var layerPath in settings.Layers)
-            resolved.Add((() => S100Dataset.Open(layerPath), DatasetPipelineFactory.DetectProductSpec(layerPath) ?? "unknown"));
+        {
+            var spec = DatasetPipelineFactory.DetectProductSpec(layerPath) ?? "unknown";
+            var capturedPath = layerPath;
+            resolved.Add(new CompositeLayerSource(
+                () => S100Dataset.Open(capturedPath),
+                factory => factory.CreateProcessor(capturedPath),
+                spec));
+        }
 
         return RenderComposite(resolved, settings, outputPath, "composite");
     }
@@ -670,8 +759,10 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
             }
 
             var resolved = resolution.Layers
-                .Select(l => ((Func<S100Dataset>)(() =>
-                    S100Dataset.OpenAsync(l.File.Source, l.File.RelativePath).GetAwaiter().GetResult()), l.Spec))
+                .Select(l => new CompositeLayerSource(
+                    () => S100Dataset.OpenAsync(l.File.Source, l.File.RelativePath).GetAwaiter().GetResult(),
+                    factory => factory.CreateProcessor(l.File.Source, l.File.RelativePath),
+                    l.Spec))
                 .ToList();
 
             return RenderComposite(resolved, settings, outputPath, "exchange-set composite");
@@ -682,6 +773,11 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
         }
     }
 
+    private sealed record CompositeLayerSource(
+        Func<S100Dataset> OpenDataset,
+        Func<DatasetPipelineFactory, IDatasetProcessor> CreateProcessor,
+        string Spec);
+
     /// <summary>
     /// Opens each resolved dataset as a composite layer and renders them through
     /// the renderer-neutral S-98 interoperability engine, writing the encoded
@@ -689,7 +785,7 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
     /// exchange-set forms.
     /// </summary>
     private static int RenderComposite(
-        IReadOnlyList<(Func<S100Dataset> Open, string Spec)> resolved,
+        IReadOnlyList<CompositeLayerSource> resolved,
         Settings settings,
         string outputPath,
         string label)
@@ -697,14 +793,126 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
         var datasets = new List<S100Dataset>(resolved.Count);
         try
         {
+            TryParsePalette(settings.Palette, out var palette);
+            TryResolveOutput(settings.Format, outputPath, out var outputKind, out var format, out _);
+
+            if (settings.Sheet)
+            {
+                var (factory, catalogueManager) = ProcessorFactoryBuilder.Build(
+                    LuaEngineOption.Resolve(settings.LuaEngine),
+                    CatalogueVersionOption.Resolve(settings.CatalogueVersion),
+                    ChartThemeOption.Resolve(settings.ChartTheme));
+                var createdProcessors = new List<IDatasetProcessor>(resolved.Count);
+                var sheetSpecNames = new List<string>(resolved.Count);
+                try
+                {
+                    foreach (var entry in resolved)
+                    {
+                        try
+                        {
+                            createdProcessors.Add(entry.CreateProcessor(factory));
+                            sheetSpecNames.Add(entry.Spec);
+                        }
+                        catch (DatasetDecryptionException ex)
+                        {
+                            CliLog.Warn(LogCategories.Datasets, SkippedDataset.Protected(ex.DatasetPath, ex.DatasetPath, ex.Message).Warning);
+                        }
+                    }
+
+                    if (createdProcessors.Count == 0)
+                    {
+                        AnsiConsole.MarkupLine("[red]None of the datasets could be opened.[/]");
+                        return 2;
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(settings.DisplayMode) &&
+                        !sheetSpecNames.Any(s => s.Equals("S-411", StringComparison.OrdinalIgnoreCase)))
+                    {
+                        AnsiConsole.MarkupLine(
+                            "[red]--display-mode is only supported for S-411 sea-ice datasets; none of the composited layers is S-411.[/]");
+                        return 2;
+                    }
+                    TryParseDisplayMode(settings.DisplayMode, out var sheetDisplayModeId);
+
+                    var sheetOptions = ChartSheetMetadataExtractor.Build(
+                        createdProcessors,
+                        primaryPath: null,
+                        specSummary: string.Join(", ", sheetSpecNames),
+                        palette: palette,
+                        titleOverride: settings.Title,
+                        magneticVariationOverride: settings.MagneticVariation,
+                        dpi: settings.Dpi,
+                        showCompassRose: !settings.NoCompassRose,
+                        showScaleBar: !settings.NoScaleBar,
+                        showTitleBlock: !settings.NoTitleBlock);
+
+                    var innerRect = ChartSheetLayout.ComputeInnerMapRect(settings.Width, settings.Height, sheetOptions);
+                    Viewport? innerViewport = ResolveViewport(settings, innerRect.Width, innerRect.Height);
+
+                    using var sheetSources = StartSources(settings, innerViewport, out var sheetSourceError);
+                    if (sheetSourceError is not null)
+                    {
+                        AnsiConsole.MarkupLineInterpolated($"[red]{sheetSourceError}[/]");
+                        return 2;
+                    }
+                    var sheetOverlays = sheetSources?.Processors ?? [];
+                    foreach (var overlay in sheetOverlays)
+                        sheetSpecNames.Add(overlay.Spec.Name);
+
+                    var allProcessors = new List<IDatasetProcessor>(createdProcessors.Count + sheetOverlays.Count);
+                    allProcessors.AddRange(createdProcessors);
+                    allProcessors.AddRange(sheetOverlays);
+
+                    var hidden = ResolveHiddenCategories(settings);
+                    var requests = new List<ChartPortrayalRequest>(allProcessors.Count);
+                    foreach (var processor in allProcessors)
+                    {
+                        var ctx = RenderContextBuilder.Build(
+                            processor,
+                            palette,
+                            settings.SymbolScale,
+                            settings.TextScale,
+                            settings.TimeStep,
+                            hidden,
+                            ResolveBasemap(settings),
+                            sheetDisplayModeId,
+                            innerViewport,
+                            nationalLanguage: ResolveNationalLanguage(settings.NationalLanguage));
+                        requests.Add(new ChartPortrayalRequest(processor, ctx));
+                    }
+
+                    RenderSheetFromRequests(
+                        requests,
+                        settings,
+                        sheetOptions,
+                        innerRect,
+                        innerViewport,
+                        ResolveBackground(settings) ?? DefaultSheetBackground(palette),
+                        outputPath,
+                        outputKind,
+                        format);
+
+                    string sheetFormatDesc = outputKind == RenderOutputKind.Pdf ? "PDF" : format.ToString();
+                    AnsiConsole.MarkupLineInterpolated(
+                        $"[green]Wrote[/] {outputPath} ([grey]{label} of {allProcessors.Count} layer(s): {string.Join(", ", sheetSpecNames)}; sheet, {sheetFormatDesc}, {settings.Width}x{settings.Height}[/])");
+                    return 0;
+                }
+                finally
+                {
+                    foreach (var processor in createdProcessors)
+                        (processor as IDisposable)?.Dispose();
+                    catalogueManager.Dispose();
+                }
+            }
+
             var specNames = new List<string>(resolved.Count);
             var layers = new List<S100Layer>(resolved.Count);
-            foreach (var (open, spec) in resolved)
+            foreach (var entry in resolved)
             {
                 S100Dataset dataset;
                 try
                 {
-                    dataset = open();
+                    dataset = entry.OpenDataset();
                 }
                 catch (DatasetDecryptionException ex)
                 {
@@ -715,7 +923,7 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
 
                 datasets.Add(dataset);
                 layers.Add(new S100Layer { Dataset = dataset });
-                specNames.Add(spec);
+                specNames.Add(entry.Spec);
             }
 
             if (datasets.Count == 0)
@@ -723,8 +931,6 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
                 AnsiConsole.MarkupLine("[red]None of the datasets could be opened.[/]");
                 return 2;
             }
-
-            TryParsePalette(settings.Palette, out var palette);
 
             if (!string.IsNullOrWhiteSpace(settings.DisplayMode) &&
                 !specNames.Any(s => s.Equals("S-411", StringComparison.OrdinalIgnoreCase)))
@@ -770,9 +976,17 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
                 LuaEngineOption.Resolve(settings.LuaEngine), CatalogueVersionOption.Resolve(settings.CatalogueVersion));
             byte[] png = renderer.RenderAsync(layers, overlays, options).GetAwaiter().GetResult();
 
-            TryResolveFormat(settings.Format, outputPath, out var format, out _);
             using var bitmap = SKBitmap.Decode(png)
                 ?? throw new NotSupportedException("The composite renderer produced an image that could not be decoded.");
+
+            if (outputKind == RenderOutputKind.Pdf)
+            {
+                WriteStandalonePdf(bitmap, outputPath, settings.Dpi, label);
+                AnsiConsole.MarkupLineInterpolated(
+                    $"[green]Wrote[/] {outputPath} ([grey]{label} of {layers.Count + overlays.Count} layer(s): {string.Join(", ", specNames)}; PDF, {bitmap.Width}x{bitmap.Height}[/])");
+                return 0;
+            }
+
             WriteImage(bitmap, outputPath, format, settings.Quality);
 
             AnsiConsole.MarkupLineInterpolated(
@@ -833,23 +1047,137 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
     private static BasemapKind ResolveBasemap(Settings settings)
         => TryParseBasemap(settings.Basemap, out var basemap) ? basemap : BasemapKind.None;
 
-    private static Viewport? ResolveViewport(Settings settings)
+    private static Viewport? ResolveViewport(Settings settings) =>
+        ResolveViewport(settings, settings.Width, settings.Height);
+
+    private static Viewport? ResolveViewport(Settings settings, int width, int height)
     {
         if (!string.IsNullOrWhiteSpace(settings.BoundingBox)
             && CompositeViewportBuilder.TryParseDoubles(settings.BoundingBox, 4, out var bb))
         {
             return CompositeViewportBuilder.FromBoundingBox(
-                bb[0], bb[1], bb[2], bb[3], settings.Width, settings.Height);
+                bb[0], bb[1], bb[2], bb[3], width, height);
         }
 
         if (!string.IsNullOrWhiteSpace(settings.Center) && settings.Scale is { } scale
             && CompositeViewportBuilder.TryParseDoubles(settings.Center, 2, out var c))
         {
             return CompositeViewportBuilder.FromCenterScale(
-                c[0], c[1], scale, settings.Width, settings.Height);
+                c[0], c[1], scale, width, height);
         }
 
         return null;
+    }
+
+    private static RenderContext BuildSingleRenderContext(
+        IDatasetProcessor processor,
+        Settings settings,
+        PaletteType palette,
+        DrawingInstructionCategory hidden,
+        string? displayModeId,
+        Viewport? viewport)
+    {
+        var renderContext = RenderContextBuilder.Build(
+            processor, palette, settings.SymbolScale, settings.TextScale, settings.TimeStep, hidden,
+            ResolveBasemap(settings), displayModeId, viewport,
+            nationalLanguage: ResolveNationalLanguage(settings.NationalLanguage));
+        if (settings.ShowLayer is { } shown)
+        {
+            renderContext = renderContext with
+            {
+                EcdisDisplay = (renderContext.EcdisDisplay ?? new EcdisDisplaySettings()) with
+                {
+                    LayerVisibility = ParseLayerKeys(shown).ToDictionary(key => key, _ => true, StringComparer.Ordinal),
+                },
+            };
+        }
+
+        return renderContext;
+    }
+
+    private static RgbaColor DefaultSheetBackground(PaletteType palette) => palette switch
+    {
+        PaletteType.Dusk => new RgbaColor(0x1E, 0x24, 0x2C, 255),
+        PaletteType.Night => new RgbaColor(0x0C, 0x0F, 0x14, 255),
+        _ => new RgbaColor(0xFA, 0xF8, 0xF2, 255),
+    };
+
+    private static void RenderSheetFromRequests(
+        IReadOnlyList<ChartPortrayalRequest> requests,
+        Settings settings,
+        ChartSheetOptions sheetOptions,
+        SKRectI innerRect,
+        Viewport? explicitInnerViewport,
+        RgbaColor background,
+        string outputPath,
+        RenderOutputKind outputKind,
+        SKEncodedImageFormat imageFormat)
+    {
+        var compositor = ChartCompositorFactory.Create();
+        var compositeOptions = new ChartCompositeOptions
+        {
+            Width = innerRect.Width,
+            Height = innerRect.Height,
+            Background = background,
+            Viewport = explicitInnerViewport,
+            Mariner = requests[0].Context.Mariner,
+            HiddenCategories = ResolveHiddenCategories(settings),
+            Basemap = ResolveBasemap(settings),
+            HonorScaleVisibility = explicitInnerViewport is not null,
+        };
+
+        var inputs = ChartRenderer.PortrayAsync(requests).GetAwaiter().GetResult();
+        var composition = compositor.PrepareAsync(inputs, compositeOptions).GetAwaiter().GetResult();
+        var innerViewport = explicitInnerViewport ?? composition.FitViewport(innerRect.Width, innerRect.Height);
+        var layout = ChartSheetLayout.Compute(settings.Width, settings.Height, innerViewport, sheetOptions);
+
+        void DrawMap(SKCanvas canvas, SKRectI rect)
+        {
+            var bgColor = new SKColor(background.R, background.G, background.B, background.A);
+            using (var bg = new SKPaint { Color = bgColor, Style = SKPaintStyle.Fill })
+            {
+                canvas.DrawRect(new SKRect(rect.Left, rect.Top, rect.Right, rect.Bottom), bg);
+            }
+
+            canvas.Save();
+            canvas.Translate(rect.Left, rect.Top);
+            composition.Draw(canvas, innerViewport, []);
+            canvas.Restore();
+        }
+
+        if (outputKind == RenderOutputKind.Pdf)
+        {
+            using var stream = File.Create(outputPath);
+            ChartSheetRenderer.RenderToPdf(stream, layout, sheetOptions, DrawMap);
+            return;
+        }
+
+        using var sheetBitmap = ChartSheetRenderer.RenderToBitmap(layout, sheetOptions, DrawMap);
+        WriteImage(sheetBitmap, outputPath, imageFormat, settings.Quality);
+    }
+
+    private static void WriteStandalonePdf(SKBitmap bitmap, string outputPath, float dpi, string title)
+    {
+        float scale = 72f / dpi;
+        float pageWidthPt = bitmap.Width * scale;
+        float pageHeightPt = bitmap.Height * scale;
+
+        var metadata = new SKDocumentPdfMetadata
+        {
+            Title = title,
+            Creator = "EncDotNet.S100",
+            RasterDpi = dpi,
+        };
+
+        using var stream = File.Create(outputPath);
+        using var document = SKDocument.CreatePdf(stream, metadata)
+            ?? throw new NotSupportedException("SkiaSharp could not create a PDF document on this platform.");
+        using var canvas = document.BeginPage(pageWidthPt, pageHeightPt);
+        canvas.Scale(scale, scale);
+        using var image = SKImage.FromBitmap(bitmap);
+        canvas.DrawImage(image, 0, 0);
+        document.EndPage();
+        document.Close();
     }
 
     internal static int HandleException(Exception ex, bool debug)
@@ -893,13 +1221,16 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
     }
 
     /// <summary>
-    /// The kind of artifact <c>render</c> produces: a rasterised image, or the
-    /// S-100 Part 9 display list as JSON.
+    /// The kind of artifact <c>render</c> produces: a rasterised image, a
+    /// single-page PDF document, or the S-100 Part 9 display list as JSON.
     /// </summary>
     internal enum RenderOutputKind
     {
         /// <summary>A rasterised image (png / jpeg / webp).</summary>
         Image,
+
+        /// <summary>A single-page PDF document (<c>--format pdf</c> or <c>.pdf</c>).</summary>
+        Pdf,
 
         /// <summary>The Part 9 display list serialized as JSON (<c>--format json</c>).</summary>
         DisplayList,
@@ -909,12 +1240,12 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
     /// Resolves both the output <see cref="RenderOutputKind"/> and, for the image
     /// kind, the concrete <see cref="SKEncodedImageFormat"/> from an explicit
     /// <paramref name="format"/> option (when supplied) or the extension of
-    /// <paramref name="outputPath"/>. The <c>json</c> token (explicit or via a
-    /// <c>.json</c> extension) selects <see cref="RenderOutputKind.DisplayList"/>;
-    /// everything else resolves through <see cref="TryResolveFormat"/> to an image
-    /// format. Returns <see langword="false"/> with a populated
-    /// <paramref name="error"/> when <c>--format json</c> conflicts with a
-    /// recognised image extension, or when the image resolution fails.
+    /// <paramref name="outputPath"/>. The <c>json</c> token selects
+    /// <see cref="RenderOutputKind.DisplayList"/>, <c>pdf</c> selects
+    /// <see cref="RenderOutputKind.Pdf"/>, and image formats resolve through
+    /// <see cref="TryResolveFormat"/>. Returns <see langword="false"/> with a
+    /// populated <paramref name="error"/> when an explicit format conflicts with
+    /// a recognised output extension or is unrecognised.
     /// </summary>
     internal static bool TryResolveOutput(
         string? format, string outputPath,
@@ -926,18 +1257,20 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
 
         var ext = Path.GetExtension(outputPath).TrimStart('.');
         bool extIsImage = TryParseFormatToken(ext, out _);
+        bool extIsPdf = IsPdfToken(ext);
+        bool extIsJson = IsDisplayListToken(ext);
 
         if (!string.IsNullOrWhiteSpace(format))
         {
             if (IsDisplayListToken(format))
             {
-                if (extIsImage)
+                if (extIsImage || extIsPdf)
                 {
                     error =
                         $"--format json conflicts with the output extension " +
                         $"'{Path.GetExtension(outputPath)}'. Use a non-image output " +
                         "extension (e.g. .json) to write a display list, or drop " +
-                        "--format to render an image to the current extension.";
+                        "--format to render to the current extension.";
                     return false;
                 }
 
@@ -945,12 +1278,41 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
                 return true;
             }
 
+            if (IsPdfToken(format))
+            {
+                if (extIsImage || extIsJson)
+                {
+                    error =
+                        $"--format pdf conflicts with the output extension " +
+                        $"'{Path.GetExtension(outputPath)}'. Use a .pdf extension " +
+                        "or omit --format.";
+                    return false;
+                }
+
+                kind = RenderOutputKind.Pdf;
+                return true;
+            }
+
+            if (extIsPdf || extIsJson)
+            {
+                error =
+                    $"--format {format} conflicts with the output extension " +
+                    $"'{Path.GetExtension(outputPath)}'. Use a matching extension or omit --format.";
+                return false;
+            }
+
             return TryResolveFormat(format, outputPath, out imageFormat, out error);
         }
 
-        if (IsDisplayListToken(ext))
+        if (extIsJson)
         {
             kind = RenderOutputKind.DisplayList;
+            return true;
+        }
+
+        if (extIsPdf)
+        {
+            kind = RenderOutputKind.Pdf;
             return true;
         }
 
@@ -959,6 +1321,9 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
 
     private static bool IsDisplayListToken(string value) =>
         value.Trim().ToLowerInvariant() is "json";
+
+    private static bool IsPdfToken(string value) =>
+        value.Trim().ToLowerInvariant() is "pdf";
 
     /// <summary>
     /// Resolves the desired <see cref="SKEncodedImageFormat"/> from an explicit
@@ -982,7 +1347,7 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
         {
             if (!TryParseFormatToken(format, out resolved))
             {
-                error = $"Unknown --format '{format}'. Use png, jpeg, webp, or json.";
+                error = $"Unknown --format '{format}'. Use png, jpeg, webp, pdf, or json.";
                 return false;
             }
 
