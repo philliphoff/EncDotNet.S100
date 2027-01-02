@@ -65,8 +65,9 @@ public static partial class S101DatasetRules
             {
                 if (owner.Type is not { } type || !S158Part101LinkedTables.MandatoryAttributesByTypeCode.TryGetValue(type, out var row)) continue;
                 if (row.Alternatives.Any(a => a.All(path => HasValue(owner.Rows, 0, path.Split('.'))))) continue;
-                findings.Add(owner.Finding(
-                    $"{owner.Name} has no value for {string.Join(" or ", row.Alternatives.Select(a => string.Join(" and ", a)))}.") with
+                findings.Add(owner.Finding(row.Alternatives is [[var one]]
+                    ? (ValidationMessage)$"{owner.Name} has no value for {one}."
+                    : $"{owner.Name} needs a value for one of these: {string.Join("; ", row.Alternatives.Select(a => string.Join(" + ", a)))}.") with
                 {
                     FeatureType = type,
                     Attribute = row.Alternatives is [[var only]] ? only : null,
@@ -145,7 +146,7 @@ public static partial class S101DatasetRules
             var shift = BoundaryShiftMetres(before, after, structure.CoordinateMultiplicationFactorX, structure.CoordinateMultiplicationFactorY);
             return shift <= allowed
                 ? []
-                : [rule.DatasetFinding(view, $"The updates move the DataCoverage boundary by up to {Number(shift)} m, more than 0.25 mm at 1:{Number(scale)} ({Number(allowed)} m).")];
+                : [rule.DatasetFinding(view, $"The updates move the DataCoverage boundary by up to {shift:0.###} m, more than 0.25 mm at 1:{scale:0.###} ({allowed:0.###} m).")];
         });
 
     /// <summary>
@@ -161,7 +162,7 @@ public static partial class S101DatasetRules
                 && S101ValidationIndex.Number(f, "verticalLength") is { } length
                 && Math.Abs(height - (elevation + length)) > 1e-6)
             .Select(f => rule.Finding(view, f,
-                $"{Describe(f)} has height {Metres(S101ValidationIndex.Number(f, "height") ?? 0)}, not elevation {Metres(S101ValidationIndex.Number(f, "elevation") ?? 0)} plus verticalLength {Metres(S101ValidationIndex.Number(f, "verticalLength") ?? 0)}.")));
+                $"{Describe(f)} has height {(S101ValidationIndex.Number(f, "height") ?? 0):0.###} m, not elevation {(S101ValidationIndex.Number(f, "elevation") ?? 0):0.###} m plus verticalLength {(S101ValidationIndex.Number(f, "verticalLength") ?? 0):0.###} m.")));
 
     /// <summary>
     /// <c>S158-101-101_1028</c> (Error; S-101 DCEG §2.5.8): no two
@@ -268,7 +269,7 @@ public static partial class S101DatasetRules
                 var coverage = coverages.FirstOrDefault(c => c.Area.Covers(g));
                 if (coverage.Scale is not { } optimum || minimum > optimum) continue;
                 findings.Add(rule.Finding(view, f,
-                    $"{Describe(f)} has scaleMinimum {Number(minimum)}, not a smaller scale than the optimumDisplayScale {Number(optimum)} of its DataCoverage."));
+                    $"{Describe(f)} has scaleMinimum {minimum:0.###}, not a smaller scale than the optimumDisplayScale {optimum:0.###} of its DataCoverage."));
             }
             return findings;
         });
@@ -282,7 +283,7 @@ public static partial class S101DatasetRules
     public static IValidationRule<S101DatasetView> ServiceIntervalNotEmpty { get; } = Check(
         "101_1368", "A service hours interval doesn't start when it ends",
         (view, rule) => IntervalFindings(view, rule, (start, end) => start is { } s && end is { } e && s == e,
-            "has a time interval that starts and ends at the same time"));
+            record => $"{record} has a time interval that starts and ends at the same time."));
 
     /// <summary>
     /// <c>S158-101-101_1369</c> (Error; S-101 DCEG §2.4.9, §24.2): a time
@@ -291,7 +292,7 @@ public static partial class S101DatasetRules
     public static IValidationRule<S101DatasetView> ServiceIntervalHasStart { get; } = Check(
         "101_1369", "A service hours interval with an end has a start",
         (view, rule) => IntervalFindings(view, rule, (start, end) => end is not null && start is null,
-            "has a time interval with a known timeOfDayEnd but no known timeOfDayStart"));
+            record => $"{record} has a time interval with a known timeOfDayEnd but no known timeOfDayStart."));
 
     /// <summary>
     /// <c>S158-101-101_1370</c> (Error; S-101 DCEG §2.4.9, §24.2): a time
@@ -300,7 +301,7 @@ public static partial class S101DatasetRules
     public static IValidationRule<S101DatasetView> ServiceIntervalHasEnd { get; } = Check(
         "101_1370", "A service hours interval with a start has an end",
         (view, rule) => IntervalFindings(view, rule, (start, end) => start is not null && end is null,
-            "has a time interval with a known timeOfDayStart but no known timeOfDayEnd"));
+            record => $"{record} has a time interval with a known timeOfDayStart but no known timeOfDayEnd."));
 
     /// <summary>
     /// The S-158:101 Error checks on the general encoding rules (S-101 DCEG
@@ -388,7 +389,7 @@ public static partial class S101DatasetRules
 
     /// <summary>One finding for each ServiceHours with a time interval that <paramref name="fault"/> rejects.</summary>
     private static IEnumerable<ValidationFinding> IntervalFindings(
-        S101DatasetView view, S158CheckRule rule, Func<int?, int?, bool> fault, string problem)
+        S101DatasetView view, S158CheckRule rule, Func<int?, int?, bool> fault, Func<string, ValidationMessage> message)
     {
         foreach (var (record, rows, finding) in ServiceHours(view, rule))
         {
@@ -399,7 +400,7 @@ public static partial class S101DatasetRules
                 return Enumerable.Range(0, Math.Max(starts.Count, ends.Count))
                     .Any(n => fault(n < starts.Count ? starts[n] : null, n < ends.Count ? ends[n] : null));
             });
-            if (bad) yield return finding($"{record} {problem}.");
+            if (bad) yield return finding(message(record));
         }
     }
 

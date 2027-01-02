@@ -655,6 +655,28 @@ S100_UPDATE_RULE_TITLES=1 dotnet test tests/EncDotNet.S100.Pipelines.Tests
 `RuleTitlesTests` fails when a rule in any of the libraries has no description,
 or when the file doesn't match.
 
+## Validation messages
+
+A finding's `Message` is in English. `FindingMessages.Of` gives it as a text to
+show in another language, from `Validation/FindingMessages.resx`:
+
+```csharp
+foreach (var finding in report.Findings)
+    Console.WriteLine($"{finding.RuleId}: {FindingMessages.Of(finding).GetText(CultureInfo.GetCultureInfo("de"))}");
+```
+
+A rule writes its message in English as a `ValidationMessage`, and the file is
+looked up by that sentence. So far the S-101 rules do; a finding of another rule
+comes back in English. After adding or changing a message, update the file, then
+say in the comment of a new entry what each value is:
+
+```bash
+S100_UPDATE_FINDING_MESSAGES=1 dotnet test tests/EncDotNet.S100.Pipelines.Tests
+```
+
+`FindingMessagesTests` reads the sentences from the compiled libraries and fails
+when the file doesn't match them, or when a value has no explanation.
+
 ## Processor lifetime
 
 `DatasetProcessorOwner` owns the processors loaded into a map, independent of

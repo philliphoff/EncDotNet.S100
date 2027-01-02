@@ -89,12 +89,13 @@ internal sealed partial class ValidationSearchQuery
     /// <summary>
     /// Whether <paramref name="finding"/> passes the tokens and the text. The
     /// text matches the message, rule id, class, attribute, feature id or
-    /// either title, ignoring case.
+    /// either title, ignoring case, and the message as shown or in English.
     /// </summary>
     /// <param name="finding">The finding.</param>
+    /// <param name="message">The finding's message as shown.</param>
     /// <param name="title">The group's title as shown.</param>
     /// <param name="englishTitle">The rule's title in English; null when it has none.</param>
-    public bool Matches(ValidationFinding finding, string? title, string? englishTitle)
+    public bool Matches(ValidationFinding finding, string? message, string? title, string? englishTitle)
     {
         ArgumentNullException.ThrowIfNull(finding);
         if (!MatchesToken(ValidationTokenKind.Rule, finding.RuleId)
@@ -106,6 +107,7 @@ internal sealed partial class ValidationSearchQuery
         if (Text.Length == 0)
             return true;
         return Contains(finding.Message)
+            || Contains(message)
             || Contains(finding.RuleId)
             || Contains(finding.FeatureType)
             || Contains(finding.Attribute)

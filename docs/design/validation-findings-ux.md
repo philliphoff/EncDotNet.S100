@@ -123,7 +123,8 @@ exists, but the report drops it, and in the S-58 pack it's only a citation
 note §4.2). A rule with no description, such as a host's own, shows its first finding's
 message after "For example:"; every rule in the libraries has one. In another
 language the title is translated (`RuleTitles`), the rule id isn't, the details
-also give the English title, and search finds all three.
+also give the English title, and search finds all three. A finding's message is
+translated the same way (`FindingMessages`), with its values as they are.
 
 **D6. Expected and Info findings are listed, last.** Expected groups keep the
 grey icon and say which clause expects them. Neither is filtered out by

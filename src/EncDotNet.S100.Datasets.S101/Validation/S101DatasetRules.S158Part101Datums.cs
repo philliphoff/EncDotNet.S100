@@ -227,7 +227,7 @@ public static partial class S101DatasetRules
             .Where(f => S101ValidationIndex.Number(f, "scaleValueMinimum") is { } min
                 && S101ValidationIndex.Number(f, "scaleValueMaximum") is { } max && min <= max)
             .Select(f => rule.Finding(view, f,
-                $"{Describe(f)} has scaleValueMinimum {Number(S101ValidationIndex.Number(f, "scaleValueMinimum") ?? 0)}, not a smaller scale than scaleValueMaximum {Number(S101ValidationIndex.Number(f, "scaleValueMaximum") ?? 0)}.")));
+                $"{Describe(f)} has scaleValueMinimum {(S101ValidationIndex.Number(f, "scaleValueMinimum") ?? 0):0.###}, not a smaller scale than scaleValueMaximum {(S101ValidationIndex.Number(f, "scaleValueMaximum") ?? 0):0.###}.")));
 
     /// <summary>
     /// The S-158:101 Error checks on sounding and vertical datums and quality

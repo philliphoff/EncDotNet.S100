@@ -28,7 +28,7 @@ public static partial class S101DatasetRules
                 if (unmasked.Count > 0)
                 {
                     findings.Add(rule.Finding(view, f,
-                        $"{Describe(f)} has {Count(unmasked.Count, "curve")} on the data limit not masked as truncated by it (MASK MIND 1): {CurveList(unmasked)}."));
+                        $"{Describe(f)} has curves on the data limit that aren't masked as truncated by it (MASK MIND 1): {CurveList(unmasked)}. Number of curves: {unmasked.Count}."));
                 }
             }
             return findings;
@@ -56,7 +56,7 @@ public static partial class S101DatasetRules
                 onLimit ??= DataLimitCurves(index);
                 if (curves.Any(onLimit)) continue;
                 findings.Add(rule.Finding(view, f,
-                    $"{Describe(f)} has every curve of its boundary masked ({Count(curves.Count, "curve")}) but doesn't touch the data limit."));
+                    $"{Describe(f)} has every curve of its boundary masked (curves: {curves.Count}) but doesn't touch the data limit."));
             }
             return findings;
         });
@@ -115,8 +115,6 @@ public static partial class S101DatasetRules
             return on;
         };
     });
-
-    private static string Count(int n, string noun) => n == 1 ? $"1 {noun}" : $"{n} {noun}s";
 
     private static string CurveList(List<uint> curves)
         => curves.Count <= 5 ? string.Join(", ", curves.Order()) : string.Join(", ", curves.Order().Take(5)) + ", …";

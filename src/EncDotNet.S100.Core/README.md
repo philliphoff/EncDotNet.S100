@@ -404,6 +404,10 @@ for checking normative clauses against the typed data models:
   `Attribute` it's about (for grouping repeats), and `ExpectedBy`: the clause
   that says to expect the finding (for example S-65 Annex C §4.8.10),
   or `null`.
+- `ValidationMessage` is a finding's message as an English sentence with its
+  values apart. A rule writes it as an interpolated string and sets it as
+  `ValidationFinding.LocalizableMessage`, so a host can show the message in
+  another language.
 - `ValidationSeverity` is ordered `Info < Warning < Error < Critical`; the top
   three are the S-58 / S-158 check classes.
 - `ValidationReport` holds the findings. Its `Counts` (`ValidationCounts`)

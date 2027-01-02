@@ -54,7 +54,7 @@ public static partial class S101DatasetRules
                     && depth > (S101ValidationIndex.Number(a.Feature, "depthRangeMinimumValue") ?? 0));
                 if (area.Feature is not null)
                     findings.Add(rule.Finding(view, rock,
-                        $"{Describe(rock)} is shoaler than its surroundings at {Metres(depth)}, deeper than the depthRangeMinimumValue {Metres(S101ValidationIndex.Number(area.Feature, "depthRangeMinimumValue") ?? 0)} of {Describe(area.Feature)}."));
+                        $"{Describe(rock)} is shoaler than its surroundings at {depth:0.###} m, deeper than the depthRangeMinimumValue {(S101ValidationIndex.Number(area.Feature, "depthRangeMinimumValue") ?? 0):0.###} m of {Describe(area.Feature)}."));
             }
             return findings;
         });
@@ -219,7 +219,8 @@ public static partial class S101DatasetRules
     /// </summary>
     public static IValidationRule<S101DatasetView> SubmarineCableOffLand { get; } = Check(
         "101_1274", "A submarine cable doesn't run onto land",
-        (view, rule) => OntoLand(view, rule, view.OfType("CableSubmarine"), "runs onto"));
+        (view, rule) => OntoLand(view, rule, view.OfType("CableSubmarine"),
+            (cable, land) => $"{Describe(cable)} runs onto {Describe(land)}."));
 
     /// <summary>
     /// <c>S158-101-101_1275</c> (Warning; S-101 DCEG §14.2.1): a disused
@@ -271,7 +272,8 @@ public static partial class S101DatasetRules
     public static IValidationRule<S101DatasetView> BuriedPipelineOffLand { get; } = Check(
         "101_1278", "A buried pipeline doesn't run onto land",
         (view, rule) => OntoLand(view, rule,
-            view.OfType("PipelineSubmarineOnLand").Where(p => S101ValidationIndex.Number(p, "buriedDepth") is not null), "has a buriedDepth but runs onto"));
+            view.OfType("PipelineSubmarineOnLand").Where(p => S101ValidationIndex.Number(p, "buriedDepth") is not null),
+            (pipeline, land) => $"{Describe(pipeline)} has a buriedDepth but runs onto {Describe(land)}."));
 
     /// <summary>
     /// The Warning checks on hazards, cables and pipelines, of S-101 DCEG
@@ -346,7 +348,8 @@ public static partial class S101DatasetRules
     }
 
     /// <summary>One finding for each of <paramref name="features"/> that reaches into a LandArea surface.</summary>
-    private static List<ValidationFinding> OntoLand(S101DatasetView view, S158CheckRule rule, IEnumerable<S101FeatureView> features, string relation)
+    private static List<ValidationFinding> OntoLand(S101DatasetView view, S158CheckRule rule, IEnumerable<S101FeatureView> features,
+        Func<S101FeatureView, S101FeatureView, ValidationMessage> message)
     {
         var index = S101ValidationIndex.For(view);
         var located = Located(index, features).ToList();
@@ -358,7 +361,7 @@ public static partial class S101DatasetRules
         {
             var hit = Enumerable.Range(0, land.Count).FirstOrDefault(i => land[i].Geometry.EnvelopeInternal.Intersects(g.EnvelopeInternal)
                 && (interiors[i] ??= S101ValidationIndex.Interior(land[i].Geometry)).Intersects(g), -1);
-            if (hit >= 0) findings.Add(rule.Finding(view, f, $"{Describe(f)} {relation} {Describe(land[hit].Feature)}."));
+            if (hit >= 0) findings.Add(rule.Finding(view, f, message(f, land[hit].Feature)));
         }
         return findings;
     }

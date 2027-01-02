@@ -2,9 +2,11 @@ using System.Globalization;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
 using EncDotNet.S100.DataModel;
+using EncDotNet.S100.Datasets.Pipelines.Validation;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Validation;
 using EncDotNet.S100.Viewer.Resources;
+using EncDotNet.S100.Viewer.Services;
 using Mapsui;
 using Mapsui.Projections;
 
@@ -84,8 +86,11 @@ internal sealed class ValidationFindingViewModel
     /// <summary>Rule identifier (e.g. <c>S125-R-1.2</c>).</summary>
     public string RuleId => Finding.RuleId;
 
-    /// <summary>Human-readable message describing the finding.</summary>
-    public string Message => Finding.Message;
+    /// <summary>What the finding says is wrong, in the app's language when it has a translation.</summary>
+    public string Message => LocalizedText.Of(FindingMessages.Of(Finding));
+
+    /// <summary>The message in English, to search for or to quote; null when <see cref="Message"/> already is.</summary>
+    public string? EnglishMessage => LocalizedText.IsTranslated(FindingMessages.Of(Finding)) ? Finding.Message : null;
 
     /// <summary>Severity for icon / class binding.</summary>
     public ValidationSeverity Severity => Finding.Severity;

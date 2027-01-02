@@ -336,17 +336,18 @@ public static class S158Part100Rules
                 {
                     if (pts is null) continue; // 100_0010
                     var distinct = pts.Distinct().Count();
-                    string? message = distinct < 3
-                        ? $"Surface {surface.RecordId} has a ring with only {distinct} distinct vertices; a ring needs at least three."
+                    var message = distinct < 3
+                        ? (ValidationMessage)$"Surface {surface.RecordId} has a ring with only {distinct} distinct vertices; a ring needs at least three."
                         : pts[0] != pts[^1]
-                            ? $"Surface {surface.RecordId} has a ring that isn't closed: it starts at ({pts[0].Y}, {pts[0].X}) and ends at ({pts[^1].Y}, {pts[^1].X})."
+                            ? (ValidationMessage)$"Surface {surface.RecordId} has a ring that isn't closed: it starts at ({pts[0].Y}, {pts[0].X}) and ends at ({pts[^1].Y}, {pts[^1].X})."
                             : null;
                     if (message is null) continue;
                     findings.Add(new ValidationFinding
                     {
                         RuleId = rule.RuleId,
                         Severity = rule.Severity,
-                        Message = message,
+                        Message = message.ToString(),
+                        LocalizableMessage = message,
                         Point = pts.Count > 0 ? S101SpatialGeometry.ToGeoPosition(pts[^1], cmf) : null,
                         BoundingBox = S101SpatialGeometry.Envelope(pts, cmf),
                         DatasetId = view.Raw.Identification.DatasetName,
@@ -392,7 +393,7 @@ public static class S158Part100Rules
     /// <summary><c>S158-100-100_0031</c> (Critical; S-100 Part 7): a feature with curve geometry references only curves.</summary>
     public static IValidationRule<S101DatasetView> CurveFeaturesOnlyCurves { get; } = Check(
         "100_0031", "A curve feature references only curves",
-        (view, rule) => MixedPrimitive(view, rule, S101Primitive.Curve, "curve"));
+        (view, rule) => MixedPrimitive(view, rule, S101Primitive.Curve, f => $"{Describe(f)} is a curve feature that also references other geometry."));
 
     /// <summary>
     /// <c>S158-100-100_0032</c> (Critical; S-100 Part 7): a spatial association
@@ -408,7 +409,7 @@ public static class S158Part100Rules
     /// <summary><c>S158-100-100_0033</c> (Critical; S-100 Part 7): a feature with surface geometry references only surfaces.</summary>
     public static IValidationRule<S101DatasetView> SurfaceFeaturesOnlySurfaces { get; } = Check(
         "100_0033", "A surface feature references only surfaces",
-        (view, rule) => MixedPrimitive(view, rule, S101Primitive.Surface, "surface"));
+        (view, rule) => MixedPrimitive(view, rule, S101Primitive.Surface, f => $"{Describe(f)} is a surface feature that also references other geometry."));
 
     /// <summary>
     /// <c>S158-100-100_0034</c> (Critical; S-100 Part 7 §7-4.3.2, §7-4.3.4):
@@ -605,7 +606,7 @@ public static class S158Part100Rules
             {
                 double lat = (double)y / cmfY, lon = (double)x / cmfX;
                 if (lat is >= -90 and <= 90 && lon is >= -180 and <= 180) return;
-                findings.Add(rule.SpatialFinding(view, rcnm, rcid, $"Record (RCNM {rcnm}, RCID {rcid}) has a coordinate (lat {lat.ToString(CultureInfo.InvariantCulture)}, lon {lon.ToString(CultureInfo.InvariantCulture)}) outside the WGS 84 range.")
+                findings.Add(rule.SpatialFinding(view, rcnm, rcid, $"Record (RCNM {rcnm}, RCID {rcid}) has a coordinate (lat {lat}, lon {lon}) outside the WGS 84 range.")
                     with
                 { Point = new GeoPosition(lat, lon), BoundingBox = null });
             }
@@ -1104,12 +1105,12 @@ public static class S158Part100Rules
         return result;
     });
 
-    private static IEnumerable<ValidationFinding> MixedPrimitive(S101DatasetView view, S158CheckRule rule, S101Primitive primitive, string name)
+    private static IEnumerable<ValidationFinding> MixedPrimitive(S101DatasetView view, S158CheckRule rule, S101Primitive primitive, Func<S101FeatureView, ValidationMessage> message)
         => view.Features
             .Where(f => f.SpatialAssociations.Count > 1
                 && S101ValidationIndex.PrimitiveOf(f) == primitive
                 && f.SpatialAssociations.Any(sa => S101ValidationIndex.PrimitiveOf(sa.RecordName) != primitive))
-            .Select(f => rule.Finding(view, f, $"{Describe(f)} is a {name} feature that also references other geometry."));
+            .Select(f => rule.Finding(view, f, message(f)));
 
     private static List<List<S101FeatureView>> SharedFoids(S101DatasetView view)
         => S101ValidationIndex.For(view).Memo("s158-100:shared-foids", () => view.Features

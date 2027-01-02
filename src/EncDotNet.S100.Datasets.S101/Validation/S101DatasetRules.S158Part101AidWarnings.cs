@@ -203,13 +203,29 @@ public static partial class S101DatasetRules
                 if (system is not ("1" or "2")) continue;
                 var expected = (category == "1") == (system == "1") ? "3" : "4"; // 3 red, 4 green
                 var wrong = expected == "3" ? "4" : "3";
-                var part = FirstColour(mark, 0) == wrong ? "colour"
-                    : Children(mark, 0, "topmark").Any(t => FirstColour(mark, t) == wrong) ? "topmark colour"
-                    : lights[mark.Raw.RecordId].Any(l => FirstColour(l, 0) == wrong) ? "light colour"
-                    : null;
-                if (part is not null)
-                    findings.Add(rule.Finding(view, mark,
-                        $"{Describe(mark)} is a {(category == "1" ? "port" : "starboard")} mark in IALA {(system == "1" ? "A" : "B")} but its {part} is {(wrong == "3" ? "red" : "green")}."));
+                // Port marks are red in IALA A and green in IALA B.
+                var region = system == "1" ? "A" : "B";
+                ValidationMessage? message = (category, wrong) switch
+                {
+                    ("1", "3") when FirstColour(mark, 0) == wrong => $"{Describe(mark)} is a port mark in IALA {region} but its colour is red.",
+                    ("1", _) when FirstColour(mark, 0) == wrong => $"{Describe(mark)} is a port mark in IALA {region} but its colour is green.",
+                    (_, "3") when FirstColour(mark, 0) == wrong => $"{Describe(mark)} is a starboard mark in IALA {region} but its colour is red.",
+                    _ when FirstColour(mark, 0) == wrong => $"{Describe(mark)} is a starboard mark in IALA {region} but its colour is green.",
+                    ("1", "3") when TopmarkIsWrong() => $"{Describe(mark)} is a port mark in IALA {region} but its topmark is red.",
+                    ("1", _) when TopmarkIsWrong() => $"{Describe(mark)} is a port mark in IALA {region} but its topmark is green.",
+                    (_, "3") when TopmarkIsWrong() => $"{Describe(mark)} is a starboard mark in IALA {region} but its topmark is red.",
+                    _ when TopmarkIsWrong() => $"{Describe(mark)} is a starboard mark in IALA {region} but its topmark is green.",
+                    ("1", "3") when LightIsWrong() => $"{Describe(mark)} is a port mark in IALA {region} but its light is red.",
+                    ("1", _) when LightIsWrong() => $"{Describe(mark)} is a port mark in IALA {region} but its light is green.",
+                    (_, "3") when LightIsWrong() => $"{Describe(mark)} is a starboard mark in IALA {region} but its light is red.",
+                    _ when LightIsWrong() => $"{Describe(mark)} is a starboard mark in IALA {region} but its light is green.",
+                    _ => null,
+                };
+                if (message is not null)
+                    findings.Add(rule.Finding(view, mark, message));
+
+                bool TopmarkIsWrong() => Children(mark, 0, "topmark").Any(t => FirstColour(mark, t) == wrong);
+                bool LightIsWrong() => lights[mark.Raw.RecordId].Any(l => FirstColour(l, 0) == wrong);
             }
             return findings;
         });
@@ -365,7 +381,8 @@ public static partial class S101DatasetRules
             var index = S101ValidationIndex.For(view);
             var equipped = index.Associated("StructureEquipment", "theStructure").Select(p => p.Second.Raw.RecordId).ToHashSet();
             var daymarks = Located(index, view.OfType("Daymark").Where(d => !equipped.Contains(d.Raw.RecordId))).ToList();
-            return UnsupportedFindings(view, rule, daymarks, DaymarkSupportTypes, "doesn't stand on a structure or a supporting feature");
+            return UnsupportedFindings(view, rule, daymarks, DaymarkSupportTypes,
+                daymark => $"{Describe(daymark)} doesn't stand on a structure or a supporting feature.");
         });
 
     /// <summary>
@@ -408,7 +425,8 @@ public static partial class S101DatasetRules
         {
             var index = S101ValidationIndex.For(view);
             var facilities = Located(index, view.OfType("SmallCraftFacility").Where(f => S101ValidationIndex.PrimitiveOf(f) == S101Primitive.Surface)).ToList();
-            return UnsupportedFindings(view, rule, facilities, SmallCraftSupportTypes, "doesn't lie on LandArea, ShorelineConstruction, Hulk or Pontoon features");
+            return UnsupportedFindings(view, rule, facilities, SmallCraftSupportTypes,
+                facility => $"{Describe(facility)} doesn't lie on LandArea, ShorelineConstruction, Hulk or Pontoon features.");
         });
 
     /// <summary>
@@ -538,11 +556,12 @@ public static partial class S101DatasetRules
     /// <paramref name="supportTypes"/> don't cover, alone or together.
     /// </summary>
     private static List<ValidationFinding> UnsupportedFindings(
-        S101DatasetView view, S158CheckRule rule, List<(S101FeatureView Feature, Geometry Geometry)> features, string[] supportTypes, string problem)
+        S101DatasetView view, S158CheckRule rule, List<(S101FeatureView Feature, Geometry Geometry)> features, string[] supportTypes,
+        Func<S101FeatureView, ValidationMessage> message)
     {
         if (features.Count == 0) return [];
         var index = S101ValidationIndex.For(view);
         var supports = Located(index, supportTypes.SelectMany(view.OfType)).Select(s => s.Geometry).ToList();
-        return [.. features.Where(f => !CoveredByUnion(supports, f.Geometry)).Select(f => rule.Finding(view, f.Feature, $"{Describe(f.Feature)} {problem}."))];
+        return [.. features.Where(f => !CoveredByUnion(supports, f.Geometry)).Select(f => rule.Finding(view, f.Feature, message(f.Feature)))];
     }
 }

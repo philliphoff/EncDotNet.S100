@@ -26,7 +26,7 @@ public static partial class S101DatasetRules
                     || own <= other)
                     continue;
                 findings.Add(rule.Finding(view, text,
-                    $"{Describe(text)} has scaleMinimum {Number(own)}, a smaller scale than the scaleMinimum {Number(other)} of {Describe(feature)}."));
+                    $"{Describe(text)} has scaleMinimum {own:0.###}, a smaller scale than the scaleMinimum {other:0.###} of {Describe(feature)}."));
             }
             return findings;
         });
@@ -259,7 +259,7 @@ public static partial class S101DatasetRules
             .Select(p => (p.First, p.Second));
 
     /// <summary>Each ServiceHours record with its attribute rows and a finding factory.</summary>
-    private static IEnumerable<(string Record, IReadOnlyList<S101AttributeView> Rows, Func<string, ValidationFinding> Finding)> ServiceHours(
+    private static IEnumerable<(string Record, IReadOnlyList<S101AttributeView> Rows, Func<ValidationMessage, ValidationFinding> Finding)> ServiceHours(
         S101DatasetView view, S158CheckRule rule)
         => AttributeOwners(view, rule)
             .Where(o => string.Equals(o.Type, "ServiceHours", StringComparison.Ordinal))

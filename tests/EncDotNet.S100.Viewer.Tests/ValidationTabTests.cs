@@ -402,7 +402,7 @@ public sealed class ValidationSearchQueryTests
     [InlineData("rule:", true)]
     public void Matches_tokens_and_text(string search, bool expected)
     {
-        Assert.Equal(expected, ValidationSearchQuery.Parse(search).Matches(Finding(), title: null, englishTitle: null));
+        Assert.Equal(expected, ValidationSearchQuery.Parse(search).Matches(Finding(), message: null, title: null, englishTitle: null));
     }
 
     [Fact]
@@ -410,9 +410,9 @@ public sealed class ValidationSearchQueryTests
     {
         var query = ValidationSearchQuery.Parse("mandatory");
 
-        Assert.True(query.Matches(Finding(), "Mandatory attributes must be present", englishTitle: null));
+        Assert.True(query.Matches(Finding(), null, "Mandatory attributes must be present", englishTitle: null));
         // In another language, the English title is found too.
-        Assert.True(query.Matches(Finding(), "Pflichtattribute sind vorhanden", "Mandatory attributes are present"));
+        Assert.True(query.Matches(Finding(), null, "Pflichtattribute sind vorhanden", "Mandatory attributes are present"));
     }
 
     [Fact]

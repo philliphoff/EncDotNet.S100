@@ -35,8 +35,8 @@ public static partial class S101DatasetRules
             foreach (var update in files.Updates)
             {
                 if (baseExtent is null || update.CatalogueExtent is not { } extent || SameBox(extent, baseExtent)) continue;
-                findings.Add(FileFinding(rule, view, update, string.Create(CultureInfo.InvariantCulture,
-                    $"The exchange catalogue gives update {update.Name} the bounding box S {extent.South}, W {extent.West}, N {extent.North}, E {extent.East}; its base cell has S {baseExtent.South}, W {baseExtent.West}, N {baseExtent.North}, E {baseExtent.East}.")));
+                findings.Add(FileFinding(rule, view, update,
+                    $"The exchange catalogue gives update {update.Name} the bounding box S {extent.South}, W {extent.West}, N {extent.North}, E {extent.East}; its base cell has S {baseExtent.South}, W {baseExtent.West}, N {baseExtent.North}, E {baseExtent.East}."));
             }
 
             foreach (var (update, before, after) in UpdateSteps(files))
@@ -45,8 +45,8 @@ public static partial class S101DatasetRules
                 if (Math.Abs(from.MinX - to.MinX) <= 1 && Math.Abs(from.MaxX - to.MaxX) <= 1
                     && Math.Abs(from.MinY - to.MinY) <= 1 && Math.Abs(from.MaxY - to.MaxY) <= 1) continue;
                 var (cx, cy) = Factors(before);
-                findings.Add(FileFinding(rule, view, update, string.Create(CultureInfo.InvariantCulture,
-                    $"Update {update.Name} changes the extent of the DataCoverage from S {from.MinY / cy}, W {from.MinX / cx}, N {from.MaxY / cy}, E {from.MaxX / cx} to S {to.MinY / cy}, W {to.MinX / cx}, N {to.MaxY / cy}, E {to.MaxX / cx}.")));
+                findings.Add(FileFinding(rule, view, update,
+                    $"Update {update.Name} changes the extent of the DataCoverage from S {from.MinY / cy}, W {from.MinX / cx}, N {from.MaxY / cy}, E {from.MaxX / cx} to S {to.MinY / cy}, W {to.MinX / cx}, N {to.MaxY / cy}, E {to.MaxX / cx}."));
             }
             return findings;
         });
@@ -72,8 +72,8 @@ public static partial class S101DatasetRules
             if (Math.Abs(extent.South - s) > tolerance || Math.Abs(extent.West - w) > tolerance
                 || Math.Abs(extent.North - n) > tolerance || Math.Abs(extent.East - e) > tolerance)
             {
-                findings.Add(FileFinding(rule, view, files.Base, string.Create(CultureInfo.InvariantCulture,
-                    $"The exchange catalogue gives {files.Base.Name} the bounding box S {extent.South}, W {extent.West}, N {extent.North}, E {extent.East}; its DataCoverage spans S {s}, W {w}, N {n}, E {e}.")));
+                findings.Add(FileFinding(rule, view, files.Base,
+                    $"The exchange catalogue gives {files.Base.Name} the bounding box S {extent.South}, W {extent.West}, N {extent.North}, E {extent.East}; its DataCoverage spans S {s}, W {w}, N {n}, E {e}."));
             }
 
             var positions = extent.BoundingPolygons.SelectMany(p => p).ToList();
@@ -86,8 +86,8 @@ public static partial class S101DatasetRules
                     => Math.Abs(south - s) <= tolerance && Math.Abs(west - w) <= tolerance && Math.Abs(north - n) <= tolerance && Math.Abs(east - e) <= tolerance;
                 if (!Matches(ps, pw, pn, pe) && !Matches(pw, ps, pe, pn))
                 {
-                    findings.Add(FileFinding(rule, view, files.Base, string.Create(CultureInfo.InvariantCulture,
-                        $"The exchange catalogue's bounding polygons for {files.Base.Name} span S {ps}, W {pw}, N {pn}, E {pe}; its DataCoverage spans S {s}, W {w}, N {n}, E {e}.")));
+                    findings.Add(FileFinding(rule, view, files.Base,
+                        $"The exchange catalogue's bounding polygons for {files.Base.Name} span S {ps}, W {pw}, N {pn}, E {pe}; its DataCoverage spans S {s}, W {w}, N {n}, E {e}."));
                 }
             }
             return findings;
@@ -218,7 +218,7 @@ public static partial class S101DatasetRules
 
     private static IEnumerable<S101DatasetFile> AllFiles(S101DatasetFiles files) => [files.Base, .. files.Updates];
 
-    private static ValidationFinding FileFinding(S158CheckRule rule, S101DatasetView view, S101DatasetFile file, string message)
+    private static ValidationFinding FileFinding(S158CheckRule rule, S101DatasetView view, S101DatasetFile file, ValidationMessage message)
         => rule.DatasetFinding(view, message) with { DatasetId = file.Name };
 
     private static bool SameBox(S101CatalogueExtent a, S101CatalogueExtent b)

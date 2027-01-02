@@ -1,4 +1,3 @@
-using System.Globalization;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Geodesy;
 using EncDotNet.S100.Validation;
@@ -102,11 +101,9 @@ public static partial class S101DatasetRules
                 var reverse = directions.Count - forward;
                 if (forward == 1 && reverse == 1) continue;
                 if (directions.Count == 1 && edge is not null && index.CurveLine(curve) is { } line && edge.Covers(line)) continue;
-                var how = directions.Count == 1
-                    ? "once"
-                    : $"{directions.Count} times ({forward} forward, {reverse} reverse)";
-                findings.Add(rule.SpatialFinding(view, 120, curve,
-                    $"Curve {curve} of the skin of the earth is used {how}; inside the data coverage it must be used twice, once in each direction."));
+                findings.Add(rule.SpatialFinding(view, 120, curve, directions.Count == 1
+                    ? (ValidationMessage)$"Curve {curve} of the skin of the earth is used once; inside the data coverage it must be used twice, once in each direction."
+                    : $"Curve {curve} of the skin of the earth is used {directions.Count} times ({forward} forward, {reverse} reverse); inside the data coverage it must be used twice, once in each direction."));
             }
             return findings;
         });
@@ -127,7 +124,7 @@ public static partial class S101DatasetRules
             var skin = index.SurfaceUnion(SkinOfTheEarth);
             if (!S101ValidationIndex.DifferBeyondTolerance(coverage, skin)) return [];
             var difference = coverage.SymmetricDifference(skin);
-            return [rule.DatasetFinding(view, "The skin of the earth doesn't cover exactly the data coverage: it has gaps in or extends beyond it.", index.Locate(difference))];
+            return [rule.DatasetFinding(view, $"The skin of the earth doesn't cover exactly the data coverage: it has gaps in or extends beyond it.", index.Locate(difference))];
         });
 
     /// <summary>
@@ -199,7 +196,7 @@ public static partial class S101DatasetRules
             .Where(c => c.Interpolation != S101CurveSegmentRecord.LoxodromicInterpolation)
             .OrderBy(c => c.RecordId)
             .Select(c => rule.SpatialFinding(view, 120, c.RecordId, c.Interpolation == 0
-                ? $"Curve {c.RecordId} has no segment header (SEGH); its interpolation must be 4 (loxodromic)."
+                ? (ValidationMessage)$"Curve {c.RecordId} has no segment header (SEGH); its interpolation must be 4 (loxodromic)."
                 : $"Curve {c.RecordId} has interpolation {c.Interpolation}; it must be 4 (loxodromic).")));
 
     /// <summary>
@@ -383,7 +380,7 @@ public static partial class S101DatasetRules
             var coverage = index.SurfaceUnion("DataCoverage");
             var systems = index.SurfaceUnion("NavigationalSystemOfMarks");
             if (coverage.IsEmpty || systems.IsEmpty || !S101ValidationIndex.DifferBeyondTolerance(coverage, systems)) return [];
-            return [rule.DatasetFinding(view, "The NavigationalSystemOfMarks features don't cover exactly the data coverage.", index.Locate(coverage.SymmetricDifference(systems)))];
+            return [rule.DatasetFinding(view, $"The NavigationalSystemOfMarks features don't cover exactly the data coverage.", index.Locate(coverage.SymmetricDifference(systems)))];
         });
 
     /// <summary>
@@ -399,7 +396,7 @@ public static partial class S101DatasetRules
         "101_1054", "The dataset has a DataCoverage feature",
         (view, rule) => view.Raw.Identification.IsUpdate || view.OfType("DataCoverage").Any()
             ? []
-            : [rule.DatasetFinding(view, "The dataset has no DataCoverage feature.")]);
+            : [rule.DatasetFinding(view, $"The dataset has no DataCoverage feature.")]);
 
     /// <summary>
     /// <c>S158-101-101_1055</c> (Critical; S-101 DCEG §3.6.1):
@@ -414,7 +411,7 @@ public static partial class S101DatasetRules
         "101_1056", "The dataset has a NavigationalSystemOfMarks feature",
         (view, rule) => view.Raw.Identification.IsUpdate || view.OfType("NavigationalSystemOfMarks").Any()
             ? []
-            : [rule.DatasetFinding(view, "The dataset has no NavigationalSystemOfMarks feature.")]);
+            : [rule.DatasetFinding(view, $"The dataset has no NavigationalSystemOfMarks feature.")]);
 
     // ── S-101 DCEG §6–§13: topography, depths and hazards ────────────────
 
@@ -935,8 +932,12 @@ public static partial class S101DatasetRules
         var values = view.OfType(type).Select(f => (Feature: f, Value: S101ValidationIndex.Attribute(f, attribute).Value)).ToList();
         if (values.Select(v => v.Value).Distinct().Count() < 2) return [];
         var usual = values.GroupBy(v => v.Value).OrderByDescending(g => g.Count()).First().Key;
-        return values.Where(v => v.Value != usual).Select(v => rule.Finding(view, v.Feature,
-            $"{Describe(v.Feature)} has {attribute} {v.Value ?? "(none)"}; the dataset's other {type} features have {usual ?? "(none)"}."));
+        return values.Where(v => v.Value != usual).Select(v => rule.Finding(view, v.Feature, (v.Value, usual) switch
+        {
+            (null, _) => $"{Describe(v.Feature)} has no {attribute}; the dataset's other {type} features have {usual}.",
+            (_, null) => $"{Describe(v.Feature)} has {attribute} {v.Value}; the dataset's other {type} features have none.",
+            _ => (ValidationMessage)$"{Describe(v.Feature)} has {attribute} {v.Value}; the dataset's other {type} features have {usual}.",
+        }));
     }
 
     private static IEnumerable<ValidationFinding> CompareEquipmentDates(S101DatasetView view, S158CheckRule rule, string sub, bool before)
@@ -949,8 +950,9 @@ public static partial class S101DatasetRules
                 var own = S101ValidationIndex.SubAttribute(equipment, range, sub).Value;
                 var theirs = S101ValidationIndex.SubAttribute(structure, range, sub).Value;
                 if (CompareDates(own, theirs) is not { } order || (before ? order >= 0 : order <= 0)) continue;
-                findings.Add(rule.Finding(view, equipment,
-                    $"{Describe(equipment)} has {range}.{sub} {own}, {(before ? "before" : "after")} {theirs} on its structure {Describe(structure)}."));
+                findings.Add(rule.Finding(view, equipment, before
+                    ? (ValidationMessage)$"{Describe(equipment)} has {range}.{sub} {own}, before {theirs} on its structure {Describe(structure)}."
+                    : $"{Describe(equipment)} has {range}.{sub} {own}, after {theirs} on its structure {Describe(structure)}."));
             }
         }
         return findings;
@@ -1002,8 +1004,9 @@ public static partial class S101DatasetRules
                 if (!tolerant.Covers(line)) continue;
                 if (value < minimum || (checkMaximum && value > maximum))
                 {
-                    var range = checkMaximum ? $"{minimum}–{maximum} m" : $"{minimum} m";
-                    findings.Add(rule.Finding(view, contour, $"{Describe(contour)} has valueOfDepthContour {value} m, outside the {range} of {Describe(area)} it lies in."));
+                    findings.Add(rule.Finding(view, contour, checkMaximum
+                        ? (ValidationMessage)$"{Describe(contour)} has valueOfDepthContour {value} m, outside the {minimum}–{maximum} m of {Describe(area)} it lies in."
+                        : $"{Describe(contour)} has valueOfDepthContour {value} m, outside the {minimum} m of {Describe(area)} it lies in."));
                     break;
                 }
             }
@@ -1029,8 +1032,9 @@ public static partial class S101DatasetRules
             if (reciprocal) off = Math.Min(off, AngleBetween(orientation + 180, bearing));
             if (off > limit)
             {
-                findings.Add(rule.Finding(view, f,
-                    $"{Describe(f)} runs at {bearing.ToString("0.#", CultureInfo.InvariantCulture)}°, more than {limit}° off its orientation of {orientation.ToString("0.#", CultureInfo.InvariantCulture)}°{(reciprocal ? " or its reciprocal" : string.Empty)}."));
+                findings.Add(rule.Finding(view, f, reciprocal
+                    ? (ValidationMessage)$"{Describe(f)} runs at {bearing:0.#}°, more than {limit}° off its orientation of {orientation:0.#}° or its reciprocal."
+                    : $"{Describe(f)} runs at {bearing:0.#}°, more than {limit}° off its orientation of {orientation:0.#}°."));
             }
         }
         return findings;

@@ -89,7 +89,8 @@ public static partial class S101DatasetRules
     /// </summary>
     public static IValidationRule<S101DatasetView> PilingCurve { get; } = Check(
         "101_1174", "A pile curve is a piling",
-        (view, rule) => PileCategory(view, rule, S101Primitive.Curve, "5", "piling"));
+        (view, rule) => PileCategory(view, rule, S101Primitive.Curve, "5",
+            pile => $"{Describe(pile)} is a curve but its categoryOfPile isn't 5 (piling)."));
 
     /// <summary>
     /// <c>S158-101-101_1175</c> (Error; S-101 DCEG §8.4.1): a Pile surface
@@ -97,7 +98,8 @@ public static partial class S101DatasetRules
     /// </summary>
     public static IValidationRule<S101DatasetView> PileAreaSurface { get; } = Check(
         "101_1175", "A pile surface is an area of piles",
-        (view, rule) => PileCategory(view, rule, S101Primitive.Surface, "6", "area of piles"));
+        (view, rule) => PileCategory(view, rule, S101Primitive.Surface, "6",
+            pile => $"{Describe(pile)} is a surface but its categoryOfPile isn't 6 (area of piles)."));
 
     /// <summary>
     /// <c>S158-101-101_1176</c> (Error; S-101 DCEG §8.5.1): a Dyke surface
@@ -230,11 +232,10 @@ public static partial class S101DatasetRules
 
     /// <summary>One finding for each Pile of <paramref name="primitive"/> whose <c>categoryOfPile</c> isn't <paramref name="category"/>.</summary>
     private static IEnumerable<ValidationFinding> PileCategory(
-        S101DatasetView view, S158CheckRule rule, S101Primitive primitive, string category, string name)
+        S101DatasetView view, S158CheckRule rule, S101Primitive primitive, string category, Func<S101FeatureView, ValidationMessage> message)
         => view.OfType("Pile")
             .Where(p => S101ValidationIndex.PrimitiveOf(p) == primitive && !Values(p, "categoryOfPile").Contains(category))
-            .Select(p => rule.Finding(view, p,
-                $"{Describe(p)} is a {primitive.ToString().ToLowerInvariant()} but its categoryOfPile isn't {category} ({name})."));
+            .Select(p => rule.Finding(view, p, message(p)));
 
     /// <summary>
     /// One finding for each <paramref name="type"/> feature with a curve

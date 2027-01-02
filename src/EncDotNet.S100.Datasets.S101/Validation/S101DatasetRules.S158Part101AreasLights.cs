@@ -95,7 +95,7 @@ public static partial class S101DatasetRules
                     var sum = durations.Sum(d => d ?? 0);
                     if (Math.Abs(sum - period) <= 0.001) continue;
                     findings.Add(rule.Finding(view, f,
-                        $"{Describe(f)} has signalPeriod {Seconds(period)}, but its signalSequence adds up to {Seconds(sum)}."));
+                        $"{Describe(f)} has signalPeriod {period:0.###} s, but its signalSequence adds up to {sum:0.###} s."));
                     break;
                 }
             }
@@ -135,7 +135,7 @@ public static partial class S101DatasetRules
                     var missing = new[] { "signalGroup", "signalPeriod" }.Where(a => ValuesUnder(light, rhythm, a).Count == 0).ToList();
                     if (missing.Count == 0) continue;
                     findings.Add(rule.Finding(view, light,
-                        $"{Describe(light)} has lightCharacteristic {string.Join(", ", characteristics.Order(StringComparer.Ordinal))} and no known {string.Join(" or ", missing)}."));
+                        $"{Describe(light)} has lightCharacteristic {string.Join(", ", characteristics.Order(StringComparer.Ordinal))} and no known {string.Join(", ", missing)}."));
                     break;
                 }
             }
@@ -237,7 +237,7 @@ public static partial class S101DatasetRules
     /// </summary>
     public static IValidationRule<S101DatasetView> DirectionalLightNotAggregatedWithTrack { get; } = Check(
         "101_1334", "A directional light isn't aggregated with a track or navigation line",
-        (view, rule) => DirectionalLightsWithTracks(view, rule, association => association.EndsWith("Aggregation", StringComparison.OrdinalIgnoreCase), "an aggregation"));
+        (view, rule) => DirectionalLightsWithTracks(view, rule, association => association.EndsWith("Aggregation", StringComparison.OrdinalIgnoreCase)));
 
     /// <summary>
     /// <c>S158-101-101_1335</c> (Error; S-101 DCEG §19.3.1.2): as
@@ -246,7 +246,7 @@ public static partial class S101DatasetRules
     /// </summary>
     public static IValidationRule<S101DatasetView> DirectionalLightNotInRangeSystem { get; } = Check(
         "101_1335", "A directional light in a range system leaves its orientation to the track",
-        (view, rule) => DirectionalLightsWithTracks(view, rule, association => string.Equals(association, "RangeSystemAggregation", StringComparison.OrdinalIgnoreCase), "a RangeSystemAggregation"));
+        (view, rule) => DirectionalLightsWithTracks(view, rule, association => string.Equals(association, "RangeSystemAggregation", StringComparison.OrdinalIgnoreCase)));
 
     /// <summary>
     /// <c>S158-101-101_1336</c> (Error; S-101 DCEG §19.3.1.2): a
@@ -293,7 +293,7 @@ public static partial class S101DatasetRules
                         .Max();
                     if (longest is not { } length || length <= range) continue;
                     findings.Add(rule.Finding(view, f,
-                        $"{Describe(f)} has a sector line {Number(length)} NM long, longer than the sector's valueOfNominalRange of {Number(range)} NM."));
+                        $"{Describe(f)} has a sector line {length:0.###} NM long, longer than the sector's valueOfNominalRange of {range:0.###} NM."));
                     break;
                 }
             }
@@ -327,8 +327,6 @@ public static partial class S101DatasetRules
     ];
 
     // ── Helpers ─────────────────────────────────────────────────────────
-
-    private static string Seconds(double value) => $"{value.ToString("0.###", CultureInfo.InvariantCulture)} s";
 
     private static string Number(double value) => value.ToString("0.###", CultureInfo.InvariantCulture);
 
@@ -390,7 +388,7 @@ public static partial class S101DatasetRules
     /// RecommendedTrack or NavigationLine.
     /// </summary>
     private static IEnumerable<ValidationFinding> DirectionalLightsWithTracks(
-        S101DatasetView view, S158CheckRule rule, Func<string, bool> select, string what)
+        S101DatasetView view, S158CheckRule rule, Func<string, bool> select)
     {
         var lights = view.OfType("LightSectored").Where(f => LightSectors(f).Any(s => DirectionalOrientation(f, s) is not null)).ToList();
         if (lights.Count == 0) return [];
@@ -408,7 +406,7 @@ public static partial class S101DatasetRules
             if (group is null) continue;
             var track = group.First(p => p.Component.FeatureTypeAcronym is "RecommendedTrack" or "NavigationLine").Component;
             findings.Add(rule.Finding(view, light,
-                $"{Describe(light)} has a directional orientationValue and is in {what} ({group.Key.Association}) with {Describe(track)}; give the orientation on the {track.FeatureTypeAcronym} only."));
+                $"{Describe(light)} has a directional orientationValue and is in a {group.Key.Association} with {Describe(track)}; give the orientation on the {track.FeatureTypeAcronym} only."));
         }
         return findings;
     }
