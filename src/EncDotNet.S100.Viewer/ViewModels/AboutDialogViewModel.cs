@@ -71,6 +71,7 @@ internal sealed class AboutDialogViewModel : ViewModelBase
         DisableChecksCommand = new RelayCommand(DisableChecks);
         WebsiteCommand = new RelayCommand(() => _urlOpener.Open(ProductLinks.WebsiteUrl));
         DocumentationCommand = new RelayCommand(() => _urlOpener.Open(ProductLinks.DocumentationUrl));
+        PrivacyCommand = new RelayCommand(() => _urlOpener.Open(ProductLinks.PrivacyUrl));
         LicenseCommand = new RelayCommand(() => _urlOpener.Open(GitHubReleaseClient.LicenseUrl));
         ThirdPartyNoticesCommand = new RelayCommand(() => _urlOpener.Open(GitHubReleaseClient.ThirdPartyNoticesUrl));
         CloseCommand = new RelayCommand(() => _dialogManager.Close(this));
@@ -291,6 +292,9 @@ internal sealed class AboutDialogViewModel : ViewModelBase
 
     /// <summary>Opens the documentation in the browser.</summary>
     public ICommand DocumentationCommand { get; }
+
+    /// <summary>Opens the privacy page in the browser.</summary>
+    public ICommand PrivacyCommand { get; }
 
     /// <summary>Opens the license in the browser.</summary>
     public ICommand LicenseCommand { get; }

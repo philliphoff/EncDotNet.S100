@@ -152,6 +152,8 @@ flowchart LR
 - [S-100 feed format](s100-feed-format.md) and
   [local collection manifests](local-collection-manifest.md): the JSON formats
   the viewer's Library reads.
+- [Privacy](privacy.md): what SoundCharts sends and keeps, and what happens to
+  a feedback report.
 - [What's new](whats-new.md)
 
 ## Contributing

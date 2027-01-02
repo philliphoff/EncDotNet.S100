@@ -15,6 +15,22 @@
             <Setter Property="Opacity" Value="0.75" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
+        <Style Selector="Button.link">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <ContentPresenter Content="{TemplateBinding Content}"
+                                      Background="Transparent" />
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="Button.link:pointerover TextBlock, Button.link:focus-visible TextBlock">
+            <Setter Property="TextDecorations" Value="Underline" />
+        </Style>
         <Style Selector="TextBox.report">
             <Setter Property="AcceptsReturn" Value="True" />
             <Setter Property="TextWrapping" Value="Wrap" />
@@ -46,6 +62,17 @@
                            FontWeight="SemiBold"
                            TextWrapping="Wrap" />
                 <TextBlock Classes="note" Text="{x:Static loc:Strings.Feedback_WhatIsSent}" />
+                <Button Classes="link"
+                        HorizontalAlignment="Left"
+                        Command="{Binding PrivacyCommand}"
+                        ToolTip.Tip="{x:Static loc:Strings.Feedback_PrivacyTooltip}"
+                        AutomationProperties.AutomationId="Feedback.Privacy"
+                        AutomationProperties.Name="{x:Static loc:Strings.Feedback_Privacy}"
+                        AutomationProperties.HelpText="{x:Static loc:Strings.Feedback_PrivacyTooltip}">
+                    <TextBlock Text="{x:Static loc:Strings.Feedback_Privacy}" FontSize="12"
+                               TextWrapping="Wrap"
+                               Foreground="{DynamicResource AccentBrush}" />
+                </Button>
             </StackPanel>
 
             <Border Classes="segmentTrack" HorizontalAlignment="Left">

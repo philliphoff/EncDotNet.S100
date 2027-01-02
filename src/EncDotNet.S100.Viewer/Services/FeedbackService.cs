@@ -28,7 +28,7 @@ internal sealed class FeedbackService : IFeedbackService
     /// Longest issue URL to open. GitHub answers a longer one with an error,
     /// and when the user isn't signed in it puts the whole URL, escaped again,
     /// into its sign-in link, which failed from about 5,000 characters when
-    /// measured (January 2027). What doesn't fit is in the saved ZIP.
+    /// measured (January 2027). What doesn't fit is in the saved text file.
     /// </summary>
     internal const int MaxIssueUrlLength = 3500;
 
@@ -93,9 +93,10 @@ internal sealed class FeedbackService : IFeedbackService
     internal Action<string> Reveal { get; init; } = RevealInFileManager;
 
     /// <inheritdoc />
-    public async Task<FeedbackCollectResult> CollectAsync(CancellationToken cancellationToken = default)
+    public async Task<FeedbackCollectResult> CollectAsync(
+        ErrorCode? error = null, CancellationToken cancellationToken = default)
     {
-        var report = FeedbackReport.From(TakeSnapshot());
+        var report = FeedbackReport.From(TakeSnapshot() with { ReportedError = error?.Id });
         var screenshot = await CaptureScreenshotAsync(cancellationToken).ConfigureAwait(false);
         return new FeedbackCollectResult(report, screenshot);
     }

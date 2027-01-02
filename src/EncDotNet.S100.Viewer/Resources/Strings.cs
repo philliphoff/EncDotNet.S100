@@ -353,6 +353,8 @@ internal static partial class Strings
     public static string About_WebsiteTooltip => Get(nameof(About_WebsiteTooltip));
     public static string About_Documentation => Get(nameof(About_Documentation));
     public static string About_DocumentationTooltip => Get(nameof(About_DocumentationTooltip));
+    public static string About_Privacy => Get(nameof(About_Privacy));
+    public static string About_PrivacyTooltip => Get(nameof(About_PrivacyTooltip));
     public static string About_License => Get(nameof(About_License));
     public static string About_LicenseTooltip => Get(nameof(About_LicenseTooltip));
     public static string About_ThirdPartyNotices => Get(nameof(About_ThirdPartyNotices));
@@ -372,6 +374,8 @@ internal static partial class Strings
     public static string Feedback_Cancel => Get(nameof(Feedback_Cancel));
     public static string Feedback_CancelTooltip => Get(nameof(Feedback_CancelTooltip));
     public static string Feedback_WhatIsSent => Get(nameof(Feedback_WhatIsSent));
+    public static string Feedback_Privacy => Get(nameof(Feedback_Privacy));
+    public static string Feedback_PrivacyTooltip => Get(nameof(Feedback_PrivacyTooltip));
     public static string Feedback_KindProblem => Get(nameof(Feedback_KindProblem));
     public static string Feedback_KindIdea => Get(nameof(Feedback_KindIdea));
     public static string Feedback_KindQuestion => Get(nameof(Feedback_KindQuestion));

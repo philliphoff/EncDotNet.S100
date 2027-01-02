@@ -3140,16 +3140,19 @@ errors arrived since you last looked.
   feedback** opens the **Report Feedback** dialog, where you can include the
   recent warnings and errors.
 
-Log messages are in English. The logs stay in memory and are lost when
-SoundCharts quits; use `--log-file` to keep them.
+Log messages are in English. The list stays in memory and is empty the next
+time you start SoundCharts. Recent sessions' logs are also kept in files, for
+[crash recovery](#crash-recovery); use `--log-file` to choose a file of your own.
 
 ## Report feedback
 
 To report a problem, choose **Help** > **Report Feedback…** or the feedback
-button in the title bar, next to the theme toggle. The **Report Feedback**
-dialog:
+button in the title bar, next to the theme toggle. To report an error that has a
+[code](../../docs/error-codes.md), choose **Report** next to the code in its
+notification, which adds the code to the report. The **Report Feedback** dialog:
 
 - Says that your feedback becomes a public GitHub issue, and what's sent there.
+  **How your report is handled** opens the [privacy page](../../docs/privacy.md).
 - Asks whether it's a **Problem**, an **Idea** or a **Question**.
 - Has a box for **Your feedback** and one for **Technical details**. Change or
   delete anything in them: what you see is what's sent.
@@ -3157,6 +3160,7 @@ dialog:
 An idea or a question has only the SoundCharts version in **Technical details**.
 For a problem it also has:
 
+- The code of the error you chose **Report** for.
 - The operating system, architecture, .NET version, language and graphics
   backend.
 - The products loaded, with the number of datasets of each, and any catalogue

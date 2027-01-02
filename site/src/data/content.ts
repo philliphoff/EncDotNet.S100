@@ -18,6 +18,7 @@ export const links = {
 // Paths into the DocFX output, which is deployed alongside this site.
 export const docs = {
   home: 'docs/',
+  privacy: 'docs/privacy.html',
   gettingStarted: 'docs/getting-started.html',
   cli: 'docs/cli.html',
   referenceExport: 'docs/cli.html#reference-export',

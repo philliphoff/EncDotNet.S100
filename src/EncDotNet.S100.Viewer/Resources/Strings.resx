@@ -607,6 +607,14 @@
     <value>Continue on GitHub opens a page in your browser and fills it in by sending your words, the technical details and what you include below. Change or delete anything first. Logs and screenshots aren’t sent: you attach them on the page yourself.</value>
     <comment>Text in the feedback dialog. "Continue on GitHub" is the button Feedback_Continue. Privacy: keep what is sent and what isn’t.</comment>
   </data>
+  <data name="Feedback_Privacy" xml:space="preserve">
+    <value>How your report is handled</value>
+    <comment>Link in the feedback dialog to the privacy page.</comment>
+  </data>
+  <data name="Feedback_PrivacyTooltip" xml:space="preserve">
+    <value>Read who can see your report and how to have it deleted, in English, on soundcharts.app</value>
+    <comment>Tooltip of the link to the privacy page in the feedback dialog.</comment>
+  </data>
   <data name="Feedback_KindProblem" xml:space="preserve">
     <value>Problem</value>
     <comment>Choice in the feedback dialog: something went wrong in the program. One of Problem, Idea, Question.</comment>
@@ -3378,6 +3386,18 @@
     <value>Read what this error means and how to fix it, in English, on soundcharts.app</value>
     <comment>Tooltip of the Help link after an error's code.</comment>
   </data>
+  <data name="ErrorHelp_Report" xml:space="preserve">
+    <value>Report</value>
+    <comment>Link after an error's code and the Help link: opens the feedback dialog, to tell the SoundCharts developers about the error. A verb.</comment>
+  </data>
+  <data name="ErrorHelp_ReportNameFormat" xml:space="preserve">
+    <value>Report {0}</value>
+    <comment>Screen reader name of the Report link. {0}: the error's code, e.g. "SND2102".</comment>
+  </data>
+  <data name="ErrorHelp_ReportTooltip" xml:space="preserve">
+    <value>Open Report Feedback with this error’s code filled in</value>
+    <comment>Tooltip of the Report link after an error's code. "Report Feedback" is the title of the dialog, Feedback_DialogTitle.</comment>
+  </data>
   <data name="Notification_ShowMore" xml:space="preserve">
     <value>Show more</value>
     <comment>Button on a long message: show the whole text.</comment>
@@ -5117,6 +5137,14 @@
   </data>
   <data name="About_DocumentationTooltip" xml:space="preserve">
     <value>Read the documentation on soundcharts.app</value>
+  </data>
+  <data name="About_Privacy" xml:space="preserve">
+    <value>Privacy</value>
+    <comment>Link in the About dialog to the page that says what SoundCharts sends and keeps.</comment>
+  </data>
+  <data name="About_PrivacyTooltip" xml:space="preserve">
+    <value>Read what SoundCharts sends and keeps, in English, on soundcharts.app</value>
+    <comment>Tooltip of the Privacy link in the About dialog.</comment>
   </data>
   <data name="About_License" xml:space="preserve">
     <value>License</value>

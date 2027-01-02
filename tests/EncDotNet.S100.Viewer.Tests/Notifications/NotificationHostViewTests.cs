@@ -47,11 +47,29 @@ public sealed class NotificationHostViewTests
         host.Click(link);
         Assert.Equal(["https://soundcharts.app/docs/error-codes.html#snd2102"], urls.Opened);
         Assert.Equal(2, notifications.Active.Count);
+        Assert.DoesNotContain(host.FindAll<Button>("ErrorHelp.Report"), b => b.IsEffectivelyVisible);
 
         // A loading card that fails gets a code later.
         other.SetErrorCode(ProtectionErrors.DataCorrupt);
         host.Settle();
         Assert.Equal(2, host.FindAll<SelectableTextBlock>("ErrorHelp.Code").Count(c => c.IsEffectivelyVisible));
+    }
+
+    [AvaloniaFact]
+    public void An_error_can_be_reported_and_its_card_stays()
+    {
+        var reported = new List<string>();
+        var notifications = new NotificationService(
+            new ImmediateUiDispatcher(), TimeProvider.System, new RecordingUrls(), reportError: code => reported.Add(code.Id));
+        notifications.Create("Warning").WithErrorCode(ProtectionErrors.PermitMissing).Persistent().Show();
+        using var host = Show(notifications);
+
+        var report = host.FindAll<Button>("ErrorHelp.Report").Single(b => b.IsEffectivelyVisible);
+        Assert.Contains("SND2102", AutomationProperties.GetName(report), StringComparison.Ordinal);
+        host.Click(report);
+
+        Assert.Equal(["SND2102"], reported);
+        Assert.Single(notifications.Active);
     }
 
     [AvaloniaFact]

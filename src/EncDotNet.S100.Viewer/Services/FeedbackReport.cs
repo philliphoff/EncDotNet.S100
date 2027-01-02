@@ -52,6 +52,9 @@ internal sealed record FeedbackSnapshot
     /// <summary>Catalogues that aren't the built-in ones, or that failed, each on a line of its own.</summary>
     public IReadOnlyList<string> UnusualCatalogues { get; init; } = [];
 
+    /// <summary>The code of the error the user reports, when they started from its notification.</summary>
+    public string? ReportedError { get; init; }
+
     /// <summary>The latest unhandled error of this session.</summary>
     public LastErrorRecord? LastError { get; init; }
 
@@ -128,6 +131,8 @@ internal sealed partial record FeedbackReport
         var sb = new StringBuilder();
         sb.Append(snapshot.Application).Append('\n')
             .AppendJoin(", ", snapshot.OperatingSystem, snapshot.Architecture, snapshot.Framework, snapshot.Language);
+        if (snapshot.ReportedError is { } reported)
+            sb.Append("\nReported error: ").Append(reported);
         if (snapshot.GraphicsBackend is { } graphics)
             sb.Append("\nGraphics: ").Append(graphics);
 

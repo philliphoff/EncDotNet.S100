@@ -84,6 +84,8 @@
       href: cli.md
     - name: Error codes
       href: error-codes.md
+    - name: Privacy
+      href: privacy.md
     - name: S-100 feed format
       href: s100-feed-format.md
     - name: Local collection manifests

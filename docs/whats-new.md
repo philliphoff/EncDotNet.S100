@@ -6,6 +6,13 @@ month. For package versions and release assets, see
 
 ## January 2027
 
+- **Report an error from its notification, and a privacy page.** A notification
+  about an error with a code, such as `SND2102`, now has a **Report** link next
+  to **Help**. It opens **Report Feedback** with the code filled in. The new
+  [Privacy](privacy.md) page says what SoundCharts sends to other services, what
+  it keeps on your computer, who can see a feedback report and how to have one
+  deleted. **How your report is handled** in the **Report Feedback** dialog and
+  **Privacy** in **About SoundCharts** open it.
 - **A new Report Feedback dialog that shares less.** Say whether it's a
   problem, an idea or a question, and change any text before it's sent. An idea
   or a question carries only the SoundCharts version. The map area, dataset
