@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" version="1.2" baseProfile="tiny" xml:space="preserve" shape-rendering="geometricPrecision" fill-rule="evenodd" width="1.2mm" height="1.2mm" viewBox="-0.6 -0.6 1.2 1.2">
+  <title>EMPIPSL1</title>
+  <desc>IHO INT 1 L40.1 solid magenta submarine oil/gas pipeline dot</desc>
+  <rect class="symbolBox layout" fill="none" x="-0.44" y="-0.44" height="0.88" width="0.88"/>
+  <rect class="svgBox layout" fill="none" x="-0.44" y="-0.44" height="0.88" width="0.88"/>
+  <circle class="fCHMGD" cx="0" cy="0" r="0.44"/>
+  <circle class="pivotPoint layout" fill="none" cx="0" cy="0" r="1"/>
+</svg>

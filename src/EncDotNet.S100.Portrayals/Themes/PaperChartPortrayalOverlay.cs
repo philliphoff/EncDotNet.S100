@@ -30,24 +30,31 @@ namespace EncDotNet.S100.Portrayals.Themes;
 ///       (<c>SEABED01</c>, <c>DEPARE03</c>, <c>DEPCNT03</c>, <c>UDWHAZ05</c>)
 ///       are replaced; <c>main.lua</c> (including IHO S-4 B-562 hydrographic
 ///       italic typography and B-142 magenta regulatory annotations),
-///       <c>LightAllAround.lua</c>, <c>QUALIN02.lua</c>,
-///       <c>SeparationZoneOrLine.lua</c>,
-///       <c>TrafficSeparationSchemeBoundary.lua</c> and <c>BuiltUpArea.lua</c>
-///       receive guarded source patches that inherit all upstream improvements
-///       and degrade safely if upstream structure changes. Every other feature
-///       rule (210+) is inherited verbatim.
+///       <c>LightAllAround.lua</c>, <c>LightSectored.lua</c> (INT 1 P41
+///       print-weight sector arcs and dashed limit legs), <c>QUALIN02.lua</c>,
+///       <c>SLCONS04.lua</c>, <c>SeparationZoneOrLine.lua</c>,
+///       <c>TrafficSeparationSchemeBoundary.lua</c>, <c>BuiltUpArea.lua</c>,
+///       <c>AnchorageArea.lua</c>, <c>CautionArea.lua</c> and
+///       <c>RESARE04.lua</c> receive guarded source patches that inherit all
+///       upstream improvements and degrade safely if upstream structure
+///       changes. Every other feature rule (205+) is inherited verbatim.
 ///     </description>
 ///   </item>
 ///   <item>
 ///     <description>
 ///       Light flares map to an INT 1 solid-magenta Bezier teardrop SVG,
 ///       submarine cable segments (<c>EMCBLSU1</c>) render as smooth magenta
-///       sine waves, TSS direction arrows (<c>TSSLPT51</c>) use translucent
-///       screened magenta, ECDIS-only cursor-pick indicator flags
-///       (<c>INFORM01</c>, <c>CHINFO06</c>–<c>CHINFO11</c>) are suppressed, and
-///       inherited SVGs and <c>LineStyles/*.xml</c> pens receive print-weight
-///       stroke scaling (plus italic <c>skewX(-16)</c> on <c>SOUNDS*</c>,
-///       <c>SOUNDG*</c> and <c>SAFCON*</c> numeral glyphs).
+///       sine waves, submarine pipelines (<c>PIPSOL05</c>/<c>PIPSOL06</c>,
+///       <c>EMPIPSL1</c>/<c>EMPIPSL2</c>, <c>EMPIPAR1</c>/<c>EMPIPAR2</c>)
+///       render as crisp INT 1 L40.1/L41.1 beaded dash-dot lines, TSS
+///       direction arrows (<c>TSSLPT51</c>) use translucent screened magenta,
+///       ECDIS-only cursor-pick indicator flags (<c>INFORM01</c>,
+///       <c>CHINFO06</c>–<c>CHINFO11</c>) are suppressed, and inherited SVGs,
+///       <c>LineStyles/*.xml</c> and <c>AreaFills/*.xml</c> pens receive
+///       print-weight stroke scaling (plus italic <c>skewX(-16)</c> on
+///       <c>SOUNDS*</c>, <c>SOUNDG*</c> and <c>SAFCON*</c> numeral glyphs,
+///       with INT 1 I10 reduced-scale subscript fractional tenths on
+///       <c>SOUNDS50</c>–<c>59</c> and <c>SOUNDG50</c>–<c>59</c>).
 ///     </description>
 ///   </item>
 /// </list>
@@ -81,6 +88,10 @@ public sealed class PaperChartPortrayalOverlay : IAssetSource
             ["Symbols/LIGHTS13.svg"] = "EncDotNet.S100.Portrayals.Themes.PaperChart.Symbols.LITDEF11.svg",
             ["Symbols/LIGHTS14.svg"] = "EncDotNet.S100.Portrayals.Themes.PaperChart.Symbols.LITDEF11.svg",
             ["Symbols/EMCBLSU1.svg"] = "EncDotNet.S100.Portrayals.Themes.PaperChart.Symbols.EMCBLSU1.svg",
+            ["Symbols/EMPIPSL1.svg"] = "EncDotNet.S100.Portrayals.Themes.PaperChart.Symbols.EMPIPSL1.svg",
+            ["Symbols/EMPIPSL2.svg"] = "EncDotNet.S100.Portrayals.Themes.PaperChart.Symbols.EMPIPSL2.svg",
+            ["Symbols/EMPIPAR1.svg"] = "EncDotNet.S100.Portrayals.Themes.PaperChart.Symbols.EMPIPAR1.svg",
+            ["Symbols/EMPIPAR2.svg"] = "EncDotNet.S100.Portrayals.Themes.PaperChart.Symbols.EMPIPAR2.svg",
             ["Symbols/TSSLPT51.svg"] = "EncDotNet.S100.Portrayals.Themes.PaperChart.Symbols.TSSLPT51.svg",
         }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
 
@@ -168,9 +179,21 @@ public sealed class PaperChartPortrayalOverlay : IAssetSource
             return new AssetBytes(Encoding.UTF8.GetBytes(patched), relativePath);
         }
 
+        if (normalized.Equals("Rules/LightSectored.lua", StringComparison.OrdinalIgnoreCase))
+        {
+            var patched = PatchLightSectoredLua(upstreamBytes.AsString());
+            return new AssetBytes(Encoding.UTF8.GetBytes(patched), relativePath);
+        }
+
         if (normalized.Equals("Rules/QUALIN02.lua", StringComparison.OrdinalIgnoreCase))
         {
             var patched = PatchQualin02Lua(upstreamBytes.AsString());
+            return new AssetBytes(Encoding.UTF8.GetBytes(patched), relativePath);
+        }
+
+        if (normalized.Equals("Rules/SLCONS04.lua", StringComparison.OrdinalIgnoreCase))
+        {
+            var patched = PatchSlcons04Lua(upstreamBytes.AsString());
             return new AssetBytes(Encoding.UTF8.GetBytes(patched), relativePath);
         }
 
@@ -192,21 +215,53 @@ public sealed class PaperChartPortrayalOverlay : IAssetSource
             return new AssetBytes(Encoding.UTF8.GetBytes(patched), relativePath);
         }
 
+        if (normalized.Equals("Rules/AnchorageArea.lua", StringComparison.OrdinalIgnoreCase))
+        {
+            var patched = PatchAnchorageAreaLua(upstreamBytes.AsString());
+            return new AssetBytes(Encoding.UTF8.GetBytes(patched), relativePath);
+        }
+
+        if (normalized.Equals("Rules/CautionArea.lua", StringComparison.OrdinalIgnoreCase))
+        {
+            var patched = PatchCautionAreaLua(upstreamBytes.AsString());
+            return new AssetBytes(Encoding.UTF8.GetBytes(patched), relativePath);
+        }
+
+        if (normalized.Equals("Rules/RESARE04.lua", StringComparison.OrdinalIgnoreCase))
+        {
+            var patched = PatchResare04Lua(upstreamBytes.AsString());
+            return new AssetBytes(Encoding.UTF8.GetBytes(patched), relativePath);
+        }
+
+        if (normalized.Equals("LineStyles/PIPSOL05.xml", StringComparison.OrdinalIgnoreCase)
+            || normalized.Equals("LineStyles/PIPSOL06.xml", StringComparison.OrdinalIgnoreCase))
+        {
+            var transformed = TransformPipelineLineStyle(upstreamBytes.AsString());
+            return new AssetBytes(Encoding.UTF8.GetBytes(transformed), relativePath);
+        }
+
         if (IsInheritedLineStyle(normalized))
         {
             var transformed = TransformInheritedLineStyle(upstreamBytes.AsString());
             return new AssetBytes(Encoding.UTF8.GetBytes(transformed), relativePath);
         }
 
+        if (IsInheritedAreaFill(normalized))
+        {
+            var transformed = TransformInheritedAreaFill(upstreamBytes.AsString());
+            return new AssetBytes(Encoding.UTF8.GetBytes(transformed), relativePath);
+        }
+
         if (IsInheritedSvg(normalized))
         {
             var fileName = Path.GetFileName(normalized);
-            bool isHydrographicNumeral =
-                fileName.StartsWith("SOUNDS", StringComparison.OrdinalIgnoreCase)
-                || fileName.StartsWith("SOUNDG", StringComparison.OrdinalIgnoreCase)
-                || fileName.StartsWith("SAFCON", StringComparison.OrdinalIgnoreCase);
+            bool isFractionalSounding = IsSoundingFractionalDigit(fileName);
+            bool isHydrographicNumeral = isFractionalSounding || IsHydrographicNumeral(fileName);
 
-            var transformed = TransformInheritedSvg(upstreamBytes.AsString(), italicize: isHydrographicNumeral);
+            var transformed = TransformInheritedSvg(
+                upstreamBytes.AsString(),
+                italicize: isHydrographicNumeral,
+                subscriptSounding: isFractionalSounding);
             return new AssetBytes(Encoding.UTF8.GetBytes(transformed), relativePath);
         }
 
@@ -243,9 +298,42 @@ public sealed class PaperChartPortrayalOverlay : IAssetSource
         normalizedPath.StartsWith("LineStyles/", StringComparison.OrdinalIgnoreCase)
         && normalizedPath.EndsWith(".xml", StringComparison.OrdinalIgnoreCase);
 
+    private static bool IsInheritedAreaFill(string normalizedPath) =>
+        normalizedPath.StartsWith("AreaFills/", StringComparison.OrdinalIgnoreCase)
+        && normalizedPath.EndsWith(".xml", StringComparison.OrdinalIgnoreCase);
+
     private static bool IsInheritedSvg(string normalizedPath) =>
         normalizedPath.StartsWith("Symbols/", StringComparison.OrdinalIgnoreCase)
         && normalizedPath.EndsWith(".svg", StringComparison.OrdinalIgnoreCase);
+
+    internal static bool IsSoundingFractionalDigit(string fileName)
+    {
+        var stem = Path.GetFileNameWithoutExtension(fileName);
+        return stem.Length == 8
+            && (stem.StartsWith("SOUNDS5", StringComparison.OrdinalIgnoreCase)
+                || stem.StartsWith("SOUNDG5", StringComparison.OrdinalIgnoreCase))
+            && char.IsAsciiDigit(stem[7]);
+    }
+
+    internal static bool IsHydrographicNumeral(string fileName)
+    {
+        var stem = Path.GetFileNameWithoutExtension(fileName);
+        if (stem.StartsWith("SAFCON", StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        if (!stem.StartsWith("SOUNDS", StringComparison.OrdinalIgnoreCase)
+            && !stem.StartsWith("SOUNDG", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        // Keep circular low-accuracy sounding rings (C2/C3) and swept sounding
+        // brackets (B1) upright rather than skewing geometric symbols.
+        if (stem.Length >= 7 && (stem[6] is 'B' or 'b' or 'C' or 'c'))
+            return false;
+
+        return true;
+    }
 
     private static byte[] ReadEmbeddedResource(string resourceName)
     {
@@ -286,7 +374,7 @@ public sealed class PaperChartPortrayalOverlay : IAssetSource
             "\t\tTidalStreamPanelData = true, TidalStreamFloodEbb = true, CurrentNonGravitational = true,\n" +
             "\t\tCanal = true, River = true, Lake = true, DockArea = true, HarbourAreaAdministrative = true,\n" +
             "\t\tFairway = true, FairwaySystem = true, DeepWaterRoute = true,\n" +
-            "\t\tDeepWaterRouteCenterline = true, DeepWaterRoutePart = true,\n" +
+            "\t\tDeepWaterRouteCenterline = true, DeepWaterRouteCentreline = true, DeepWaterRoutePart = true,\n" +
             "\t\tRecommendedTrack = true, RecommendedRouteCenterline = true, RecommendedTrafficLanePart = true,\n" +
             "\t\tTwoWayRoutePart = true, TrafficSeparationScheme = true, TrafficSeparationSchemeLanePart = true,\n" +
             "\t\tTrafficSeparationSchemeCrossing = true, TrafficSeparationSchemeRoundabout = true,\n" +
@@ -294,7 +382,7 @@ public sealed class PaperChartPortrayalOverlay : IAssetSource
             "\t\tFerryRoute = true, SeaplaneLandingArea = true, NavigationLine = true,\n" +
             "\t\tArchipelagicSeaLane = true, ArchipelagicSeaLaneArea = true,\n" +
             "\t\tAnchorageArea = true, AnchorBerth = true,\n" +
-            "\t\tRestrictedAreaNavigational = true, RestrictedAreaRegulatory = true,\n" +
+            "\t\tRestrictedArea = true, RestrictedAreaNavigational = true, RestrictedAreaRegulatory = true,\n" +
             "\t\tMilitaryPracticeArea = true, CargoTranshipmentArea = true, MarineFarmCulture = true,\n" +
             "\t\tSpoilGround = true, DumpingGround = true,\n" +
             "\t\tSubmarinePipelineArea = true, SubmarineTransitLane = true,\n" +
@@ -311,11 +399,11 @@ public sealed class PaperChartPortrayalOverlay : IAssetSource
             "\t}\n" +
             "\tlocal _pcMagentaTextFeatures = {\n" +
             "\t\tAnchorageArea = true, AnchorBerth = true, CautionArea = true, PrecautionaryArea = true,\n" +
-            "\t\tRestrictedAreaNavigational = true, RestrictedAreaRegulatory = true,\n" +
+            "\t\tRestrictedArea = true, RestrictedAreaNavigational = true, RestrictedAreaRegulatory = true,\n" +
             "\t\tMilitaryPracticeArea = true, TrafficSeparationScheme = true,\n" +
             "\t\tTrafficSeparationSchemeLanePart = true, TrafficSeparationSchemeCrossing = true,\n" +
             "\t\tTrafficSeparationSchemeRoundabout = true, InshoreTrafficZone = true,\n" +
-            "\t\tDeepWaterRoute = true, DeepWaterRouteCenterline = true, DeepWaterRoutePart = true,\n" +
+            "\t\tDeepWaterRoute = true, DeepWaterRouteCenterline = true, DeepWaterRouteCentreline = true, DeepWaterRoutePart = true,\n" +
             "\t\tTwoWayRoutePart = true, RecommendedTrack = true, RecommendedRouteCenterline = true,\n" +
             "\t\tRecommendedTrafficLanePart = true, PilotBoardingPlace = true,\n" +
             "\t\tVesselTrafficServiceArea = true, RadioCallingInPoint = true,\n" +
@@ -367,6 +455,21 @@ public sealed class PaperChartPortrayalOverlay : IAssetSource
         source.Replace("elseif majorLight then", "elseif false and majorLight then", StringComparison.Ordinal);
 
     /// <summary>
+    /// Refines light sector arcs and sector limit legs in
+    /// <c>LightSectored.lua</c> to IHO S-4 B-475 / INT 1 P41 print weights:
+    /// fine <c>0.18 mm</c> dashed black sector limit legs and crisp
+    /// <c>0.72 mm</c> dark-bordered / <c>0.48 mm</c> coloured sector arcs
+    /// (covering both S-101 2.0.0 <c>OUTLW</c> and 2.1.0 <c>CHBLK</c> arc
+    /// casings). Degrades safely if upstream structure changes.
+    /// </summary>
+    internal static string PatchLightSectoredLua(string source) =>
+        source
+            .Replace("SimpleLineStyle('dash',0.32,'CHBLK')", "SimpleLineStyle('dash',0.18,'CHBLK')", StringComparison.Ordinal)
+            .Replace("SimpleLineStyle('solid',1.28,'CHBLK')", "SimpleLineStyle('solid',0.72,'CHBLK')", StringComparison.Ordinal)
+            .Replace("SimpleLineStyle('solid',1.28,'OUTLW')", "SimpleLineStyle('solid',0.72,'OUTLW')", StringComparison.Ordinal)
+            .Replace("SimpleLineStyle('solid',0.64,sectorColourToken)", "SimpleLineStyle('solid',0.48,sectorColourToken)", StringComparison.Ordinal);
+
+    /// <summary>
     /// Refines shoreline stroke weights in <c>QUALIN02.lua</c> to crisp print
     /// weight and suppresses ECDIS's thick magenta radar-conspicuous coastline
     /// highlight, while preserving all upstream spatial-quality logic.
@@ -375,6 +478,18 @@ public sealed class PaperChartPortrayalOverlay : IAssetSource
         source
             .Replace("SimpleLineStyle('solid',0.96,'CHMGF')", "SimpleLineStyle('solid',0.22,'CSTLN')", StringComparison.Ordinal)
             .Replace("SimpleLineStyle('solid',0.32,'CSTLN')", "SimpleLineStyle('solid',0.22,'CSTLN')", StringComparison.Ordinal);
+
+    /// <summary>
+    /// Refines shoreline construction stroke weights (wharves, quays, piers,
+    /// breakwaters and moles — INT 1 F12–F14) in <c>SLCONS04.lua</c> from
+    /// heavy ECDIS strokes to crisp print weights while preserving all
+    /// upstream condition and spatial-quality logic.
+    /// </summary>
+    internal static string PatchSlcons04Lua(string source) =>
+        source
+            .Replace("SimpleLineStyle('solid',1.28,'CSTLN')", "SimpleLineStyle('solid',0.56,'CSTLN')", StringComparison.Ordinal)
+            .Replace("SimpleLineStyle('solid',0.64,'CSTLN')", "SimpleLineStyle('solid',0.32,'CSTLN')", StringComparison.Ordinal)
+            .Replace("SimpleLineStyle('dash',0.64,'CSTLN')", "SimpleLineStyle('dash',0.26,'CSTLN')", StringComparison.Ordinal);
 
     /// <summary>
     /// Renders TSS separation zones and lines in translucent screened INT 1
@@ -401,12 +516,119 @@ public sealed class PaperChartPortrayalOverlay : IAssetSource
         source.Replace("SimpleLineStyle('solid',0.32,'LANDF')", "SimpleLineStyle('solid',0.18,'LANDF')", StringComparison.Ordinal);
 
     /// <summary>
+    /// Refines plain-boundary anchorage area dashes in <c>AnchorageArea.lua</c>
+    /// to print-weight INT 1 magenta (INT 1 N12.2) while preserving all
+    /// upstream symbolised-boundary, naming and restriction logic.
+    /// </summary>
+    internal static string PatchAnchorageAreaLua(string source) =>
+        source.Replace("SimpleLineStyle('dash',0.64,'CHMGF')", "SimpleLineStyle('dash',0.32,'CHMGD')", StringComparison.Ordinal);
+
+    /// <summary>
+    /// Refines plain-boundary caution area dashes in <c>CautionArea.lua</c> to
+    /// print-weight INT 1 magenta while preserving all upstream logic.
+    /// </summary>
+    internal static string PatchCautionAreaLua(string source) =>
+        source.Replace("SimpleLineStyle('dash',0.64,'TRFCD')", "SimpleLineStyle('dash',0.32,'TRFCD')", StringComparison.Ordinal);
+
+    /// <summary>
+    /// Refines plain-boundary restricted area dashes in <c>RESARE04.lua</c> to
+    /// print-weight INT 1 magenta (INT 1 N2.1) while preserving all upstream
+    /// restriction-classification logic.
+    /// </summary>
+    internal static string PatchResare04Lua(string source) =>
+        source.Replace("SimpleLineStyle('dash',0.64,'CHMGD')", "SimpleLineStyle('dash',0.32,'CHMGD')", StringComparison.Ordinal);
+
+    /// <summary>
+    /// Transforms upstream submarine pipeline line styles (<c>PIPSOL05.xml</c>
+    /// and <c>PIPSOL06.xml</c>) into symmetric IHO S-4 B-444.1 / INT 1 L40.1
+    /// and L41.1 beaded dash-dot proportions (<c>3.6 mm</c> dash alternating
+    /// with a centered filled dot over a <c>6.8 mm</c> interval at
+    /// <c>0.22 mm</c> print weight), while preserving upstream colour tokens
+    /// and symbol references.
+    /// </summary>
+    internal static string TransformPipelineLineStyle(string xmlText)
+    {
+        var doc = XDocument.Parse(xmlText);
+        var root = doc.Root;
+        if (root is null)
+            return xmlText;
+
+        bool changed = false;
+
+        var intervalEl = root.Descendants().FirstOrDefault(e => e.Name.LocalName.Equals("intervalLength", StringComparison.OrdinalIgnoreCase));
+        if (intervalEl is not null)
+        {
+            intervalEl.Value = "6.8";
+            changed = true;
+        }
+
+        foreach (var pen in root.Descendants().Where(e => e.Name.LocalName.Equals("pen", StringComparison.OrdinalIgnoreCase)))
+        {
+            var widthAttr = pen.Attribute("width");
+            if (widthAttr is not null)
+            {
+                widthAttr.Value = "0.22";
+                changed = true;
+            }
+            else
+            {
+                var widthEl = pen.Elements().FirstOrDefault(e => e.Name.LocalName.Equals("width", StringComparison.OrdinalIgnoreCase));
+                if (widthEl is not null)
+                {
+                    widthEl.Value = "0.22";
+                    changed = true;
+                }
+            }
+        }
+
+        var dashEl = root.Descendants().FirstOrDefault(e => e.Name.LocalName.Equals("dash", StringComparison.OrdinalIgnoreCase));
+        if (dashEl is not null)
+        {
+            var startEl = dashEl.Elements().FirstOrDefault(e => e.Name.LocalName.Equals("start", StringComparison.OrdinalIgnoreCase));
+            var lengthEl = dashEl.Elements().FirstOrDefault(e =>
+                e.Name.LocalName.Equals("length", StringComparison.OrdinalIgnoreCase)
+                || e.Name.LocalName.Equals("stop", StringComparison.OrdinalIgnoreCase));
+            if (startEl is not null && lengthEl is not null)
+            {
+                startEl.Value = "0";
+                lengthEl.Value = "3.6";
+                changed = true;
+            }
+        }
+
+        var symbolPosEl = root.Descendants()
+            .Where(e => e.Name.LocalName.Equals("symbol", StringComparison.OrdinalIgnoreCase))
+            .SelectMany(e => e.Elements())
+            .FirstOrDefault(e => e.Name.LocalName.Equals("position", StringComparison.OrdinalIgnoreCase));
+        if (symbolPosEl is not null)
+        {
+            symbolPosEl.Value = "5.2";
+            changed = true;
+        }
+
+        return changed ? doc.ToString(SaveOptions.DisableFormatting) : xmlText;
+    }
+
+    /// <summary>
     /// Scales pen widths inside inherited S-100 <c>LineStyles/*.xml</c> assets
     /// to print-weight linework (matching <see cref="TransformInheritedSvg"/>),
     /// automatically refining maritime limits, anchorages, cables and pipelines
     /// across any S-101 catalogue edition.
     /// </summary>
-    internal static string TransformInheritedLineStyle(string xmlText)
+    internal static string TransformInheritedLineStyle(string xmlText) =>
+        ScalePenWidths(xmlText);
+
+    /// <summary>
+    /// Scales pen widths inside inherited S-100 <c>AreaFills/*.xml</c> assets
+    /// to print-weight linework (mirroring
+    /// <see cref="TransformInheritedLineStyle"/>), automatically refining
+    /// hatch or pen-based area fills across current and future S-101 catalogue
+    /// editions while leaving symbol-only fills untouched.
+    /// </summary>
+    internal static string TransformInheritedAreaFill(string xmlText) =>
+        ScalePenWidths(xmlText);
+
+    private static string ScalePenWidths(string xmlText)
     {
         var doc = XDocument.Parse(xmlText);
         var root = doc.Root;
@@ -421,20 +643,31 @@ public sealed class PaperChartPortrayalOverlay : IAssetSource
             {
                 widthAttr.Value = Math.Max(0.16, val * 0.72).ToString("0.###", CultureInfo.InvariantCulture);
                 changed = true;
+                continue;
+            }
+
+            var widthEl = pen.Elements().FirstOrDefault(e => e.Name.LocalName.Equals("width", StringComparison.OrdinalIgnoreCase));
+            if (widthEl is not null && double.TryParse(widthEl.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var elVal))
+            {
+                widthEl.Value = Math.Max(0.16, elVal * 0.72).ToString("0.###", CultureInfo.InvariantCulture);
+                changed = true;
             }
         }
 
         return changed ? doc.ToString(SaveOptions.DisableFormatting) : xmlText;
     }
 
-    internal static string TransformInheritedSvg(string svgText, bool italicize)
+    internal static string TransformInheritedSvg(string svgText, bool italicize, bool subscriptSounding = false)
     {
         var doc = XDocument.Parse(svgText);
         var root = doc.Root;
         if (root is null)
             return svgText;
 
-        double strokeFactor = italicize ? 0.82 : 0.72;
+        // Subscript fractional tenths are scaled down by 0.74x in user space, so
+        // use a slightly higher pre-scale stroke factor (0.86 * 0.74 ≈ 0.64x
+        // rendered) to keep decimetre digits crisp and legible on print tones.
+        double strokeFactor = subscriptSounding ? 0.86 : (italicize ? 0.82 : 0.72);
         foreach (var el in root.Descendants())
         {
             var sw = el.Attribute("stroke-width");
@@ -444,7 +677,7 @@ public sealed class PaperChartPortrayalOverlay : IAssetSource
             }
         }
 
-        if (italicize)
+        if (italicize || subscriptSounding)
         {
             var drawable = root.Elements()
                 .Where(e =>
@@ -454,7 +687,10 @@ public sealed class PaperChartPortrayalOverlay : IAssetSource
 
             if (drawable.Count > 0)
             {
-                var group = new XElement(SvgNs + "g", new XAttribute("transform", "skewX(-16)"));
+                var transform = subscriptSounding
+                    ? "translate(0.12,0.22) skewX(-16) scale(0.74)"
+                    : "skewX(-16)";
+                var group = new XElement(SvgNs + "g", new XAttribute("transform", transform));
                 foreach (var el in drawable)
                 {
                     el.Remove();

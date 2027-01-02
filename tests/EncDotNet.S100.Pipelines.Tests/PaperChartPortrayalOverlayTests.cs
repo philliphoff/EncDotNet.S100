@@ -58,6 +58,8 @@ public sealed class PaperChartPortrayalOverlayTests
         var ct = TestContext.Current.CancellationToken;
         var versions = Specification.GetCatalogueVersions("S-101");
         Assert.NotEmpty(versions);
+        Assert.Contains(versions, v => v.ToString() == "2.0.0");
+        Assert.Contains(versions, v => v.ToString() == "2.1.0");
 
         foreach (var version in versions)
         {
@@ -106,9 +108,23 @@ public sealed class PaperChartPortrayalOverlayTests
             var lightLua = (await overlay.ReadAllBytesAsync("Rules/LightAllAround.lua", ct)).AsString();
             Assert.Contains("elseif false and majorLight then", lightLua, StringComparison.Ordinal);
 
+            var lightSectoredLua = (await overlay.ReadAllBytesAsync("Rules/LightSectored.lua", ct)).AsString();
+            Assert.Contains("SimpleLineStyle('dash',0.18,'CHBLK')", lightSectoredLua, StringComparison.Ordinal);
+            Assert.DoesNotContain("SimpleLineStyle('dash',0.32,'CHBLK')", lightSectoredLua, StringComparison.Ordinal);
+            Assert.DoesNotContain("SimpleLineStyle('solid',1.28,'CHBLK')", lightSectoredLua, StringComparison.Ordinal);
+            Assert.DoesNotContain("SimpleLineStyle('solid',1.28,'OUTLW')", lightSectoredLua, StringComparison.Ordinal);
+            Assert.Contains("SimpleLineStyle('solid',0.48,sectorColourToken)", lightSectoredLua, StringComparison.Ordinal);
+            Assert.DoesNotContain("SimpleLineStyle('solid',0.64,sectorColourToken)", lightSectoredLua, StringComparison.Ordinal);
+
             var qualinLua = (await overlay.ReadAllBytesAsync("Rules/QUALIN02.lua", ct)).AsString();
             Assert.Contains("SimpleLineStyle('solid',0.22,'CSTLN')", qualinLua, StringComparison.Ordinal);
             Assert.DoesNotContain("SimpleLineStyle('solid',0.96,'CHMGF')", qualinLua, StringComparison.Ordinal);
+
+            var slconsLua = (await overlay.ReadAllBytesAsync("Rules/SLCONS04.lua", ct)).AsString();
+            Assert.Contains("SimpleLineStyle('solid',0.56,'CSTLN')", slconsLua, StringComparison.Ordinal);
+            Assert.Contains("SimpleLineStyle('solid',0.32,'CSTLN')", slconsLua, StringComparison.Ordinal);
+            Assert.Contains("SimpleLineStyle('dash',0.26,'CSTLN')", slconsLua, StringComparison.Ordinal);
+            Assert.DoesNotContain("SimpleLineStyle('solid',1.28,'CSTLN')", slconsLua, StringComparison.Ordinal);
 
             var sepZoneLua = (await overlay.ReadAllBytesAsync("Rules/SeparationZoneOrLine.lua", ct)).AsString();
             Assert.Contains("ColorFill:TRFCD,0.68", sepZoneLua, StringComparison.Ordinal);
@@ -120,9 +136,40 @@ public sealed class PaperChartPortrayalOverlayTests
             var builtUpLua = (await overlay.ReadAllBytesAsync("Rules/BuiltUpArea.lua", ct)).AsString();
             Assert.Contains("SimpleLineStyle('solid',0.18,'LANDF')", builtUpLua, StringComparison.Ordinal);
 
-            // INT 1 wavy cable and translucent TSS arrow SVGs + LineStyle pen scaling.
+            var anchorageLua = (await overlay.ReadAllBytesAsync("Rules/AnchorageArea.lua", ct)).AsString();
+            Assert.Contains("SimpleLineStyle('dash',0.32,'CHMGD')", anchorageLua, StringComparison.Ordinal);
+            Assert.DoesNotContain("SimpleLineStyle('dash',0.64,'CHMGF')", anchorageLua, StringComparison.Ordinal);
+
+            var cautionLua = (await overlay.ReadAllBytesAsync("Rules/CautionArea.lua", ct)).AsString();
+            Assert.Contains("SimpleLineStyle('dash',0.32,'TRFCD')", cautionLua, StringComparison.Ordinal);
+            Assert.DoesNotContain("SimpleLineStyle('dash',0.64,'TRFCD')", cautionLua, StringComparison.Ordinal);
+
+            var resareLua = (await overlay.ReadAllBytesAsync("Rules/RESARE04.lua", ct)).AsString();
+            Assert.Contains("SimpleLineStyle('dash',0.32,'CHMGD')", resareLua, StringComparison.Ordinal);
+            Assert.DoesNotContain("SimpleLineStyle('dash',0.64,'CHMGD')", resareLua, StringComparison.Ordinal);
+
+            // INT 1 wavy cable, beaded submarine pipelines, translucent TSS arrow SVGs,
+            // fractional sounding subscripts and LineStyle / AreaFill transforms.
             var cableSvg = (await overlay.ReadAllBytesAsync("Symbols/EMCBLSU1.svg", ct)).AsString();
             Assert.Contains(" C ", cableSvg, StringComparison.Ordinal);
+
+            var oilPipeStyle = (await overlay.ReadAllBytesAsync("LineStyles/PIPSOL05.xml", ct)).AsString();
+            Assert.Contains("<intervalLength>6.8</intervalLength>", oilPipeStyle, StringComparison.Ordinal);
+            Assert.Contains("width=\"0.22\"", oilPipeStyle, StringComparison.Ordinal);
+            Assert.Contains("<position>5.2</position>", oilPipeStyle, StringComparison.Ordinal);
+
+            var waterPipeStyle = (await overlay.ReadAllBytesAsync("LineStyles/PIPSOL06.xml", ct)).AsString();
+            Assert.Contains("<intervalLength>6.8</intervalLength>", waterPipeStyle, StringComparison.Ordinal);
+            Assert.Contains("width=\"0.22\"", waterPipeStyle, StringComparison.Ordinal);
+
+            var oilPipeDotSvg = (await overlay.ReadAllBytesAsync("Symbols/EMPIPSL1.svg", ct)).AsString();
+            Assert.Contains("class=\"fCHMGD\"", oilPipeDotSvg, StringComparison.Ordinal);
+
+            var waterPipeDotSvg = (await overlay.ReadAllBytesAsync("Symbols/EMPIPSL2.svg", ct)).AsString();
+            Assert.Contains("class=\"fCHGRD\"", waterPipeDotSvg, StringComparison.Ordinal);
+
+            var pipeAreaSvg = (await overlay.ReadAllBytesAsync("Symbols/EMPIPAR1.svg", ct)).AsString();
+            Assert.Contains("class=\"fCHMGD\"", pipeAreaSvg, StringComparison.Ordinal);
 
             var tssArrowSvg = (await overlay.ReadAllBytesAsync("Symbols/TSSLPT51.svg", ct)).AsString();
             Assert.Contains("fill-opacity=\"0.35\"", tssArrowSvg, StringComparison.Ordinal);
@@ -130,6 +177,25 @@ public sealed class PaperChartPortrayalOverlayTests
             var resareLineStyle = (await overlay.ReadAllBytesAsync("LineStyles/RESARE51.xml", ct)).AsString();
             Assert.DoesNotContain("width=\"0.64\"", resareLineStyle, StringComparison.Ordinal);
             Assert.Contains("width=\"0.461\"", resareLineStyle, StringComparison.Ordinal);
+
+            // Symbol-only AreaFill passes through with valid tiling metadata intact.
+            var drgareFill = (await overlay.ReadAllBytesAsync("AreaFills/DRGARE01.xml", ct)).AsString();
+            Assert.Contains("DRGARE01P", drgareFill, StringComparison.Ordinal);
+
+            // Whole-metre soundings italicize; fractional tenths also scale as INT 1 subscripts;
+            // circular low-accuracy sounding rings stay round (no skewX).
+            var wholeSoundingSvg = (await overlay.ReadAllBytesAsync("Symbols/SOUNDS05.svg", ct)).AsString();
+            Assert.Contains("skewX(-16)", wholeSoundingSvg, StringComparison.Ordinal);
+            Assert.DoesNotContain("scale(0.74)", wholeSoundingSvg, StringComparison.Ordinal);
+
+            var fracSoundingSvg = (await overlay.ReadAllBytesAsync("Symbols/SOUNDS55.svg", ct)).AsString();
+            Assert.Contains("translate(0.12,0.22) skewX(-16) scale(0.74)", fracSoundingSvg, StringComparison.Ordinal);
+
+            var deepFracSoundingSvg = (await overlay.ReadAllBytesAsync("Symbols/SOUNDG55.svg", ct)).AsString();
+            Assert.Contains("translate(0.12,0.22) skewX(-16) scale(0.74)", deepFracSoundingSvg, StringComparison.Ordinal);
+
+            var lowAccRingSvg = (await overlay.ReadAllBytesAsync("Symbols/SOUNDSC2.svg", ct)).AsString();
+            Assert.DoesNotContain("skewX", lowAccRingSvg, StringComparison.Ordinal);
         }
     }
 
@@ -168,14 +234,43 @@ public sealed class PaperChartPortrayalOverlayTests
             </ls:lineStyle>
             """;
 
+        const string syntheticHatchAreaFill = """
+            <?xml version="1.0" encoding="utf-8"?>
+            <af:hatchFill xmlns:af="http://www.iho.int/S100AreaFill/5.2">
+              <hatch>
+                <lineStyle>
+                  <pen width="0.64"><color>CHGRD</color></pen>
+                </lineStyle>
+              </hatch>
+            </af:hatchFill>
+            """;
+
+        const string syntheticFractionalSoundingSvg = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <svg xmlns="http://www.w3.org/2000/svg" width="2.07mm" height="2.82mm" viewBox="-0.16 -0.16 2.07 2.82">
+              <path d="M 1.75,0 L 0.5,0 L 0.5,2.5" class="sl f0 sSNDG2" stroke-width="0.32" />
+            </svg>
+            """;
+
+        const string syntheticSoundingRingSvg = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <svg xmlns="http://www.w3.org/2000/svg" width="8.86mm" height="8.86mm" viewBox="-4.43 -4.43 8.86 8.86">
+              <circle class="f0 sSNDG1" stroke-width="0.32" cx="0" cy="0" r="4.27"/>
+            </svg>
+            """;
+
         using var upstream = new DictionaryAssetSource(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             ["ColorProfiles/colorProfile.xml"] = syntheticColorProfile,
             ["Symbols/SOUNDS01.svg"] = syntheticSoundingSvg,
+            ["Symbols/SOUNDS55.svg"] = syntheticFractionalSoundingSvg,
+            ["Symbols/SOUNDSC2.svg"] = syntheticSoundingRingSvg,
             ["Symbols/NEWBUOY99.svg"] = syntheticBuoySvg,
             ["Symbols/INFORM01.svg"] = syntheticBuoySvg,
             ["Symbols/LIGHTS11.svg"] = syntheticBuoySvg,
             ["LineStyles/FUTURE99.xml"] = syntheticLineStyle,
+            ["AreaFills/FUTURE_HATCH.xml"] = syntheticHatchAreaFill,
+            ["Rules/LightSectored.lua"] = "-- future edition without legacy SimpleLineStyle anchors\nfunction LightSectored() return 27070 end",
             ["Rules/FutureFeature.lua"] = "function FutureFeature() return 1 end",
         });
 
@@ -190,10 +285,20 @@ public sealed class PaperChartPortrayalOverlayTests
             Assert.Equal("#0C2238", palette.Resolve("FUTURE99"));
         }
 
-        // Soundings get italic skew + refined stroke width.
+        // Soundings get italic skew + refined stroke width; fractional tenths also scale as subscripts;
+        // circular low-accuracy rings stay round.
         var soundingSvg = (await overlay.ReadAllBytesAsync("Symbols/SOUNDS01.svg", ct)).AsString();
         Assert.Contains("skewX(-16)", soundingSvg, StringComparison.Ordinal);
+        Assert.DoesNotContain("scale(0.74)", soundingSvg, StringComparison.Ordinal);
         Assert.DoesNotContain("stroke-width=\"0.32\"", soundingSvg, StringComparison.Ordinal);
+
+        var fracSoundingSvg = (await overlay.ReadAllBytesAsync("Symbols/SOUNDS55.svg", ct)).AsString();
+        Assert.Contains("translate(0.12,0.22) skewX(-16) scale(0.74)", fracSoundingSvg, StringComparison.Ordinal);
+        Assert.Contains("stroke-width=\"0.275\"", fracSoundingSvg, StringComparison.Ordinal);
+
+        var ringSvg = (await overlay.ReadAllBytesAsync("Symbols/SOUNDSC2.svg", ct)).AsString();
+        Assert.DoesNotContain("skewX", ringSvg, StringComparison.Ordinal);
+        Assert.Contains("stroke-width=\"0.23\"", ringSvg, StringComparison.Ordinal);
 
         // Unknown future SVGs are inherited with print-weight strokes and no italic skew.
         var buoySvg = (await overlay.ReadAllBytesAsync("Symbols/NEWBUOY99.svg", ct)).AsString();
@@ -208,9 +313,16 @@ public sealed class PaperChartPortrayalOverlayTests
         var flareSvg = (await overlay.ReadAllBytesAsync("Symbols/LIGHTS11.svg", ct)).AsString();
         Assert.Contains("fCHMGD", flareSvg, StringComparison.Ordinal);
 
-        // Unknown future line styles receive print-weight pen scaling.
+        // Unknown future line styles and pen-based area fills receive print-weight pen scaling.
         var futureLineStyle = (await overlay.ReadAllBytesAsync("LineStyles/FUTURE99.xml", ct)).AsString();
         Assert.Contains("width=\"0.461\"", futureLineStyle, StringComparison.Ordinal);
+
+        var futureAreaFill = (await overlay.ReadAllBytesAsync("AreaFills/FUTURE_HATCH.xml", ct)).AsString();
+        Assert.Contains("width=\"0.461\"", futureAreaFill, StringComparison.Ordinal);
+
+        // Guarded Lua patch degrades safely when upstream structure changes.
+        var futureLightSectored = (await overlay.ReadAllBytesAsync("Rules/LightSectored.lua", ct)).AsString();
+        Assert.Equal("-- future edition without legacy SimpleLineStyle anchors\nfunction LightSectored() return 27070 end", futureLightSectored);
 
         // Unknown future feature rules pass through untouched.
         var futureRule = (await overlay.ReadAllBytesAsync("Rules/FutureFeature.lua", ct)).AsString();
@@ -284,6 +396,58 @@ public sealed class PaperChartPortrayalOverlayTests
 
         // #2309: merged depth contour labels set KnockoutLine so the contour breaks cleanly behind digits.
         Assert.Contains(texts, t => t.KnockoutLine && t.FontColor == "DEPCN");
+    }
+
+    [Fact]
+    public async Task PaperChart_Portrayal_AppliesInt1LightSectorArcAndLegWeights()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var fixture = FindDataset("S101", "S-101", "DATASET_FILES", "101AA00DS0019.000");
+        Assert.SkipUnless(fixture is not null, "S-101 fixture 101AA00DS0019.000 not present.");
+
+        using var features = new FeatureCatalogueManager(Specification.TryOpenFeatureCatalogue);
+        using var portrayals = new PortrayalCatalogueManager();
+        foreach (var spec in Specification.AvailableSpecs)
+        {
+            if (Specification.HasPortrayalCatalogue(spec))
+            {
+                var source = Specification.CreatePortrayalCatalogueSource(spec);
+                if (ChartThemeOverlay.SupportsTheme(spec))
+                    source = ChartThemeOverlay.Apply(source, ChartTheme.PaperChart);
+                portrayals.SetSource(spec, source);
+            }
+        }
+
+        var factory = new DatasetPipelineFactory(
+            portrayals,
+            TestLuaEngine.Create(),
+            new ProjNetCrsTransformFactory(),
+            features,
+            new DisplayPlaneAuthorityProvider());
+
+        var processor = factory.CreateProcessor(fixture);
+        VectorPortrayalResult portrayed;
+        try
+        {
+            var vector = Assert.IsAssignableFrom<IVectorPortrayalSource>(processor);
+            portrayed = await vector.BuildVectorPortrayalAsync(new RenderContext { Palette = PaletteType.Day }, ct);
+        }
+        finally
+        {
+            (processor as IDisposable)?.Dispose();
+        }
+
+        var sectorLines = portrayed.SubLayers
+            .SelectMany(l => l.Instructions)
+            .OfType<LineInstruction>()
+            .Where(l => l.ViewingGroup == 27070)
+            .ToList();
+
+        Assert.NotEmpty(sectorLines);
+        Assert.Contains(sectorLines, l => l.LineColor == "CHBLK" && Math.Abs(l.LineWidth - 0.18) < 0.001);
+        Assert.Contains(sectorLines, l => l.LineColor == "CHBLK" && Math.Abs(l.LineWidth - 0.72) < 0.001);
+        Assert.Contains(sectorLines, l => l.LineColor is "LITRD" or "LITGN" or "LITYW" && Math.Abs(l.LineWidth - 0.48) < 0.001);
+        Assert.DoesNotContain(sectorLines, l => Math.Abs(l.LineWidth - 1.28) < 0.001);
     }
 
     private static string? FindDataset(params string[] relativeSegments)

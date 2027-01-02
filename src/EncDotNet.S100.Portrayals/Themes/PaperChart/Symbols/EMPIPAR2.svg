@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" version="1.2" baseProfile="tiny" xml:space="preserve" shape-rendering="geometricPrecision" fill-rule="evenodd" width="5.6mm" height="1.8mm" viewBox="-2.8 -0.32 5.6 1.8">
+  <title>EMPIPAR2</title>
+  <desc>IHO INT 1 L41.2 charcoal submarine pipeline area dash-dot motif</desc>
+  <rect class="symbolBox layout" fill="none" x="-2.6" y="0.20" height="0.76" width="5.08"/>
+  <rect class="svgBox layout" fill="none" x="-2.6" y="0.20" height="0.76" width="5.08"/>
+  <path d="M -2.6,0.58 L 0.9,0.58" class="sl f0 sCHGRD" stroke-width="0.22" />
+  <circle class="fCHGRD" cx="2.1" cy="0.58" r="0.38"/>
+  <circle class="pivotPoint layout" fill="none" cx="0" cy="0" r="1"/>
+</svg>
