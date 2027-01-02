@@ -131,13 +131,20 @@ themes as an `IAssetSource` wrapper over any upstream S-101 Portrayal Catalogue
   `UDWHAZ05`), guarded surgical patches on `main.lua` (IHO S-4 B-562
   hydrographic italic typography and B-142 magenta regulatory annotations,
   leaving land and fixed-structure names upright), `LightAllAround.lua`,
-  `QUALIN02.lua`, `SeparationZoneOrLine.lua`,
-  `TrafficSeparationSchemeBoundary.lua` and `BuiltUpArea.lua`, INT 1 SVGs for
+  `LightSectored.lua` (INT 1 P41 print-weight sector arcs and dashed limit
+  legs), `QUALIN02.lua`, `SLCONS04.lua`, `SeparationZoneOrLine.lua`,
+  `TrafficSeparationSchemeBoundary.lua`, `BuiltUpArea.lua`,
+  `AnchorageArea.lua`, `CautionArea.lua` and `RESARE04.lua`, INT 1 SVGs for
   solid-magenta teardrop light flares (`LITDEF11`/`LIGHTS11`–`14`), smooth
-  wavy magenta submarine cables (`EMCBLSU1`) and translucent screened-magenta
-  TSS direction arrows (`TSSLPT51`), suppression of ECDIS `[i]` pick-report
-  flags, and automatic print-weight stroke scaling across inherited SVGs and
-  `LineStyles/*.xml` pens (plus italic slant on sounding/contour numeral SVGs).
+  wavy magenta submarine cables (`EMCBLSU1`), beaded dash-dot submarine
+  pipelines and pipeline area motifs (`PIPSOL05`/`PIPSOL06`,
+  `EMPIPSL1`/`EMPIPSL2`, `EMPIPAR1`/`EMPIPAR2`) and translucent
+  screened-magenta TSS direction arrows (`TSSLPT51`), suppression of ECDIS `[i]`
+  pick-report flags, and automatic print-weight stroke scaling across inherited
+  SVGs, `LineStyles/*.xml` and `AreaFills/*.xml` pens (plus italic slant on
+  sounding/contour numeral SVGs and INT 1 I10 reduced-scale subscript fractional
+  sounding tenths on `SOUNDS50`–`59` and `SOUNDG50`–`59` while keeping
+  low-accuracy sounding rings circular).
 - `ChartThemeOverlay.Apply(upstream, theme)` wraps `upstream` when `theme` is
   `ChartTheme.PaperChart` and returns `upstream` unchanged for
   `ChartTheme.Ecdis`.
