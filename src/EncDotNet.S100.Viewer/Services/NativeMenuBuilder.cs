@@ -384,6 +384,15 @@ internal sealed class NativeMenuBuilder
             });
         }
 
+        var exportChartSheetItem = new NativeMenuItem(Strings.Menu_ExportChartSheet)
+        {
+            Gesture = new KeyGesture(Key.E, KeyModifiers.Meta | KeyModifiers.Shift),
+        };
+        exportChartSheetItem.Click += (_, _) => _viewModel.AppCommands.ShowExportChartSheetCommand.Execute(null);
+
+        menu.Add(new NativeMenuItemSeparator());
+        menu.Add(exportChartSheetItem);
+
         return new NativeMenuItem(Strings.Menu_File) { Menu = menu };
     }
 

@@ -65,6 +65,9 @@
         <KeyBinding Gesture="F11" Command="{Binding Layout.ToggleWindowFullScreenCommand}" />
         <!-- Help › Chart reference (#1637). -->
         <KeyBinding Gesture="Ctrl+Shift+K" Command="{Binding Layout.ShowChartReferenceCommand}" />
+        <!-- File › Export Chart Sheet (Layer 3). -->
+        <KeyBinding Gesture="Cmd+Shift+E" Command="{Binding AppCommands.ShowExportChartSheetCommand}" />
+        <KeyBinding Gesture="Ctrl+Shift+E" Command="{Binding AppCommands.ShowExportChartSheetCommand}" />
         <!-- Enter / Backspace are tool actions while a tool is active: see MapToolKeys. -->
     </shadui:Window.KeyBindings>
 
@@ -1408,6 +1411,12 @@
                                                                  Command="{Binding Palette.SetChartThemePaperChartCommand}" />
                                                 </UniformGrid>
                                             </Border>
+                                            <Button Classes="Outline"
+                                                    HorizontalAlignment="Stretch"
+                                                    AutomationProperties.AutomationId="DisplaySettings.ExportChartSheet"
+                                                    Content="{x:Static loc:Strings.DisplaySettings_ExportChartSheet}"
+                                                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_ExportChartSheet}"
+                                                    Command="{Binding AppCommands.ShowExportChartSheetCommand}" />
                                         </StackPanel>
 
                                         <!--

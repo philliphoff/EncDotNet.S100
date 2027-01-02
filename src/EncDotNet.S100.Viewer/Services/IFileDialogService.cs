@@ -95,4 +95,10 @@ internal interface IFileDialogService
     /// <param name="topLevel">The window.</param>
     /// <param name="suggestedName">The suggested file name, with its extension.</param>
     Task<string?> SaveFeedbackAsync(TopLevel? topLevel, string suggestedName) => Task.FromResult<string?>(null);
+
+    /// <summary>Picks where Export Chart Sheet saves its PDF or PNG output.</summary>
+    /// <param name="topLevel">The window.</param>
+    /// <param name="suggestedName">The suggested file name, with its extension.</param>
+    /// <param name="extension">The preferred extension (<c>.pdf</c> or <c>.png</c>).</param>
+    Task<string?> SaveChartSheetAsync(TopLevel? topLevel, string suggestedName, string extension) => Task.FromResult<string?>(null);
 }

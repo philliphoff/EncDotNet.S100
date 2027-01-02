@@ -297,7 +297,8 @@ public partial class App : Application
             .Register<Views.AddPermitDialogView, ViewModels.Keys.AddPermitDialogViewModel>()
             .Register<Views.PermitDetailsDialogView, ViewModels.Keys.PermitDetailsDialogViewModel>()
             .Register<Views.CertificateDetailsDialogView, ViewModels.Keys.CertificateDetailsDialogViewModel>()
-            .Register<Views.RemoveIdentityDialogView, ViewModels.Keys.RemoveIdentityDialogViewModel>();
+            .Register<Views.RemoveIdentityDialogView, ViewModels.Keys.RemoveIdentityDialogViewModel>()
+            .Register<Views.ExportChartSheetDialogView, ViewModels.ExportChartSheetDialogViewModel>();
 
         // Register every S-100 style and layer renderer before instrumentation
         // wraps Mapsui's style registry. The renderer package owns the required
@@ -831,7 +832,8 @@ public partial class App : Application
                     sp.GetRequiredService<ViewerSettingsService>(),
                     sp.GetRequiredService<CatalogueRegistry>(),
                     sp.GetRequiredService<CatalogueRedrawCoordinator>(),
-                    UiThread.InvokeAsync)),
+                    UiThread.InvokeAsync),
+                sp.GetRequiredService<IChartSheetExportService>()),
             new McpTools.Groups.DisplaySettingsMcpToolGroup(
                 sp.GetRequiredService<EcdisDisplayPanelViewModel>(),
                 sp.GetRequiredService<ViewerSettingsService>(),
@@ -2910,11 +2912,43 @@ public partial class App : Application
             UiThread.Post,
             sp.GetRequiredService<TrafficIndicatorViewModel>(),
             sp.GetRequiredService<OwnShipStatusViewModel>()));
+        services.AddSingleton<IChartSheetExportService>(sp => new ChartSheetExportService(
+            sp.GetRequiredService<ICapabilityAccessor<IImageRenderer>>(),
+            sp.GetRequiredService<ICapabilityAccessor<IMapCoordinateConverter>>(),
+            sp.GetRequiredService<ViewerDatasetCatalog>(),
+            () => sp.GetRequiredService<ViewerSettingsService>().SelectedPalette,
+            () => sp.GetRequiredService<CatalogueRegistry>().ChartTheme));
+        services.AddSingleton<Func<ExportChartSheetDialogViewModel>>(sp => () =>
+        {
+            var dialogManager = sp.GetRequiredService<ShadUI.DialogManager>();
+            var files = sp.GetRequiredService<IFileDialogService>();
+            var notifications = sp.GetRequiredService<INotificationService>();
+            var testSave = StartupOptions?.McpTestHooks == true
+                ? Environment.GetEnvironmentVariable(RouteDialogs.TestSaveVariable)
+                : null;
+            return new ExportChartSheetDialogViewModel(
+                sp.GetRequiredService<IChartSheetExportService>(),
+                pickSaveFileAsync: (suggested, ext) =>
+                    !string.IsNullOrWhiteSpace(testSave)
+                        ? Task.FromResult<string?>(testSave)
+                        : files.SaveChartSheetAsync(
+                            (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow,
+                            suggested,
+                            ext),
+                close: d => dialogManager.Close(d),
+                onExported: savedPath => notifications
+                    .Create(Strings.ExportChartSheet_SavedTitle)
+                    .WithSeverity(NotificationSeverity.Success)
+                    .WithContent(string.Format(System.Globalization.CultureInfo.CurrentCulture, Strings.ExportChartSheet_SavedBody, savedPath))
+                    .Show());
+        });
+
         services.AddSingleton(sp => new AppCommandsViewModel(
             sp.GetRequiredService<IThemeService>(),
             sp.GetRequiredService<ShadUI.DialogManager>(),
             sp.GetRequiredService<Func<FeedbackDialogViewModel>>(),
-            sp.GetRequiredService<Func<AboutDialogViewModel>>()));
+            sp.GetRequiredService<Func<AboutDialogViewModel>>(),
+            sp.GetRequiredService<Func<ExportChartSheetDialogViewModel>>()));
         services.AddSingleton(sp => new DatasetOpeningViewModel(
             sp.GetRequiredService<IRecentFilesService>(),
             sp.GetRequiredService<INotificationService>(),
