@@ -335,12 +335,15 @@ public sealed class PermitStoreTests : IDisposable
         return output.ToArray();
     }
 
-    // The one ciphertext in about 256 that a wrong key also unpads.
+    // The one ciphertext in about 256 that a wrong key also unpads. The blocks
+    // are counted, not random: about one unpadded text in 1,200 starts like XML.
     private static byte[] EncryptAcceptedBy(byte[] content, byte[] wrongKey)
     {
-        while (true)
+        var prefix = new byte[16];
+        for (var i = 0; ; i++)
         {
-            var stored = S100Cipher.EncryptDataset(content, CellKey);
+            BitConverter.TryWriteBytes(prefix, i);
+            var stored = S100Cipher.EncryptDataset(content, CellKey, prefix, new byte[16]);
             try
             {
                 S100Cipher.DecryptDataset(stored, wrongKey);
@@ -348,7 +351,7 @@ public sealed class PermitStoreTests : IDisposable
             }
             catch (System.Security.Cryptography.CryptographicException)
             {
-                // Try another random block.
+                // Try another block.
             }
         }
     }
