@@ -14,20 +14,26 @@ public static partial class S158Part100Hdf5Rules
     /// dataset or component it is about; problems with the same subject in an
     /// instance's values groups are reported as one.
     /// </summary>
-    private readonly record struct Problem(string? Subject, string Description);
+    private readonly record struct Problem(string? Subject, ValidationMessage Description);
 
     private readonly record struct RuleContext(string RuleId, ValidationSeverity Severity)
     {
-        public ValidationFinding Finding(GroupView group, string problem, string? subject = null, BoundingBox? bounds = null) => new()
-        {
-            RuleId = RuleId,
-            Severity = Severity,
-            Message = $"{group.Path}: {problem}.",
-            RelatedFeatureId = group.Path,
-            FeatureType = group.FeatureCode,
-            Attribute = subject,
-            BoundingBox = bounds,
-        };
+        public ValidationFinding Finding(
+            GroupView group, ValidationMessage problem, string? subject = null, BoundingBox? bounds = null, int otherGroups = 0) => ValidationFinding.Create(
+            RuleId,
+            Severity,
+            otherGroups switch
+            {
+                0 => (ValidationMessage)$"{group.Path}: {problem}.",
+                1 => $"{group.Path}: {problem} (1 other values group has this problem).",
+                _ => $"{group.Path}: {problem} ({otherGroups} other values groups have this problem).",
+            }) with
+            {
+                RelatedFeatureId = group.Path,
+                FeatureType = group.FeatureCode,
+                Attribute = subject,
+                BoundingBox = bounds,
+            };
     }
 
     private readonly record struct AttributeTable(ContainerView Container, IReadOnlyList<Hdf5TypeMember> Columns, IReadOnlyList<double> Identifiers);
@@ -68,9 +74,10 @@ public static partial class S158Part100Hdf5Rules
 
         return [.. first.Values.Select(f => rule.Finding(
             f.Group,
-            f.Problem.Description + (f.Others switch { 0 => "", 1 => " (1 other values group has this problem)", _ => $" ({f.Others} other values groups have this problem)" }),
+            f.Problem.Description,
             f.Problem.Subject,
-            bounds))];
+            bounds,
+            f.Others))];
     }
 
     /// <summary>Every group but the values groups.</summary>
@@ -129,17 +136,17 @@ public static partial class S158Part100Hdf5Rules
     }
 
     // Table 10c-1.
-    private static string? Disallowed(Hdf5TypeInfo type) => type.Class switch
+    private static ValidationMessage? Disallowed(Hdf5TypeInfo type) => type.Class switch
     {
         Hdf5TypeClass.Integer when type.Size is not (1 or 2 or 4) => $"a {type.Size * 8}-bit integer",
         Hdf5TypeClass.Float when type.Size is not (4 or 8) => $"a {type.Size * 8}-bit float",
-        Hdf5TypeClass.Enumeration when type.Size is not (1 or 2) || type.IsSigned == true =>
-            $"an enumeration over a {(type.IsSigned == true ? "signed " : "")}{type.Size * 8}-bit integer",
+        Hdf5TypeClass.Enumeration when type.IsSigned == true => $"an enumeration over a signed {type.Size * 8}-bit integer",
+        Hdf5TypeClass.Enumeration when type.Size is not (1 or 2) => $"an enumeration over a {type.Size * 8}-bit integer",
         Hdf5TypeClass.Compound => type.Members
-            .Select(m => Disallowed(m.Type) is { } reason ? $"a compound whose component '{m.Name}' is {reason}" : null)
+            .Select(m => Disallowed(m.Type) is { } reason ? (ValidationMessage)$"a compound whose component '{m.Name}' is {reason}" : null)
             .FirstOrDefault(r => r is not null),
-        Hdf5TypeClass.Bitfield => "a bit field",
-        Hdf5TypeClass.Other => "of another HDF5 class",
+        Hdf5TypeClass.Bitfield => $"a bit field",
+        Hdf5TypeClass.Other => $"of another HDF5 class",
         _ => null,
     };
 
@@ -147,7 +154,7 @@ public static partial class S158Part100Hdf5Rules
     {
         var names = known.ToHashSet(StringComparer.Ordinal);
         return group.AttributeNames.Where(a => !names.Contains(a))
-            .Select(a => new Problem(a, $"attribute '{a}' isn't defined for this group{CaseHint(a, names)}"));
+            .Select(a => new Problem(a, WithCaseHint($"attribute '{a}' isn't defined for this group", a, names)));
     }
 
     private static IEnumerable<Problem> MissingAttributes(GroupView group, int? dataCodingFormat) => group.AttributeRules.Values
@@ -177,30 +184,34 @@ public static partial class S158Part100Hdf5Rules
             && (rule.IsSigned is null || type.IsSigned == rule.IsSigned);
     }
 
-    private static string Describe(Hdf5TypeInfo type) => type.Class switch
+    private static ValidationMessage Describe(Hdf5TypeInfo type) => type.Class switch
     {
-        Hdf5TypeClass.Integer => $"a {type.Size * 8}-bit {(type.IsSigned == false ? "unsigned" : "signed")} integer",
+        Hdf5TypeClass.Integer when type.IsSigned == false => $"a {type.Size * 8}-bit unsigned integer",
+        Hdf5TypeClass.Integer => $"a {type.Size * 8}-bit signed integer",
         Hdf5TypeClass.Float => $"a {type.Size * 8}-bit float",
-        Hdf5TypeClass.String => "a string",
-        Hdf5TypeClass.Enumeration => "an enumeration",
-        Hdf5TypeClass.Compound => "a compound",
-        Hdf5TypeClass.Bitfield => "a bit field",
-        _ => "of another HDF5 class",
+        Hdf5TypeClass.String => $"a string",
+        Hdf5TypeClass.Enumeration => $"an enumeration",
+        Hdf5TypeClass.Compound => $"a compound",
+        Hdf5TypeClass.Bitfield => $"a bit field",
+        _ => $"of another HDF5 class",
     };
 
-    private static string Describe(Hdf5AttributeRule rule)
+    private static ValidationMessage Describe(Hdf5AttributeRule rule) => (rule.Class, rule.Size * 8, rule.IsSigned) switch
     {
-        var size = rule.Size is { } bytes ? $"{bytes * 8}-bit " : "";
-        var sign = rule.IsSigned switch { true => "signed ", false => "unsigned ", null => "" };
-        return rule.Class switch
-        {
-            Hdf5TypeClass.Integer => $"an integer ({size}{sign}".TrimEnd(' ', '(') + (size.Length + sign.Length > 0 ? ")" : ""),
-            Hdf5TypeClass.Float => size.Length > 0 ? $"a {size}float" : "a float",
-            Hdf5TypeClass.String => "a string",
-            Hdf5TypeClass.Enumeration => "an enumeration",
-            _ => rule.Class.ToString(),
-        };
-    }
+        (Hdf5TypeClass.Integer, { } bits, true) => (ValidationMessage)$"an integer ({bits}-bit signed)",
+        (Hdf5TypeClass.Integer, { } bits, false) => $"an integer ({bits}-bit unsigned)",
+        (Hdf5TypeClass.Integer, { } bits, null) => $"an integer ({bits}-bit)",
+        (Hdf5TypeClass.Integer, null, true) => $"an integer (signed)",
+        (Hdf5TypeClass.Integer, null, false) => $"an integer (unsigned)",
+        (Hdf5TypeClass.Integer, null, null) => $"an integer",
+        (Hdf5TypeClass.Float, { } bits, _) => $"a {bits}-bit float",
+        (Hdf5TypeClass.Float, null, _) => $"a float",
+        (Hdf5TypeClass.String, _, _) => $"a string",
+        (Hdf5TypeClass.Enumeration, _, _) => $"an enumeration",
+        (Hdf5TypeClass.Compound, _, _) => $"a compound",
+        (Hdf5TypeClass.Bitfield, _, _) => $"a bit field",
+        _ => $"of another HDF5 class",
+    };
 
     /// <summary>The attributes whose value the group's rules don't allow. An attribute of the wrong type is left to the type checks.</summary>
     private static IEnumerable<Problem> InvalidValues(GroupView group)
@@ -214,7 +225,7 @@ public static partial class S158Part100Hdf5Rules
         }
     }
 
-    private static string? InvalidValue(GroupView group, Hdf5AttributeRule rule)
+    private static ValidationMessage? InvalidValue(GroupView group, Hdf5AttributeRule rule)
     {
         if (rule.Class == Hdf5TypeClass.String)
         {
@@ -228,41 +239,47 @@ public static partial class S158Part100Hdf5Rules
 
         if (!double.IsFinite(number))
         {
-            return $"{rule.Name} is {Text(number)}, not a finite number";
+            return $"{rule.Name} is {number:0.########}, not a finite number";
         }
 
         if (rule.AllowedValues is { } allowed && !allowed.Any(v => v == number))
         {
-            return $"{rule.Name} is {Text(number)}; it must be {List(allowed)}";
+            return $"{rule.Name} is {number:0.########}; it must be {ValidationMessage.AnyOf(allowed)}";
         }
 
-        var unknown = rule.UnknownValue is { } u ? $" (or {Text(u)} when unknown)" : "";
         if (number < rule.Minimum)
         {
-            return $"{rule.Name} is {Text(number)}; it must be at least {Text(rule.Minimum.Value)}{unknown}";
+            return rule.UnknownValue is { } none
+                ? (ValidationMessage)$"{rule.Name} is {number:0.########}; it must be at least {rule.Minimum.Value:0.########} (or {none:0.########} when unknown)"
+                : $"{rule.Name} is {number:0.########}; it must be at least {rule.Minimum.Value:0.########}";
         }
 
-        return number > rule.Maximum
-            ? $"{rule.Name} is {Text(number)}; it must be at most {Text(rule.Maximum.Value)}{unknown}"
-            : null;
+        if (number > rule.Maximum)
+        {
+            return rule.UnknownValue is { } none
+                ? (ValidationMessage)$"{rule.Name} is {number:0.########}; it must be at most {rule.Maximum.Value:0.########} (or {none:0.########} when unknown)"
+                : $"{rule.Name} is {number:0.########}; it must be at most {rule.Maximum.Value:0.########}";
+        }
+
+        return null;
     }
 
-    private static string? InvalidText(string text, Hdf5AttributeRule rule)
+    private static ValidationMessage? InvalidText(string text, Hdf5AttributeRule rule)
     {
         if (rule.RequiredText is { } required)
         {
-            return text == required ? null : $"{rule.Name} is '{text}'; it must be '{required}'";
+            return text == required ? null : (ValidationMessage)$"{rule.Name} is '{text}'; it must be '{required}'";
         }
 
         if (text.Length == 0)
         {
-            return rule.IsMandatory ? $"{rule.Name} is empty" : null;
+            return rule.IsMandatory ? (ValidationMessage)$"{rule.Name} is empty" : null;
         }
 
         return rule.Format switch
         {
             Hdf5TextFormat.Date when !(BasicDate().IsMatch(text) && Iso8601Text.IsCalendarDate(text)) =>
-                $"{rule.Name} is '{text}', not a date as YYYYMMDD",
+                (ValidationMessage)$"{rule.Name} is '{text}', not a date as YYYYMMDD",
             Hdf5TextFormat.Time when !(BasicTime().IsMatch(text) && Iso8601Text.IsTimeOfDay(text)) =>
                 $"{rule.Name} is '{text}', not a time as hhmmss with an optional Z or offset",
             Hdf5TextFormat.DateTime when !(BasicDateTime().IsMatch(text) && Iso8601Text.TryParseDateOrDateTime(text, out _)) =>
@@ -304,7 +321,7 @@ public static partial class S158Part100Hdf5Rules
             if (group.Number(minimumName) is { } minimum && group.Number(maximumName) is { } maximum
                 && minimum > maximum && !IsPlaceholder(minimum, minimumName) && !IsPlaceholder(maximum, maximumName))
             {
-                yield return new Problem(minimumName, $"{minimumName} {Text(minimum)} is greater than {maximumName} {Text(maximum)}");
+                yield return new Problem(minimumName, $"{minimumName} {minimum:0.########} is greater than {maximumName} {maximum:0.########}");
             }
         }
 
@@ -360,7 +377,7 @@ public static partial class S158Part100Hdf5Rules
         S158Part100Hdf5View view,
         RuleContext rule,
         Func<Hdf5FeatureProfile, IReadOnlySet<string>, IEnumerable<Hdf5FeatureAttribute>> attributes,
-        string reason)
+        Func<string, string, ValidationMessage> problem)
     {
         if (view.FeatureInformation is not { } information)
         {
@@ -375,7 +392,7 @@ public static partial class S158Part100Hdf5Rules
                 .ToHashSet(StringComparer.Ordinal);
             foreach (var attribute in attributes(feature, used).Where(a => !described.Contains(a.Code)))
             {
-                yield return rule.Finding(information, $"{feature.Code} doesn't describe {attribute.Code}, {reason}", attribute.Code);
+                yield return rule.Finding(information, problem(feature.Code, attribute.Code), attribute.Code);
             }
         }
     }
@@ -424,7 +441,9 @@ public static partial class S158Part100Hdf5Rules
             if (count > 0)
             {
                 yield return new Problem(name,
-                    $"{count} of {values.Length} {name} values {(count == 1 ? "isn't" : "aren't")} {Range(attribute)}; the first is {Text(values[firstIndex])}{Position(group, firstIndex)}");
+                    count == 1
+                        ? (ValidationMessage)$"{count} of {values.Length} {name} values isn't {Range(attribute)}; the first is {values[firstIndex]:0.########} {Position(group, firstIndex)}"
+                        : $"{count} of {values.Length} {name} values aren't {Range(attribute)}; the first is {values[firstIndex]:0.########} {Position(group, firstIndex)}");
             }
         }
     }
@@ -434,18 +453,19 @@ public static partial class S158Part100Hdf5Rules
         && !(value < attribute.Lower)
         && !(attribute.UpperIsExclusive ? value >= attribute.Upper : value > attribute.Upper);
 
-    private static string Range(Hdf5FeatureAttribute attribute) => (attribute.Lower, attribute.Upper) switch
+    private static ValidationMessage Range(Hdf5FeatureAttribute attribute) => (attribute.Lower, attribute.Upper) switch
     {
-        ({ } lower, { } upper) => $"in [{Text(lower)}, {Text(upper)}{(attribute.UpperIsExclusive ? ")" : "]")} or the fill value",
-        ({ } lower, null) => $"at least {Text(lower)} or the fill value",
-        (null, { } upper) => $"at most {Text(upper)} or the fill value",
-        _ => "finite",
+        ({ } lower, { } upper) when attribute.UpperIsExclusive => (ValidationMessage)$"in [{lower:0.########}, {upper:0.########}) or the fill value",
+        ({ } lower, { } upper) => $"in [{lower:0.########}, {upper:0.########}] or the fill value",
+        ({ } lower, null) => $"at least {lower:0.########} or the fill value",
+        (null, { } upper) => $"at most {upper:0.########} or the fill value",
+        _ => $"finite",
     };
 
-    private static string Position(ValuesGroupView group, int index) =>
+    private static ValidationMessage Position(ValuesGroupView group, int index) =>
         group.Group.TryGetDatasetShape("values") is { Count: 2 } shape && shape[1] > 0
-            ? $" at row {(ulong)index / shape[1]}, column {(ulong)index % shape[1]}"
-            : $" at index {index}";
+            ? (ValidationMessage)$"at row {(ulong)index / shape[1]}, column {(ulong)index % shape[1]}"
+            : $"at index {index}";
 
     private static IEnumerable<Problem> ValuesTypeProblems(S158Part100Hdf5View view, InstanceView instance, ValuesGroupView group)
     {
@@ -530,9 +550,9 @@ public static partial class S158Part100Hdf5Rules
         return group.ReadValues(name).TryGetValue(name, out var values) ? [.. values] : [];
     }
 
-    private static string Examples(List<double> identifiers) => identifiers.Count == 1
-        ? $"identifier {Text(identifiers[0])}"
-        : $"{identifiers.Count} identifiers (such as {string.Join(", ", identifiers.Take(3).Select(Text))})";
+    private static ValidationMessage Examples(List<double> identifiers) => identifiers.Count == 1
+        ? (ValidationMessage)$"identifier {identifiers[0]:0.########}"
+        : $"{identifiers.Count} identifiers (such as {string.Join(", ", identifiers.Take(3).Select(i => i.ToString("0.########", CultureInfo.InvariantCulture)))})";
 
     // ── Grids and extents ───────────────────────────────────────────────
 
@@ -604,19 +624,13 @@ public static partial class S158Part100Hdf5Rules
     private static bool IsNumber(string text) =>
         double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) && double.IsFinite(number);
 
-    private static string CaseHint(string name, IEnumerable<string> known) =>
-        known.FirstOrDefault(k => string.Equals(k, name, StringComparison.OrdinalIgnoreCase)) is { } match ? $" (it is '{match}' there)" : "";
+    /// <summary>The problem, with the known name that differs from <paramref name="name"/> only in letter case, if there is one.</summary>
+    private static ValidationMessage WithCaseHint(ValidationMessage problem, string name, IEnumerable<string> known) =>
+        known.FirstOrDefault(k => string.Equals(k, name, StringComparison.OrdinalIgnoreCase)) is { } match ? $"{problem} (it is '{match}' there)" : problem;
 
-    private static string Text(double value) => value.ToString("0.########", CultureInfo.InvariantCulture);
-
-    private static string List<T>(IEnumerable<T> codes)
-        where T : IFormattable
-    {
-        var texts = codes.Select(c => c.ToString(null, CultureInfo.InvariantCulture)).ToList();
-        return texts.Count == 1 ? texts[0] : $"{string.Join(", ", texts.Take(texts.Count - 1))} or {texts[^1]}";
-    }
-
-    private static string Shape(IReadOnlyList<ulong> dimensions) => dimensions.Count == 0 ? "a single value" : string.Join(" × ", dimensions);
+    private static ValidationMessage Shape(IReadOnlyList<ulong> dimensions) => dimensions.Count == 0
+        ? (ValidationMessage)$"a single value"
+        : ValidationMessage.Literal(string.Join(" × ", dimensions));
 
     private static ulong Product(IReadOnlyList<ulong> dimensions) => dimensions.Aggregate(1UL, (a, b) => a * b);
 

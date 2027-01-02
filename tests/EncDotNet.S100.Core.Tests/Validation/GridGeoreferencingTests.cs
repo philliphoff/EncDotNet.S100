@@ -22,11 +22,11 @@ public class GridGeoreferencingTests
     {
         var georef = GridGeoreferencing.For(4326, null);
 
-        Assert.Empty(georef.CheckPosition(-122.4, 47.55, "lon", "lat"));
-        var problems = georef.CheckPosition(545_082.9, 5_266_464.6, "lon", "lat", longitudeNote: "(note)");
+        Assert.Empty(georef.CheckPosition(-122.4, 47.55, $"lon", $"lat"));
+        var problems = georef.CheckPosition(545_082.9, 5_266_464.6, $"lon", $"lat");
         Assert.Equal(2, problems.Count);
-        Assert.Contains(problems, p => p.StartsWith("lat 5266464.6 outside [-90, 90]", StringComparison.Ordinal));
-        Assert.Contains(problems, p => p.EndsWith("outside [-180, 180] (note)", StringComparison.Ordinal));
+        Assert.Contains(problems, p => p.ToString().StartsWith("lat 5266464.6 outside [-90, 90]", StringComparison.Ordinal));
+        Assert.Contains(problems, p => p.ToString().EndsWith("outside [-180, 180]", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -34,11 +34,11 @@ public class GridGeoreferencingTests
     {
         var georef = GridGeoreferencing.For(32610, null);
 
-        Assert.Empty(georef.CheckPosition(545_082.9, 5_266_464.6, "x", "y"));
-        var problems = georef.CheckPosition(-122.4, 10_500_000, "x", "y");
+        Assert.Empty(georef.CheckPosition(545_082.9, 5_266_464.6, $"x", $"y"));
+        var problems = georef.CheckPosition(-122.4, 10_500_000, $"x", $"y");
         Assert.Equal(2, problems.Count);
-        Assert.Contains(problems, p => p.Contains("easting", StringComparison.Ordinal));
-        Assert.Contains(problems, p => p.Contains("northing", StringComparison.Ordinal));
+        Assert.Contains(problems, p => p.ToString().Contains("easting", StringComparison.Ordinal));
+        Assert.Contains(problems, p => p.ToString().Contains("northing", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -46,7 +46,7 @@ public class GridGeoreferencingTests
     {
         var georef = GridGeoreferencing.For(12345, null);
 
-        Assert.Empty(georef.CheckPosition(1e9, -1e9, "x", "y"));
+        Assert.Empty(georef.CheckPosition(1e9, -1e9, $"x", $"y"));
         Assert.False(georef.TryGetGeographicBounds(0, 0, 1, 1, out var bounds));
         Assert.Null(bounds);
     }
@@ -58,8 +58,8 @@ public class GridGeoreferencingTests
         var context = new ValidationContext { CrsTransformFactory = new FixedTransformFactory(lon: 10, lat: 95) };
         var georef = GridGeoreferencing.For(3857, context);
 
-        var problem = Assert.Single(georef.CheckPosition(1_000, 2_000, "x", "y"));
-        Assert.Contains("does not reproject to a valid WGS 84 position", problem, StringComparison.Ordinal);
+        var problem = Assert.Single(georef.CheckPosition(1_000, 2_000, $"x", $"y"));
+        Assert.Contains("does not reproject to a valid WGS 84 position", problem.ToString(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -78,7 +78,7 @@ public class GridGeoreferencingTests
         var context = new ValidationContext { CrsTransformFactory = new ThrowingTransformFactory() };
         var georef = GridGeoreferencing.For(32610, context);
 
-        Assert.Empty(georef.CheckPosition(545_082.9, 5_266_464.6, "x", "y"));
+        Assert.Empty(georef.CheckPosition(545_082.9, 5_266_464.6, $"x", $"y"));
         Assert.False(georef.TryGetGeographicBounds(545_000, 5_266_000, 550_000, 5_275_000, out _));
     }
 

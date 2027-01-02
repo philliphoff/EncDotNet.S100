@@ -20,13 +20,15 @@ public static partial class S158Part100ExchangeSetRules
             (view, rule) => !view.Options.HasTrustedRoots ? [] : CertificateFindings(
                 view, rule,
                 o => o is VerificationOutcome.SignatureValidUntrusted or VerificationOutcome.CertificateUntrusted,
-                "doesn't chain to a trusted Scheme Administrator root")),
+                (certificate, files) => $"Certificate '{certificate}', which signs {files}, doesn't chain to a trusted Scheme Administrator root.",
+                certificate => $"Certificate '{certificate}', which signs the catalogue, doesn't chain to a trusted Scheme Administrator root.")),
 
         Check("100_0259", "Data server certificates are within their validity period",
             (view, rule) => CertificateFindings(
                 view, rule,
                 o => o == VerificationOutcome.CertificateExpired,
-                "is outside its validity period")),
+                (certificate, files) => $"Certificate '{certificate}', which signs {files}, is outside its validity period.",
+                certificate => $"Certificate '{certificate}', which signs the catalogue, is outside its validity period.")),
 
         // The Scheme Administrator's own certificate is never in the catalogue
         // (§15-8.6), so a signature that names it isn't missing a certificate.
@@ -41,10 +43,10 @@ public static partial class S158Part100ExchangeSetRules
             (_, record) => record.Text("digitalSignatureReference") is var algorithm
                 && (algorithm is null ? record.Signatures.Count == 0 : string.Equals(algorithm, RequiredAlgorithm, StringComparison.OrdinalIgnoreCase))
                     ? null
-                    : $"{record} gives its signature algorithm as '{algorithm}'; it must be {RequiredAlgorithm}."),
+                    : (ValidationMessage)$"{record.Label} gives its signature algorithm as '{algorithm}'; it must be {RequiredAlgorithm}."),
 
         CheckRecords("100_0262", "Compressed files are ZIP archives that use DEFLATE",
-            (_, record) => record.CompressedHeader is { } header ? CompressionProblem(header) is { } problem ? $"{record} is flagged as compressed, but {problem}." : null : null),
+            (_, record) => record.CompressedHeader is { } header ? CompressionProblem(header) is { } problem ? (ValidationMessage)$"{record.Label} is flagged as compressed, but {problem}." : null : null),
 
         Check("100_0263", "PERMIT.XML has a PERMIT.SIGN",
             (view, rule) => view.PermitSignatureProblem is { } problem
@@ -56,13 +58,15 @@ public static partial class S158Part100ExchangeSetRules
         Check("100_0267", "Hash and signature MRNs identify a file", MrnFindings),
 
         CheckRecords("100_0275", "Every file has a digital signature",
-            (_, record) => record.Signatures.Count == 0 ? $"{record} has no digital signature." : null),
+            (_, record) => record.Signatures.Count == 0 ? (ValidationMessage)$"{record.Label} has no digital signature." : null),
 
         Check("100_0277", "Digital signatures are valid", InvalidSignatureFindings),
 
         CheckRecords("100_0313", "Encrypted datasets name the S-100 Part 15 protection scheme",
             (_, record) => record.IsTrue("dataProtection") && record.Text("protectionScheme") is var scheme && scheme != Part15Scheme
-                ? $"{record} is encrypted, but its protectionScheme is {(scheme is null ? "missing" : $"'{scheme}'")}; it must be {Part15Scheme}."
+                ? scheme is null
+                    ? (ValidationMessage)$"{record.Label} is encrypted, but its protectionScheme is missing; it must be {Part15Scheme}."
+                    : $"{record.Label} is encrypted, but its protectionScheme is '{scheme}'; it must be {Part15Scheme}."
                 : null),
     ];
 
@@ -86,15 +90,16 @@ public static partial class S158Part100ExchangeSetRules
         => (string?)view.Root?.Descendants().FirstOrDefault(e => e.Name.LocalName == "schemeAdministrator")?.Attribute("id");
 
     private static IEnumerable<ValidationFinding> CertificateFindings(
-        ExchangeSetValidationView view, Rule rule, Func<VerificationOutcome, bool> applies, string problem)
+        ExchangeSetValidationView view, Rule rule, Func<VerificationOutcome, bool> applies,
+        Func<string, ValidationMessage, ValidationMessage> signsFiles, Func<string?, ValidationMessage> signsCatalogue)
     {
         foreach (var group in SignatureResults(view).Where(s => applies(s.Result.Outcome)).GroupBy(s => s.CertificateRef, StringComparer.Ordinal))
-            yield return rule.On(view, $"Certificate '{group.Key}', which signs {Files(FileCount(group))}, {problem}.");
+            yield return rule.On(view, signsFiles(group.Key, Files(FileCount(group))));
 
         if (view.Options.Verification?.CatalogueSignature is { } catalogue && applies(catalogue.Outcome))
         {
             yield return rule.On(CatalogueSignatureVerifier.SignatureFileName,
-                $"Certificate '{catalogue.Signature?.Signature.CertificateRef}', which signs the catalogue, {problem}.");
+                signsCatalogue(catalogue.Signature?.Signature.CertificateRef));
         }
     }
 
@@ -104,7 +109,7 @@ public static partial class S158Part100ExchangeSetRules
             .SelectMany(r => r.Signatures.Select(s => (Record: r, Id: ((string?)s.Attribute("id"))?.Trim())))
             .ToList();
         foreach (var record in signatures.Where(s => string.IsNullOrEmpty(s.Id)).Select(s => s.Record).Distinct())
-            yield return rule.On(record, $"{record} has a digital signature without an id.");
+            yield return rule.On(record, $"{record.Label} has a digital signature without an id.");
         foreach (var group in signatures.Where(s => !string.IsNullOrEmpty(s.Id)).GroupBy(s => s.Id, StringComparer.Ordinal).Where(g => g.Count() > 1))
             yield return rule.On(view, $"{group.Count()} digital signatures have the id '{group.Key}': {string.Join(", ", group.Select(s => s.Record.Path).Distinct().Take(3))}.");
     }
@@ -114,7 +119,7 @@ public static partial class S158Part100ExchangeSetRules
     private static IEnumerable<ValidationFinding> MrnFindings(ExchangeSetValidationView view, Rule rule)
     {
         foreach (var record in view.Records.Where(r => r.Verification?.ChecksumOutcome == VerificationOutcome.ChecksumMismatch))
-            yield return rule.On(record, $"{record} doesn't have the SHA-256 hash the catalogue gives it; its hash is {record.Verification?.ComputedSha256}.");
+            yield return rule.On(record, $"{record.Label} doesn't have the SHA-256 hash the catalogue gives it; its hash is {record.Verification?.ComputedSha256}.");
 
         foreach (var record in view.SupportFiles.Where(r => !r.IsDeletion))
         {
@@ -123,7 +128,7 @@ public static partial class S158Part100ExchangeSetRules
                 // Without the files' hashes there's nothing to look a hash up in.
                 if (resource.StartsWith(CryptographicHash.MrnPrefix, StringComparison.OrdinalIgnoreCase) && view.Options.Verification is null) continue;
                 if (!ResolveResource(view, resource).Any())
-                    yield return rule.On(record, $"{record} supports {resource}, which identifies no file in the exchange set.");
+                    yield return rule.On(record, $"{record.Label} supports {resource}, which identifies no file in the exchange set.");
             }
         }
     }
@@ -144,7 +149,9 @@ public static partial class S158Part100ExchangeSetRules
                     or SignatureFailureReason.MalformedSignature or SignatureFailureReason.MissingReference
                     or SignatureFailureReason.CrossResourceReference or SignatureFailureReason.CyclicReference)
                 {
-                    yield return rule.On(record, $"Digital signature '{signature.Id}' of {record.Path} isn't valid: {signature.Detail ?? "it doesn't match the file"}");
+                    yield return rule.On(record, signature.Detail is { } detail
+                        ? (ValidationMessage)$"Digital signature '{signature.Id}' of {record.Path} isn't valid: {detail}"
+                        : $"Digital signature '{signature.Id}' of {record.Path} isn't valid: it doesn't match the file");
                 }
             }
         }
@@ -156,17 +163,19 @@ public static partial class S158Part100ExchangeSetRules
             } catalogue)
         {
             yield return rule.On(CatalogueSignatureVerifier.SignatureFileName,
-                $"The catalogue's digital signature isn't valid: {catalogue.Detail ?? "it doesn't match the catalogue"}");
+                catalogue.Detail is { } detail
+                    ? (ValidationMessage)$"The catalogue's digital signature isn't valid: {detail}"
+                    : $"The catalogue's digital signature isn't valid: it doesn't match the catalogue");
         }
     }
 
     // A ZIP local file header: signature PK\3\4, then the version, flags and,
     // at byte 8, the compression method; 8 is DEFLATE (§15-5.2).
-    private static string? CompressionProblem(ReadOnlySpan<byte> header)
+    private static ValidationMessage? CompressionProblem(ReadOnlySpan<byte> header)
     {
-        if (header.Length < 10 || !header.StartsWith("PK\u0003\u0004"u8)) return "it isn't a ZIP archive";
+        if (header.Length < 10 || !header.StartsWith("PK\u0003\u0004"u8)) return $"it isn't a ZIP archive";
         var method = header[8] | (header[9] << 8);
-        return method == 8 ? null : $"its ZIP compression method is {method}, not DEFLATE (8)";
+        return method == 8 ? null : (ValidationMessage)$"its ZIP compression method is {method}, not DEFLATE (8)";
     }
 
     /// <summary>

@@ -12,12 +12,14 @@ public static partial class S158Part100ExchangeSetRules
             (view, rule) => Editions(view).SelectMany(edition => edition.Updates.Zip(edition.Updates.Skip(1))
                 .Where(pair => pair.Second.Number != pair.First.Number + 1)
                 .Select(pair => rule.On(pair.Second.Record, pair.Second.Number == pair.First.Number
-                    ? $"{pair.Second.Record.Path} has the same update number, {pair.Second.Number}, as {pair.First.Record.Path}."
+                    ? (ValidationMessage)$"{pair.Second.Record.Path} has the same update number, {pair.Second.Number}, as {pair.First.Record.Path}."
                     : $"{pair.Second.Record.Path} is update {pair.Second.Number}, but the update before it in the exchange set is {pair.First.Number}.")))),
 
         CheckRecords("100_0288", "A re-issue has the number of the last update applied to it",
             (_, record) => record.Kind == ExchangeSetRecordKind.Dataset && record.IsReissue && (record.UpdateNumber ?? 0) == 0
-                ? $"{record} is a re-issue but has {(record.UpdateNumber is null ? "no update number" : "update number 0")}; it must have that of the last update applied to it."
+                ? record.UpdateNumber is null
+                    ? (ValidationMessage)$"{record.Label} is a re-issue but has no update number; it must have that of the last update applied to it."
+                    : $"{record.Label} is a re-issue but has update number 0; it must have that of the last update applied to it."
                 : null),
 
         Check("100_0289", "A dataset's issue dates don't go backwards", (view, rule) => Series(view).SelectMany(series =>

@@ -666,10 +666,12 @@ foreach (var finding in report.Findings)
 ```
 
 A rule writes its message in English as a `ValidationMessage`, and the file is
-looked up by that sentence. So far the S-101 and S-57 rules do; a finding of
-another rule comes back in English. A `ValidationMessage` can be a value of
-another, such as a record's name, and is translated with it. After adding or changing a message, update the file, then
-say in the comment of a new entry what each value is:
+looked up by that sentence. Every rule in the libraries does; a finding of a rule
+of your own comes back in English. A `ValidationMessage` can be a value of
+another, such as a record's name, or one of a list, and is translated with it.
+`FindingMessages.Of` also takes a `ValidationMessage` that isn't in a finding,
+such as `AxisOrderAssessment.BuildMessage()`. After adding or changing a message,
+update the file, then say in the comment of a new entry what each value is:
 
 ```bash
 S100_UPDATE_FINDING_MESSAGES=1 dotnet test tests/EncDotNet.S100.Pipelines.Tests

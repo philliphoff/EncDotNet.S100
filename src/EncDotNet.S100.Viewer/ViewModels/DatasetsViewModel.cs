@@ -8,6 +8,7 @@ using EncDotNet.S100.Core;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.Pipelines.Portrayal;
+using EncDotNet.S100.Datasets.Pipelines.Validation;
 using EncDotNet.S100.Pipelines.Vector;
 using EncDotNet.S100.Validation;
 using EncDotNet.S100.Viewer.Resources;
@@ -433,7 +434,7 @@ internal sealed partial class DatasetEntry : ViewModelBase
         {
             var messages = new List<string>(2);
             if (VersionWarningTooltip is { } version) messages.Add(version);
-            if (HasAxisOrderWarning) messages.Add(_axisOrder!.BuildMessage());
+            if (HasAxisOrderWarning) messages.Add(LocalizedText.Of(FindingMessages.Of(_axisOrder!.BuildMessage())));
             if (RouteWarning is { } route) messages.Add(route);
             return messages.Count == 0 ? null : string.Join(Environment.NewLine + Environment.NewLine, messages);
         }

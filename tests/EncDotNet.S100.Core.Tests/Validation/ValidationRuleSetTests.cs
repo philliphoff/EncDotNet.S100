@@ -46,7 +46,7 @@ public class ValidationRuleSetTests
         var rule = ValidationRuleBuilder.RuleFor<Model>("test.fail")
             .WithDescription("Value must be positive.")
             .WithSeverity(ValidationSeverity.Error)
-            .Check(m => m.Value > 0, failureMessage: "value is non-positive")
+            .Check(m => m.Value > 0, failureMessage: $"value is non-positive")
             .Build();
         var set = new ValidationRuleSet<Model>(rule);
 
@@ -86,11 +86,11 @@ public class ValidationRuleSetTests
     {
         var r1 = ValidationRuleBuilder.RuleFor<Model>("r1")
             .WithSeverity(ValidationSeverity.Error)
-            .Check(m => m.Value > 100, failureMessage: "too small (r1)")
+            .Check(m => m.Value > 100, failureMessage: $"too small (r1)")
             .Build();
         var r2 = ValidationRuleBuilder.RuleFor<Model>("r2")
             .WithSeverity(ValidationSeverity.Warning)
-            .Check(m => m.Value > 50, failureMessage: "below warning threshold (r2)")
+            .Check(m => m.Value > 50, failureMessage: $"below warning threshold (r2)")
             .Build();
 
         var report = new ValidationRuleSet<Model>(r1, r2).Run(new Model(10));

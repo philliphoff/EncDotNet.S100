@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text;
+using EncDotNet.S100.Core;
 
 namespace EncDotNet.S100.Validation;
 
@@ -18,7 +19,7 @@ namespace EncDotNet.S100.Validation;
 /// </para>
 /// <para>
 /// Write whole sentences. A value is a number, an identifier or a name from
-/// the data or a catalogue. Words that are part of the sentence belong in the
+/// the data or a catalogue, or another message or a <see cref="LocalizableText"/>. Words that are part of the sentence belong in the
 /// sentence, so a message with two wordings is two interpolated strings. Give
 /// numbers as numbers, with a format (<c>{depth:0.#} m</c>), so they're written
 /// as the reader's language writes them.
@@ -41,12 +42,59 @@ public sealed class ValidationMessage : IEquatable<ValidationMessage>
     }
 
     /// <summary>
+    /// What's between the <see cref="Values"/> when the message is a list made
+    /// with <see cref="Join"/>, otherwise <see langword="null"/>.
+    /// </summary>
+    public string? Separator { get; private init; }
+
+    /// <summary>
+    /// A list of messages, such as the problems a sentence ends with. Each part
+    /// is put into the reader's language by itself.
+    /// </summary>
+    /// <param name="separator">What goes between the parts. It isn't translated, so it has no words.</param>
+    /// <param name="parts">The parts.</param>
+    public static ValidationMessage Join(string separator, IEnumerable<ValidationMessage> parts)
+    {
+        ArgumentNullException.ThrowIfNull(separator);
+        ArgumentNullException.ThrowIfNull(parts);
+        var list = new ValidationMessage(0, 0) { Separator = separator };
+        foreach (var part in parts)
+        {
+            if (list._values.Count > 0)
+                list.AppendLiteral(separator);
+            list.AppendFormatted(part);
+        }
+
+        return list.Finished();
+    }
+
+    /// <summary>Text that is the same in every language: names, codes or a format.</summary>
+    /// <param name="text">The text.</param>
+    public static ValidationMessage Literal(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        var literal = new ValidationMessage(0, 1);
+        literal.AppendFormatted(text);
+        return literal.Finished();
+    }
+
+    /// <summary>The choices a sentence gives: <c>1, 2 or 3</c>.</summary>
+    /// <typeparam name="T">The type of a choice: a name, a number or a message.</typeparam>
+    /// <param name="choices">The choices.</param>
+    public static ValidationMessage AnyOf<T>(IEnumerable<T> choices)
+    {
+        ArgumentNullException.ThrowIfNull(choices);
+        ValidationMessage[] all = [.. choices.Select(c => c as ValidationMessage ?? Literal(string.Create(CultureInfo.InvariantCulture, $"{c}")))];
+        return all.Length > 1 ? $"{Join(", ", all[..^1])} or {all[^1]}" : Join(", ", all);
+    }
+
+    /// <summary>
     /// The sentence in English, with <c>{0}</c> and so on where
     /// <see cref="Values"/> go: a composite format string.
     /// </summary>
     public string Sentence => _finished ?? Finish();
 
-    /// <summary>The values, in order: numbers, dates and other messages as they are, anything else as text.</summary>
+    /// <summary>The values, in order: numbers, dates, <see cref="LocalizableText"/>s and other messages as they are, anything else as text.</summary>
     public ImmutableArray<object> Values => _values.ToImmutable();
 
     /// <summary>Called by the compiler for the text between values.</summary>
@@ -78,6 +126,7 @@ public sealed class ValidationMessage : IEquatable<ValidationMessage>
         {
             null => string.Empty,
             ValidationMessage message => message.Finished(),
+            LocalizableText text => text,
             IFormattable and ValueType => value,
             _ => value.ToString() ?? string.Empty,
         });

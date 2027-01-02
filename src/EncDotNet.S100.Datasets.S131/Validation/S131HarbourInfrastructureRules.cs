@@ -115,12 +115,11 @@ public static class S131HarbourInfrastructureRules
                     if (ContainerHarbourKinds.Contains(f.Kind)) continue;
                     if (!f.Geometry.IsEmpty) continue;
 
-                    findings.Add(new ValidationFinding
+                    findings.Add(ValidationFinding.Create(
+                        "S131-R-1.1",
+                        ValidationSeverity.Error,
+                        $"Harbour infrastructure feature '{f.Id}' ({f.FeatureType}) has no geometry.") with
                     {
-                        RuleId = "S131-R-1.1",
-                        Severity = ValidationSeverity.Error,
-                        Message =
-                            $"Harbour infrastructure feature '{f.Id}' ({f.FeatureType}) has no geometry.",
                         RelatedFeatureId = f.Id,
                     });
                 }
@@ -153,12 +152,11 @@ public static class S131HarbourInfrastructureRules
                 {
                     if (!f.Geometry.IsEmpty) continue;
 
-                    findings.Add(new ValidationFinding
+                    findings.Add(ValidationFinding.Create(
+                        "S131-R-1.2",
+                        ValidationSeverity.Error,
+                        $"Layout feature '{f.Id}' ({f.FeatureType}) has no geometry.") with
                     {
-                        RuleId = "S131-R-1.2",
-                        Severity = ValidationSeverity.Error,
-                        Message =
-                            $"Layout feature '{f.Id}' ({f.FeatureType}) has no geometry.",
                         RelatedFeatureId = f.Id,
                     });
                 }
@@ -201,13 +199,12 @@ public static class S131HarbourInfrastructureRules
                             System.Globalization.CultureInfo.InvariantCulture,
                             out var value))
                     {
-                        findings.Add(new ValidationFinding
+                        findings.Add(ValidationFinding.Create(
+                            "S131-R-2.1",
+                            ValidationSeverity.Warning,
+                            $"Feature '{f.Id}' ({f.FeatureType}) has non-numeric " +
+                                $"{code} value '{raw}'.") with
                         {
-                            RuleId = "S131-R-2.1",
-                            Severity = ValidationSeverity.Warning,
-                            Message =
-                                $"Feature '{f.Id}' ({f.FeatureType}) has non-numeric " +
-                                $"{code} value '{raw}'.",
                             RelatedFeatureId = f.Id,
                         });
                         continue;
@@ -215,13 +212,12 @@ public static class S131HarbourInfrastructureRules
 
                     if (value < 0)
                     {
-                        findings.Add(new ValidationFinding
+                        findings.Add(ValidationFinding.Create(
+                            "S131-R-2.1",
+                            ValidationSeverity.Warning,
+                            $"Feature '{f.Id}' ({f.FeatureType}) has negative " +
+                                $"{code} value ({value} m).") with
                         {
-                            RuleId = "S131-R-2.1",
-                            Severity = ValidationSeverity.Warning,
-                            Message =
-                                $"Feature '{f.Id}' ({f.FeatureType}) has negative " +
-                                $"{code} value ({value} m).",
                             RelatedFeatureId = f.Id,
                         });
                     }
@@ -256,7 +252,7 @@ public static class S131HarbourInfrastructureRules
                 {
                     if (f.Geometry.GeometryType != S131GeometryType.Surface) continue;
 
-                    CheckRing(f, "exterior ring", f.Geometry.ExteriorRing, findings, tolerance);
+                    CheckRing(f, $"exterior ring", f.Geometry.ExteriorRing, findings, tolerance);
                     for (int i = 0; i < f.Geometry.InteriorRings.Count; i++)
                     {
                         CheckRing(f, $"interior ring [{i}]", f.Geometry.InteriorRings[i], findings, tolerance);
@@ -266,7 +262,7 @@ public static class S131HarbourInfrastructureRules
 
                 static void CheckRing(
                     IS131Feature f,
-                    string label,
+                    ValidationMessage label,
                     IReadOnlyList<GeoPosition> ring,
                     List<ValidationFinding> sink,
                     double tolerance)
@@ -275,13 +271,12 @@ public static class S131HarbourInfrastructureRules
 
                     if (ring.Count < 4)
                     {
-                        sink.Add(new ValidationFinding
+                        sink.Add(ValidationFinding.Create(
+                            "S131-R-3.2",
+                            ValidationSeverity.Error,
+                            $"Feature '{f.Id}' ({f.FeatureType}) {label} has only " +
+                                $"{ring.Count} vertex/vertices; a closed ring requires at least 4.") with
                         {
-                            RuleId = "S131-R-3.2",
-                            Severity = ValidationSeverity.Error,
-                            Message =
-                                $"Feature '{f.Id}' ({f.FeatureType}) {label} has only " +
-                                $"{ring.Count} vertex/vertices; a closed ring requires at least 4.",
                             RelatedFeatureId = f.Id,
                         });
                         return;
@@ -292,14 +287,13 @@ public static class S131HarbourInfrastructureRules
                     if (Math.Abs(first.Latitude - last.Latitude) > tolerance
                         || Math.Abs(first.Longitude - last.Longitude) > tolerance)
                     {
-                        sink.Add(new ValidationFinding
-                        {
-                            RuleId = "S131-R-3.2",
-                            Severity = ValidationSeverity.Error,
-                            Message =
-                                $"Feature '{f.Id}' ({f.FeatureType}) {label} is not closed " +
+                        sink.Add(ValidationFinding.Create(
+                            "S131-R-3.2",
+                            ValidationSeverity.Error,
+                            $"Feature '{f.Id}' ({f.FeatureType}) {label} is not closed " +
                                 $"(first=({first.Latitude}, {first.Longitude}), " +
-                                $"last=({last.Latitude}, {last.Longitude})).",
+                                $"last=({last.Latitude}, {last.Longitude})).") with
+                        {
                             Point = first,
                             RelatedFeatureId = f.Id,
                         });
@@ -330,30 +324,33 @@ public static class S131HarbourInfrastructureRules
                 var findings = new List<ValidationFinding>();
 
                 ReportDuplicates(
-                    dataset.Features.Select(f => (f.Id, Kind: "feature")),
+                    dataset.Features.Select(f => f.Id),
+                    isFeature: true,
                     findings);
                 ReportDuplicates(
-                    dataset.InformationTypes.Select(i => (i.Id, Kind: "information type")),
+                    dataset.InformationTypes.Select(i => i.Id),
+                    isFeature: false,
                     findings);
 
                 return findings;
 
                 static void ReportDuplicates(
-                    IEnumerable<(string Id, string Kind)> items,
+                    IEnumerable<string> ids,
+                    bool isFeature,
                     List<ValidationFinding> sink)
                 {
                     var seen = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-                    foreach (var (id, kind) in items)
+                    foreach (var id in ids)
                     {
                         if (string.IsNullOrEmpty(id)) continue;
                         if (seen.TryGetValue(id, out var n))
                         {
                             seen[id] = n + 1;
-                            sink.Add(new ValidationFinding
+                            sink.Add(ValidationFinding.Create(
+                                "S131-R-4.1",
+                                ValidationSeverity.Error,
+                                isFeature ? (ValidationMessage)$"Duplicate feature gml:id '{id}'." : $"Duplicate information type gml:id '{id}'.") with
                             {
-                                RuleId = "S131-R-4.1",
-                                Severity = ValidationSeverity.Error,
-                                Message = $"Duplicate {kind} gml:id '{id}'.",
                                 RelatedFeatureId = id,
                             });
                         }
@@ -392,24 +389,22 @@ public static class S131HarbourInfrastructureRules
 
                 foreach (var f in dataset.OtherFeatures)
                 {
-                    findings.Add(new ValidationFinding
+                    findings.Add(ValidationFinding.Create(
+                        "S131-R-6.1",
+                        ValidationSeverity.Warning,
+                        $"Feature '{f.Id}' uses unrecognised feature type '{f.FeatureType}'.") with
                     {
-                        RuleId = "S131-R-6.1",
-                        Severity = ValidationSeverity.Warning,
-                        Message =
-                            $"Feature '{f.Id}' uses unrecognised feature type '{f.FeatureType}'.",
                         RelatedFeatureId = f.Id,
                     });
                 }
 
                 foreach (var i in dataset.InformationTypes.OfType<S131OtherInformationType>())
                 {
-                    findings.Add(new ValidationFinding
+                    findings.Add(ValidationFinding.Create(
+                        "S131-R-6.1",
+                        ValidationSeverity.Warning,
+                        $"Information type '{i.Id}' uses unrecognised type code '{i.TypeCode}'.") with
                     {
-                        RuleId = "S131-R-6.1",
-                        Severity = ValidationSeverity.Warning,
-                        Message =
-                            $"Information type '{i.Id}' uses unrecognised type code '{i.TypeCode}'.",
                         RelatedFeatureId = i.Id,
                     });
                 }

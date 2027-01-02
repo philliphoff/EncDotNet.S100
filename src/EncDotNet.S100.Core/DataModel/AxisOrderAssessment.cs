@@ -1,5 +1,5 @@
-using System.Globalization;
 using EncDotNet.S100.Pipelines;
+using EncDotNet.S100.Validation;
 
 namespace EncDotNet.S100.DataModel;
 
@@ -132,35 +132,36 @@ public sealed record AxisOrderAssessment
     public bool IsWarning => Outcome is AxisOrderOutcome.Swapped or AxisOrderOutcome.Inconsistent;
 
     /// <summary>
-    /// Builds a one-sentence, human-readable description of the outcome.
+    /// Describes the outcome, in words a host can show in its user's language.
     /// </summary>
-    public string BuildMessage()
+    /// <returns>The description. Its <see cref="ValidationMessage.ToString"/> is in English.</returns>
+    public ValidationMessage BuildMessage()
     {
-        var where = Source is null ? "Positions" : $"Positions in {Source}";
-        var extent = DeclaredExtent is { } e
-            ? string.Create(
-                CultureInfo.InvariantCulture,
-                $"declared extent (lat {e.SouthLatitude:0.###}..{e.NorthLatitude:0.###}, lon {e.WestLongitude:0.###}..{e.EastLongitude:0.###})")
-            : "declared extent";
+        ValidationMessage positions = Source is null ? (ValidationMessage)$"Positions" : $"Positions in {Source}";
+        ValidationMessage extent = DeclaredExtent is { } e
+            ? (ValidationMessage)$"declared extent (lat {e.SouthLatitude:0.###}..{e.NorthLatitude:0.###}, lon {e.WestLongitude:0.###}..{e.EastLongitude:0.###})"
+            : $"declared extent";
 
         return Outcome switch
         {
             AxisOrderOutcome.AsEncoded => Evidence == AxisOrderEvidence.DeclaredExtent
-                ? $"{where} fit the {extent} latitude first ({FitAsEncoded} of {PositionCount})."
-                : $"{where} are latitude first.",
-            AxisOrderOutcome.Swapped => Evidence == AxisOrderEvidence.PhysicalBounds
-                ? $"{where} are encoded longitude first: {OutOfPhysicalBounds} of {PositionCount} have a latitude beyond ±90°. "
-                    + (Normalized ? "Latitude and longitude were swapped for the whole dataset." : "They were not swapped.")
-                : $"{where} are encoded longitude first: {FitSwapped} of {PositionCount} fit the {extent} only with latitude and longitude swapped. "
-                    + (Normalized ? "Latitude and longitude were swapped for the whole dataset." : "They were not swapped."),
+                ? (ValidationMessage)$"{positions} fit the {extent} latitude first ({FitAsEncoded} of {PositionCount})."
+                : $"{positions} are latitude first.",
+            AxisOrderOutcome.Swapped => (Evidence, Normalized) switch
+            {
+                (AxisOrderEvidence.PhysicalBounds, true) => (ValidationMessage)$"{positions} are encoded longitude first: {OutOfPhysicalBounds} of {PositionCount} have a latitude beyond ±90°. Latitude and longitude were swapped for the whole dataset.",
+                (AxisOrderEvidence.PhysicalBounds, false) => $"{positions} are encoded longitude first: {OutOfPhysicalBounds} of {PositionCount} have a latitude beyond ±90°. They were not swapped.",
+                (_, true) => $"{positions} are encoded longitude first: {FitSwapped} of {PositionCount} fit the {extent} only with latitude and longitude swapped. Latitude and longitude were swapped for the whole dataset.",
+                (_, false) => $"{positions} are encoded longitude first: {FitSwapped} of {PositionCount} fit the {extent} only with latitude and longitude swapped. They were not swapped.",
+            },
             AxisOrderOutcome.Unverified =>
                 $"Axis order of {PositionCount} positions could not be verified: the dataset declares no extent. Latitude first is assumed.",
             AxisOrderOutcome.Inconsistent when ExtentMayBeSwapped =>
-                $"{where} fit the {extent} only with latitude and longitude swapped ({FitSwapped} of {PositionCount}), but the envelope is too loose around them to tell whether the positions or the envelope are longitude first. They were kept as encoded.",
+                $"{positions} fit the {extent} only with latitude and longitude swapped ({FitSwapped} of {PositionCount}), but the envelope is too loose around them to tell whether the positions or the envelope are longitude first. They were kept as encoded.",
             AxisOrderOutcome.Inconsistent => OutOfPhysicalBounds > 0
-                ? $"{where} are out of physical bounds in either axis order ({OutOfPhysicalBounds} of {PositionCount} have a latitude beyond ±90°). They were kept as encoded."
-                : $"{where} fit the {extent} in neither axis order ({FitAsEncoded} as encoded, {FitSwapped} swapped, of {PositionCount}). They were kept as encoded.",
-            _ => where,
+                ? (ValidationMessage)$"{positions} are out of physical bounds in either axis order ({OutOfPhysicalBounds} of {PositionCount} have a latitude beyond ±90°). They were kept as encoded."
+                : $"{positions} fit the {extent} in neither axis order ({FitAsEncoded} as encoded, {FitSwapped} swapped, of {PositionCount}). They were kept as encoded.",
+            _ => positions,
         };
     }
 }

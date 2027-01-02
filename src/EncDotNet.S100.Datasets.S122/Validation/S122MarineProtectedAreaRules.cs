@@ -75,13 +75,12 @@ public static class S122MarineProtectedAreaRules
                     if (feature.Coordinates.Count > 0)
                         continue;
 
-                    findings.Add(new ValidationFinding
+                    findings.Add(ValidationFinding.Create(
+                        "S122-R-3.1",
+                        ValidationSeverity.Warning,
+                        $"Feature '{feature.Id}' ({feature.FeatureType}) declares geometry kind " +
+                            $"'{feature.GeometryKind}' but carries no coordinates.") with
                     {
-                        RuleId = "S122-R-3.1",
-                        Severity = ValidationSeverity.Warning,
-                        Message =
-                            $"Feature '{feature.Id}' ({feature.FeatureType}) declares geometry kind " +
-                            $"'{feature.GeometryKind}' but carries no coordinates.",
                         RelatedFeatureId = feature.Id,
                         DatasetId = dataset.DatasetIdentifier,
                     });
@@ -124,13 +123,12 @@ public static class S122MarineProtectedAreaRules
                     var ring = feature.Coordinates;
                     if (ring.Count < 4)
                     {
-                        findings.Add(new ValidationFinding
+                        findings.Add(ValidationFinding.Create(
+                            "S122-R-5.1",
+                            ValidationSeverity.Error,
+                            $"Feature '{feature.Id}' ({feature.FeatureType}) surface exterior ring " +
+                                $"has {ring.Count} coordinate(s); a closed ring requires at least 4.") with
                         {
-                            RuleId = "S122-R-5.1",
-                            Severity = ValidationSeverity.Error,
-                            Message =
-                                $"Feature '{feature.Id}' ({feature.FeatureType}) surface exterior ring " +
-                                $"has {ring.Count} coordinate(s); a closed ring requires at least 4.",
                             RelatedFeatureId = feature.Id,
                             DatasetId = dataset.DatasetIdentifier,
                         });
@@ -142,14 +140,13 @@ public static class S122MarineProtectedAreaRules
                     if (Math.Abs(first.Latitude - last.Latitude) > ClosureToleranceDegrees
                         || Math.Abs(first.Longitude - last.Longitude) > ClosureToleranceDegrees)
                     {
-                        findings.Add(new ValidationFinding
-                        {
-                            RuleId = "S122-R-5.1",
-                            Severity = ValidationSeverity.Error,
-                            Message =
-                                $"Feature '{feature.Id}' ({feature.FeatureType}) surface exterior ring " +
+                        findings.Add(ValidationFinding.Create(
+                            "S122-R-5.1",
+                            ValidationSeverity.Error,
+                            $"Feature '{feature.Id}' ({feature.FeatureType}) surface exterior ring " +
                                 $"is not closed: first = ({first.Latitude}, {first.Longitude}), " +
-                                $"last = ({last.Latitude}, {last.Longitude}).",
+                                $"last = ({last.Latitude}, {last.Longitude}).") with
+                        {
                             Point = first,
                             RelatedFeatureId = feature.Id,
                             DatasetId = dataset.DatasetIdentifier,
@@ -186,13 +183,12 @@ public static class S122MarineProtectedAreaRules
                     if (seen.Add(feature.Id))
                         continue;
 
-                    findings.Add(new ValidationFinding
+                    findings.Add(ValidationFinding.Create(
+                        "S122-R-6.1",
+                        ValidationSeverity.Error,
+                        $"Feature identifier '{feature.Id}' ({feature.FeatureType}) is not unique " +
+                            $"within the dataset.") with
                     {
-                        RuleId = "S122-R-6.1",
-                        Severity = ValidationSeverity.Error,
-                        Message =
-                            $"Feature identifier '{feature.Id}' ({feature.FeatureType}) is not unique " +
-                            "within the dataset.",
                         RelatedFeatureId = feature.Id,
                         DatasetId = dataset.DatasetIdentifier,
                     });
@@ -230,13 +226,12 @@ public static class S122MarineProtectedAreaRules
                     if (seen.Add(info.Id))
                         continue;
 
-                    findings.Add(new ValidationFinding
+                    findings.Add(ValidationFinding.Create(
+                        "S122-R-6.2",
+                        ValidationSeverity.Error,
+                        $"Information-type identifier '{info.Id}' ({info.TypeCode}) is not unique " +
+                            $"within the dataset.") with
                     {
-                        RuleId = "S122-R-6.2",
-                        Severity = ValidationSeverity.Error,
-                        Message =
-                            $"Information-type identifier '{info.Id}' ({info.TypeCode}) is not unique " +
-                            "within the dataset.",
                         RelatedFeatureId = info.Id,
                         DatasetId = dataset.DatasetIdentifier,
                     });
@@ -273,13 +268,12 @@ public static class S122MarineProtectedAreaRules
                     if (scaleMin >= 1)
                         continue;
 
-                    findings.Add(new ValidationFinding
+                    findings.Add(ValidationFinding.Create(
+                        "S122-R-7.1",
+                        ValidationSeverity.Warning,
+                        $"Feature '{feature.Id}' ({feature.FeatureType}) has non-positive scaleMinimum " +
+                            $"({scaleMin}); a display-scale denominator must be >= 1.") with
                     {
-                        RuleId = "S122-R-7.1",
-                        Severity = ValidationSeverity.Warning,
-                        Message =
-                            $"Feature '{feature.Id}' ({feature.FeatureType}) has non-positive scaleMinimum " +
-                            $"({scaleMin}); a display-scale denominator must be >= 1.",
                         RelatedFeatureId = feature.Id,
                         DatasetId = dataset.DatasetIdentifier,
                     });
@@ -318,13 +312,12 @@ public static class S122MarineProtectedAreaRules
 
                 return new[]
                 {
-                    new ValidationFinding
+                    ValidationFinding.Create(
+                        "S122-R-9.1",
+                        ValidationSeverity.Warning,
+                        $"Dataset productIdentifier '{pid}' does not name S-122; " +
+                            $"this dataset may have been opened against the wrong product specification.") with
                     {
-                        RuleId = "S122-R-9.1",
-                        Severity = ValidationSeverity.Warning,
-                        Message =
-                            $"Dataset productIdentifier '{pid}' does not name S-122; " +
-                            "this dataset may have been opened against the wrong product specification.",
                         DatasetId = dataset.DatasetIdentifier,
                     },
                 };

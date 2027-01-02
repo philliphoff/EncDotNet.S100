@@ -35,12 +35,10 @@ internal static class Hdf5FileValidation
             stream?.Dispose();
             return new ValidationReport(
                 [
-                    new ValidationFinding
-                    {
-                        RuleId = $"{product.Replace("-", string.Empty, StringComparison.Ordinal)}-PROJ-REOPEN",
-                        Severity = ValidationSeverity.Warning,
-                        Message = $"The {product} file couldn't be opened again, so the checks of its HDF5 encoding didn't run: {ex.Message}",
-                    },
+                    ValidationFinding.Create(
+                        $"{product.Replace("-", string.Empty, StringComparison.Ordinal)}-PROJ-REOPEN",
+                        ValidationSeverity.Warning,
+                        $"The {product} file couldn't be opened again, so the checks of its HDF5 encoding didn't run: {ex.Message}"),
                 ],
                 RulesEvaluated: 1,
                 RulesWithFindings: 1);

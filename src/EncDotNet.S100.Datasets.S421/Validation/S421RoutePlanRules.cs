@@ -50,11 +50,11 @@ public static class S421RoutePlanRules
 
                 return new[]
                 {
-                    new ValidationFinding
+                    ValidationFinding.Create(
+                        "S421-R-3.1",
+                        ValidationSeverity.Error,
+                        $"Route contains {count} waypoint(s); a route must have at least two.") with
                     {
-                        RuleId = "S421-R-3.1",
-                        Severity = ValidationSeverity.Error,
-                        Message = $"Route contains {count} waypoint(s); a route must have at least two.",
                         RelatedFeatureId = plan.Route.Id,
                     },
                 };
@@ -91,13 +91,12 @@ public static class S421RoutePlanRules
                     if (Math.Abs(a.Latitude - b.Latitude) <= tolerance
                         && Math.Abs(a.Longitude - b.Longitude) <= tolerance)
                     {
-                        findings.Add(new ValidationFinding
+                        findings.Add(ValidationFinding.Create(
+                            "S421-R-3.2",
+                            ValidationSeverity.Error,
+                            $"Waypoints '{waypoints[i - 1].Id}' and '{waypoints[i].Id}' are coincident " +
+                                $"(zero-length leg at ({a.Latitude}, {a.Longitude})).") with
                         {
-                            RuleId = "S421-R-3.2",
-                            Severity = ValidationSeverity.Error,
-                            Message =
-                                $"Waypoints '{waypoints[i - 1].Id}' and '{waypoints[i].Id}' are coincident " +
-                                $"(zero-length leg at ({a.Latitude}, {a.Longitude})).",
                             Point = a,
                             RelatedFeatureId = waypoints[i].Id,
                         });
@@ -128,20 +127,20 @@ public static class S421RoutePlanRules
                 foreach (var leg in plan.Route.Legs)
                 {
                     if (leg.SpeedOverGroundMin is { } min && min < 0)
-                        findings.Add(new ValidationFinding
+                        findings.Add(ValidationFinding.Create(
+                            "S421-R-5.1",
+                            ValidationSeverity.Warning,
+                            $"Leg '{leg.Id}' has negative planned SOG minimum ({min} knots).") with
                         {
-                            RuleId = "S421-R-5.1",
-                            Severity = ValidationSeverity.Warning,
-                            Message = $"Leg '{leg.Id}' has negative planned SOG minimum ({min} knots).",
                             RelatedFeatureId = leg.Id,
                         });
 
                     if (leg.SpeedOverGroundMax is { } max && max < 0)
-                        findings.Add(new ValidationFinding
+                        findings.Add(ValidationFinding.Create(
+                            "S421-R-5.1",
+                            ValidationSeverity.Warning,
+                            $"Leg '{leg.Id}' has negative planned SOG maximum ({max} knots).") with
                         {
-                            RuleId = "S421-R-5.1",
-                            Severity = ValidationSeverity.Warning,
-                            Message = $"Leg '{leg.Id}' has negative planned SOG maximum ({max} knots).",
                             RelatedFeatureId = leg.Id,
                         });
 
@@ -149,13 +148,12 @@ public static class S421RoutePlanRules
                         && leg.SpeedOverGroundMax is { } sogMax
                         && sogMin > sogMax)
                     {
-                        findings.Add(new ValidationFinding
+                        findings.Add(ValidationFinding.Create(
+                            "S421-R-5.1",
+                            ValidationSeverity.Warning,
+                            $"Leg '{leg.Id}' has planned SOG minimum ({sogMin} knots) " +
+                                $"greater than maximum ({sogMax} knots).") with
                         {
-                            RuleId = "S421-R-5.1",
-                            Severity = ValidationSeverity.Warning,
-                            Message =
-                                $"Leg '{leg.Id}' has planned SOG minimum ({sogMin} knots) " +
-                                $"greater than maximum ({sogMax} knots).",
                             RelatedFeatureId = leg.Id,
                         });
                     }
@@ -185,11 +183,11 @@ public static class S421RoutePlanRules
 
                 return new[]
                 {
-                    new ValidationFinding
+                    ValidationFinding.Create(
+                        "S421-R-6.1",
+                        ValidationSeverity.Error,
+                        $"Route edition number must be ≥ 1, found {edition}.") with
                     {
-                        RuleId = "S421-R-6.1",
-                        Severity = ValidationSeverity.Error,
-                        Message = $"Route edition number must be ≥ 1, found {edition}.",
                         RelatedFeatureId = plan.Route.Id,
                     },
                 };
@@ -217,11 +215,11 @@ public static class S421RoutePlanRules
                 {
                     if (ap.Coordinates.Count > 0) continue;
 
-                    findings.Add(new ValidationFinding
+                    findings.Add(ValidationFinding.Create(
+                        "S421-R-7.1",
+                        ValidationSeverity.Warning,
+                        $"Action point '{ap.Id}' has no geometry coordinates ({ap.GeometryKind}).") with
                     {
-                        RuleId = "S421-R-7.1",
-                        Severity = ValidationSeverity.Warning,
-                        Message = $"Action point '{ap.Id}' has no geometry coordinates ({ap.GeometryKind}).",
                         RelatedFeatureId = ap.Id,
                     });
                 }

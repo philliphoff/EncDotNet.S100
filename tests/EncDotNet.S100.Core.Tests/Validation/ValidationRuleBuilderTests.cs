@@ -31,7 +31,7 @@ public class ValidationRuleBuilderTests
             .WithDescription("Latitude must be in [-90, 90].")
             .Check(
                 predicate: m => m.Latitude is >= -90 and <= 90,
-                failureMessage: "bad latitude",
+                failureMessage: $"bad latitude",
                 locator: m => new GeoPosition(m.Latitude, m.Longitude))
             .Build();
 

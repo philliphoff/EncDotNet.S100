@@ -30,14 +30,16 @@ public static partial class S158Part100ExchangeSetRules
         Check("100_0271", "Datasets are in DATASET_FILES and catalogues in CATALOGUES",
             (view, rule) => view.Records
                 .Where(r => r.Kind != ExchangeSetRecordKind.SupportFile && !r.IsWithdrawal && r.Path.Length > 0)
-                .Where(r => !InComponentFolder(r, r.Kind == ExchangeSetRecordKind.Dataset ? DatasetFolder : CatalogueFolder))
+                .Where(r => !InComponentFolder(r, FolderOf(r.Kind)))
                 .GroupBy(r => (r.Kind, Folder: string.Join('/', r.Folders)))
                 .Select(g => rule.On(view,
-                    $"{Files(g.Count())} in {(g.Key.Folder.Length == 0 ? "the exchange set's top folder" : g.Key.Folder)} must be in the product's {(g.Key.Kind == ExchangeSetRecordKind.Dataset ? DatasetFolder : CatalogueFolder)} folder, for example {g.First().Path}."))),
+                    g.Key.Folder.Length == 0
+                        ? (ValidationMessage)$"{Files(g.Count())} in the exchange set's top folder must be in the product's {FolderOf(g.Key.Kind)} folder, for example {g.First().Path}."
+                        : $"{Files(g.Count())} in {g.Key.Folder} must be in the product's {FolderOf(g.Key.Kind)} folder, for example {g.First().Path}."))),
 
         CheckRecords("100_0272", "ISO metadata files are in SUPPORT_FILES",
             (_, record) => IsPresentIsoMetadata(record) && !record.Folders.Contains(SupportFolder, StringComparer.Ordinal)
-                ? $"ISO metadata file {record.Path} isn't in a {SupportFolder} folder."
+                ? (ValidationMessage)$"ISO metadata file {record.Path} isn't in a {SupportFolder} folder."
                 : null),
 
         CheckRecords("100_0273", "ISO metadata files are named after their dataset", IsoMetadataNameProblem),
@@ -55,13 +57,15 @@ public static partial class S158Part100ExchangeSetRules
         if (view.Options.RootFolderName is { } folder && folder != ExchangeSetRoot.FolderName)
         {
             yield return rule.On(view, folder.Length == 0
-                ? $"The catalogue is at the top of the archive; it must be in a folder named {ExchangeSetRoot.FolderName}."
+                ? (ValidationMessage)$"The catalogue is at the top of the archive; it must be in a folder named {ExchangeSetRoot.FolderName}."
                 : $"The catalogue is in a folder named {folder}; it must be {ExchangeSetRoot.FolderName}.");
         }
 
         foreach (var record in view.Records.Where(r => r.Folders.Contains("..", StringComparer.Ordinal)))
-            yield return rule.On(record, $"{record} is outside the {ExchangeSetRoot.FolderName} folder.");
+            yield return rule.On(record, $"{record.Label} is outside the {ExchangeSetRoot.FolderName} folder.");
     }
+
+    private static string FolderOf(ExchangeSetRecordKind kind) => kind == ExchangeSetRecordKind.Dataset ? DatasetFolder : CatalogueFolder;
 
     private static bool InProductFolder(ExchangeSetRecord record)
         => record.Folders is [var product, ..] && product == record.ProductIdentifier;
@@ -77,7 +81,7 @@ public static partial class S158Part100ExchangeSetRules
     private static bool IsPresentIsoMetadata(ExchangeSetRecord record)
         => record.Kind == ExchangeSetRecordKind.SupportFile && record.IsIsoMetadata && !record.IsDeletion && record.Path.Length > 0;
 
-    private static string? IsoMetadataNameProblem(ExchangeSetValidationView view, ExchangeSetRecord record)
+    private static ValidationMessage? IsoMetadataNameProblem(ExchangeSetValidationView view, ExchangeSetRecord record)
     {
         if (!IsPresentIsoMetadata(record)) return null;
         if (!record.FileName.StartsWith("MD_", StringComparison.Ordinal)
@@ -98,6 +102,6 @@ public static partial class S158Part100ExchangeSetRules
         var name = record.FileName["MD_".Length..^".XML".Length];
         return described.Count == 0 || described.Contains(name, StringComparer.OrdinalIgnoreCase)
             ? null
-            : $"ISO metadata file {record.Path} isn't named after the data file it describes, {described[0]}.";
+            : (ValidationMessage)$"ISO metadata file {record.Path} isn't named after the data file it describes, {described[0]}.";
     }
 }

@@ -68,9 +68,9 @@ public static partial class S158Part98Rules
 
                 if (tallies.Count > 0)
                 {
-                    var areas = tallies.GroupBy(t => t.Type).Select(g => $"{g.Sum(t => t.Tally.Count)} in {g.Key}");
+                    var areas = tallies.GroupBy(t => t.Type).Select(g => (ValidationMessage)$"{g.Sum(t => t.Tally.Count)} in {g.Key}");
                     run.Report(dataset, enc.Owner,
-                        $"{dataset.Id} has depths where {enc.Id}, the largest-scale ENC there, has no depth area or dredged area. Cells: {string.Join(", ", areas)}.",
+                        $"{dataset.Id} has depths where {enc.Id}, the largest-scale ENC there, has no depth area or dredged area. Cells: {ValidationMessage.Join(", ", areas)}.",
                         Union(tallies.Select(t => t.Tally.Extent)),
                         otherFeature: tallies[0].Feature,
                         featureType: tallies[0].Type);
@@ -111,7 +111,7 @@ public static partial class S158Part98Rules
                 if (tallies.MaxBy(t => t.Worst) is { } worst)
                 {
                     run.Report(dataset, enc.Owner,
-                        $"{tallies.Sum(t => t.Count)} cells of {dataset.Id} are shoaler than {enc.Id} shows, by up to {Metres(worst.Worst)}.",
+                        $"{tallies.Sum(t => t.Count)} cells of {dataset.Id} are shoaler than {enc.Id} shows, by up to {worst.Worst:0.##} m.",
                         Union(tallies.Select(t => t.Extent)),
                         otherFeature: worst.WorstFeature);
                 }
@@ -159,8 +159,9 @@ public static partial class S158Part98Rules
                 if (tallies.MaxBy(t => t.Worst) is { } worst)
                 {
                     run.Report(dataset, enc.Owner,
-                        string.Create(CultureInfo.InvariantCulture,
-                            $"{tallies.Sum(t => t.Count)} {worst.Samples.Noun}s of {dataset.Id} have a speed above the speedMaximum of a tidal stream in {enc.Id}, by up to {worst.Worst:0.##} kn."),
+                        worst.Samples is GridSamples
+                            ? (ValidationMessage)$"{tallies.Sum(t => t.Count)} cells of {dataset.Id} have a speed above the speedMaximum of a tidal stream in {enc.Id}, by up to {worst.Worst:0.##} kn."
+                            : $"{tallies.Sum(t => t.Count)} stations of {dataset.Id} have a speed above the speedMaximum of a tidal stream in {enc.Id}, by up to {worst.Worst:0.##} kn.",
                         Union(tallies.Select(t => t.Extent)),
                         otherFeature: worst.WorstFeature,
                         featureType: "TidalStreamFloodEbb");

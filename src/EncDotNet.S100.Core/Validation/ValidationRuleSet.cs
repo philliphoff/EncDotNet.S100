@@ -76,12 +76,10 @@ public sealed class ValidationRuleSet<TModel>
             }
             catch (Exception ex)
             {
-                findings.Add(new ValidationFinding
-                {
-                    RuleId = rule.RuleId,
-                    Severity = ValidationSeverity.Error,
-                    Message = $"Rule '{rule.RuleId}' threw {ex.GetType().Name}: {ex.Message}",
-                });
+                findings.Add(ValidationFinding.Create(
+                    rule.RuleId,
+                    ValidationSeverity.Error,
+                    $"Rule '{rule.RuleId}' threw {ex.GetType().Name}: {ex.Message}"));
             }
 
             if (findings.Count > beforeCount)

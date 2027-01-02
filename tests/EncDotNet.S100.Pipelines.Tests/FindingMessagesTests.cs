@@ -34,8 +34,8 @@ public partial class FindingMessagesTests
     [Fact]
     public void Every_message_has_a_text_that_can_be_translated()
     {
-        // S-57 and S-101 have about four hundred each, so few means they weren't found.
-        Assert.True(Sentences.Count > 750, $"Only {Sentences.Count} sentences were found.");
+        // S-57, S-101 and the rest have over four hundred each, so few means they weren't found.
+        Assert.True(Sentences.Count > 1300, $"Only {Sentences.Count} sentences were found.");
         if (Environment.GetEnvironmentVariable(UpdateVariable) == "1")
         {
             Update();
@@ -84,6 +84,21 @@ public partial class FindingMessagesTests
     }
 
     [Fact]
+    public void Each_part_of_a_list_in_a_message_is_translated()
+    {
+        ValidationMessage missing = $"no value for {"datasetTitle"}";
+        ValidationMessage purpose = $"datasetPurpose '{"new"}' isn't base or update";
+        ValidationMessage ours = $"The dataset identification header has {ValidationMessage.Join("; ", [missing, purpose])}.";
+
+        var text = FindingMessages.Of(ours);
+
+        Assert.Equal("The dataset identification header has no value for datasetTitle; datasetPurpose 'new' isn't base or update.", text.GetText(English));
+        var list = Assert.IsType<LocalizableText>(Assert.Single(text.Values));
+        Assert.True(list.IsList);
+        Assert.All(list.Values, part => Assert.False(Assert.IsType<LocalizableText>(part).IsList));
+    }
+
+    [Fact]
     public void A_finding_without_a_localizable_message_keeps_its_message()
     {
         var finding = new ValidationFinding { RuleId = "MY-1", Severity = ValidationSeverity.Error, Message = "Names are {short}." };
@@ -105,10 +120,11 @@ public partial class FindingMessagesTests
         foreach (var file in Directory.EnumerateFiles(AppContext.BaseDirectory, "EncDotNet.S100.*.dll")
             .Where(f => !f.EndsWith("Tests.dll", StringComparison.Ordinal)))
         {
-            foreach (var type in Assembly.Load(AssemblyName.GetAssemblyName(file)).GetTypes().Where(t => t != typeof(ValidationMessage)))
+            foreach (var type in Assembly.Load(AssemblyName.GetAssemblyName(file)).GetTypes())
             {
                 const BindingFlags all = BindingFlags.DeclaredOnly | BindingFlags.Static | BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-                foreach (var method in type.GetMembers(all).OfType<MethodBase>())
+                foreach (var method in type.GetMembers(all).OfType<MethodBase>()
+                    .Where(m => m.DeclaringType != typeof(ValidationMessage) || m.Name == nameof(ValidationMessage.AnyOf)))
                     found.UnionWith(SentencesIn(method));
             }
         }
@@ -224,6 +240,7 @@ public partial class FindingMessagesTests
     {
         var words = NotWords().Replace(sentence, string.Empty).Split([' ', '-'], StringSplitOptions.RemoveEmptyEntries);
         var name = string.Concat(words.Take(10).Select(w => char.ToUpperInvariant(w[0]) + w[1..]));
+        if (name.Length == 0) name = "Values";
         var unique = name;
         for (var n = 2; !taken.Add(unique); n++)
             unique = string.Create(CultureInfo.InvariantCulture, $"{name}_{n}");

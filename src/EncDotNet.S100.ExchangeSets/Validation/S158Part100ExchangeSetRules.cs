@@ -129,20 +129,15 @@ public static partial class S158Part100ExchangeSetRules
     private sealed record Rule(S158Part100Check Check)
     {
         /// <summary>A finding on the file of one record.</summary>
-        public ValidationFinding On(ExchangeSetRecord record, string message)
+        public ValidationFinding On(ExchangeSetRecord record, ValidationMessage message)
             => On(record.FileName.Length == 0 ? null : record.FileName, message);
 
         /// <summary>A finding on the exchange catalogue.</summary>
-        public ValidationFinding On(ExchangeSetValidationView view, string message) => On(view.CatalogueFileName, message);
+        public ValidationFinding On(ExchangeSetValidationView view, ValidationMessage message) => On(view.CatalogueFileName, message);
 
         /// <summary>A finding on the named file.</summary>
-        public ValidationFinding On(string? fileName, string message) => new()
-        {
-            RuleId = Check.RuleId,
-            Severity = Check.Severity,
-            Message = message,
-            DatasetId = fileName,
-        };
+        public ValidationFinding On(string? fileName, ValidationMessage message) =>
+            ValidationFinding.Create(Check.RuleId, Check.Severity, message) with { DatasetId = fileName };
     }
 
     private static IValidationRule<ExchangeSetValidationView> Check(
@@ -160,11 +155,9 @@ public static partial class S158Part100ExchangeSetRules
 
     /// <summary>A rule that tests each record, and reports those <paramref name="problem"/> returns a message for.</summary>
     private static IValidationRule<ExchangeSetValidationView> CheckRecords(
-        string checkId, string description, Func<ExchangeSetValidationView, ExchangeSetRecord, string?> problem)
+        string checkId, string description, Func<ExchangeSetValidationView, ExchangeSetRecord, ValidationMessage?> problem)
         => Check(checkId, description, (view, rule) => view.Records
-            .Select(r => (Record: r, Message: problem(view, r)))
-            .Where(r => r.Message is not null)
-            .Select(r => rule.On(r.Record, r.Message ?? string.Empty)));
+            .SelectMany(r => problem(view, r) is { } message ? [rule.On(r, message)] : Array.Empty<ValidationFinding>()));
 
-    private static string Files(int count) => count == 1 ? "1 file" : $"{count} files";
+    private static ValidationMessage Files(int count) => count == 1 ? (ValidationMessage)$"1 file" : $"{count} files";
 }

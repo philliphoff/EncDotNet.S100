@@ -30,7 +30,7 @@ public static partial class S158Part100ExchangeSetRules
     [
         CheckRecords("100_0278", "Support file formats are S-100 formats",
             (_, record) => record.Kind == ExchangeSetRecordKind.SupportFile && record.Text("dataType") is { } format && !SupportFileFormats.Contains(format, StringComparer.Ordinal)
-                ? $"{record} has the dataType '{format}', which isn't an S-100 support file format."
+                ? (ValidationMessage)$"{record.Label} has the dataType '{format}', which isn't an S-100 support file format."
                 : null),
 
         CheckRecords("100_0279", "Support files support a dataset", UnreferencedProblem),
@@ -38,7 +38,7 @@ public static partial class S158Part100ExchangeSetRules
         CheckRecords("100_0280", "Support files are in a product's SUPPORT_FILES folder",
             (_, record) => record.Kind == ExchangeSetRecordKind.SupportFile && !record.IsIsoMetadata && !record.IsDeletion && record.Path.Length > 0
                 && !(record.Folders is [var product, SupportFolder, ..] && ProductFolder().IsMatch(product))
-                    ? $"{record} isn't in a product's {SupportFolder} folder."
+                    ? (ValidationMessage)$"{record.Label} isn't in a product's {SupportFolder} folder."
                     : null),
 
         Check("100_0283", "Base dataset file names are unique",
@@ -51,19 +51,19 @@ public static partial class S158Part100ExchangeSetRules
         // A product with its own naming rule is 100_0303.
         CheckRecords("100_0284", "Dataset file names follow the S-100 naming convention",
             (_, record) => IsNamedDataset(record) && !HasNamingRule(record.ProductIdentifier) && !FollowsConvention(record)
-                ? $"{record} isn't named with its product code, a four-character producer code and a unique code (S-100 Part 17 §17-4.3)."
+                ? (ValidationMessage)$"{record.Label} isn't named with its product code, a four-character producer code and a unique code (S-100 Part 17 §17-4.3)."
                 : null),
 
         CheckRecords("100_0286", "Support files belong to one product", SharedResourceProblem),
 
         CheckRecords("100_0301", "Support files are where the catalogue says",
             (_, record) => record.Kind == ExchangeSetRecordKind.SupportFile && record.IsMissing
-                ? $"{record} isn't in the exchange set."
+                ? (ValidationMessage)$"{record.Label} isn't in the exchange set."
                 : null),
 
         CheckRecords("100_0303", "Dataset file names follow their product specification",
             (_, record) => IsNamedDataset(record) && record.ProductIdentifier is { } product && NamingRules.TryGetValue(product, out var naming) && !naming.Dataset.IsMatch(record.FileName)
-                ? $"{record} isn't named as {naming.Clause} requires."
+                ? (ValidationMessage)$"{record.Label} isn't named as {naming.Clause} requires."
                 : null),
 
         // ISO metadata files have their own name (100_0273).
@@ -71,7 +71,7 @@ public static partial class S158Part100ExchangeSetRules
             (view, record) => record.Kind == ExchangeSetRecordKind.SupportFile && record.Path.Length > 0 && !record.IsIsoMetadata && !record.IsDeletion
                 && SupportFileProduct(view, record) is { } product && NamingRules.TryGetValue(product, out var naming)
                 && naming.SupportFile is { } pattern && !pattern.IsMatch(record.FileName)
-                    ? $"{record} isn't named as {naming.Clause} requires."
+                    ? (ValidationMessage)$"{record.Label} isn't named as {naming.Clause} requires."
                     : null),
     ];
 
@@ -89,17 +89,17 @@ public static partial class S158Part100ExchangeSetRules
             && (record.ProductIdentifier is not { } product || !ProductFolder().IsMatch(product) || product == "S-" + match.Groups[1].Value);
 
     // Only when every dataset was read: an encrypted one may refer to the file.
-    private static string? UnreferencedProblem(ExchangeSetValidationView view, ExchangeSetRecord record)
+    private static ValidationMessage? UnreferencedProblem(ExchangeSetValidationView view, ExchangeSetRecord record)
         => record.Kind == ExchangeSetRecordKind.SupportFile
             && string.Equals(record.Text("resourcePurpose"), "supportFile", StringComparison.OrdinalIgnoreCase)
             && !record.IsDeletion
             && record.SupportedResources.Count == 0
             && view.Datasets.All(d => d.IsWithdrawal || view.FactsFor(d) is not null)
             && !view.Options.DatasetFacts.Values.Any(f => f.FileReferences.Any(r => string.Equals(FileNameOf(r), record.FileName, StringComparison.OrdinalIgnoreCase)))
-                ? $"{record} names no supportedResource, and no dataset in the exchange set refers to it."
+                ? (ValidationMessage)$"{record.Label} names no supportedResource, and no dataset in the exchange set refers to it."
                 : null;
 
-    internal static string? SharedResourceProblem(ExchangeSetValidationView view, ExchangeSetRecord record)
+    internal static ValidationMessage? SharedResourceProblem(ExchangeSetValidationView view, ExchangeSetRecord record)
     {
         if (record.Kind != ExchangeSetRecordKind.SupportFile || record.IsDeletion) return null;
         var products = record.SupportedResources
@@ -109,10 +109,10 @@ public static partial class S158Part100ExchangeSetRules
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
         if (products.Count > 1)
-            return $"{record} supports files of more than one product: {string.Join(", ", products)}.";
+            return $"{record.Label} supports files of more than one product: {string.Join(", ", products)}.";
         return products is [var product] && record.Folders is [var folder, ..] && ProductFolder().IsMatch(folder)
             && !string.Equals(folder, product, StringComparison.OrdinalIgnoreCase)
-                ? $"{record} is in the {folder} folder but supports a file of {product}."
+                ? (ValidationMessage)$"{record.Label} is in the {folder} folder but supports a file of {product}."
                 : null;
     }
 

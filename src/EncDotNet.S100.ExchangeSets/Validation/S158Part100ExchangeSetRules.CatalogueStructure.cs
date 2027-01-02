@@ -165,7 +165,7 @@ public static partial class S158Part100ExchangeSetRules
         }
 
         var found = false;
-        var problems = new List<string>();
+        var problems = new List<ValidationMessage>();
         if (root.Name.LocalName != "S100_ExchangeCatalogue"
             || !root.Name.NamespaceName.StartsWith(CatalogueNamespacePrefix, StringComparison.OrdinalIgnoreCase))
         {
@@ -180,11 +180,11 @@ public static partial class S158Part100ExchangeSetRules
         foreach (var product in root.Elements().Where(e => e.Name.LocalName == "productSpecification"))
             Test(product, ProductSpecificationElements, "productSpecification/", problems);
         if (ExchangeSetRecord.Child(root, "contact") is { } contact && ExchangeSetRecord.Child(contact, "organization") is null)
-            problems.Add("contact/organization is missing");
+            problems.Add($"contact/organization is missing");
         if (problems.Count > 0)
         {
             found = true;
-            yield return rule.On(view, $"The exchange catalogue doesn't conform to S-100 Part 17: {string.Join("; ", problems)}.");
+            yield return rule.On(view, $"The exchange catalogue doesn't conform to S-100 Part 17: {ValidationMessage.Join("; ", problems)}.");
         }
 
         foreach (var record in view.Records)
@@ -206,7 +206,7 @@ public static partial class S158Part100ExchangeSetRules
 
             if (problems.Count == 0) continue;
             found = true;
-            yield return rule.On(record, $"{record}: its metadata doesn't conform to S-100 Part 17: {string.Join("; ", problems.Distinct())}.");
+            yield return rule.On(record, $"{record.Label}: its metadata doesn't conform to S-100 Part 17: {ValidationMessage.Join("; ", problems.Distinct())}.");
         }
 
         // What the reader refuses that nothing above explains. A signature
@@ -218,7 +218,7 @@ public static partial class S158Part100ExchangeSetRules
         }
     }
 
-    private static void TestTemporalExtent(XElement parent, string path, List<string> problems)
+    private static void TestTemporalExtent(XElement parent, string path, List<ValidationMessage> problems)
     {
         if (ExchangeSetRecord.Child(parent, "temporalExtent") is not { } extent) return;
         Test(extent, TemporalExtentElements, $"{path}temporalExtent/", problems);
@@ -226,34 +226,34 @@ public static partial class S158Part100ExchangeSetRules
             problems.Add($"{path}temporalExtent has neither timeInstantBegin nor timeInstantEnd");
     }
 
-    private static void TestChild(XElement parent, string name, ElementRule[] rules, List<string> problems)
+    private static void TestChild(XElement parent, string name, ElementRule[] rules, List<ValidationMessage> problems)
     {
         if (ExchangeSetRecord.Child(parent, name) is { } child) Test(child, rules, name + "/", problems);
     }
 
-    private static void Test(XElement element, ElementRule[] rules, string path, List<string> problems)
+    private static void Test(XElement element, ElementRule[] rules, string path, List<ValidationMessage> problems)
     {
         var children = element.Elements().GroupBy(e => e.Name.LocalName, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.ToList(), StringComparer.Ordinal);
         foreach (var rule in rules)
         {
             if (!children.TryGetValue(rule.Name, out var values))
             {
-                if (rule.Required) problems.Add($"{path}{rule.Name} is missing");
+                if (rule.Required) problems.Add($"{path + rule.Name} is missing");
                 continue;
             }
 
-            if (values.Count > 1 && !rule.Repeats) problems.Add($"{path}{rule.Name} is repeated");
+            if (values.Count > 1 && !rule.Repeats) problems.Add($"{path + rule.Name} is repeated");
             foreach (var value in values.Where(v => rule.Type != ValueType.Any || (rule.Required && !v.HasElements)))
             {
                 var text = value.Value.Trim();
-                if (!IsValid(text, rule)) problems.Add(text.Length == 0 ? $"{path}{rule.Name} is empty" : $"{path}{rule.Name} has the value '{text}'");
+                if (!IsValid(text, rule)) problems.Add(text.Length == 0 ? (ValidationMessage)$"{path + rule.Name} is empty" : $"{path + rule.Name} has the value '{text}'");
             }
         }
 
         // The legacy layout puts the typed records directly under the root.
         problems.AddRange(children.Keys
             .Where(name => rules.All(r => r.Name != name) && !name.EndsWith("DiscoveryMetadata", StringComparison.Ordinal))
-            .Select(name => $"{path}{name} isn't an S-100 element"));
+            .Select(name => (ValidationMessage)$"{path + name} isn't an S-100 element"));
     }
 
     private static bool IsValid(string text, ElementRule rule) => rule.Type switch

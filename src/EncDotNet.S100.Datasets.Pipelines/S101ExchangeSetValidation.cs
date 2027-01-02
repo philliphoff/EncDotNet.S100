@@ -95,11 +95,11 @@ public static class S101ExchangeSetValidation
         {
             if (cell.Base.Document is not { } baseDocument)
             {
-                findings.Add(new ValidationFinding
+                findings.Add(ValidationFinding.Create(
+                    ReadFailureRuleId,
+                    ValidationSeverity.Error,
+                    $"{cell.Base.Name} can't be read as an S-101 dataset: {cell.Base.ReadError}") with
                 {
-                    RuleId = ReadFailureRuleId,
-                    Severity = ValidationSeverity.Error,
-                    Message = $"{cell.Base.Name} can't be read as an S-101 dataset: {cell.Base.ReadError}",
                     DatasetId = cell.Base.Name,
                 });
                 continue;

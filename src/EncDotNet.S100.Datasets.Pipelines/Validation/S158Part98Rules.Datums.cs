@@ -66,6 +66,9 @@ public static partial class S158Part98Rules
             }
         });
 
+    private static ValidationMessage AllOf(IReadOnlyList<ValidationMessage> parts) =>
+        parts.Skip(1).Aggregate(parts[0], (all, next) => $"{all} and {next}");
+
     /// <summary>Reports where a cell's sounding datum differs from the datum of the values above it.</summary>
     private static void CompareDatums(
         Run run, IndexedDataset dataset, IReadOnlyList<CoverageSamples> samples, int? datum, EncCell enc, string? feature)
@@ -76,7 +79,7 @@ public static partial class S158Part98Rules
             return;
         }
 
-        var name = feature is null ? dataset.Id : $"{feature} of {dataset.Id}";
+        ValidationMessage name = feature is null ? ValidationMessage.Literal(dataset.Id) : $"{feature} of {dataset.Id}";
         if (WhyNotComparable(datum, enc) is { } reason)
         {
             run.NotChecked(reason, dataset, enc.Owner);
@@ -112,9 +115,11 @@ public static partial class S158Part98Rules
         if (mismatches.Count > 0)
         {
             var differences = mismatches.GroupBy(m => m.Code).Select(g =>
-                $"{Datum(g.Key)} under {g.Sum(m => m.Tally.Count)} of its {g.First().Tally.Samples.Noun}s");
+                g.First().Tally.Samples is GridSamples
+                    ? (ValidationMessage)$"{Datum(g.Key)} under {g.Sum(m => m.Tally.Count)} of its cells"
+                    : $"{Datum(g.Key)} under {g.Sum(m => m.Tally.Count)} of its stations").ToList();
             run.Report(dataset, enc.Owner,
-                $"The vertical datum of {name} is {Datum(datum)}, but the sounding datum of {enc.Id} is {string.Join(" and ", differences)}.",
+                $"The vertical datum of {name} is {Datum(datum)}, but the sounding datum of {enc.Id} is {AllOf(differences)}.",
                 Union(mismatches.Select(m => m.Tally.Extent)),
                 feature,
                 mismatches[0].Area,

@@ -47,8 +47,8 @@ public class AxisOrderCheckTests
         Assert.Equal(4, a.FitSwapped);
         Assert.True(a.Normalized);
         Assert.True(a.IsWarning);
-        Assert.Contains("/Positioning/geometryValues", a.BuildMessage(), StringComparison.Ordinal);
-        Assert.Contains("swapped for the whole dataset", a.BuildMessage(), StringComparison.Ordinal);
+        Assert.Contains("/Positioning/geometryValues", a.BuildMessage().ToString(), StringComparison.Ordinal);
+        Assert.Contains("swapped for the whole dataset", a.BuildMessage().ToString(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -58,7 +58,7 @@ public class AxisOrderCheckTests
 
         Assert.Equal(AxisOrderOutcome.Swapped, a.Outcome);
         Assert.False(a.Normalized);
-        Assert.Contains("were not swapped", a.BuildMessage(), StringComparison.Ordinal);
+        Assert.Contains("were not swapped", a.BuildMessage().ToString(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -87,7 +87,7 @@ public class AxisOrderCheckTests
         Assert.Equal(AxisOrderOutcome.Inconsistent, a.Outcome);
         Assert.True(a.ExtentMayBeSwapped);
         Assert.True(a.IsWarning);
-        Assert.Contains("too loose", a.BuildMessage(), StringComparison.Ordinal);
+        Assert.Contains("too loose", a.BuildMessage().ToString(), StringComparison.Ordinal);
         Assert.Same(encoded, AxisOrderCheck.Apply(a, encoded));
     }
 

@@ -94,11 +94,11 @@ public static class S412MarineWeatherWarningRules
     public static IValidationRule<S412MarineWeatherWarnings> DataProviderIsComplete { get; } =
         Rule("S412-R-1.3", "Each DataProvider has its issuing service, contact information and preparation service.", model =>
             model.DataProviders.SelectMany(p => MissingProviderParts(p)
-                .Select(part => new ValidationFinding
+                .Select(part => ValidationFinding.Create(
+                    "S412-R-1.3",
+                    Severity,
+                    $"DataProvider '{p.Id}' has no {part}; the feature catalogue requires one.") with
                 {
-                    RuleId = "S412-R-1.3",
-                    Severity = Severity,
-                    Message = $"DataProvider '{p.Id}' has no {part}; the feature catalogue requires one.",
                     RelatedFeatureId = p.Id,
                 })));
 
@@ -139,11 +139,11 @@ public static class S412MarineWeatherWarningRules
                 .Where(id => !string.IsNullOrEmpty(id))
                 .GroupBy(id => id, StringComparer.Ordinal)
                 .Where(g => g.Count() > 1)
-                .Select(g => new ValidationFinding
+                .Select(g => ValidationFinding.Create(
+                    "S412-R-2.2",
+                    Severity,
+                    $"The identifier '{g.Key}' is used {g.Count()} times.") with
                 {
-                    RuleId = "S412-R-2.2",
-                    Severity = Severity,
-                    Message = $"The identifier '{g.Key}' is used {g.Count()} times.",
                     RelatedFeatureId = g.Key,
                 }));
 
@@ -157,7 +157,7 @@ public static class S412MarineWeatherWarningRules
     public static IValidationRule<S412MarineWeatherWarnings> WarningIsClosedSurface { get; } =
         Rule("S412-R-3.1", "Each warning is a surface with a closed exterior ring.", model =>
             model.Warnings.Select(w => SurfaceProblem(w) is { } problem
-                ? Finding("S412-R-3.1", w, $"{Name(w)} {problem}.")
+                ? Finding("S412-R-3.1", w, problem)
                 : null).OfType<ValidationFinding>());
 
     // ── 5 Temporal accuracy ─────────────────────────────────────────
@@ -171,7 +171,7 @@ public static class S412MarineWeatherWarningRules
     public static IValidationRule<S412MarineWeatherWarnings> TimesAreReadable { get; } =
         Rule("S412-R-5.1", "Dates and times are complete and readable.", model =>
             model.Warnings.SelectMany(w => UnreadableTimes(w)
-                .Select(t => Finding("S412-R-5.1", w, $"{Name(w)}: {t.Code} '{t.Value}' {t.Problem}."))));
+                .Select(t => Finding("S412-R-5.1", w, t))));
 
     /// <summary><c>S412-R-5.2</c>: a <c>fixedDateRange</c> doesn't end before it starts.</summary>
     public static IValidationRule<S412MarineWeatherWarnings> RangeEndsAfterStart { get; } =
@@ -223,11 +223,11 @@ public static class S412MarineWeatherWarningRules
                         ? S412MarineWeatherWarnings.Value(issuing.SubAttributes, "metareaName")
                         : null))
                     .Where(x => x.Value is not null && !InRange(x.Value, 1, 14))
-                    .Select(x => new ValidationFinding
+                    .Select(x => ValidationFinding.Create(
+                        "S412-R-6.1",
+                        Severity,
+                        $"DataProvider '{x.Provider.Id}': metareaName '{x.Value}' isn't a listed value.") with
                     {
-                        RuleId = "S412-R-6.1",
-                        Severity = Severity,
-                        Message = $"DataProvider '{x.Provider.Id}': metareaName '{x.Value}' isn't a listed value.",
                         RelatedFeatureId = x.Provider.Id,
                     })));
 
@@ -242,7 +242,7 @@ public static class S412MarineWeatherWarningRules
             model.Warnings.OfType<S412WindWarning>()
                 .Where(w => w.Threshold is { } t && w.BeaufortForce is { } force && !ForcesOf(t).Contains(force))
                 .Select(w => Finding("S412-R-6.2", w,
-                    $"{Name(w)}: Beaufort force {w.BeaufortForce} doesn't match windWarningThreshold {(int)w.Threshold!.Value} ({w.Threshold.Value.Label()}, force {string.Join(" or ", ForcesOf(w.Threshold.Value))}).")));
+                    $"{Name(w)}: Beaufort force {w.BeaufortForce} doesn't match windWarningThreshold {(int)w.Threshold!.Value} ({NameOf(w.Threshold.Value)}, force {ValidationMessage.AnyOf(ForcesOf(w.Threshold.Value))}).")));
 
     /// <summary>
     /// <c>S412-GML-GEOM-REF</c> — every geometry property given by reference
@@ -302,11 +302,8 @@ public static class S412MarineWeatherWarningRules
             .Yield((model, _) => findings(model).ToList())
             .Build();
 
-    private static ValidationFinding Finding(string ruleId, S412WeatherWarning warning, string message) => new()
+    private static ValidationFinding Finding(string ruleId, S412WeatherWarning warning, ValidationMessage message) => ValidationFinding.Create(ruleId, Severity, message) with
     {
-        RuleId = ruleId,
-        Severity = Severity,
-        Message = message,
         Point = warning.ExteriorRing.Count > 0 ? warning.ExteriorRing[0] : null,
         BoundingBox = Bounds(warning.ExteriorRing),
         RelatedFeatureId = warning.Id,
@@ -373,24 +370,27 @@ public static class S412MarineWeatherWarningRules
             yield return "preparationService.issuingServiceName";
     }
 
-    private static string? SurfaceProblem(S412WeatherWarning warning)
+    private static ValidationMessage? SurfaceProblem(S412WeatherWarning warning)
     {
         if (warning.GeometryType != S100GeometryType.Surface)
-            return warning.GeometryType == S100GeometryType.None
-                ? "has no geometry; S-412 warnings are surfaces"
-                : $"is a {warning.GeometryType.ToString().ToLowerInvariant()}; S-412 warnings are surfaces";
+            return warning.GeometryType switch
+            {
+                S100GeometryType.None => (ValidationMessage)$"{Name(warning)} has no geometry; S-412 warnings are surfaces.",
+                S100GeometryType.Point => $"{Name(warning)} is a point; S-412 warnings are surfaces.",
+                _ => $"{Name(warning)} is a curve; S-412 warnings are surfaces.",
+            };
 
         var ring = warning.ExteriorRing;
         if (ring.Count < 4)
-            return $"has an exterior ring of {ring.Count} position(s); a closed ring needs at least four";
+            return $"{Name(warning)} has an exterior ring of {ring.Count} position(s); a closed ring needs at least four.";
 
         const double tolerance = 1e-9;
         return Math.Abs(ring[0].Latitude - ring[^1].Latitude) > tolerance || Math.Abs(ring[0].Longitude - ring[^1].Longitude) > tolerance
-            ? "has an exterior ring whose first and last positions differ"
+            ? (ValidationMessage)$"{Name(warning)} has an exterior ring whose first and last positions differ."
             : null;
     }
 
-    private static IEnumerable<(string Code, string Value, string Problem)> UnreadableTimes(S412WeatherWarning warning)
+    private static IEnumerable<ValidationMessage> UnreadableTimes(S412WeatherWarning warning)
     {
         if (warning.FixedDateRange is { } range)
         {
@@ -399,32 +399,32 @@ public static class S412MarineWeatherWarningRules
                 if (value is null)
                     continue;
                 if (S100DateTimes.Combine("2000-01-01", value) is null)
-                    yield return ($"fixedDateRange.{code}", value, IsHoursAndMinutes(value)
-                        ? "has no seconds; a time of day is a complete time (hhmmss)"
-                        : "isn't a time");
+                    yield return IsHoursAndMinutes(value)
+                        ? (ValidationMessage)$"{Name(warning)}: {$"fixedDateRange.{code}"} '{value}' has no seconds; a time of day is a complete time (hhmmss)."
+                        : $"{Name(warning)}: {$"fixedDateRange.{code}"} '{value}' isn't a time.";
             }
 
             foreach (var (code, value) in new[] { ("dateStart", range.DateStart), ("dateEnd", range.DateEnd) })
             {
                 if (value is not null && S100DateTimes.Combine(value, null) is null)
-                    yield return ($"fixedDateRange.{code}", value, "isn't a date");
+                    yield return $"{Name(warning)}: {$"fixedDateRange.{code}"} '{value}' isn't a date.";
             }
         }
 
         var attributes = warning.Source.Attributes.FirstValues;
         if (attributes.TryGetValue("issueDate", out var issueDate) && warning.IssueDate is null)
-            yield return ("issueDate", issueDate, "isn't a date");
+            yield return $"{Name(warning)}: {"issueDate"} '{issueDate}' isn't a date.";
         if (attributes.TryGetValue("issueTime", out var issueTime) && S100DateTimes.Combine("2000-01-01", issueTime) is null)
-            yield return ("issueTime", issueTime, "isn't a time");
+            yield return $"{Name(warning)}: {"issueTime"} '{issueTime}' isn't a time.";
 
         foreach (var code in new[] { "cancellationDate", "nextUpdateDateTime" })
         {
             if (!attributes.TryGetValue(code, out var value))
                 continue;
             if (S100DateTimes.Combine(value, null) is null)
-                yield return (code, value, "isn't a date and time");
+                yield return $"{Name(warning)}: {code} '{value}' isn't a date and time.";
             else if (!value.Contains('T', StringComparison.Ordinal))
-                yield return (code, value, "is a date without a time; the schema type is a date and time");
+                yield return $"{Name(warning)}: {code} '{value}' is a date without a time; the schema type is a date and time.";
         }
     }
 
@@ -437,6 +437,15 @@ public static class S412MarineWeatherWarningRules
     private static bool InRange(string value, int low, int high) =>
         int.TryParse(value.Trim(), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var n)
         && n >= low && n <= high;
+
+    private static ValidationMessage NameOf(S412WindWarningThreshold threshold) => threshold switch
+    {
+        S412WindWarningThreshold.NearGaleForce => (ValidationMessage)$"near gale force",
+        S412WindWarningThreshold.GaleForce => $"gale force",
+        S412WindWarningThreshold.StormForce => $"storm force",
+        S412WindWarningThreshold.HurricaneForce => $"hurricane force",
+        _ => ValidationMessage.Literal(threshold.ToString()),
+    };
 
     private static int[] ForcesOf(S412WindWarningThreshold threshold) => threshold switch
     {

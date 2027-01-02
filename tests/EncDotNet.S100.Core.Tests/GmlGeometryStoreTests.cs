@@ -131,7 +131,7 @@ public class GmlGeometryStoreTests
         Assert.Equal("pointProperty", reference.PropertyName);
         Assert.Equal("f2", reference.FeatureId);
         Assert.Equal("Light", reference.FeatureType);
-        Assert.Contains(reason, reference.Reason, StringComparison.Ordinal);
+        Assert.Contains(reason, reference.Reason.ToString(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -147,7 +147,7 @@ public class GmlGeometryStoreTests
         var reference = Assert.Single(GmlGeometryStore.ResolveGeometryReferences(root));
 
         Assert.Equal("curveMember", reference.PropertyName);
-        Assert.Contains("contains the reference", reference.Reason, StringComparison.Ordinal);
+        Assert.Contains("contains the reference", reference.Reason.ToString(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -155,7 +155,7 @@ public class GmlGeometryStoreTests
     {
         GmlUnresolvedGeometryReference[] unresolved =
         [
-            new("#a", "surfaceProperty", "f1", "RestrictedArea", "no geometry with gml:id 'a' in the dataset"),
+            new("#a", "surfaceProperty", "f1", "RestrictedArea", $"no geometry with gml:id 'a' in the dataset"),
         ];
         var rule = GmlGeometryReferenceRules.UnresolvedReferences<GmlUnresolvedGeometryReference[]>(
             "S-127", model => model, _ => "DS");

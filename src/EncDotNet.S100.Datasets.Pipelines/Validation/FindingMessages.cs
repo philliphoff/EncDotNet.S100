@@ -34,10 +34,28 @@ public static class FindingMessages
     public static LocalizableText Of(ValidationFinding finding)
     {
         ArgumentNullException.ThrowIfNull(finding);
-        return finding.LocalizableMessage is { } message && TextOf(message) is { } text ? text : LocalizableText.Literal(finding.Message);
+        return finding.LocalizableMessage is { } message ? Of(message) : LocalizableText.Literal(finding.Message);
     }
 
-    private static LocalizableText? TextOf(ValidationMessage message) => KeysBySentence.Value.TryGetValue(message.Sentence, out var key)
-        ? new LocalizableText(Text, key, message.Values.Select(v => v is ValidationMessage name ? TextOf(name) ?? LocalizableText.Literal(name.ToString()) : v))
-        : null;
+    /// <summary>
+    /// A message that isn't in a finding, such as an
+    /// <see cref="EncDotNet.S100.DataModel.AxisOrderAssessment.BuildMessage"/>. It's a
+    /// <see cref="LocalizableText.Literal"/> in English when it can't be translated.
+    /// </summary>
+    /// <param name="message">The message.</param>
+    public static LocalizableText Of(ValidationMessage message)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+        return TextOf(message) ?? LocalizableText.Literal(message.ToString());
+    }
+
+    private static LocalizableText? TextOf(ValidationMessage message)
+    {
+        if (message.Separator is { } separator)
+            return LocalizableText.Join(separator, ValuesOf(message));
+        return KeysBySentence.Value.TryGetValue(message.Sentence, out var key) ? new LocalizableText(Text, key, ValuesOf(message)) : null;
+    }
+
+    private static IEnumerable<object> ValuesOf(ValidationMessage message) =>
+        message.Values.Select(v => v is ValidationMessage part ? Of(part) : v);
 }

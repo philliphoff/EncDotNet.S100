@@ -111,14 +111,14 @@ public static partial class S158Part100Hdf5Rules
             var features = view.Profile.Features.Select(f => f.Code).ToList();
             foreach (var container in view.Containers.Where(c => c.Feature is null))
             {
-                findings.Add(rule.Finding(container, $"group '{container.Name}' isn't a feature type of {view.Profile.Product}{CaseHint(container.Name, features)}"));
+                findings.Add(rule.Finding(container, WithCaseHint($"group '{container.Name}' isn't a feature type of {view.Profile.Product}", container.Name, features)));
             }
 
             if (view.FeatureInformation is { } information)
             {
                 foreach (var code in (information.FeatureCodes ?? []).Where(c => !features.Contains(c)).Distinct(StringComparer.Ordinal))
                 {
-                    findings.Add(rule.Finding(information, $"featureCode has '{code}', which isn't a feature type of {view.Profile.Product}{CaseHint(code, features)}", code));
+                    findings.Add(rule.Finding(information, WithCaseHint($"featureCode has '{code}', which isn't a feature type of {view.Profile.Product}", code, features), code));
                 }
 
                 foreach (var feature in view.Profile.Features)
@@ -126,7 +126,7 @@ public static partial class S158Part100Hdf5Rules
                     var known = feature.Attributes.Select(a => a.Code).ToList();
                     foreach (var code in DescribedAttributes(information, feature.Code).Where(c => !known.Contains(c)))
                     {
-                        findings.Add(rule.Finding(information, $"{feature.Code} describes attribute '{code}', which isn't in the feature catalogue{CaseHint(code, known)}", code));
+                        findings.Add(rule.Finding(information, WithCaseHint($"{feature.Code} describes attribute '{code}', which isn't in the feature catalogue", code, known), code));
                     }
                 }
             }
@@ -135,7 +135,7 @@ public static partial class S158Part100Hdf5Rules
             {
                 var known = (instance.Container.Feature?.Attributes ?? []).Select(a => a.Code).ToList();
                 findings.AddRange(PerValuesGroup(rule, instance, g => Components(g).Where(c => !known.Contains(c.Name))
-                    .Select(c => new Problem(c.Name, $"values has a component '{c.Name}', which isn't an attribute of {instance.FeatureCode}{CaseHint(c.Name, known)}"))));
+                    .Select(c => new Problem(c.Name, WithCaseHint($"values has a component '{c.Name}', which isn't an attribute of {instance.FeatureCode}", c.Name, known)))));
             }
 
             return findings;
@@ -153,12 +153,12 @@ public static partial class S158Part100Hdf5Rules
             var findings = new List<ValidationFinding>();
             if (view.FeatureInformation is null)
             {
-                findings.Add(rule.Finding(view.Root, "there is no Group_F group"));
+                findings.Add(rule.Finding(view.Root, $"there is no Group_F group"));
             }
 
             if (view.Containers.Count == 0)
             {
-                findings.Add(rule.Finding(view.Root, "there is no feature container group"));
+                findings.Add(rule.Finding(view.Root, $"there is no feature container group"));
             }
 
             foreach (var container in view.Containers)
@@ -174,7 +174,7 @@ public static partial class S158Part100Hdf5Rules
                 }
 
                 findings.AddRange(container.Instances.Where(i => i.ValuesGroups.Count == 0)
-                    .Select(i => rule.Finding(i, "there is no values group")));
+                    .Select(i => rule.Finding(i, $"there is no values group")));
             }
 
             return findings;
@@ -244,7 +244,7 @@ public static partial class S158Part100Hdf5Rules
             problems.AddRange(InvalidVerticalDatum(view.Profile, root, root));
             if (root.Number("southBoundLatitude") is { } south && root.Number("northBoundLatitude") is { } north && south > north)
             {
-                problems.Add(new("southBoundLatitude", $"southBoundLatitude {Text(south)} is north of northBoundLatitude {Text(north)}"));
+                problems.Add(new("southBoundLatitude", $"southBoundLatitude {south:0.########} is north of northBoundLatitude {north:0.########}"));
             }
 
             return problems.Select(p => rule.Finding(root, p.Description, p.Subject));
@@ -271,7 +271,7 @@ public static partial class S158Part100Hdf5Rules
             };
             return allowed.Contains(system)
                 ? []
-                : [rule.Finding(view.Root, $"horizontalCS is {system}; this CRS type needs {string.Join(" or ", allowed)}", "horizontalCS")];
+                : [rule.Finding(view.Root, $"horizontalCS is {system}; this CRS type needs {ValidationMessage.AnyOf(allowed)}", "horizontalCS")];
         });
 
     /// <summary>
@@ -343,7 +343,7 @@ public static partial class S158Part100Hdf5Rules
 
             if (!information.HasDataset("featureCode"))
             {
-                return [rule.Finding(information, "there is no featureCode dataset", "featureCode")];
+                return [rule.Finding(information, $"there is no featureCode dataset", "featureCode")];
             }
 
             return (information.FeatureCodes ?? []).Distinct(StringComparer.Ordinal)
@@ -368,7 +368,7 @@ public static partial class S158Part100Hdf5Rules
             if (information.HasDataset("featureCode")
                 && (information.FeatureCodes is null || information.Group.TryGetDatasetShape("featureCode") is not { Count: 1 }))
             {
-                findings.Add(rule.Finding(information, "featureCode isn't a one-dimensional array of strings", "featureCode"));
+                findings.Add(rule.Finding(information, $"featureCode isn't a one-dimensional array of strings", "featureCode"));
             }
 
             foreach (var name in information.Group.DatasetNames.Where(n => n != "featureCode").Order(StringComparer.Ordinal))
@@ -462,7 +462,8 @@ public static partial class S158Part100Hdf5Rules
     /// </summary>
     public static IValidationRule<S158Part100Hdf5View> MandatoryAttributesDescribed { get; } = Check(
         "100_0209", "Group_F describes a feature type's mandatory attributes", (view, rule, _) => Undescribed(
-            view, rule, (feature, _) => feature.Attributes.Where(a => a.IsMandatory), "a mandatory attribute"));
+            view, rule, (feature, _) => feature.Attributes.Where(a => a.IsMandatory),
+            (feature, attribute) => $"{feature} doesn't describe {attribute}, a mandatory attribute"));
 
     /// <summary>
     /// <c>S158-100-100_0210</c> (Warning; S-100 Part 10c §10c-9.5): a feature
@@ -472,7 +473,8 @@ public static partial class S158Part100Hdf5Rules
     /// </summary>
     public static IValidationRule<S158Part100Hdf5View> OptionalAttributesDescribed { get; } = Check(
         "100_0210", "Group_F describes the optional attributes the dataset uses", (view, rule, _) => Undescribed(
-            view, rule, (feature, used) => feature.Attributes.Where(a => !a.IsMandatory && used.Contains(a.Code)), "which the dataset uses"));
+            view, rule, (feature, used) => feature.Attributes.Where(a => !a.IsMandatory && used.Contains(a.Code)),
+            (feature, attribute) => $"{feature} doesn't describe {attribute}, which the dataset uses"));
 
     // ── Feature containers (§10c-9.6) ───────────────────────────────────
 
@@ -494,12 +496,12 @@ public static partial class S158Part100Hdf5Rules
                     .Select(p => rule.Finding(container, p.Description, p.Subject)));
                 if (!container.HasDataset("axisNames"))
                 {
-                    findings.Add(rule.Finding(container, "there is no axisNames dataset", "axisNames"));
+                    findings.Add(rule.Finding(container, $"there is no axisNames dataset", "axisNames"));
                 }
 
                 if (UsesFeatureTable(container) && !container.HasDataset("featureAttributeTable"))
                 {
-                    findings.Add(rule.Finding(container, "data coding format 9 needs a featureAttributeTable dataset", "featureAttributeTable"));
+                    findings.Add(rule.Finding(container, $"data coding format 9 needs a featureAttributeTable dataset", "featureAttributeTable"));
                 }
             }
 
@@ -521,7 +523,7 @@ public static partial class S158Part100Hdf5Rules
                 {
                     if (container.AxisNames is not { } axes || container.Group.TryGetDatasetShape("axisNames") is not { Count: 1 })
                     {
-                        problems.Add(new("axisNames", "axisNames isn't a one-dimensional array of strings"));
+                        problems.Add(new("axisNames", $"axisNames isn't a one-dimensional array of strings"));
                     }
                     else if (container.Integer("dimension") is { } dimension && axes.Count != dimension)
                     {
@@ -532,17 +534,17 @@ public static partial class S158Part100Hdf5Rules
                 if (container.Group.TryGetDatasetType("featureAttributeTable") is { } table
                     && (table.Class != Hdf5TypeClass.Compound || container.Group.TryGetDatasetShape("featureAttributeTable") is not { Count: 1 }))
                 {
-                    problems.Add(new("featureAttributeTable", "featureAttributeTable isn't a one-dimensional array of compound records"));
+                    problems.Add(new("featureAttributeTable", $"featureAttributeTable isn't a one-dimensional array of compound records"));
                 }
 
                 if (container.Group.TryGetDatasetType("coordinateSize") is { Class: not Hdf5TypeClass.Integer })
                 {
-                    problems.Add(new("coordinateSize", "coordinateSize isn't an array of integers"));
+                    problems.Add(new("coordinateSize", $"coordinateSize isn't an array of integers"));
                 }
 
                 if (container.Group.TryGetDatasetType("interpolationParameters") is { Class: not Hdf5TypeClass.Float })
                 {
-                    problems.Add(new("interpolationParameters", "interpolationParameters isn't an array of floats"));
+                    problems.Add(new("interpolationParameters", $"interpolationParameters isn't an array of floats"));
                 }
 
                 findings.AddRange(problems.Select(p => rule.Finding(container, p.Description, p.Subject)));
@@ -576,12 +578,14 @@ public static partial class S158Part100Hdf5Rules
                 var problems = new List<Problem>(InvalidValues(container));
                 if (container.Feature is { } feature && container.DataCodingFormat is { } format && !feature.DataCodingFormats.Contains(format))
                 {
-                    problems.Add(new("dataCodingFormat", $"dataCodingFormat is {format}; {view.Profile.Product} allows {List(feature.DataCodingFormats)} for {feature.Code}"));
+                    problems.Add(new("dataCodingFormat", $"dataCodingFormat is {format}; {view.Profile.Product} allows {ValidationMessage.AnyOf(feature.DataCodingFormats)} for {feature.Code}"));
                 }
 
                 if (container.Integer("numInstances") is { } count && count != container.Instances.Count)
                 {
-                    problems.Add(new("numInstances", $"numInstances is {count}, but there {(container.Instances.Count == 1 ? "is 1 instance" : $"are {container.Instances.Count} instances")}"));
+                    problems.Add(new("numInstances", container.Instances.Count == 1
+                        ? (ValidationMessage)$"numInstances is {count}, but there is 1 instance"
+                        : $"numInstances is {count}, but there are {container.Instances.Count} instances"));
                 }
 
                 if (container.Text("sequencingRule.scanDirection") is { } scan && container.AxisNames is { } axes
@@ -635,7 +639,7 @@ public static partial class S158Part100Hdf5Rules
     public static IValidationRule<S158Part100Hdf5View> TableHasContent { get; } = Check(
         "100_0217", "A feature attribute table has more than its identifier", (view, rule, _) => Tables(view)
             .Where(t => t.Columns.Count == 0)
-            .Select(t => rule.Finding(t.Container, "featureAttributeTable has no column besides the identifier", "featureAttributeTable")));
+            .Select(t => rule.Finding(t.Container, $"featureAttributeTable has no column besides the identifier", "featureAttributeTable")));
 
     /// <summary>
     /// <c>S158-100-100_0218</c> (Warning; S-100 Part 10c §10c-9.6.2): a
@@ -674,7 +678,7 @@ public static partial class S158Part100Hdf5Rules
                 if (!instance.HasAnyBound && !instance.HasDataset("domainExtent.polygon")
                     && instance.Container.Feature is { InstanceMayUseDatasetBounds: false })
                 {
-                    findings.Add(rule.Finding(instance, "there is neither a bounding box nor a domainExtent.polygon dataset"));
+                    findings.Add(rule.Finding(instance, $"there is neither a bounding box nor a domainExtent.polygon dataset"));
                 }
             }
 
@@ -695,15 +699,15 @@ public static partial class S158Part100Hdf5Rules
             {
                 var problems = MismatchedTypes(instance).ToList();
                 var dimension = (int)(instance.EffectiveInteger("dimension") ?? 2);
-                AddDatasetProblem("domainExtent.polygon", $"{dimension} floats", null,
+                AddDatasetProblem("domainExtent.polygon", null, $"domainExtent.polygon isn't a one-dimensional array of records of {dimension} floats",
                     m => m.Count == dimension && m.All(c => c.Type.Class == Hdf5TypeClass.Float));
-                AddDatasetProblem("extent", $"{dimension} integers", 2,
+                AddDatasetProblem("extent", 2, $"extent isn't a one-dimensional array of 2 records of {dimension} integers",
                     m => m.Count == dimension && m.All(c => c.Type.Class == Hdf5TypeClass.Integer));
-                AddDatasetProblem("uncertainty", "a string and a float", null,
+                AddDatasetProblem("uncertainty", null, $"uncertainty isn't a one-dimensional array of records of a string and a float",
                     m => m.Count == 2 && m[0].Type.Class == Hdf5TypeClass.String && m[1].Type.Class == Hdf5TypeClass.Float);
                 findings.AddRange(problems.Select(p => rule.Finding(instance, p.Description, p.Subject)));
 
-                void AddDatasetProblem(string name, string components, ulong? length, Func<IReadOnlyList<Hdf5TypeMember>, bool> matches)
+                void AddDatasetProblem(string name, ulong? length, ValidationMessage problem, Func<IReadOnlyList<Hdf5TypeMember>, bool> matches)
                 {
                     if (instance.Group.TryGetDatasetType(name) is not { } type)
                     {
@@ -713,7 +717,7 @@ public static partial class S158Part100Hdf5Rules
                     var shape = instance.Group.TryGetDatasetShape(name);
                     if (type.Class != Hdf5TypeClass.Compound || !matches(type.Members) || shape is not { Count: 1 } || (length is { } rows && shape[0] != rows))
                     {
-                        problems.Add(new(name, $"{name} isn't a one-dimensional array of {(length is { } n ? $"{n} " : "")}records of {components}"));
+                        problems.Add(new(name, problem));
                     }
                 }
             }
@@ -776,8 +780,8 @@ public static partial class S158Part100Hdf5Rules
     public static IValidationRule<S158Part100Hdf5View> InstanceBoundsInCrsRange { get; } = Check(
         "100_0224", "An instance's bounding box is within the range of its CRS", (view, rule, context) =>
             InstancesWithBounds(view, context).SelectMany(x =>
-                x.Georeferencing.CheckPosition(x.Extent.West, x.Extent.South, "westBoundLongitude", "southBoundLatitude")
-                    .Concat(x.Georeferencing.CheckPosition(x.Extent.East, x.Extent.North, "eastBoundLongitude", "northBoundLatitude"))
+                x.Georeferencing.CheckPosition(x.Extent.West, x.Extent.South, ValidationMessage.Literal("westBoundLongitude"), ValidationMessage.Literal("southBoundLatitude"))
+                    .Concat(x.Georeferencing.CheckPosition(x.Extent.East, x.Extent.North, ValidationMessage.Literal("eastBoundLongitude"), ValidationMessage.Literal("northBoundLatitude")))
                     .Select(p => rule.Finding(x.Instance, p))));
 
     /// <summary>
@@ -796,12 +800,12 @@ public static partial class S158Part100Hdf5Rules
                 var points = instance.DataCodingFormat is { } format && PositioningFormats.Contains(format);
                 if (extent.Width < 0 || (extent.Width == 0 && !points))
                 {
-                    findings.Add(rule.Finding(instance, $"eastBoundLongitude {Text(extent.East)} isn't east of westBoundLongitude {Text(extent.West)}", "eastBoundLongitude"));
+                    findings.Add(rule.Finding(instance, $"eastBoundLongitude {extent.East:0.########} isn't east of westBoundLongitude {extent.West:0.########}", "eastBoundLongitude"));
                 }
 
                 if (extent.Height < 0 || (extent.Height == 0 && !points))
                 {
-                    findings.Add(rule.Finding(instance, $"northBoundLatitude {Text(extent.North)} isn't north of southBoundLatitude {Text(extent.South)}", "northBoundLatitude"));
+                    findings.Add(rule.Finding(instance, $"northBoundLatitude {extent.North:0.########} isn't north of southBoundLatitude {extent.South:0.########}", "northBoundLatitude"));
                 }
             }
 
@@ -846,8 +850,8 @@ public static partial class S158Part100Hdf5Rules
                 {
                     findings.Add(rule.Finding(
                         instance,
-                        $"the bounding box ({Text(bounds.SouthLatitude)}, {Text(bounds.WestLongitude)}) to ({Text(bounds.NorthLatitude)}, {Text(bounds.EastLongitude)}) " +
-                        $"reaches outside the dataset's, ({Text(root.South)}, {Text(root.West)}) to ({Text(root.North)}, {Text(root.East)})",
+                        $"the bounding box ({bounds.SouthLatitude:0.########}, {bounds.WestLongitude:0.########}) to ({bounds.NorthLatitude:0.########}, {bounds.EastLongitude:0.########}) " +
+                        $"reaches outside the dataset's, ({root.South:0.########}, {root.West:0.########}) to ({root.North:0.########}, {root.East:0.########})",
                         bounds: bounds));
                 }
 
@@ -870,7 +874,7 @@ public static partial class S158Part100Hdf5Rules
             var findings = new List<ValidationFinding>();
             foreach (var (instance, grid, extent, georeferencing) in Grids(view, context))
             {
-                var problems = georeferencing.CheckPosition(grid.OriginX, grid.OriginY, "gridOriginLongitude", "gridOriginLatitude");
+                var problems = georeferencing.CheckPosition(grid.OriginX, grid.OriginY, ValidationMessage.Literal("gridOriginLongitude"), ValidationMessage.Literal("gridOriginLatitude"));
                 if (problems.Count > 0)
                 {
                     findings.AddRange(problems.Select(p => rule.Finding(instance, p, "gridOriginLongitude")));
@@ -879,7 +883,7 @@ public static partial class S158Part100Hdf5Rules
                 {
                     findings.Add(rule.Finding(
                         instance,
-                        $"the grid origin ({Text(grid.OriginX)}, {Text(grid.OriginY)}) is outside the bounding box, ({Text(box.West)}, {Text(box.South)}) to ({Text(box.East)}, {Text(box.North)})",
+                        $"the grid origin ({grid.OriginX:0.########}, {grid.OriginY:0.########}) is outside the bounding box, ({box.West:0.########}, {box.South:0.########}) to ({box.East:0.########}, {box.North:0.########})",
                         "gridOriginLongitude",
                         GeographicBounds(view, instance, georeferencing)));
                 }
@@ -896,7 +900,7 @@ public static partial class S158Part100Hdf5Rules
         "100_0228", "A grid's spacings are greater than 0", (view, rule, context) => Grids(view, context).SelectMany(g =>
             new[] { ("gridSpacingLongitudinal", g.Grid.SpacingX), ("gridSpacingLatitudinal", g.Grid.SpacingY) }
                 .Where(s => !(s.Item2 > 0 && double.IsFinite(s.Item2)))
-                .Select(s => rule.Finding(g.Instance, $"{s.Item1} is {Text(s.Item2)}; it must be greater than 0", s.Item1))),
+                .Select(s => rule.Finding(g.Instance, $"{s.Item1} is {s.Item2:0.########}; it must be greater than 0", s.Item1))),
         everyEdition: true);
 
     /// <summary>
@@ -916,12 +920,12 @@ public static partial class S158Part100Hdf5Rules
 
                 if (grid.SpacingX > box.Width + (2 * box.Tolerance))
                 {
-                    findings.Add(rule.Finding(instance, $"gridSpacingLongitudinal {Text(grid.SpacingX)} is larger than the bounding box's width, {Text(box.Width)}", "gridSpacingLongitudinal"));
+                    findings.Add(rule.Finding(instance, $"gridSpacingLongitudinal {grid.SpacingX:0.########} is larger than the bounding box's width, {box.Width:0.########}", "gridSpacingLongitudinal"));
                 }
 
                 if (grid.SpacingY > box.Height + (2 * box.Tolerance))
                 {
-                    findings.Add(rule.Finding(instance, $"gridSpacingLatitudinal {Text(grid.SpacingY)} is larger than the bounding box's height, {Text(box.Height)}", "gridSpacingLatitudinal"));
+                    findings.Add(rule.Finding(instance, $"gridSpacingLatitudinal {grid.SpacingY:0.########} is larger than the bounding box's height, {box.Height:0.########}", "gridSpacingLatitudinal"));
                 }
             }
 
@@ -958,24 +962,26 @@ public static partial class S158Part100Hdf5Rules
                 }
 
                 var bounds = GeographicBounds(view, instance, georeferencing);
-                findings.AddRange(georeferencing.CheckPosition(grid.FarX, grid.FarY, "longitude of the last grid point", "latitude of the last grid point")
+                findings.AddRange(georeferencing.CheckPosition(grid.FarX, grid.FarY, $"longitude of the last grid point", $"latitude of the last grid point")
                     .Select(p => rule.Finding(instance, p, "gridSpacingLongitudinal", bounds)));
                 if (view.IsOlderEdition || extent is not { Width: > 0, Height: > 0 } box)
                 {
                     continue;
                 }
 
-                AddMisfit("gridSpacingLongitudinal", "numPointsLongitudinal", grid.SpacingX, grid.Columns, box.Width, "wide", box.Tolerance);
-                AddMisfit("gridSpacingLatitudinal", "numPointsLatitudinal", grid.SpacingY, grid.Rows, box.Height, "high", box.Tolerance);
+                AddMisfit("gridSpacingLongitudinal", grid.SpacingX, grid.Columns, box.Width, box.Tolerance, (points, spacing, width) =>
+                    $"numPointsLongitudinal {points} at gridSpacingLongitudinal {spacing:0.########} doesn't fit a bounding box {width:0.########} wide");
+                AddMisfit("gridSpacingLatitudinal", grid.SpacingY, grid.Rows, box.Height, box.Tolerance, (points, spacing, height) =>
+                    $"numPointsLatitudinal {points} at gridSpacingLatitudinal {spacing:0.########} doesn't fit a bounding box {height:0.########} high");
 
-                void AddMisfit(string spacingName, string countName, double spacing, long points, double length, string direction, double tolerance)
+                void AddMisfit(string spacingName, double spacing, long points, double length, double tolerance, Func<long, double, double, ValidationMessage> problem)
                 {
                     var slack = (0.5 * spacing) + (2 * tolerance);
                     if (points >= 1 && (length < ((points - 1) * spacing) - slack || length > (points * spacing) + slack))
                     {
                         findings.Add(rule.Finding(
                             instance,
-                            $"{countName} {points} at {spacingName} {Text(spacing)} doesn't fit a bounding box {Text(length)} {direction}",
+                            problem(points, spacing, length),
                             spacingName,
                             bounds));
                     }
@@ -1016,7 +1022,7 @@ public static partial class S158Part100Hdf5Rules
                     {
                         findings.Add(rule.Finding(
                             instance,
-                            $"{originName} {Text(origin)} is {Text(Math.Abs(origin - edge) / spacing)} cells from {edgeName} {Text(edge)}",
+                            $"{originName} {origin:0.########} is {Math.Abs(origin - edge) / spacing:0.########} cells from {edgeName} {edge:0.########}",
                             originName,
                             GeographicBounds(view, instance, georeferencing)));
                     }
@@ -1083,18 +1089,18 @@ public static partial class S158Part100Hdf5Rules
             {
                 if (tiling.TypeOf("numTiles") is not { Class: Hdf5TypeClass.Integer })
                 {
-                    findings.Add(rule.Finding(tiling, "there is no integer attribute numTiles", "numTiles"));
+                    findings.Add(rule.Finding(tiling, $"there is no integer attribute numTiles", "numTiles"));
                 }
 
                 if (tiling.TypeOf("tilingScheme") is not { Class: Hdf5TypeClass.Enumeration })
                 {
-                    findings.Add(rule.Finding(tiling, "there is no enumeration attribute tilingScheme", "tilingScheme"));
+                    findings.Add(rule.Finding(tiling, $"there is no enumeration attribute tilingScheme", "tilingScheme"));
                 }
 
                 string[] components = [.. S100Part10cTables.BoundingBox, "tileID"];
                 if (tiling.Group.TryGetDatasetType("tiles") is not { Class: Hdf5TypeClass.Compound } tiles)
                 {
-                    findings.Add(rule.Finding(tiling, "there is no compound dataset tiles", "tiles"));
+                    findings.Add(rule.Finding(tiling, $"there is no compound dataset tiles", "tiles"));
                 }
                 else if (components.Except(tiles.Members.Select(m => m.Name), StringComparer.Ordinal).ToList() is { Count: > 0 } missing)
                 {
@@ -1121,12 +1127,12 @@ public static partial class S158Part100Hdf5Rules
             {
                 if (index.TypeOf("indexingMethod") is not { Class: Hdf5TypeClass.Enumeration })
                 {
-                    findings.Add(rule.Finding(index, "there is no enumeration attribute indexingMethod", "indexingMethod"));
+                    findings.Add(rule.Finding(index, $"there is no enumeration attribute indexingMethod", "indexingMethod"));
                 }
 
                 if (!index.HasDataset("spatialIndex"))
                 {
-                    findings.Add(rule.Finding(index, "there is no spatialIndex dataset", "spatialIndex"));
+                    findings.Add(rule.Finding(index, $"there is no spatialIndex dataset", "spatialIndex"));
                 }
             }
 
@@ -1146,12 +1152,12 @@ public static partial class S158Part100Hdf5Rules
             {
                 if (!positioning.HasDataset("geometryValues"))
                 {
-                    findings.Add(rule.Finding(positioning, "there is no geometryValues dataset", "geometryValues"));
+                    findings.Add(rule.Finding(positioning, $"there is no geometryValues dataset", "geometryValues"));
                 }
 
                 if (instance.DataCodingFormat == 7 && !positioning.HasDataset("triangles"))
                 {
-                    findings.Add(rule.Finding(positioning, "data coding format 7 needs a triangles dataset", "triangles"));
+                    findings.Add(rule.Finding(positioning, $"data coding format 7 needs a triangles dataset", "triangles"));
                 }
             }
 
@@ -1178,7 +1184,7 @@ public static partial class S158Part100Hdf5Rules
                 var shape = positioning.Group.TryGetDatasetShape("geometryValues");
                 if (type.Class != Hdf5TypeClass.Compound || shape is not { Count: 1 })
                 {
-                    findings.Add(rule.Finding(positioning, "geometryValues isn't a one-dimensional array of compound records", "geometryValues"));
+                    findings.Add(rule.Finding(positioning, $"geometryValues isn't a one-dimensional array of compound records", "geometryValues"));
                     continue;
                 }
 
@@ -1190,7 +1196,7 @@ public static partial class S158Part100Hdf5Rules
 
                 if (type.Members.Any(m => m.Type.Class != Hdf5TypeClass.Float))
                 {
-                    findings.Add(rule.Finding(positioning, "geometryValues has a component that isn't a float", "geometryValues"));
+                    findings.Add(rule.Finding(positioning, $"geometryValues has a component that isn't a float", "geometryValues"));
                 }
 
                 var (countName, count) = instance.DataCodingFormat switch
@@ -1226,7 +1232,7 @@ public static partial class S158Part100Hdf5Rules
         "100_0241", "Only point coverages have a Positioning group", (view, rule, _) => view.Instances
             .Where(i => i.DataCodingFormat is { } format && PositioningFormats.Contains(format) != i.Positioning is not null)
             .Select(i => rule.Finding(i, i.Positioning is null
-                ? $"data coding format {i.DataCodingFormat} needs a Positioning group"
+                ? (ValidationMessage)$"data coding format {i.DataCodingFormat} needs a Positioning group"
                 : $"data coding format {i.DataCodingFormat} has no Positioning group, but there is one")));
 
     // ── Values groups (§10c-9.11) ───────────────────────────────────────
@@ -1242,7 +1248,7 @@ public static partial class S158Part100Hdf5Rules
             var problems = MissingAttributes(group, instance.DataCodingFormat).ToList();
             if (!group.HasDataset("values"))
             {
-                problems.Add(new("values", "there is no values dataset"));
+                problems.Add(new("values", $"there is no values dataset"));
             }
             else if (instance.Container.Feature is { HasPlainValues: false } feature && group.ValuesType is { Class: Hdf5TypeClass.Compound } type)
             {
@@ -1295,7 +1301,9 @@ public static partial class S158Part100Hdf5Rules
             {
                 if (instance.Integer("numberOfTimes") is { } times && times != instance.ValuesGroups.Count)
                 {
-                    findings.Add(rule.Finding(instance, $"numberOfTimes is {times}, but there {(instance.ValuesGroups.Count == 1 ? "is 1 values group" : $"are {instance.ValuesGroups.Count} values groups")}", "numberOfTimes"));
+                    findings.Add(rule.Finding(instance, instance.ValuesGroups.Count == 1
+                        ? (ValidationMessage)$"numberOfTimes is {times}, but there is 1 values group"
+                        : $"numberOfTimes is {times}, but there are {instance.ValuesGroups.Count} values groups", "numberOfTimes"));
                 }
 
                 (DateTime Time, string Text, string Name)? previous = null;
@@ -1353,7 +1361,9 @@ public static partial class S158Part100Hdf5Rules
     public static IValidationRule<S158Part100Hdf5View> ValuesGroupCount { get; } = Check(
         "100_0247", "numGRP is the number of values groups", (view, rule, _) => view.Instances
             .Where(i => i.Integer("numGRP") is { } count && count != i.ValuesGroups.Count)
-            .Select(i => rule.Finding(i, $"numGRP is {i.Integer("numGRP")}, but there {(i.ValuesGroups.Count == 1 ? "is 1 values group" : $"are {i.ValuesGroups.Count} values groups")}", "numGRP")),
+            .Select(i => rule.Finding(i, i.ValuesGroups.Count == 1
+                ? (ValidationMessage)$"numGRP is {i.Integer("numGRP")}, but there is 1 values group"
+                : $"numGRP is {i.Integer("numGRP")}, but there are {i.ValuesGroups.Count} values groups", "numGRP")),
         everyEdition: true);
 
     /// <summary>
